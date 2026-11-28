@@ -243,6 +243,46 @@ pub struct BondInput {
     /// Inputs for ADJUSTED_COST_BASIS; see CostBasisInput.
     #[prost(message, optional, tag = "20")]
     pub cost_basis: ::core::option::Option<CostBasisInput>,
+    /// Optional yield convention (LM-522; moved here from
+    /// ValuationRequestProto.yield_convention in LM-527, owner ruling 28 Nov 2026).
+    /// A per-product calculation choice, like TipsInput.assumed_inflation_rate,
+    /// not a request-wide setting like settlement_convention. This comment is the
+    /// spec; valuation-service does the maths (VS-177), ledger-models only carries
+    /// the value. See YieldConventionProto and docs/adr/yield_convention.md.
+    ///    - COMPOUNDED (0, the default; unset reads COMPOUNDED): today's yield,
+    ///      compounded at the coupon frequency, exactly as MeasureProto
+    ///      YIELD_TO_MATURITY defines it. That definition's "Street/SIFMA stub
+    ///      convention" (w = DSC/E) is COMPOUNDED, not STREET.
+    ///    - STREET: a simple yield in the bond's final coupon period. STREET
+    ///      applies only to CORP_BOND and AGENCY bonds with one cash flow left
+    ///      (a fixed coupon, with redemption plus the final coupon still to pay):
+    ///        y = (redemption + final coupon) / dirty price − 1,
+    ///        annualised as 360 / days to maturity.
+    ///      That is MSRB Rule G-33(b)(ii)(B)(2), for a security with one coupon
+    ///      period or less to redemption:
+    ///        Y = [(RV + R/M) − (P + AI)] ÷ (P + AI) × (M × E ÷ DSR)
+    ///      with the day basis set by owner ruling (LM-522, 28 Nov 2026): days to
+    ///      maturity (DSR) are actual days from the effective settlement date
+    ///      (ValuationRequestProto.settlement_convention, LM-509) to the maturity
+    ///      date, and the year (M × E) is 360, the money-market basis. So
+    ///      M × E ÷ DSR = 360 ÷ actual days: actual days / 360, for CORP_BOND and
+    ///      AGENCY only.
+    ///      Dirty price = clean_price plus accrued interest on the bond's day
+    ///      count (BondDetails.day_count, else its hierarchy default).
+    ///      Example: redemption 100, final coupon 1.675, dirty price 100.75922,
+    ///      70 days to maturity: (101.675 / 100.75922 − 1) × 360 / 70 = 4.674%.
+    ///      ProductTypeProto has no AGENCY value yet; it is named here so an
+    ///      agency product type added later gets STREET without a spec change.
+    ///    - Other bond types ignore it and stay COMPOUNDED, with no error:
+    ///      Treasuries (TBILL, TREASURY_NOTE, TREASURY_BOND, TIPS, TREASURY_FRN,
+    ///      STRIPS; no Treasury final-period rule is defined here), SOVEREIGN_BOND,
+    ///      MUNI_BOND and MORTGAGE_BACKED. So does a CORP_BOND or AGENCY bond with
+    ///      more than one cash flow left or a coupon that is not fixed.
+    /// Durations and DV01 follow the yield actually used. Accrued interest and
+    /// clean_price do not change. The response does not say which convention
+    /// was applied.
+    #[prost(enumeration = "YieldConventionProto", tag = "30")]
+    pub yield_convention: i32,
 }
 /// ═══════════════════════════════════════════════════════════════════════════
 /// TipsInput — valuation request for a Treasury Inflation-Protected Security.
@@ -690,6 +730,40 @@ pub struct SecurityCurvePoint {
         super::super::models::util::DecimalValueProto,
     >,
 }
+/// The yield convention of a bond valuation (LM-522; on BondInput since
+/// LM-527). The spec, including when STREET applies and its day basis, is the
+/// comment on BondInput.yield_convention. Never renumber these values.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum YieldConventionProto {
+    /// Today's yield, compounded at the coupon frequency (MeasureProto
+    /// YIELD_TO_MATURITY). The default: an unset field reads COMPOUNDED.
+    Compounded = 0,
+    /// Simple yield in the final coupon period, MSRB Rule G-33(b)(ii)(B)(2),
+    /// actual days over 360, for CORP_BOND and AGENCY only. The existing
+    /// "Street/SIFMA stub convention" in measure.proto is COMPOUNDED, not this.
+    Street = 1,
+}
+impl YieldConventionProto {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            YieldConventionProto::Compounded => "COMPOUNDED",
+            YieldConventionProto::Street => "STREET",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "COMPOUNDED" => Some(Self::Compounded),
+            "STREET" => Some(Self::Street),
+            _ => None,
+        }
+    }
+}
 /// Developer notes. This will need some re-organization once we start thinking through
 /// varied valuations (e.g. value over a time range, value multiple securities in the same
 /// request/etc. For now, the caller will need to make individual requests.
@@ -741,46 +815,6 @@ pub struct ValuationRequestProto {
     /// A message field, so unset is distinct from a lag of 0.
     #[prost(message, optional, tag = "80")]
     pub settlement_convention: ::core::option::Option<SettlementConventionProto>,
-    /// Optional yield convention (LM-522). This comment is the spec;
-    /// valuation-service does the maths (VS-177), ledger-models only carries the
-    /// value. See YieldConventionProto and docs/adr/yield_convention.md.
-    ///    - COMPOUNDED (0, the default; unset reads COMPOUNDED): today's yield,
-    ///      compounded at the coupon frequency, exactly as MeasureProto
-    ///      YIELD_TO_MATURITY defines it. That definition's "Street/SIFMA stub
-    ///      convention" (w = DSC/E) is COMPOUNDED, not STREET.
-    ///    - STREET: a simple yield in the bond's final coupon period. STREET
-    ///      applies only to a fixed-coupon bond with exactly one cash flow left
-    ///      (redemption plus the final coupon), and only when the product type is
-    ///      CORP_BOND or AGENCY:
-    ///        y = (redemption + final coupon) / dirty price − 1,
-    ///        annualised as 360 / days to maturity.
-    ///      That is MSRB Rule G-33(b)(ii)(B)(2), for a security with one coupon
-    ///      period or less to redemption:
-    ///        Y = [(RV + R/M) − (P + AI)] ÷ (P + AI) × (M × E ÷ DSR)
-    ///      with the day basis set by owner ruling (LM-522, 28 Nov 2026): days to
-    ///      maturity (DSR) are actual days from the effective settlement date
-    ///      (settlement_convention, LM-509) to the maturity date, and the year
-    ///      (M × E) is 360, the money-market basis. So M × E ÷ DSR = 360 ÷ actual
-    ///      days: actual days over 360, for CORP_BOND and AGENCY only.
-    ///      Dirty price = the clean price input plus accrued interest on the
-    ///      bond's day count (BondDetails.day_count, else its hierarchy default).
-    ///      Example: redemption 100, final coupon 1.675, dirty price 100.75922,
-    ///      70 days to maturity: (101.675 / 100.75922 − 1) × 360 / 70 = 4.674%.
-    ///      ProductTypeProto has no AGENCY value yet; it is named here so an
-    ///      agency product type added later gets STREET without a spec change.
-    ///    - Treasuries ignore the option and stay COMPOUNDED: TBILL,
-    ///      TREASURY_NOTE, TREASURY_BOND, TIPS, TREASURY_FRN and STRIPS. No
-    ///      Treasury final-period rule is defined here.
-    ///    - Everything else falls back to COMPOUNDED, with no error: a CORP_BOND
-    ///      or AGENCY bond with more than one cash flow left or a coupon that is
-    ///      not fixed, every other bond (SOVEREIGN_BOND, MUNI_BOND,
-    ///      MORTGAGE_BACKED), and every non-bond product (non-bond products ignore
-    ///      the field).
-    /// Durations and DV01 follow the yield actually used. Accrued interest and
-    /// the price input do not change. The response does not say which
-    /// convention was applied.
-    #[prost(enumeration = "YieldConventionProto", tag = "90")]
-    pub yield_convention: i32,
 }
 /// How the effective settlement date is derived (LM-509). This comment is the
 /// spec; valuation-service computes the date, ledger-models only carries it.
@@ -820,40 +854,6 @@ pub struct SettlementConventionProto {
     /// Calendar identifier, e.g. US_SIFMA (SIFMA US bond-market holidays).
     #[prost(string, tag = "3")]
     pub calendar_id: ::prost::alloc::string::String,
-}
-/// The yield convention of a valuation request (LM-522). The spec, including
-/// when STREET applies and its day basis, is the comment on
-/// ValuationRequestProto.yield_convention.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
-#[repr(i32)]
-pub enum YieldConventionProto {
-    /// Today's yield, compounded at the coupon frequency (MeasureProto
-    /// YIELD_TO_MATURITY). The default: an unset field reads COMPOUNDED.
-    Compounded = 0,
-    /// Simple yield in the final coupon period, MSRB Rule G-33(b)(ii)(B)(2),
-    /// actual days over 360, for CORP_BOND and AGENCY only. The existing
-    /// "Street/SIFMA stub convention" in measure.proto is COMPOUNDED, not this.
-    Street = 1,
-}
-impl YieldConventionProto {
-    /// String value of the enum field names used in the ProtoBuf definition.
-    ///
-    /// The values are not transformed in any way and thus are considered stable
-    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
-    pub fn as_str_name(&self) -> &'static str {
-        match self {
-            YieldConventionProto::Compounded => "COMPOUNDED",
-            YieldConventionProto::Street => "STREET",
-        }
-    }
-    /// Creates an enum from field names used in the ProtoBuf definition.
-    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
-        match value {
-            "COMPOUNDED" => Some(Self::Compounded),
-            "STREET" => Some(Self::Street),
-            _ => None,
-        }
-    }
 }
 #[allow(clippy::derive_partial_eq_without_eq)]
 #[derive(Clone, PartialEq, ::prost::Message)]

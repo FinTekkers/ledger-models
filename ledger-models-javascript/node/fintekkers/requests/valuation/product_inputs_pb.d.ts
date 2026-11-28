@@ -99,6 +99,8 @@ export class BondInput extends jspb.Message {
     clearCostBasis(): void;
     getCostBasis(): CostBasisInput | undefined;
     setCostBasis(value?: CostBasisInput): BondInput;
+    getYieldConvention(): YieldConventionProto;
+    setYieldConvention(value: YieldConventionProto): BondInput;
 
     serializeBinary(): Uint8Array;
     toObject(includeInstance?: boolean): BondInput.AsObject;
@@ -116,6 +118,7 @@ export namespace BondInput {
         cleanPrice?: fintekkers_models_util_decimal_value_pb.DecimalValueProto.AsObject,
         benchmarkCurve?: SecurityBasedCurveInput.AsObject,
         costBasis?: CostBasisInput.AsObject,
+        yieldConvention: YieldConventionProto,
     }
 }
 
@@ -590,4 +593,9 @@ export namespace SecurityCurvePoint {
         security?: fintekkers_models_security_security_pb.SecurityProto.AsObject,
         cleanPrice?: fintekkers_models_util_decimal_value_pb.DecimalValueProto.AsObject,
     }
+}
+
+export enum YieldConventionProto {
+    COMPOUNDED = 0,
+    STREET = 1,
 }
