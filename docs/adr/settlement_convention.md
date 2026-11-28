@@ -38,7 +38,7 @@ SettlementConventionProto settlement_convention = 80;
 
 ### Helpers: data checks only
 
-Each binding gets one builder beside `typed(...)`: Python `ValuationRequests.settlement_convention`, Java `ValuationRequests.settlementConvention`, TypeScript `ValuationRequests.settlementConvention`, Rust `valuation_requests::settlement_convention`. They check only the calendar-free rules the comment states (trade_date set, lag not negative, calendar_id not blank) and return field-level violations (`settlement_convention.<field>`). They never compute a date and pass an unknown calendar id through. `typed(...)` is unchanged; callers attach the convention themselves.
+Each binding gets one builder beside `typed(...)`: Python `ValuationRequests.settlement_convention`, Java `ValuationRequests.settlementConvention`, TypeScript `ValuationRequests.settlementConvention`, Rust `valuation_requests::settlement_convention`. They check only the calendar-free rules the comment states (trade_date set, lag not negative, calendar_id not blank) and return field-level violations (`settlement_convention.<field>`). They never compute a date and pass an unknown calendar id through. In Java, TypeScript and Rust `typed(...)` is unchanged; callers attach the convention themselves. **Python only** (LM-518): `ValuationRequests.typed(...)` and `ValuationService.run_valuation(...)` take an optional keyword `settlement_convention`, copied into field 80 unchanged; omitted, the request is byte for byte as before.
 
 ## Alternatives
 

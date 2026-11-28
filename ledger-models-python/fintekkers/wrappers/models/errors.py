@@ -95,6 +95,21 @@ class NoDefaultPriceTypeError(ModelValidationError):
             f"default_price_types; pass price_type")])
 
 
+class MissingPriceSideError(ModelValidationError):
+    """Typed input error: a valuation asked for price_side BID or ASK and the
+    price does not carry that side. Raised by product_inputs.for_security
+    (and so ValuationService.run_valuation) before any request is built; there
+    is no fallback to mid or to the other side (LM-518). Carries one violation
+    on `bid` or `ask` whose object_id is the price's UUID
+    (docs/adr/price_bid_ask_mid.md)."""
+
+    def __init__(self, side: str, object_id: Optional[UUID]):
+        """`side` is the PriceSide name, "BID" or "ASK"."""
+        self.side = side
+        super().__init__([violation(
+            side.lower(), object_id, f"price_side {side} requested but the price has no {side.lower()}")])
+
+
 class InvalidRegistryError(RuntimeError):
     """hierarchy.json itself is broken (e.g. a valuation_input_types requires value
     outside the closed vocabulary). Not a ValueError, so callers catching bad

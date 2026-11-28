@@ -15,6 +15,8 @@ from fintekkers.wrappers.util.object_types import stamp
 from fintekkers.wrappers.models.errors import ModelValidationError, violation
 from fintekkers.wrappers.models.util.decimal import decode_decimal, is_decimal_set, midpoint
 from fintekkers.wrappers.models.security.security import Security
+# LM-518: the side a valuation sends, next to PriceKind (what get_price() resolved to).
+from fintekkers.wrappers.models.security.product_inputs import PriceSide  # noqa: F401
 from fintekkers.wrappers.models.util.fintekkers_uuid import FintekkersUuid
 from fintekkers.wrappers.models.util.serialization import ProtoSerializationUtil
 from fintekkers.wrappers.util import link_cache as _link_cache

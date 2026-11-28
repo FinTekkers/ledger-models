@@ -9,13 +9,14 @@ from fintekkers.models.position.position_pb2 import PositionProto
 from fintekkers.models.price.price_pb2 import PriceProto
 from fintekkers.models.security.security_pb2 import SecurityProto
 from fintekkers.models.util.local_timestamp_pb2 import LocalTimestampProto
+from fintekkers.requests.valuation.valuation_request_pb2 import SettlementConventionProto
 from fintekkers.requests.valuation.valuation_response_pb2 import ValuationResponseProto
 from fintekkers.requests.util.operation_pb2 import RequestOperationTypeProto, CREATE
 from fintekkers.services.valuation_service.valuation_service_pb2_grpc import ValuationStub
 from fintekkers.wrappers.models.errors import ModelValidationError, violation
 from fintekkers.wrappers.models.position import Position
 from fintekkers.wrappers.models.price import Price
-from fintekkers.wrappers.models.security.product_inputs import MarketData, for_security
+from fintekkers.wrappers.models.security.product_inputs import MarketData, PriceSide, for_security
 from fintekkers.wrappers.models.security.security import Security
 from fintekkers.wrappers.requests.valuation import ValuationRequests
 from fintekkers.wrappers.models.util.serialization import ProtoSerializationUtil
@@ -55,10 +56,12 @@ class ValuationService:
                      price: Price = None,
                      measures: list[MeasureProto] = None,
                      asOf: datetime = datetime.now(),
-                     market_data: Optional[MarketData] = None) -> ValuationResponseProto:
+                     market_data: Optional[MarketData] = None, *,
+                     settlement_convention: Optional[SettlementConventionProto] = None,
+                     price_side: PriceSide = PriceSide.MID) -> ValuationResponseProto:
         """
         Runs a valuation with the provided inputs.
-        
+
         Args:
             security: The security to value (required)
             position: The position to value (required)
@@ -67,12 +70,24 @@ class ValuationService:
             asOf: The valuation date and time
             market_data: Market data the security's input type requires, e.g. the
                 CPI for a TIPS (optional when the input type requires none)
-            
+            settlement_convention: Keyword only (LM-518). Sent unchanged as the
+                request's settlement_convention (80); valuation-service computes
+                the settlement date and returns it in the response. For T+1 on
+                US_SIFMA:
+                ``settlement_convention=ValuationRequests.settlement_convention(trade_date, 1, "US_SIFMA")``
+                Omitted, the field is left unset, as before.
+            price_side: Keyword only (LM-518). PriceSide.MID (default) sends the
+                resolved price (mid, else the bid/ask midpoint, else the one side
+                set). BID or ASK sends that side and never falls back. Bid and
+                ask analytics are two calls, one per side.
+
         Returns:
             ValuationResponseProto containing the valuation results
-            
+
         Raises:
             ModelValidationError: If security, position or price is missing
+            MissingPriceSideError: If price_side is BID or ASK and the price lacks
+                that side; nothing is sent
             UnmappedProductTypeError: If the security's type has no ProductInput input type
             MissingMarketDataError: If market_data lacks a kind the input type requires
             RpcError: If the gRPC call fails
@@ -85,8 +100,9 @@ class ValuationService:
         # Typed request: product_input (70) and position_input (21) (LM-410).
         # The caller's protos are copied in as they are, not stamped (LM-322).
         asOfProto: LocalTimestampProto = ProtoSerializationUtil.serialize(asOf)
-        product_input = for_security(security.proto, price.proto, market_data)
-        request = ValuationRequests.typed(asOfProto, product_input, position.positionProto, measures or [])
+        product_input = for_security(security.proto, price.proto, market_data, price_side=price_side)
+        request = ValuationRequests.typed(asOfProto, product_input, position.positionProto, measures or [],
+                                          settlement_convention=settlement_convention)
         try:
             # Run the valuation
             response = self.stub.RunValuation(request)

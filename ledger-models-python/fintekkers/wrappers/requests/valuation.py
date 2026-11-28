@@ -17,11 +17,14 @@ from fintekkers.wrappers.util.object_types import stamp_own
 class ValuationRequests:
     @staticmethod
     def typed(asof: LocalTimestampProto, product_input: ProductInput,
-              position: Optional[PositionProto], measures: Iterable[MeasureProto]) -> ValuationRequestProto:
+              position: Optional[PositionProto], measures: Iterable[MeasureProto], *,
+              settlement_convention: Optional[SettlementConventionProto] = None) -> ValuationRequestProto:
         """A ValuationRequestProto valued from `product_input` alone.
 
         Sets asof_datetime (23), measures (30), position_input (21) and
-        product_input (70).
+        product_input (70), plus settlement_convention (80) when one is given
+        (LM-518). The convention is copied in unchanged: build it with
+        settlement_convention() below; no settlement date is computed here.
         `product_input` is checked with check_product_input first, so a tips
         input with no cpi raises MissingMarketDataError here too. The caller's
         protos are copied in as they are, not stamped (LM-322).
@@ -31,12 +34,15 @@ class ValuationRequests:
         if missing:
             raise ModelValidationError(missing)
         check_product_input(product_input)
-        return stamp_own(ValuationRequestProto(
+        request = ValuationRequestProto(
             measures=list(measures),
             asof_datetime=asof,
             position_input=position,
             product_input=product_input,
-        ))
+        )
+        if settlement_convention is not None:
+            request.settlement_convention.CopyFrom(settlement_convention)
+        return stamp_own(request)
 
     @staticmethod
     def settlement_convention(trade_date: Optional[LocalDateProto], lag_business_days: int,
