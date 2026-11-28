@@ -106,6 +106,20 @@ copied as is; only a derived midpoint is a new decimal. A bid-only quote is
 therefore valued at its bid; before, it had no price. Under "models first"
 this rule belongs here, not in each service.
 
+### Choosing a side: `PriceSide` (LM-518, Python only for now)
+
+`PriceKind` says what `get_price()` *resolved to*. `PriceSide` (`MID`,
+`BID`, `ASK`) says which side the caller *asks for* when valuing. Python's
+`for_security(..., price_side=)` and `ValuationService.run_valuation(...,
+price_side=)` take it as a keyword; the default `MID` is the resolution
+above, unchanged. `BID` or `ASK` sends that raw side as `clean_price` /
+`unit_price` and **never falls back** to mid or the other side: a side that
+is unset (or present but empty) raises `MissingPriceSideError`, a
+`ModelValidationError` on field `bid` or `ask` whose message names the side,
+before any request is built. The caller's `PriceProto` is only read. Bid and
+ask analytics are two calls, one per side. Java, JS and Rust gain it in a
+follow-up item.
+
 ## Consequences
 
 - Source break for every consumer that uses the generated accessor, the JSON

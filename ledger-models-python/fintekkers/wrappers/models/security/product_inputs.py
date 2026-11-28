@@ -54,6 +54,7 @@ from fintekkers.requests.valuation.product_inputs_pb2 import (
 from fintekkers.wrappers.models.errors import (
     InvalidRegistryError,
     MissingMarketDataError,
+    MissingPriceSideError,
     ModelValidationError,
     UnmappedProductTypeError,
     violation,
@@ -246,9 +247,37 @@ class MarketData:
     curve: Optional[YieldCurveInput] = None
 
 
+class PriceSide(Enum):
+    """LM-518: which side of a price for_security sends as the valuation price.
+    What the caller asks for, unlike PriceKind, which says what get_price()
+    resolved to. MID is the LM-508 resolution (mid, else the bid/ask midpoint,
+    else the one side set); BID and ASK send that raw side and never fall back.
+    Wrapper only; re-exported from fintekkers.wrappers.models.price. See
+    docs/adr/price_bid_ask_mid.md."""
+
+    MID = "MID"
+    BID = "BID"
+    ASK = "ASK"
+
+
+def _is_side_set(price: PriceProto, field: str) -> bool:
+    """Whether `field` ("mid", "bid" or "ask") is present and holds a decimal."""
+    return price.HasField(field) and is_decimal_set(getattr(price, field))
+
+
+def _side_price(price: PriceProto, side: PriceSide) -> DecimalValueProto:
+    """LM-518: the raw bid or ask decimal, as is. Raises MissingPriceSideError
+    when that side is unset or empty."""
+    field = side.name.lower()
+    if not _is_side_set(price, field):
+        raw = price.uuid.raw_uuid
+        raise MissingPriceSideError(side.name, UUID(bytes=raw) if len(raw) == 16 else None)
+    return getattr(price, field)
+
+
 def _resolved_price(price: PriceProto) -> Optional[DecimalValueProto]:
     """LM-508: the resolved price decimal for for_security, or None when none is set."""
-    has = {f: price.HasField(f) and is_decimal_set(getattr(price, f)) for f in ("mid", "bid", "ask")}
+    has = {f: _is_side_set(price, f) for f in ("mid", "bid", "ask")}
     if has["mid"]:
         return price.mid
     if has["bid"] and has["ask"]:
@@ -261,7 +290,8 @@ def _resolved_price(price: PriceProto) -> Optional[DecimalValueProto]:
 
 
 def for_security(security: SecurityProto, price: PriceProto,
-                 market_data: Optional[MarketData] = None) -> ProductInput:
+                 market_data: Optional[MarketData] = None, *,
+                 price_side: PriceSide = PriceSide.MID) -> ProductInput:
     """The ProductInput for `security`, in the input type input_type_for picks.
 
     Sets the input type's security and puts the price's resolved value into
@@ -270,12 +300,17 @@ def for_security(security: SecurityProto, price: PriceProto,
     midpoint when both are set; else the one side that is set, so a bid-only
     quote is valued at its bid. Mid, bid or ask is copied as is; only the
     midpoint is a new decimal. With none set the price field is left unset.
+    LM-518: `price_side` BID or ASK sends that raw side instead, and raises
+    MissingPriceSideError when the price lacks it (no fallback). `price` is
+    only read. Raises TypeError when `price_side` is not a PriceSide.
     Never sets cost_basis. Raises UnmappedProductTypeError when the type has no input type and
     MissingMarketDataError when `market_data` lacks a kind the input type requires.
     """
+    if not isinstance(price_side, PriceSide):
+        raise TypeError(f"price_side must be a PriceSide, got {price_side!r}")
     md = market_data if market_data is not None else MarketData()
     input_type = input_type_for(security)
-    p = _resolved_price(price)
+    p = _resolved_price(price) if price_side is PriceSide.MID else _side_price(price, price_side)
     out = ProductInput()
     if input_type == "bond":
         out.bond.CopyFrom(BondInput(security=security, clean_price=p))
