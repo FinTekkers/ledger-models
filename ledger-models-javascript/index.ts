@@ -39,3 +39,12 @@ export {
   icmaPeriodFraction,
   icmaYearFraction,
 } from './node/wrappers/models/security/day_count';
+
+// Measure support by product type, from catalog/measures.json (LM-521).
+export {
+  MeasureSupport,
+  REASON_NOT_IMPLEMENTED,
+  REASON_NOT_APPLICABLE,
+  measureSupport,
+  measureSupportReason,
+} from './node/wrappers/models/security/measure_support';

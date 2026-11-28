@@ -86,6 +86,17 @@ export declare function measuresForArm(arm: string): MeasureProto[];
  */
 export declare function measuresForInputTypeIn(measures: ReadonlyArray<unknown>, inputType: string): MeasureProto[];
 /**
+ * The bundled catalog's measures list. Not exported from the package index.
+ * @internal
+ */
+export declare function shippedMeasures(): ReadonlyArray<unknown>;
+/**
+ * True when the catalog entry `m`'s applies_to names any of `nodes`. Throws
+ * when applies_to is not a list. Not exported from the package index.
+ * @internal
+ */
+export declare function appliesToAny(m: Record<string, unknown>, nodes: ReadonlySet<string>): boolean;
+/**
  * @deprecated Use measuresForInputTypeIn. Removed in a later release (LM-418).
  * @internal
  */

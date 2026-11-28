@@ -1,0 +1,85 @@
+//! LM-521 — `measure_support::measure_support` follows catalog/measures.json
+//! `applies_to` and `implemented` for every measure, through the public crate
+//! path. The expected status is derived here from ledger-models-protos'
+//! catalog and hierarchy.json, never from a list in code.
+
+use ledger_models::fintekkers::models::position::MeasureProto;
+use ledger_models::fintekkers::models::security::ProductTypeProto;
+use ledger_models::fintekkers::wrappers::models::measure_support::{
+    measure_support, MeasureSupport, REASON_NOT_APPLICABLE, REASON_NOT_IMPLEMENTED,
+};
+use ledger_models::fintekkers::wrappers::models::product_inputs::ProductInputError;
+use serde_json::Value;
+use std::collections::HashSet;
+
+fn read_json(relative: &str) -> Value {
+    let path = format!("{}/{relative}", env!("CARGO_MANIFEST_DIR"));
+    let text = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("read {path}: {e}"));
+    serde_json::from_str(&text).unwrap_or_else(|e| panic!("parse {path}: {e}"))
+}
+
+/// `leaf` and its ancestors, walked from hierarchy.json parent links.
+fn lineage(leaf: &str) -> HashSet<String> {
+    let types = read_json("../ledger-models-protos/hierarchy.json")["product_types"].clone();
+    let mut out = HashSet::new();
+    let mut node = Some(leaf.to_string());
+    while let Some(n) = node {
+        node = types[&n]["parent"].as_str().map(str::to_string);
+        out.insert(n);
+    }
+    out
+}
+
+// Metric line 1 (R1, R2): every catalog entry, CORP_BOND.
+#[test]
+fn corp_bond_status_follows_the_catalog() {
+    let covering = lineage("CORP_BOND");
+    let measures = read_json("../ledger-models-protos/catalog/measures.json")["measures"].clone();
+    let measures = measures.as_array().expect("measures list");
+    let mut seen = HashSet::new();
+    let mut precedence = false;
+    for m in measures {
+        let name = m["name"].as_str().expect("name");
+        let measure = MeasureProto::from_str_name(name).unwrap_or_else(|| panic!("{name} is not a MeasureProto name"));
+        let covered = m["applies_to"].as_array().expect("applies_to").iter().any(|n| covering.contains(n.as_str().unwrap_or_default()));
+        let implemented = m["implemented"].as_bool().expect("implemented");
+        let expected = if !covered {
+            MeasureSupport::NotApplicable
+        } else if !implemented {
+            MeasureSupport::NotImplemented
+        } else {
+            MeasureSupport::Supported
+        };
+        assert_eq!(measure_support(measure, ProductTypeProto::CorpBond), Ok(expected), "{name}");
+        precedence |= !covered && !implemented;
+        seen.insert(expected);
+    }
+    assert!(precedence, "no entry is both implemented: false and not applicable to CORP_BOND");
+    for status in [MeasureSupport::Supported, MeasureSupport::NotImplemented, MeasureSupport::NotApplicable] {
+        assert!(seen.contains(&status), "no CORP_BOND measure is {status:?}");
+    }
+}
+
+// Metric line 2 (R5): one literal per reason, used by reason() and Display.
+#[test]
+fn reason_constants_and_display() {
+    assert_eq!(REASON_NOT_IMPLEMENTED, "not implemented");
+    assert_eq!(REASON_NOT_APPLICABLE, "not applicable");
+    assert_eq!(MeasureSupport::NotImplemented.to_string(), REASON_NOT_IMPLEMENTED);
+    assert_eq!(MeasureSupport::NotApplicable.to_string(), REASON_NOT_APPLICABLE);
+    assert_eq!(MeasureSupport::NotImplemented.reason(), Some(REASON_NOT_IMPLEMENTED));
+    assert_eq!(MeasureSupport::NotApplicable.reason(), Some(REASON_NOT_APPLICABLE));
+    assert_eq!(MeasureSupport::Supported.reason(), None);
+    assert_eq!(MeasureSupport::Supported.to_string(), "supported");
+}
+
+#[test]
+fn product_type_outside_the_hierarchy_is_an_error() {
+    match measure_support(MeasureProto::Dv01, ProductTypeProto::ProductTypeUnknown) {
+        Err(ProductInputError::Validation(v)) => {
+            assert_eq!(v.len(), 1);
+            assert_eq!(v[0].field, "product_type");
+        }
+        other => panic!("expected Validation, got {other:?}"),
+    }
+}

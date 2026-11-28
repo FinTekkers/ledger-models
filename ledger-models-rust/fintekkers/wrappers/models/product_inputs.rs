@@ -513,7 +513,7 @@ pub fn measures_for_arm(arm: &str) -> Result<Vec<MeasureProto>, ProductInputErro
 }
 
 /// The embedded catalog's `measures` list, parsed on first use.
-fn shipped_measures() -> Result<&'static [Value], ProductInputError> {
+pub(crate) fn shipped_measures() -> Result<&'static [Value], ProductInputError> {
     static SHIPPED: OnceLock<Result<Vec<Value>, ProductInputError>> = OnceLock::new();
     SHIPPED
         .get_or_init(|| {
@@ -554,10 +554,7 @@ fn measures_for_input_type_in(measures: &[Value], input_type: &str) -> Result<Ve
         {
             continue;
         }
-        let applies_to = m.get("applies_to").and_then(Value::as_array).ok_or_else(|| {
-            bad(format!("catalog/measures.json: 'applies_to' must be a list in {m}"))
-        })?;
-        if !applies_to.iter().any(|n| n.as_str().is_some_and(|n| lineage.contains(n))) {
+        if !applies_to_any(m, &lineage)? {
             continue;
         }
         let name = m.get("name").and_then(Value::as_str).unwrap_or_default();
@@ -568,6 +565,15 @@ fn measures_for_input_type_in(measures: &[Value], input_type: &str) -> Result<Ve
         }
     }
     Ok(out)
+}
+
+/// True when the catalog entry `m`'s `applies_to` names any of `nodes`.
+/// `Err(InvalidRegistry)` when `applies_to` is not a list.
+pub(crate) fn applies_to_any(m: &Value, nodes: &HashSet<String>) -> Result<bool, ProductInputError> {
+    let applies_to = m.get("applies_to").and_then(Value::as_array).ok_or_else(|| {
+        bad(format!("catalog/measures.json: 'applies_to' must be a list in {m}"))
+    })?;
+    Ok(applies_to.iter().any(|n| n.as_str().is_some_and(|n| nodes.contains(n))))
 }
 
 /// Market data for [`for_security`], one field per [`MarketDataKind`]:
