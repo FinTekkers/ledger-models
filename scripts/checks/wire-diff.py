@@ -53,8 +53,8 @@ def compile_set(root: Path) -> descriptor_pb2.FileDescriptorSet:
 
 
 def shape(fds: descriptor_pb2.FileDescriptorSet) -> dict:
-    """{key: description} for every field, enum value, extension and enum
-    reservation (number and name)."""
+    """{key: description} for every field, enum value, extension and enum or
+    message reservation (number and name)."""
     out = {}
 
     def field(f: FD) -> str:
@@ -83,6 +83,17 @@ def shape(fds: descriptor_pb2.FileDescriptorSet) -> dict:
                 out[f"field {name} = {f.number}"] = field(f)
             for x in m.extension:
                 out[f"extension {x.extendee} = {x.number}"] = field(x)
+            for r in m.reserved_range:
+                # Message reserved ranges are end-exclusive in the descriptor;
+                # one key per number (LM-527), so a removed field's tag can be
+                # checked. An open-ended range ("to max") stays one key.
+                if r.end - r.start > 1000:
+                    out[f"reserved {name} = {r.start} to {r.end - 1}"] = "reserved"
+                    continue
+                for n in range(r.start, r.end):
+                    out[f"reserved {name} = {n}"] = "reserved"
+            for n in m.reserved_name:
+                out[f"reserved-name {name} {n}"] = "reserved"
             enums(name, m.enum_type)
             messages(name, m.nested_type)
 
@@ -483,17 +494,33 @@ def lm514(key: str, old, new, head: dict) -> bool:
 
 
 LM522_SPEC = json.loads((REPO / "test-fixtures/field-changes/lm-522.json").read_text())
+# The enum and value keys are historical: LM-522 added them and main has them
+# since, so they never show up in a diff again. Kept so the fixture still
+# records the whole enum; nothing depends on them matching.
 LM522 = {
     **{f"enum {e['enum']}": "enum" for e in LM522_SPEC["added_enums"]},
     **{f"value {e['enum']} = {v['number']}": v["name"] for e in LM522_SPEC["added_enums"] for v in e["values"]},
     **{f"field {f['message']} = {f['number']}": f"{f['type']} {f['name']}" for f in LM522_SPEC["added"]},
 }
+LM522_REMOVED = {f"field {f['message']} = {f['number']}": f for f in LM522_SPEC["removed_reserved"]}
+LM522_RESERVED = ({f"reserved {f['message']} = {f['number']}" for f in LM522_SPEC["removed_reserved"]}
+                  | {f"reserved-name {f['message']} {f['name']}" for f in LM522_SPEC["removed_reserved"]})
 
 
 def lm522(key: str, old, new, head: dict) -> bool:
-    """LM-522: YieldConventionProto (COMPOUNDED = 0, STREET = 1) and
-    ValuationRequestProto.yield_convention = 90 added. Additions of exactly these only;
-    every existing field and value keeps its number, name and type."""
+    """LM-522, as moved by LM-527 (owner ruling, 28 Nov 2026):
+    BondInput.yield_convention = 30 (YieldConventionProto) added, and
+    ValuationRequestProto.yield_convention = 90 removed, only when head reserves
+    both tag 90 and the name yield_convention; those two reservations are the
+    only other additions. The enum (COMPOUNDED = 0, STREET = 1) is unchanged.
+    Every other field and value keeps its number, name and type."""
+    if key in LM522_REMOVED:
+        f = LM522_REMOVED[key]
+        return (old == f"{f['type']} {f['name']}" and new is None
+                and head.get(f"reserved {f['message']} = {f['number']}") == "reserved"
+                and head.get(f"reserved-name {f['message']} {f['name']}") == "reserved")
+    if key in LM522_RESERVED:
+        return old is None and new == "reserved"
     return old is None and key in LM522 and new == LM522[key]
 
 

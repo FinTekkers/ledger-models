@@ -30,8 +30,9 @@ REMOVED = [
 REQUEST_FIELDS_ON_MAIN = {1, 2, 10, 21, 23, 30, 70}
 # LM-509 adds settlement_convention = 80, and nothing else.
 LM509_REQUEST_FIELDS = {80}
-# LM-522 adds yield_convention = 90, and nothing else.
-LM522_REQUEST_FIELDS = {90}
+# LM-522 added yield_convention = 90; LM-527 moved it to BondInput (30) and
+# reserves 90, so the request gains nothing.
+LM522_REQUEST_FIELDS = set()
 TAX_LOT = tax_lot_pb2.TaxLotProto
 COST_BASIS = product_inputs_pb2.CostBasisInput
 

@@ -43,7 +43,7 @@ public final class ValuationRequestProtos {
       "sition/measure.proto\0322fintekkers/request" +
       "s/valuation/product_inputs.proto\032(fintek" +
       "kers/models/util/object_type.proto\032$fint" +
-      "ekkers/models/util/version.proto\"\344\005\n\025Val" +
+      "ekkers/models/util/version.proto\"\255\005\n\025Val" +
       "uationRequestProto\022<\n\013object_type\030\001 \001(\0162" +
       "\'.fintekkers.models.util.ObjectTypeProto" +
       "\0225\n\007version\030\002 \001(\0132$.fintekkers.models.ut" +
@@ -58,17 +58,14 @@ public final class ValuationRequestProtos {
       "ers.requests.valuation.ProductInput\022W\n\025s" +
       "ettlement_convention\030P \001(\01328.fintekkers." +
       "requests.valuation.SettlementConventionP" +
-      "roto\022M\n\020yield_convention\030Z \001(\01623.fintekk" +
-      "ers.requests.valuation.YieldConventionPr" +
-      "otoJ\004\010\024\020\025J\004\010\026\020\027J\004\010\030\020\031J\004\010\031\020\032R\016security_in" +
-      "putR\013price_inputR\017cpi_price_inputR\024refer" +
-      "ence_rate_input\"\222\001\n\031SettlementConvention" +
-      "Proto\022:\n\ntrade_date\030\001 \001(\0132&.fintekkers.m" +
-      "odels.util.LocalDateProto\022$\n\034settlement_" +
-      "lag_business_days\030\002 \001(\r\022\023\n\013calendar_id\030\003" +
-      " \001(\t*2\n\024YieldConventionProto\022\016\n\nCOMPOUND" +
-      "ED\020\000\022\n\n\006STREET\020\001B\032B\026ValuationRequestProt" +
-      "osP\001b\006proto3"
+      "rotoJ\004\010\024\020\025J\004\010\026\020\027J\004\010\030\020\031J\004\010\031\020\032J\004\010Z\020[R\016secu" +
+      "rity_inputR\013price_inputR\017cpi_price_input" +
+      "R\024reference_rate_inputR\020yield_convention" +
+      "\"\222\001\n\031SettlementConventionProto\022:\n\ntrade_" +
+      "date\030\001 \001(\0132&.fintekkers.models.util.Loca" +
+      "lDateProto\022$\n\034settlement_lag_business_da" +
+      "ys\030\002 \001(\r\022\023\n\013calendar_id\030\003 \001(\tB\032B\026Valuati" +
+      "onRequestProtosP\001b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -87,7 +84,7 @@ public final class ValuationRequestProtos {
     internal_static_fintekkers_requests_valuation_ValuationRequestProto_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_fintekkers_requests_valuation_ValuationRequestProto_descriptor,
-        new java.lang.String[] { "ObjectType", "Version", "OperationType", "Measures", "PositionInput", "AsofDatetime", "ProductInput", "SettlementConvention", "YieldConvention", });
+        new java.lang.String[] { "ObjectType", "Version", "OperationType", "Measures", "PositionInput", "AsofDatetime", "ProductInput", "SettlementConvention", });
     internal_static_fintekkers_requests_valuation_SettlementConventionProto_descriptor =
       getDescriptor().getMessageTypes().get(1);
     internal_static_fintekkers_requests_valuation_SettlementConventionProto_fieldAccessorTable = new

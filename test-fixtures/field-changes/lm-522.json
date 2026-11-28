@@ -1,5 +1,7 @@
 {
   "item": "LM-522",
+  "moved_by": "LM-527",
+  "note": "LM-527 (owner ruling, 28 Nov 2026) moved yield_convention from ValuationRequestProto (90) to BondInput (30). The enum is unchanged; added_enums is historical.",
   "added_enums": [
     {"enum": ".fintekkers.requests.valuation.YieldConventionProto", "values": [
       {"number": 0, "name": "COMPOUNDED"},
@@ -7,6 +9,9 @@
     ]}
   ],
   "added": [
+    {"message": ".fintekkers.requests.valuation.BondInput", "number": 30, "name": "yield_convention", "type": ".fintekkers.requests.valuation.YieldConventionProto"}
+  ],
+  "removed_reserved": [
     {"message": ".fintekkers.requests.valuation.ValuationRequestProto", "number": 90, "name": "yield_convention", "type": ".fintekkers.requests.valuation.YieldConventionProto"}
   ]
 }
