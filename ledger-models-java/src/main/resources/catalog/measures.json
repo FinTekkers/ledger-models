@@ -118,15 +118,15 @@
       "enum_value": 7,
       "display_name": "Yield to Maturity",
       "description": "The annualized rate of return assuming the bond is held to maturity and all coupons are reinvested at the same rate. This is the internal rate of return that equates the present value of all future cashflows to the current price.",
-      "formula": "Solve for y: dirty price × face / 100 = Σ_{k=1}^{N} CF_k / (1 + y/f)^(k−1+w), where dirty price = clean price + ACT/ACT accrued per 100 face, CF_k = the k-th remaining coupon (plus the principal F at k = N), f = coupon frequency, N = number of remaining flows",
+      "formula": "Solve for y: dirty price × face / 100 = Σ_{k=1}^{N} CF_k / (1 + y/f)^(k−1+w), where dirty price = clean price + accrued per 100 face on the bond's day count (BondDetails.day_count, else its hierarchy default), CF_k = the k-th remaining coupon (plus the principal F at k = N), f = coupon frequency, N = number of remaining flows",
       "units": "Decimal (0-1 scale; e.g. 0.06 = 6.00% annual)",
       "category": "yield",
       "applies_to": ["TBILL", "TREASURY_NOTE", "TREASURY_BOND", "STRIPS", "SOVEREIGN_BOND", "CREDIT_BOND", "STRUCTURED_BOND", "TIPS"],
       "model_assumptions": [
         "Coupon reinvestment at the YTM rate (standard bond math assumption)",
         "For TIPS: returns the same value as REAL_YIELD, with the response summary warning \"YIELD_TO_MATURITY for TIPS is the real yield (same as REAL_YIELD); a nominal yield needs an inflation forecast\"",
-        "Street/SIFMA stub convention: w = DSC/E, the stub fraction to the next coupon (DSC = days from settlement to the next coupon, E = days in the coupon period); flow k falls at k−1+w periods; the yield is solved so the discounted flows equal the dirty price (clean + ACT/ACT accrued). The price input is the clean price.",
-        "Day count: ACT/ACT for accrued and for w, with no day-count choice until LM-498",
+        "Street/SIFMA stub convention: w = DSC/E, the stub fraction to the next coupon (DSC = days from settlement to the next coupon, E = days in the coupon period); flow k falls at k−1+w periods; the yield is solved so the discounted flows equal the dirty price (clean + accrued on the bond's day count (BondDetails.day_count, else its hierarchy default)). The price input is the clean price.",
+        "Day count: the bond's day count (BondDetails.day_count, else its hierarchy default) for accrued and for w",
         "Solver: Newton-Raphson iteration with linear approximation initial guess"
       ],
       "implemented": true,
@@ -145,7 +145,7 @@
       "model_assumptions": [
         "Uses the bond's YTM (from Newton-Raphson solver) as the discount rate",
         "Flat yield curve (single rate for all maturities)",
-        "Street/SIFMA stub convention: w = DSC/E, the stub fraction to the next coupon (DSC = days from settlement to the next coupon, E = days in the coupon period); flow k falls at k−1+w periods; the yield is solved so the discounted flows equal the dirty price (clean + ACT/ACT accrued). The price input is the clean price."
+        "Street/SIFMA stub convention: w = DSC/E, the stub fraction to the next coupon (DSC = days from settlement to the next coupon, E = days in the coupon period); flow k falls at k−1+w periods; the yield is solved so the discounted flows equal the dirty price (clean + accrued on the bond's day count (BondDetails.day_count, else its hierarchy default)). The price input is the clean price."
       ],
       "implemented": true,
       "computed_by": "valuation-service",
@@ -156,7 +156,7 @@
       "enum_value": 9,
       "display_name": "Present Value",
       "description": "The theoretical price of a bond computed as the sum of all future cashflows (coupons + principal) discounted at the bond's yield to maturity.",
-      "formula": "PV = Σ_{k=1}^{N} CF_k / (1 + y/f)^(k−1+w) / (face / 100) − ACT/ACT accrued per 100 face: the dirty PV minus accrued, quoted as % of par, so price == PRESENT_VALUE for the clean input price",
+      "formula": "PV = Σ_{k=1}^{N} CF_k / (1 + y/f)^(k−1+w) / (face / 100) − accrued per 100 face on the bond's day count (BondDetails.day_count, else its hierarchy default): the dirty PV minus accrued, quoted as % of par, so price == PRESENT_VALUE for the clean input price",
       "units": "Quoted price (% of par; e.g. 95.00 = $95 per $100 face)",
       "category": "valuation",
       "applies_to": ["TBILL", "TREASURY_NOTE", "TREASURY_BOND", "STRIPS", "SOVEREIGN_BOND", "CREDIT_BOND", "STRUCTURED_BOND", "TIPS"],
@@ -164,7 +164,7 @@
         "Same as YIELD_TO_MATURITY (the discount rate is derived from the input price)",
         "For TIPS: inflation-adjusted cash flows discounted at REAL_YIELD, consistent with clean_price × index_ratio",
         "Invariant: price == PRESENT_VALUE for the clean input price; sum(cashflow_pvs) == dirty price × face / 100",
-        "Street/SIFMA stub convention: w = DSC/E, the stub fraction to the next coupon (DSC = days from settlement to the next coupon, E = days in the coupon period); flow k falls at k−1+w periods; the yield is solved so the discounted flows equal the dirty price (clean + ACT/ACT accrued). The price input is the clean price."
+        "Street/SIFMA stub convention: w = DSC/E, the stub fraction to the next coupon (DSC = days from settlement to the next coupon, E = days in the coupon period); flow k falls at k−1+w periods; the yield is solved so the discounted flows equal the dirty price (clean + accrued on the bond's day count (BondDetails.day_count, else its hierarchy default)). The price input is the clean price."
       ],
       "implemented": true,
       "computed_by": "valuation-service",
@@ -175,15 +175,15 @@
       "enum_value": 10,
       "display_name": "Real Yield",
       "description": "The yield of a TIPS bond in real (inflation-adjusted) terms. This is the return an investor earns above the rate of inflation.",
-      "formula": "Solve for r: (clean + real ACT/ACT accrued) × index_ratio × face / 100 = Σ_{k=1}^{N} CF_k / (1 + r/f)^(k−1+w), where clean + real ACT/ACT accrued is the dirty real price per 100 real face, CF_k = the k-th remaining inflation-adjusted coupon (plus the inflation-adjusted principal at k = N), f = coupon frequency, N = number of remaining flows",
+      "formula": "Solve for r: (clean + real accrued on ACT/ACT ICMA, the Treasury rule) × index_ratio × face / 100 = Σ_{k=1}^{N} CF_k / (1 + r/f)^(k−1+w), where clean + real accrued on ACT/ACT ICMA (the Treasury rule for TIPS) is the dirty real price per 100 real face, CF_k = the k-th remaining inflation-adjusted coupon (plus the inflation-adjusted principal at k = N), f = coupon frequency, N = number of remaining flows",
       "units": "Decimal (0-1 scale; e.g. 0.02 = 2.00% real annual yield)",
       "category": "yield",
       "applies_to": ["TIPS"],
       "model_assumptions": [
         "Same solver and conventions as YIELD_TO_MATURITY",
         "The dirty real price is scaled by the same index ratio as the cash flows, so the result is the true real yield and does not change with CPI",
-        "Street/SIFMA stub convention: w = DSC/E, the stub fraction to the next coupon (DSC = days from settlement to the next coupon, E = days in the coupon period); flow k falls at k−1+w periods; the real yield is solved so the discounted inflation-adjusted flows equal the dirty real price (clean + real ACT/ACT accrued) × index_ratio. The price input is the clean price.",
-        "Real accrued: ACT/ACT accrued on the real coupon per 100 real face, scaled by index_ratio together with the clean price"
+        "Street/SIFMA stub convention: w = DSC/E, the stub fraction to the next coupon (DSC = days from settlement to the next coupon, E = days in the coupon period); flow k falls at k−1+w periods; the real yield is solved so the discounted inflation-adjusted flows equal the dirty real price (clean + real accrued on ACT/ACT ICMA, the Treasury rule) × index_ratio. The price input is the clean price.",
+        "Real accrued: accrued on ACT/ACT ICMA, the Treasury rule for TIPS, on the real coupon per 100 real face, scaled by index_ratio together with the clean price"
       ],
       "implemented": true,
       "computed_by": "valuation-service",
@@ -220,7 +220,7 @@
         "Invariant: sum(pv_amounts) == dirty price × face / 100. Holds when TipsInput.assumed_inflation_rate is unset; with a rate, only the cashflow rows are projected and PRESENT_VALUE is unchanged",
         "TIPS: constant assumed inflation from settlement to maturity, compounded annually on ACT/365. Deflation floor max(ratio, 1) on principal at maturity only",
         "TIPS without TipsInput.assumed_inflation_rate: every row uses today's INDEX_RATIO (unchanged behaviour). Unset is absent, never 0%",
-        "Street/SIFMA stub convention: w = DSC/E, the stub fraction to the next coupon (DSC = days from settlement to the next coupon, E = days in the coupon period); flow k falls at k−1+w periods; the yield is solved so the discounted flows equal the dirty price (clean + ACT/ACT accrued). The price input is the clean price."
+        "Street/SIFMA stub convention: w = DSC/E, the stub fraction to the next coupon (DSC = days from settlement to the next coupon, E = days in the coupon period); flow k falls at k−1+w periods; the yield is solved so the discounted flows equal the dirty price (clean + accrued on the bond's day count (BondDetails.day_count, else its hierarchy default)). The price input is the clean price."
       ],
       "implemented": true,
       "computed_by": "valuation-service",
@@ -390,7 +390,7 @@
         "Same as MACAULAY_DURATION (flat yield curve, YTM-based discounting)",
         "For TIPS: y = REAL_YIELD and CF_t are the inflation-adjusted cash flows",
         "For FRN: uses flat-forwards effective YTM (same model as PRESENT_VALUE)",
-        "Street/SIFMA stub convention: w = DSC/E, the stub fraction to the next coupon (DSC = days from settlement to the next coupon, E = days in the coupon period); flow k falls at k−1+w periods; the yield is solved so the discounted flows equal the dirty price (clean + ACT/ACT accrued). The price input is the clean price."
+        "Street/SIFMA stub convention: w = DSC/E, the stub fraction to the next coupon (DSC = days from settlement to the next coupon, E = days in the coupon period); flow k falls at k−1+w periods; the yield is solved so the discounted flows equal the dirty price (clean + accrued on the bond's day count (BondDetails.day_count, else its hierarchy default)). The price input is the clean price."
       ],
       "implemented": true,
       "computed_by": "valuation-service",
@@ -434,7 +434,7 @@
       "category": "risk",
       "applies_to": ["TBILL", "TREASURY_NOTE", "TREASURY_BOND", "STRIPS", "SOVEREIGN_BOND", "CREDIT_BOND", "STRUCTURED_BOND", "TIPS"],
       "model_assumptions": [
-        "Street/SIFMA stub convention: w = DSC/E, the stub fraction to the next coupon (DSC = days from settlement to the next coupon, E = days in the coupon period); flow k falls at k−1+w periods; the yield is solved so the discounted flows equal the dirty price (clean + ACT/ACT accrued). The price input is the clean price."
+        "Street/SIFMA stub convention: w = DSC/E, the stub fraction to the next coupon (DSC = days from settlement to the next coupon, E = days in the coupon period); flow k falls at k−1+w periods; the yield is solved so the discounted flows equal the dirty price (clean + accrued on the bond's day count (BondDetails.day_count, else its hierarchy default)). The price input is the clean price."
       ],
       "implemented": true,
       "computed_by": "valuation-service",
@@ -450,7 +450,7 @@
       "category": "risk",
       "applies_to": ["TBILL", "TREASURY_NOTE", "TREASURY_BOND", "STRIPS", "SOVEREIGN_BOND", "CREDIT_BOND", "STRUCTURED_BOND", "TIPS"],
       "model_assumptions": [
-        "Street/SIFMA stub convention: w = DSC/E, the stub fraction to the next coupon (DSC = days from settlement to the next coupon, E = days in the coupon period); flow k falls at k−1+w periods; the yield is solved so the discounted flows equal the dirty price (clean + ACT/ACT accrued). The price input is the clean price."
+        "Street/SIFMA stub convention: w = DSC/E, the stub fraction to the next coupon (DSC = days from settlement to the next coupon, E = days in the coupon period); flow k falls at k−1+w periods; the yield is solved so the discounted flows equal the dirty price (clean + accrued on the bond's day count (BondDetails.day_count, else its hierarchy default)). The price input is the clean price."
       ],
       "implemented": true,
       "computed_by": "valuation-service",
