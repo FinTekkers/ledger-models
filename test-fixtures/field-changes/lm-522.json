@@ -1,0 +1,12 @@
+{
+  "item": "LM-522",
+  "added_enums": [
+    {"enum": ".fintekkers.requests.valuation.YieldConventionProto", "values": [
+      {"number": 0, "name": "COMPOUNDED"},
+      {"number": 1, "name": "STREET"}
+    ]}
+  ],
+  "added": [
+    {"message": ".fintekkers.requests.valuation.ValuationRequestProto", "number": 90, "name": "yield_convention", "type": ".fintekkers.requests.valuation.YieldConventionProto"}
+  ]
+}

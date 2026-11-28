@@ -252,4 +252,97 @@ public interface ValuationRequestProtoOrBuilder extends
    * <code>.fintekkers.requests.valuation.SettlementConventionProto settlement_convention = 80;</code>
    */
   fintekkers.requests.valuation.SettlementConventionProtoOrBuilder getSettlementConventionOrBuilder();
+
+  /**
+   * <pre>
+   * Optional yield convention (LM-522). This comment is the spec;
+   * valuation-service does the maths (VS-177), ledger-models only carries the
+   * value. See YieldConventionProto and docs/adr/yield_convention.md.
+   *   - COMPOUNDED (0, the default; unset reads COMPOUNDED): today's yield,
+   *     compounded at the coupon frequency, exactly as MeasureProto
+   *     YIELD_TO_MATURITY defines it. That definition's "Street/SIFMA stub
+   *     convention" (w = DSC/E) is COMPOUNDED, not STREET.
+   *   - STREET: a simple yield in the bond's final coupon period. STREET
+   *     applies only to a fixed-coupon bond with exactly one cash flow left
+   *     (redemption plus the final coupon), and only when the product type is
+   *     CORP_BOND or AGENCY:
+   *       y = (redemption + final coupon) / dirty price − 1,
+   *       annualised as 360 / days to maturity.
+   *     That is MSRB Rule G-33(b)(ii)(B)(2), for a security with one coupon
+   *     period or less to redemption:
+   *       Y = [(RV + R/M) − (P + AI)] ÷ (P + AI) × (M × E ÷ DSR)
+   *     with the day basis set by owner ruling (LM-522, 28 Nov 2026): days to
+   *     maturity (DSR) are actual days from the effective settlement date
+   *     (settlement_convention, LM-509) to the maturity date, and the year
+   *     (M × E) is 360, the money-market basis. So M × E ÷ DSR = 360 ÷ actual
+   *     days: actual days over 360, for CORP_BOND and AGENCY only.
+   *     Dirty price = the clean price input plus accrued interest on the
+   *     bond's day count (BondDetails.day_count, else its hierarchy default).
+   *     Example: redemption 100, final coupon 1.675, dirty price 100.75922,
+   *     70 days to maturity: (101.675 / 100.75922 − 1) × 360 / 70 = 4.674%.
+   *     ProductTypeProto has no AGENCY value yet; it is named here so an
+   *     agency product type added later gets STREET without a spec change.
+   *   - Treasuries ignore the option and stay COMPOUNDED: TBILL,
+   *     TREASURY_NOTE, TREASURY_BOND, TIPS, TREASURY_FRN and STRIPS. No
+   *     Treasury final-period rule is defined here.
+   *   - Everything else falls back to COMPOUNDED, with no error: a CORP_BOND
+   *     or AGENCY bond with more than one cash flow left or a coupon that is
+   *     not fixed, every other bond (SOVEREIGN_BOND, MUNI_BOND,
+   *     MORTGAGE_BACKED), and every non-bond product (non-bond products ignore
+   *     the field).
+   * Durations and DV01 follow the yield actually used. Accrued interest and
+   * the price input do not change. The response does not say which
+   * convention was applied.
+   * </pre>
+   *
+   * <code>.fintekkers.requests.valuation.YieldConventionProto yield_convention = 90;</code>
+   * @return The enum numeric value on the wire for yieldConvention.
+   */
+  int getYieldConventionValue();
+  /**
+   * <pre>
+   * Optional yield convention (LM-522). This comment is the spec;
+   * valuation-service does the maths (VS-177), ledger-models only carries the
+   * value. See YieldConventionProto and docs/adr/yield_convention.md.
+   *   - COMPOUNDED (0, the default; unset reads COMPOUNDED): today's yield,
+   *     compounded at the coupon frequency, exactly as MeasureProto
+   *     YIELD_TO_MATURITY defines it. That definition's "Street/SIFMA stub
+   *     convention" (w = DSC/E) is COMPOUNDED, not STREET.
+   *   - STREET: a simple yield in the bond's final coupon period. STREET
+   *     applies only to a fixed-coupon bond with exactly one cash flow left
+   *     (redemption plus the final coupon), and only when the product type is
+   *     CORP_BOND or AGENCY:
+   *       y = (redemption + final coupon) / dirty price − 1,
+   *       annualised as 360 / days to maturity.
+   *     That is MSRB Rule G-33(b)(ii)(B)(2), for a security with one coupon
+   *     period or less to redemption:
+   *       Y = [(RV + R/M) − (P + AI)] ÷ (P + AI) × (M × E ÷ DSR)
+   *     with the day basis set by owner ruling (LM-522, 28 Nov 2026): days to
+   *     maturity (DSR) are actual days from the effective settlement date
+   *     (settlement_convention, LM-509) to the maturity date, and the year
+   *     (M × E) is 360, the money-market basis. So M × E ÷ DSR = 360 ÷ actual
+   *     days: actual days over 360, for CORP_BOND and AGENCY only.
+   *     Dirty price = the clean price input plus accrued interest on the
+   *     bond's day count (BondDetails.day_count, else its hierarchy default).
+   *     Example: redemption 100, final coupon 1.675, dirty price 100.75922,
+   *     70 days to maturity: (101.675 / 100.75922 − 1) × 360 / 70 = 4.674%.
+   *     ProductTypeProto has no AGENCY value yet; it is named here so an
+   *     agency product type added later gets STREET without a spec change.
+   *   - Treasuries ignore the option and stay COMPOUNDED: TBILL,
+   *     TREASURY_NOTE, TREASURY_BOND, TIPS, TREASURY_FRN and STRIPS. No
+   *     Treasury final-period rule is defined here.
+   *   - Everything else falls back to COMPOUNDED, with no error: a CORP_BOND
+   *     or AGENCY bond with more than one cash flow left or a coupon that is
+   *     not fixed, every other bond (SOVEREIGN_BOND, MUNI_BOND,
+   *     MORTGAGE_BACKED), and every non-bond product (non-bond products ignore
+   *     the field).
+   * Durations and DV01 follow the yield actually used. Accrued interest and
+   * the price input do not change. The response does not say which
+   * convention was applied.
+   * </pre>
+   *
+   * <code>.fintekkers.requests.valuation.YieldConventionProto yield_convention = 90;</code>
+   * @return The yieldConvention.
+   */
+  fintekkers.requests.valuation.YieldConventionProto getYieldConvention();
 }
