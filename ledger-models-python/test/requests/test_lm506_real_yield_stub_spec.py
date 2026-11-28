@@ -1,10 +1,10 @@
 """REAL_YIELD is solved on the dirty real price with the street stub
 convention (LM-506), the same convention LM-499 gives YIELD_TO_MATURITY, so
 TIPS YIELD_TO_MATURITY still equals REAL_YIELD. The catalog entry and the
-MeasureProto comment name the solve target (clean + real ACT/ACT accrued) ×
-index_ratio × face / 100, state w = DSC/E and flow k at k−1+w periods, keep
-"Same solver and conventions as YIELD_TO_MATURITY", and keep the clean price as
-the input. No proto field, enum value or number changes.
+MeasureProto comment name the solve target (clean + real accrued on ACT/ACT
+ICMA, the Treasury rule) × index_ratio × face / 100, state w = DSC/E and
+flow k at k−1+w periods, keep "Same solver and conventions as
+YIELD_TO_MATURITY", and keep the clean price as the input. No proto field, enum value or number changes.
 
 Entries and comments are found by name, never by line number.
 """
@@ -19,7 +19,8 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 MEASURE_PROTO = REPO_ROOT / "ledger-models-protos" / "fintekkers" / "models" / "position" / "measure.proto"
 CATALOG = REPO_ROOT / "ledger-models-protos" / "catalog" / "measures.json"
 
-DIRTY_REAL_TARGET = "(clean + real ACT/ACT accrued) × index_ratio × face / 100"
+# LM-516: real accrued names ACT/ACT ICMA, the Treasury rule for TIPS.
+DIRTY_REAL_TARGET = "(clean + real accrued on ACT/ACT ICMA, the Treasury rule) × index_ratio × face / 100"
 OLD_CLEAN_TARGET = "clean_price × index_ratio × face / 100"
 # k−1+w uses U+2212 (minus sign), as in LM-499.
 STUB = ["w = DSC/E", "k−1+w periods"]

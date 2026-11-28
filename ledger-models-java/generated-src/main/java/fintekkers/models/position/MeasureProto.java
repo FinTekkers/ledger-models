@@ -193,7 +193,8 @@ public enum MeasureProto
    * Formula:
    *   Solve for y (annual) such that:
    *   dirty price × face / 100 = Σ_{k=1}^{N} CF_k / (1 + y/f)^(k−1+w)
-   *   Where dirty price = clean price + ACT/ACT accrued per 100 face,
+   *   Where dirty price = clean price + accrued per 100 face on
+   *   the bond's day count (BondDetails.day_count, else its hierarchy default),
    *   CF_k = the k-th remaining coupon (plus the principal F, face or
    *   inflation-adjusted, at k = N), f = coupon frequency, N = number of
    *   remaining flows, w = DSC/E (see the stub convention below).
@@ -211,9 +212,11 @@ public enum MeasureProto
    *   - Street/SIFMA stub convention: w = DSC/E, the stub fraction to the next
    *     coupon (DSC = days from settlement to the next coupon, E = days in the
    *     coupon period); flow k falls at k−1+w periods; the yield is solved so
-   *     the discounted flows equal the dirty price (clean + ACT/ACT accrued).
+   *     the discounted flows equal the dirty price (clean + accrued on
+   *     the bond's day count (BondDetails.day_count, else its hierarchy default)).
    *     The price input is the clean price.
-   *   - Day count: ACT/ACT for accrued and for w, with no day-count choice until LM-498.
+   *   - Day count: the bond's day count (BondDetails.day_count, else its hierarchy default)
+   *     for accrued and for w.
    * Applicability: Bond, TIPS. Not meaningful for FRN (use DISCOUNT_MARGIN) or Equity.
    * Units: Decimal (0-1 scale; e.g. 0.06 = 6.00% annual).
    * </pre>
@@ -235,7 +238,8 @@ public enum MeasureProto
    *   - Street/SIFMA stub convention: w = DSC/E, the stub fraction to the next
    *     coupon (DSC = days from settlement to the next coupon, E = days in the
    *     coupon period); flow k falls at k−1+w periods; the yield is solved so
-   *     the discounted flows equal the dirty price (clean + ACT/ACT accrued).
+   *     the discounted flows equal the dirty price (clean + accrued on
+   *     the bond's day count (BondDetails.day_count, else its hierarchy default)).
    *     The price input is the clean price.
    * Applicability: Bond, TIPS. Not typically used for FRN (spread duration is the
    *   relevant risk measure). Not applicable to Equity or Cash.
@@ -250,7 +254,8 @@ public enum MeasureProto
    * The theoretical price of a bond computed as the sum of all future cashflows
    * (coupons + principal) discounted at the bond's yield to maturity.
    * Formula:
-   *   PV = Σ_{k=1}^{N} CF_k / (1 + y/f)^(k−1+w) / (face_value / 100) − ACT/ACT accrued per 100 face
+   *   PV = Σ_{k=1}^{N} CF_k / (1 + y/f)^(k−1+w) / (face_value / 100)
+   *     − accrued per 100 face on the bond's day count (BondDetails.day_count, else its hierarchy default)
    *   That is the dirty PV minus accrued, quoted as % of par.
    * The YTM used for discounting is computed via Newton-Raphson from the input price,
    * which guarantees the invariant:
@@ -261,7 +266,8 @@ public enum MeasureProto
    *   - Street/SIFMA stub convention: w = DSC/E, the stub fraction to the next
    *     coupon (DSC = days from settlement to the next coupon, E = days in the
    *     coupon period); flow k falls at k−1+w periods; the yield is solved so
-   *     the discounted flows equal the dirty price (clean + ACT/ACT accrued).
+   *     the discounted flows equal the dirty price (clean + accrued on
+   *     the bond's day count (BondDetails.day_count, else its hierarchy default)).
    *     The price input is the clean price.
    *   - For TIPS: the inflation-adjusted cash flows are discounted at REAL_YIELD,
    *     consistent with the scaled price clean_price × index_ratio (so the
@@ -279,8 +285,9 @@ public enum MeasureProto
    * an investor earns above the rate of inflation.
    * Formula (TIPS):
    *   Solve for r (annual) such that:
-   *   (clean + real ACT/ACT accrued) × index_ratio × face / 100 = Σ_{k=1}^{N} CF_k / (1 + r/f)^(k−1+w)
-   *   Where clean + real ACT/ACT accrued is the dirty real price per 100 real face,
+   *   (clean + real accrued on ACT/ACT ICMA, the Treasury rule) × index_ratio × face / 100 = Σ_{k=1}^{N} CF_k / (1 + r/f)^(k−1+w)
+   *   Where clean + real accrued on ACT/ACT ICMA (the Treasury rule for TIPS) is
+   *   the dirty real price per 100 real face,
    *   CF_k = the k-th remaining inflation-adjusted coupon (plus the
    *   inflation-adjusted principal at k = N), f = coupon frequency, N = number of
    *   remaining flows, w = DSC/E (see the stub convention below).
@@ -292,10 +299,11 @@ public enum MeasureProto
    *     coupon (DSC = days from settlement to the next coupon, E = days in the
    *     coupon period); flow k falls at k−1+w periods; the real yield is solved so
    *     the discounted inflation-adjusted flows equal the dirty real price
-   *     (clean + real ACT/ACT accrued) × index_ratio.
+   *     (clean + real accrued on ACT/ACT ICMA, the Treasury rule) × index_ratio.
    *     The price input is the clean price.
-   *   - Real accrued: ACT/ACT accrued on the real coupon per 100 real face, scaled
-   *     by index_ratio together with the clean price.
+   *   - Real accrued: accrued on ACT/ACT ICMA, the Treasury rule for TIPS, on the
+   *     real coupon per 100 real face, scaled by index_ratio together with the
+   *     clean price.
    *   - PRESENT_VALUE, MACAULAY_DURATION, MODIFIED_DURATION and CONVEXITY for TIPS
    *     are computed at this real yield on the inflation-adjusted cash flows.
    * Applicability: TIPS only. For nominal bonds, returns the same value as YTM.
@@ -344,7 +352,8 @@ public enum MeasureProto
    *   - Street/SIFMA stub convention: w = DSC/E, the stub fraction to the next
    *     coupon (DSC = days from settlement to the next coupon, E = days in the
    *     coupon period); flow k falls at k−1+w periods; the yield is solved so
-   *     the discounted flows equal the dirty price (clean + ACT/ACT accrued).
+   *     the discounted flows equal the dirty price (clean + accrued on
+   *     the bond's day count (BondDetails.day_count, else its hierarchy default)).
    *     The price input is the clean price.
    * Applicability: Bond, TIPS, FRN.
    * Units: fv_amount and pv_amount in dollars; coupon_rate as percentage.
@@ -632,7 +641,8 @@ public enum MeasureProto
    *   - Street/SIFMA stub convention: w = DSC/E, the stub fraction to the next
    *     coupon (DSC = days from settlement to the next coupon, E = days in the
    *     coupon period); flow k falls at k−1+w periods; the yield is solved so
-   *     the discounted flows equal the dirty price (clean + ACT/ACT accrued).
+   *     the discounted flows equal the dirty price (clean + accrued on
+   *     the bond's day count (BondDetails.day_count, else its hierarchy default)).
    *     The price input is the clean price.
    * Applicability: Bond, TIPS, FRN. UNIMPLEMENTED for Equity and Cash.
    * Units: Years² (e.g. 20.5 = 20.5 years²).
@@ -684,7 +694,8 @@ public enum MeasureProto
    *   - Street/SIFMA stub convention: w = DSC/E, the stub fraction to the next
    *     coupon (DSC = days from settlement to the next coupon, E = days in the
    *     coupon period); flow k falls at k−1+w periods; the yield is solved so
-   *     the discounted flows equal the dirty price (clean + ACT/ACT accrued).
+   *     the discounted flows equal the dirty price (clean + accrued on
+   *     the bond's day count (BondDetails.day_count, else its hierarchy default)).
    *     The price input is the clean price.
    * Applicability: Bond, TIPS, FRN. UNIMPLEMENTED for Equity and Cash.
    * Units: Years (dimensionally equivalent to years, interpreted as % per 100bp).
@@ -706,7 +717,8 @@ public enum MeasureProto
    *   - Street/SIFMA stub convention: w = DSC/E, the stub fraction to the next
    *     coupon (DSC = days from settlement to the next coupon, E = days in the
    *     coupon period); flow k falls at k−1+w periods; the yield is solved so
-   *     the discounted flows equal the dirty price (clean + ACT/ACT accrued).
+   *     the discounted flows equal the dirty price (clean + accrued on
+   *     the bond's day count (BondDetails.day_count, else its hierarchy default)).
    *     The price input is the clean price.
    * Applicability: Bond, TIPS, FRN. UNIMPLEMENTED for Equity and Cash.
    * Units: Dollars per basis point.
@@ -1066,7 +1078,8 @@ public enum MeasureProto
    * Formula:
    *   Solve for y (annual) such that:
    *   dirty price × face / 100 = Σ_{k=1}^{N} CF_k / (1 + y/f)^(k−1+w)
-   *   Where dirty price = clean price + ACT/ACT accrued per 100 face,
+   *   Where dirty price = clean price + accrued per 100 face on
+   *   the bond's day count (BondDetails.day_count, else its hierarchy default),
    *   CF_k = the k-th remaining coupon (plus the principal F, face or
    *   inflation-adjusted, at k = N), f = coupon frequency, N = number of
    *   remaining flows, w = DSC/E (see the stub convention below).
@@ -1084,9 +1097,11 @@ public enum MeasureProto
    *   - Street/SIFMA stub convention: w = DSC/E, the stub fraction to the next
    *     coupon (DSC = days from settlement to the next coupon, E = days in the
    *     coupon period); flow k falls at k−1+w periods; the yield is solved so
-   *     the discounted flows equal the dirty price (clean + ACT/ACT accrued).
+   *     the discounted flows equal the dirty price (clean + accrued on
+   *     the bond's day count (BondDetails.day_count, else its hierarchy default)).
    *     The price input is the clean price.
-   *   - Day count: ACT/ACT for accrued and for w, with no day-count choice until LM-498.
+   *   - Day count: the bond's day count (BondDetails.day_count, else its hierarchy default)
+   *     for accrued and for w.
    * Applicability: Bond, TIPS. Not meaningful for FRN (use DISCOUNT_MARGIN) or Equity.
    * Units: Decimal (0-1 scale; e.g. 0.06 = 6.00% annual).
    * </pre>
@@ -1108,7 +1123,8 @@ public enum MeasureProto
    *   - Street/SIFMA stub convention: w = DSC/E, the stub fraction to the next
    *     coupon (DSC = days from settlement to the next coupon, E = days in the
    *     coupon period); flow k falls at k−1+w periods; the yield is solved so
-   *     the discounted flows equal the dirty price (clean + ACT/ACT accrued).
+   *     the discounted flows equal the dirty price (clean + accrued on
+   *     the bond's day count (BondDetails.day_count, else its hierarchy default)).
    *     The price input is the clean price.
    * Applicability: Bond, TIPS. Not typically used for FRN (spread duration is the
    *   relevant risk measure). Not applicable to Equity or Cash.
@@ -1123,7 +1139,8 @@ public enum MeasureProto
    * The theoretical price of a bond computed as the sum of all future cashflows
    * (coupons + principal) discounted at the bond's yield to maturity.
    * Formula:
-   *   PV = Σ_{k=1}^{N} CF_k / (1 + y/f)^(k−1+w) / (face_value / 100) − ACT/ACT accrued per 100 face
+   *   PV = Σ_{k=1}^{N} CF_k / (1 + y/f)^(k−1+w) / (face_value / 100)
+   *     − accrued per 100 face on the bond's day count (BondDetails.day_count, else its hierarchy default)
    *   That is the dirty PV minus accrued, quoted as % of par.
    * The YTM used for discounting is computed via Newton-Raphson from the input price,
    * which guarantees the invariant:
@@ -1134,7 +1151,8 @@ public enum MeasureProto
    *   - Street/SIFMA stub convention: w = DSC/E, the stub fraction to the next
    *     coupon (DSC = days from settlement to the next coupon, E = days in the
    *     coupon period); flow k falls at k−1+w periods; the yield is solved so
-   *     the discounted flows equal the dirty price (clean + ACT/ACT accrued).
+   *     the discounted flows equal the dirty price (clean + accrued on
+   *     the bond's day count (BondDetails.day_count, else its hierarchy default)).
    *     The price input is the clean price.
    *   - For TIPS: the inflation-adjusted cash flows are discounted at REAL_YIELD,
    *     consistent with the scaled price clean_price × index_ratio (so the
@@ -1152,8 +1170,9 @@ public enum MeasureProto
    * an investor earns above the rate of inflation.
    * Formula (TIPS):
    *   Solve for r (annual) such that:
-   *   (clean + real ACT/ACT accrued) × index_ratio × face / 100 = Σ_{k=1}^{N} CF_k / (1 + r/f)^(k−1+w)
-   *   Where clean + real ACT/ACT accrued is the dirty real price per 100 real face,
+   *   (clean + real accrued on ACT/ACT ICMA, the Treasury rule) × index_ratio × face / 100 = Σ_{k=1}^{N} CF_k / (1 + r/f)^(k−1+w)
+   *   Where clean + real accrued on ACT/ACT ICMA (the Treasury rule for TIPS) is
+   *   the dirty real price per 100 real face,
    *   CF_k = the k-th remaining inflation-adjusted coupon (plus the
    *   inflation-adjusted principal at k = N), f = coupon frequency, N = number of
    *   remaining flows, w = DSC/E (see the stub convention below).
@@ -1165,10 +1184,11 @@ public enum MeasureProto
    *     coupon (DSC = days from settlement to the next coupon, E = days in the
    *     coupon period); flow k falls at k−1+w periods; the real yield is solved so
    *     the discounted inflation-adjusted flows equal the dirty real price
-   *     (clean + real ACT/ACT accrued) × index_ratio.
+   *     (clean + real accrued on ACT/ACT ICMA, the Treasury rule) × index_ratio.
    *     The price input is the clean price.
-   *   - Real accrued: ACT/ACT accrued on the real coupon per 100 real face, scaled
-   *     by index_ratio together with the clean price.
+   *   - Real accrued: accrued on ACT/ACT ICMA, the Treasury rule for TIPS, on the
+   *     real coupon per 100 real face, scaled by index_ratio together with the
+   *     clean price.
    *   - PRESENT_VALUE, MACAULAY_DURATION, MODIFIED_DURATION and CONVEXITY for TIPS
    *     are computed at this real yield on the inflation-adjusted cash flows.
    * Applicability: TIPS only. For nominal bonds, returns the same value as YTM.
@@ -1217,7 +1237,8 @@ public enum MeasureProto
    *   - Street/SIFMA stub convention: w = DSC/E, the stub fraction to the next
    *     coupon (DSC = days from settlement to the next coupon, E = days in the
    *     coupon period); flow k falls at k−1+w periods; the yield is solved so
-   *     the discounted flows equal the dirty price (clean + ACT/ACT accrued).
+   *     the discounted flows equal the dirty price (clean + accrued on
+   *     the bond's day count (BondDetails.day_count, else its hierarchy default)).
    *     The price input is the clean price.
    * Applicability: Bond, TIPS, FRN.
    * Units: fv_amount and pv_amount in dollars; coupon_rate as percentage.
@@ -1505,7 +1526,8 @@ public enum MeasureProto
    *   - Street/SIFMA stub convention: w = DSC/E, the stub fraction to the next
    *     coupon (DSC = days from settlement to the next coupon, E = days in the
    *     coupon period); flow k falls at k−1+w periods; the yield is solved so
-   *     the discounted flows equal the dirty price (clean + ACT/ACT accrued).
+   *     the discounted flows equal the dirty price (clean + accrued on
+   *     the bond's day count (BondDetails.day_count, else its hierarchy default)).
    *     The price input is the clean price.
    * Applicability: Bond, TIPS, FRN. UNIMPLEMENTED for Equity and Cash.
    * Units: Years² (e.g. 20.5 = 20.5 years²).
@@ -1557,7 +1579,8 @@ public enum MeasureProto
    *   - Street/SIFMA stub convention: w = DSC/E, the stub fraction to the next
    *     coupon (DSC = days from settlement to the next coupon, E = days in the
    *     coupon period); flow k falls at k−1+w periods; the yield is solved so
-   *     the discounted flows equal the dirty price (clean + ACT/ACT accrued).
+   *     the discounted flows equal the dirty price (clean + accrued on
+   *     the bond's day count (BondDetails.day_count, else its hierarchy default)).
    *     The price input is the clean price.
    * Applicability: Bond, TIPS, FRN. UNIMPLEMENTED for Equity and Cash.
    * Units: Years (dimensionally equivalent to years, interpreted as % per 100bp).
@@ -1579,7 +1602,8 @@ public enum MeasureProto
    *   - Street/SIFMA stub convention: w = DSC/E, the stub fraction to the next
    *     coupon (DSC = days from settlement to the next coupon, E = days in the
    *     coupon period); flow k falls at k−1+w periods; the yield is solved so
-   *     the discounted flows equal the dirty price (clean + ACT/ACT accrued).
+   *     the discounted flows equal the dirty price (clean + accrued on
+   *     the bond's day count (BondDetails.day_count, else its hierarchy default)).
    *     The price input is the clean price.
    * Applicability: Bond, TIPS, FRN. UNIMPLEMENTED for Equity and Cash.
    * Units: Dollars per basis point.

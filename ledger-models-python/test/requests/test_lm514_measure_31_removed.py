@@ -28,8 +28,10 @@ GENERATED = (":!*_pb2.py", ":!*_pb2.pyi", ":!*_pb.js", ":!*_pb.d.ts", ":!ledger-
 
 # sha256 of the whole measure.proto, comments included: main's file at
 # 1b276f14 with the measure 31 block (its 23 comment lines and the value,
-# lines 852-875) replaced by the LM-514 comment and the two reserved lines.
-MEASURE_PROTO_FULL_SHA256 = "df1f7b8741fd0617b07db0c45177133026a8ce8757afda8a197be90167a50655"
+# lines 852-875) replaced by the LM-514 comment and the two reserved lines,
+# then LM-516's day-count rewording in the measure comments (that file was
+# df1f7b87...; test_lm516_bond_day_count_wording.py checks the rewording alone).
+MEASURE_PROTO_FULL_SHA256 = "14f89013133e52dd2532fb27cfe8c9d7f5a9a76553608c55719a2fd8b7f0cf48"
 
 
 def test_lm514_name_only_in_reserved_line():

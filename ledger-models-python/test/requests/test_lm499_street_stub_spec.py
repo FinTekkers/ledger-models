@@ -1,8 +1,9 @@
 """The street/SIFMA stub convention for fixed-coupon measures (LM-499).
 YIELD_TO_MATURITY, MACAULAY_DURATION, CONVEXITY, MODIFIED_DURATION, DV01,
 PRESENT_VALUE and PRESENT_VALUE_CASHFLOWS state w = DSC/E, flow k at k−1+w
-periods and a yield solved against the dirty price (clean + ACT/ACT accrued),
-in the catalog and in the MeasureProto comments. The coupon-date assumptions
+periods and a yield solved against the dirty price (clean + accrued on the
+bond's day count since LM-516), in the catalog and in the MeasureProto
+comments. The coupon-date assumptions
 are gone, the TIPS and FRN lines in these entries are unchanged, the price
 input stays clean, and no proto field, enum value or number changes.
 
@@ -26,7 +27,9 @@ SEVEN = ("YIELD_TO_MATURITY", "MACAULAY_DURATION", "CONVEXITY", "MODIFIED_DURATI
          "PRESENT_VALUE", "PRESENT_VALUE_CASHFLOWS")
 
 # k−1+w uses U+2212 (minus sign), as in the issue.
-STUB = ["w = DSC/E", "k−1+w periods", "dirty price (clean + ACT/ACT accrued)"]
+# LM-516: accrued follows the bond's day count, no longer a fixed ACT/ACT.
+BOND_DAY_COUNT = "the bond's day count (BondDetails.day_count, else its hierarchy default)"
+STUB = ["w = DSC/E", "k−1+w periods", f"dirty price (clean + accrued on {BOND_DAY_COUNT})"]
 CLEAN_INPUT = "The price input is the clean price"
 MACAULAY_T = "t_k = (k−1+w)/f"
 CONVEXITY_WEIGHT = "(k−1+w)(k+w)/(f²(1+y/f)²)"
@@ -128,10 +131,12 @@ def test_each_entry_states_stub_and_dirty_price_solve(name):
             assert phrase in text, (name, phrase)
 
 
-def test_yield_to_maturity_states_act_act_without_day_count_choice():
+def test_yield_to_maturity_states_bond_day_count():
+    # LM-516: the day count is the bond's own; the "until LM-498" sentence is gone.
     for text in (_text("YIELD_TO_MATURITY"), _comment("YIELD_TO_MATURITY")):
-        assert "Day count: ACT/ACT" in text
-        assert "no day-count choice until LM-498" in text
+        assert f"Day count: {BOND_DAY_COUNT} for accrued and for w" in text
+        assert "Day count: ACT/ACT" not in text
+        assert "LM-498" not in text
 
 
 def test_duration_convexity_dv01_formulas():

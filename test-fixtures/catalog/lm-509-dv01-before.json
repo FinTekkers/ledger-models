@@ -1,6 +1,6 @@
 {
   "item": "LM-509",
-  "note": "The DV01 (25) catalog entry and measure.proto comment block (with its declaration) on main at c020a989, before LM-509. LM-509 leaves both unchanged.",
+  "note": "The DV01 (25) catalog entry and measure.proto comment block (with its declaration) on main at c020a989, before LM-509. LM-509 leaves both unchanged. LM-516 rewords the day count in the stub assumption (\"ACT/ACT accrued\" becomes accrued on the bond's day count); the entry and block below carry that wording.",
   "entry": {
     "name": "DV01",
     "enum_value": 25,
@@ -20,7 +20,7 @@
       "TIPS"
     ],
     "model_assumptions": [
-      "Street/SIFMA stub convention: w = DSC/E, the stub fraction to the next coupon (DSC = days from settlement to the next coupon, E = days in the coupon period); flow k falls at k−1+w periods; the yield is solved so the discounted flows equal the dirty price (clean + ACT/ACT accrued). The price input is the clean price."
+      "Street/SIFMA stub convention: w = DSC/E, the stub fraction to the next coupon (DSC = days from settlement to the next coupon, E = days in the coupon period); flow k falls at k−1+w periods; the yield is solved so the discounted flows equal the dirty price (clean + accrued on the bond's day count (BondDetails.day_count, else its hierarchy default)). The price input is the clean price."
     ],
     "implemented": true,
     "computed_by": "valuation-service",
@@ -29,5 +29,5 @@
       "MARKET_VALUE"
     ]
   },
-  "proto_block": "  // DV01 (Dollar Value of 01) = the dollar P&L impact of a 1bp (0.01%) yield increase.\n  //\n  // Formula:\n  //   DV01 = ModifiedDuration × dirty price × face × 0.0001\n  //   Where dirty price is per unit of face (the % of par dirty price / 100) and\n  //   face is the position's face.\n  //\n  // For ModifiedDuration=5, dirty price 100.50 and face $1,000,000:\n  //   DV01 = 5 × 1.005 × 1,000,000 × 0.0001 = $502.50 per bp\n  //\n  // Model assumptions:\n  //   - Street/SIFMA stub convention: w = DSC/E, the stub fraction to the next\n  //     coupon (DSC = days from settlement to the next coupon, E = days in the\n  //     coupon period); flow k falls at k−1+w periods; the yield is solved so\n  //     the discounted flows equal the dirty price (clean + ACT/ACT accrued).\n  //     The price input is the clean price.\n  //\n  // Applicability: Bond, TIPS, FRN. UNIMPLEMENTED for Equity and Cash.\n  // Units: Dollars per basis point.\n  DV01 = 25;\n"
+  "proto_block": "  // DV01 (Dollar Value of 01) = the dollar P&L impact of a 1bp (0.01%) yield increase.\n  //\n  // Formula:\n  //   DV01 = ModifiedDuration × dirty price × face × 0.0001\n  //   Where dirty price is per unit of face (the % of par dirty price / 100) and\n  //   face is the position's face.\n  //\n  // For ModifiedDuration=5, dirty price 100.50 and face $1,000,000:\n  //   DV01 = 5 × 1.005 × 1,000,000 × 0.0001 = $502.50 per bp\n  //\n  // Model assumptions:\n  //   - Street/SIFMA stub convention: w = DSC/E, the stub fraction to the next\n  //     coupon (DSC = days from settlement to the next coupon, E = days in the\n  //     coupon period); flow k falls at k−1+w periods; the yield is solved so\n  //     the discounted flows equal the dirty price (clean + accrued on\n  //     the bond's day count (BondDetails.day_count, else its hierarchy default)).\n  //     The price input is the clean price.\n  //\n  // Applicability: Bond, TIPS, FRN. UNIMPLEMENTED for Equity and Cash.\n  // Units: Dollars per basis point.\n  DV01 = 25;\n"
 }
