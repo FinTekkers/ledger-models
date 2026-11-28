@@ -13,7 +13,7 @@ use ledger_models::fintekkers::models::util::LocalDateProto;
 use ledger_models::fintekkers::models::security::index::IndexTypeProto;
 use ledger_models::fintekkers::requests::valuation::{
     product_input, BondInput, ProductInput, SecurityBasedCurveInput, SecurityCurvePoint,
-    ValuationRequestProto,
+    ValuationRequestProto, YieldConventionProto,
 };
 use prost::Message;
 
@@ -84,6 +84,7 @@ fn bond_input_clean_price_survives_roundtrip() {
         security: Some(treasury_security()),
         clean_price: Some(decimal("98.50")),
         benchmark_curve: None,
+        yield_convention: YieldConventionProto::Compounded as i32,
         cost_basis: None,
     };
     let original = ProductInput {
@@ -106,6 +107,7 @@ fn bond_input_security_fields_survive_roundtrip() {
         security: Some(treasury_security()),
         clean_price: Some(decimal("101.25")),
         benchmark_curve: None,
+        yield_convention: YieldConventionProto::Compounded as i32,
         cost_basis: None,
     };
     let original = ProductInput {
@@ -138,6 +140,7 @@ fn bond_input_with_benchmark_curve_survives_roundtrip() {
         security: Some(treasury_security()),
         clean_price: Some(decimal("99.75")),
         benchmark_curve: Some(treasury_curve()),
+        yield_convention: YieldConventionProto::Compounded as i32,
         cost_basis: None,
     };
     let original = ProductInput {
@@ -169,6 +172,7 @@ fn valuation_request_with_bond_product_input_survives_roundtrip() {
         security: Some(treasury_security()),
         clean_price: Some(decimal("98.50")),
         benchmark_curve: None,
+        yield_convention: YieldConventionProto::Compounded as i32,
         cost_basis: None,
     };
     let original = ValuationRequestProto {
@@ -196,6 +200,7 @@ fn bond_and_frn_are_distinct_oneof_variants() {
         security: Some(treasury_security()),
         clean_price: Some(decimal("100.00")),
         benchmark_curve: None,
+        yield_convention: YieldConventionProto::Compounded as i32,
         cost_basis: None,
     };
     let original = ProductInput {

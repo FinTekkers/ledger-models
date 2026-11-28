@@ -103,8 +103,7 @@ def test_new_field_number_and_type(message, name, number, kind):
 
 def test_new_request_and_response_numbers_were_unused():
     # The numbers on main (c020a989) before LM-509; reserved 20, 22, 24, 25.
-    # LM-522 later adds yield_convention = 90 (test_lm522_yield_convention.py).
-    assert set(ValuationRequestProto.DESCRIPTOR.fields_by_number) - {90} == {1, 2, 10, 21, 23, 30, 70, 80}
+    assert set(ValuationRequestProto.DESCRIPTOR.fields_by_number) == {1, 2, 10, 21, 23, 30, 70, 80}
     assert set(ValuationResponseProto.DESCRIPTOR.fields_by_number) == {1, 2, 20, 30, 40, 50, 60, 61}
 
 
