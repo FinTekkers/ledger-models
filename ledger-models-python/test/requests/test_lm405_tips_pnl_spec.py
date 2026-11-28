@@ -1,12 +1,15 @@
-"""The TIPS spec for PROFIT_LOSS and PROFIT_LOSS_PERCENT (LM-405). Both the
-measure.proto comments and the catalog entries state the nominal clean formula
-with both sides index-adjusted, the lot settlement date, the absent rule and
-31 CFR 356 Appendix B rounding, with the 912810RL4 example. The example is
-re-derived here from the owner-supplied inputs in
+"""The TIPS spec for PROFIT_LOSS and PROFIT_LOSS_PERCENT (LM-405, amended by
+LM-519). Both the measure.proto comments and the catalog entries state the
+nominal formula with both sides index-adjusted, the lot settlement date, the
+absent rule and 31 CFR 356 Appendix B rounding, with the 912810RL4 example.
+LM-519 deliberately supersedes LM-405's "accrued interest is excluded on both
+sides": P&L is full market value - full cost, so accrued is included on both
+sides. The example is re-derived here from the inputs in
 test-fixtures/tips/912810RL4.json, never from service output. REFERENCE_CPI,
 INDEX_RATIO, MARKET_VALUE and ADJUSTED_COST_BASIS state Appendix B rounding, no
 shipped text says "unrounded", and the non-TIPS PROFIT_LOSS and
-PROFIT_LOSS_PERCENT text from before LM-405 stays.
+PROFIT_LOSS_PERCENT text from before LM-405 stayed until LM-519 (checked on
+the text with LM-519 swapped back, lm519_undo).
 
 Comments are found by the name they document, never by line number.
 """
@@ -18,6 +21,7 @@ from decimal import ROUND_HALF_UP, Decimal, localcontext
 from pathlib import Path
 
 import pytest
+from lm519_undo import block, undo_catalog, undone_proto
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 MEASURE = REPO_ROOT / "ledger-models-protos" / "fintekkers" / "models" / "position" / "measure.proto"
@@ -47,11 +51,14 @@ FORMULA = {
         "open_date plus the product's settlement lag",
         "t+1 business day for treasuries",
         "valuation-service owns the lag",
-        "accrued interest is excluded on both sides",
+        # LM-519: full market value - full cost.
+        "price_i / 100 * indexratio(s_i) * face_i + accruedinterest(s_i, face_i)",
+        "scaled by indexratio(s_i)",
+        "accrued interest is included on both sides",
     ],
     "PROFIT_LOSS_PERCENT": [
         "profitlosspercent = profitloss / costside",
-        "accrued interest is excluded on both sides",
+        "accrued interest is included on both sides",
     ],
 }
 # Each trigger is its own phrase: a bare "absent" would pass on any one of them.
@@ -62,7 +69,10 @@ ABSENT = [
     "never 0",
     "never the real-price fallback",
 ]
-NUMBERS = ["96,961.94", "96,159.37", "-802.57"]
+NUMBERS = {
+    "PROFIT_LOSS": ["96,961.94", "480.22", "97,442.16", "96,159.37", "214.45", "96,373.82", "-1,068.34"],
+    "PROFIT_LOSS_PERCENT": ["97,442.16", "96,373.82", "-1,068.34"],
+}
 
 
 def _block(path: Path, declaration: str) -> str:
@@ -115,8 +125,7 @@ def test_absent_rule_names_every_trigger(name, phrase, source):
 
 
 @pytest.mark.parametrize("source", SOURCES)
-@pytest.mark.parametrize("number", NUMBERS)
-@pytest.mark.parametrize("name", PNL)
+@pytest.mark.parametrize("name,number", [(n, x) for n in PNL for x in NUMBERS[n]])
 def test_912810rl4_example_numbers_are_stated(name, number, source):
     assert number in _texts(name)[source]
 
@@ -151,7 +160,7 @@ def test_catalog_parses_and_pnl_entries_carry_the_example():
     by_name = {m["name"]: m for m in entries}
     for name in PNL:
         text = json.dumps(by_name[name], ensure_ascii=False)
-        for number in NUMBERS:
+        for number in NUMBERS[name]:
             assert number in text, (name, number)
     for entry in entries:
         assert "unrounded" not in json.dumps(entry).lower(), entry["name"]
@@ -186,6 +195,24 @@ def _index_ratio(day: date) -> Decimal:
     return _round(_reference_cpi(day) / Decimal(EXAMPLE["security"]["base_cpi"]), "0.00001")
 
 
+def _coupon_period(day: date) -> tuple:
+    """The coupon period (start, end) holding `day`: start <= day < end."""
+    dates = sorted(date(year, month, dom) for year in (day.year - 1, day.year, day.year + 1)
+                   for month, dom in EXAMPLE["security"]["coupon_month_days"])
+    start = max(d for d in dates if d <= day)
+    return start, min(d for d in dates if d > start)
+
+
+def _accrued(day: date, index_ratio: Decimal, face: Decimal) -> tuple:
+    """TIPS ACCRUED_INTEREST at settlement `day`: ACT/ACT ICMA real accrued
+    scaled by the index ratio, rounded to cents (LM-519)."""
+    assert EXAMPLE["security"]["day_count"] == "ACT_ACT_ICMA"
+    start, end = _coupon_period(day)
+    days, period = (day - start).days, (end - start).days
+    rate, frequency = Decimal(EXAMPLE["security"]["coupon_rate"]), EXAMPLE["security"]["coupon_frequency"]
+    return days, period, _round(rate / frequency * days / period * index_ratio * face, "0.01")
+
+
 def _derived() -> dict:
     with localcontext() as ctx:
         ctx.prec = 50
@@ -193,14 +220,26 @@ def _derived() -> dict:
         settles = date.fromisoformat(lot["settlement_date"])
         valued = date.fromisoformat(valuation["date"])
         face = Decimal(lot["face"])
-        cost = _round(Decimal(lot["real_price"]) / 100 * _index_ratio(settles) * face, "0.01")
-        market = _round(Decimal(valuation["real_clean_price"]) / 100 * _index_ratio(valued) * face, "0.01")
+        clean_cost = _round(Decimal(lot["real_price"]) / 100 * _index_ratio(settles) * face, "0.01")
+        clean_market = _round(Decimal(valuation["real_clean_price"]) / 100 * _index_ratio(valued) * face, "0.01")
+        lot_days, lot_period, lot_accrued = _accrued(settles, _index_ratio(settles), face)
+        val_days, val_period, val_accrued = _accrued(valued, _index_ratio(valued), face)
+        # Each clean part and each accrued rounded to cents, then added (LM-519).
+        cost, market = clean_cost + lot_accrued, clean_market + val_accrued
         return {
             "lot_reference_cpi": _reference_cpi(settles),
             "lot_index_ratio": _index_ratio(settles),
+            "clean_cost": clean_cost,
+            "lot_accrued_days": Decimal(lot_days),
+            "lot_period_days": Decimal(lot_period),
+            "lot_accrued": lot_accrued,
             "cost": cost,
             "valuation_reference_cpi": _reference_cpi(valued),
             "valuation_index_ratio": _index_ratio(valued),
+            "clean_market": clean_market,
+            "valuation_accrued_days": Decimal(val_days),
+            "valuation_period_days": Decimal(val_period),
+            "valuation_accrued": val_accrued,
             "market": market,
             "profit_loss": market - cost,
             "profit_loss_percent": _round((market - cost) / cost, "0.0000001"),
@@ -224,21 +263,34 @@ def test_example_is_re_derived_from_the_inputs(key):
 
 def test_profit_loss_is_the_difference_of_the_rounded_sides():
     derived = _derived()
-    assert (derived["cost"], derived["market"], derived["profit_loss"]) == (
-        Decimal("96961.94"), Decimal("96159.37"), Decimal("-802.57"))
+    # LM-405's clean sides stay as the clean parts; LM-519 adds each side's accrued.
+    assert (derived["clean_cost"], derived["clean_market"]) == (Decimal("96961.94"), Decimal("96159.37"))
+    assert derived["cost"] == Decimal("96961.94") + Decimal("480.22") == Decimal("97442.16")
+    assert derived["market"] == Decimal("96159.37") + Decimal("214.45") == Decimal("96373.82")
+    assert derived["profit_loss"] == Decimal("96373.82") - Decimal("97442.16") == Decimal("-1068.34")
+
+
+def test_accrual_periods_are_act_act_icma():
+    assert _coupon_period(date(2026, 7, 28)) == (date(2026, 2, 15), date(2026, 8, 15))
+    assert _coupon_period(date(2026, 10, 28)) == (date(2026, 8, 15), date(2027, 2, 15))
 
 
 @pytest.mark.parametrize("source", SOURCES)
 def test_documented_numbers_equal_the_derived_ones(source):
-    derived = _derived()
+    d = _derived()
     pl, plp = _texts("PROFIT_LOSS")[source], _texts("PROFIT_LOSS_PERCENT")[source]
     for key in ("lot_reference_cpi", "lot_index_ratio", "valuation_reference_cpi", "valuation_index_ratio"):
-        assert str(derived[key]) in pl, key
-    sides = (_money(derived["market"]), _money(derived["cost"]))
-    assert f"costside = 68.1875 / 100 * {derived['lot_index_ratio']} * 100,000 = {sides[1]}" in pl
-    assert f"marketside = 67.625 / 100 * {derived['valuation_index_ratio']} * 100,000 = {sides[0]}" in pl
-    assert f"profitloss = {sides[0]} - {sides[1]} = {_money(derived['profit_loss'])}" in pl
-    assert f"= {_money(derived['profit_loss'])} / {sides[1]} = {derived['profit_loss_percent']}" in plp
+        assert str(d[key]) in pl, key
+    assert f"clean cost = 68.1875 / 100 * {d['lot_index_ratio']} * 100,000 = {_money(d['clean_cost'])}" in pl
+    assert (f"accrued paid = 0.0075 / 2 * {d['lot_accrued_days']} / {d['lot_period_days']} * "
+            f"{d['lot_index_ratio']} * 100,000 = {_money(d['lot_accrued'])}") in pl
+    assert f"costside = {_money(d['clean_cost'])} + {_money(d['lot_accrued'])} = {_money(d['cost'])}" in pl
+    assert f"clean value = 67.625 / 100 * {d['valuation_index_ratio']} * 100,000 = {_money(d['clean_market'])}" in pl
+    assert (f"accrued = 0.0075 / 2 * {d['valuation_accrued_days']} / {d['valuation_period_days']} * "
+            f"{d['valuation_index_ratio']} * 100,000 = {_money(d['valuation_accrued'])}") in pl
+    assert f"marketside = {_money(d['clean_market'])} + {_money(d['valuation_accrued'])} = {_money(d['market'])}" in pl
+    assert f"profitloss = {_money(d['market'])} - {_money(d['cost'])} = {_money(d['profit_loss'])}" in pl
+    assert f"= {_money(d['profit_loss'])} / {_money(d['cost'])} = {d['profit_loss_percent']}" in plp
 
 
 def test_reference_cpi_example_rounds_to_5_decimals():
@@ -246,7 +298,9 @@ def test_reference_cpi_example_rounds_to_5_decimals():
     assert "= 320.72580645... → 320.72581" in _prose(_block(MEASURE, "REFERENCE_CPI"))
 
 
-# ── Guardrail 2: the non-TIPS text stays ───────────────────────────────────
+# ── Guardrail 2: the non-TIPS text stayed until LM-519 ─────────────────────
+# LM-519 replaced the clean-cost bond formula; these run on the text with
+# LM-519 swapped back (lm519_undo).
 
 def _in_order(old: list, new: list) -> bool:
     """Every item of `old` appears in `new`, in the same order."""
@@ -257,7 +311,7 @@ def _in_order(old: list, new: list) -> bool:
 @pytest.mark.parametrize("name", PNL)
 def test_original_proto_comment_lines_are_kept_in_order(name):
     old = BEFORE["measure_proto_comment_lines"][name]
-    new = _block(MEASURE, name).splitlines()
+    new = block(undone_proto(), name).splitlines()
     assert _in_order(old, new)
     # The original formula, examples and absent rule all sit above the TIPS paragraph.
     tips = next(i for i, line in enumerate(new) if line.startswith("  // Formula (TIPS):"))
@@ -268,7 +322,8 @@ def test_original_proto_comment_lines_are_kept_in_order(name):
 
 @pytest.mark.parametrize("name", PNL)
 def test_original_catalog_entry_is_kept(name):
-    before, entry = BEFORE["catalog"][name], _entries()[name]
+    before = BEFORE["catalog"][name]
+    entry = {m["name"]: m for m in undo_catalog(json.loads(CATALOG.read_text()))["measures"]}[name]
     assert entry["formula"].startswith(before["formula"] + "; TIPS: ")
     assert _in_order(before["model_assumptions"], entry["model_assumptions"])
     assert entry["model_assumptions"][:len(before["model_assumptions"])] == before["model_assumptions"]

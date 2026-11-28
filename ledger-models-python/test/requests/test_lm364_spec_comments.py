@@ -12,6 +12,7 @@ import re
 from pathlib import Path
 
 import pytest
+from lm519_undo import block, undone_proto
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 MEASURE = REPO_ROOT / "ledger-models-protos" / "fintekkers" / "models" / "position" / "measure.proto"
@@ -101,13 +102,15 @@ def test_units_are_per_100_face_and_per_100_original_face_for_tips():
         assert "tips: per 100 original face, in nominal dollars" in text
 
 
+# LM-519 rewrote both comments (full value, full cost); these checks run on
+# measure.proto with its text swapped back (lm519_undo).
 def test_unadjusted_cost_basis_comment_is_unchanged():
     name = "UNADJUSTED_COST_BASIS"
-    assert _block(MEASURE, name) == UNCHANGED["measure_proto_comments"][name]
+    assert block(undone_proto(), name).rstrip("\n") == UNCHANGED["measure_proto_comments"][name]
 
 
 def test_profit_loss_comment_keeps_its_original_lines_in_order():
-    rest = iter(_block(MEASURE, "PROFIT_LOSS").splitlines())
+    rest = iter(block(undone_proto(), "PROFIT_LOSS").splitlines())
     assert all(line in rest for line in UNCHANGED["measure_proto_comments"]["PROFIT_LOSS"].splitlines())
 
 

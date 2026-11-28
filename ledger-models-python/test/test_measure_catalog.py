@@ -24,7 +24,9 @@ catalog entries; the rest of each comment and entry stays as it was. LM-506
 restates REAL_YIELD's formula and model_assumptions, and its proto comment, for
 the street stub convention on the dirty real price; every other key stays as
 it was. LM-509 appended measure 31 and LM-514 removed it again, reserving its
-number and name; DV01 (25) stays as it was."""
+number and name; DV01 (25) stays as it was. LM-519 rewrites MARKET_VALUE,
+UNADJUSTED_COST_BASIS, PROFIT_LOSS and PROFIT_LOSS_PERCENT (full value, full
+cost); the freezes below run with those swapped back (lm519_undo)."""
 import hashlib
 import json
 import re
@@ -37,6 +39,7 @@ import pytest
 from fintekkers.models.position import measure_pb2
 from fintekkers.models.security import product_type_pb2
 from fintekkers.wrappers.models.security.product_inputs import _measures_for_input_type_in, measures_for_input_type
+from lm519_undo import undone_catalog, undone_proto
 
 _PYTHON = Path(__file__).resolve().parents[1]
 SOURCE = _PYTHON.parent / "ledger-models-protos" / "catalog" / "measures.json"
@@ -96,7 +99,7 @@ def test_lm364_leaves_unadjusted_cost_basis_and_profit_loss_unchanged(name):
     if LM364_UNCHANGED["catalog"][name] is None:
         pytest.skip(f"{name} had no entry before LM-364; LM-402 added one")
     baseline = LM364_UNCHANGED["catalog"][name]
-    entry = {m["name"]: m for m in json.loads(SOURCE.read_text())["measures"]}[name]
+    entry = {m["name"]: m for m in undone_catalog(SOURCE)["measures"]}[name]
     assert set(entry) - set(baseline) <= LM403_KEYS
     assert {key: entry.get(key) for key in baseline} == baseline
 
@@ -165,7 +168,7 @@ INPUT_TYPES = ("bond", "tips", "frn", "mbs", "equity", "cash")
 def test_lm425_catalog_edits_touch_only_applies_to_and_implemented():
     # Later items append entries (LM-433: INFLATION_COMPENSATION); the
     # LM-425 entries stay first, in order.
-    after = json.loads(SOURCE.read_text())["measures"][:len(LM425_BEFORE)]
+    after = undone_catalog(SOURCE)["measures"][:len(LM425_BEFORE)]
     assert [m["name"] for m in after] == [m["name"] for m in LM425_BEFORE]
     for old, new in zip(LM425_BEFORE, after):
         assert set(new) == set(old), new["name"]
@@ -337,7 +340,7 @@ def _assert_lm496_fallback(old, new):
 @pytest.mark.parametrize("path", CATALOGS.values(), ids=CATALOGS.keys())
 def test_lm456_catalogs_differ_from_v1_1_39_only_in_accrued_interest_tips(path):
     before = LM456_BEFORE["catalog"]
-    after = json.loads(path.read_text())
+    after = undone_catalog(path)
     assert "v1.1.39" in LM456_BEFORE["note"]
     assert list(after) == list(before)
     for key in set(before) - {"measures"}:
@@ -376,7 +379,8 @@ def test_lm456_catalogs_differ_from_v1_1_39_only_in_accrued_interest_tips(path):
 # ACCRUED_INTEREST comment, the comments of the seven LM-499 entries and the
 # LM-506 REAL_YIELD comment cut out (computed on main at e50ec873, before the
 # LM-506 edit), the two LM-496 `Unpublished CPI-U month` bullets cut out by
-# _lm496_strip, and the LM-509 / LM-514 changes cut out by _lm509_strip. A later item
+# _lm496_strip, the LM-509 / LM-514 changes cut out by _lm509_strip and the LM-519
+# comments swapped back by lm519_undo. A later item
 # that edits measure.proto must update this hash (or retire the test).
 LM459_PROTO_OUTSIDE_COMMENT_SHA256 = "ea2ab69d7c738e9081c5d9e5b86e9609de8c32e2dbd69de6e38f456adf6f803f"
 LM459_FORMULA = (
@@ -430,7 +434,7 @@ def test_lm459_tips_example_recomputes_to_stated_cents():
 
 
 def test_lm459_proto_outside_accrued_interest_comment_unchanged():
-    proto = _lm496_strip(_lm509_strip(MEASURE_PROTO.read_text()))
+    proto = _lm496_strip(_lm509_strip(undone_proto()))
     outside = proto
     for name in ("ACCRUED_INTEREST",) + LM499_MEASURES + LM506_MEASURES:
         comment = _proto_comment(f"{name} = {measure_pb2.MeasureProto.Value(name)};")

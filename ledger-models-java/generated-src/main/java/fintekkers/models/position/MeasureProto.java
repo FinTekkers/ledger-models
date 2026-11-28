@@ -42,21 +42,44 @@ public enum MeasureProto
   DIRECTED_QUANTITY(1),
   /**
    * <pre>
-   * The current dollar value of a position at the given market price.
-   * Formula:
+   * The current dollar value of a position at the given market price. For
+   * bonds, TIPS and FRNs it is the full (dirty) value of the position: the
+   * clean value plus ACCRUED_INTEREST (LM-519, owner ruling of 28 Nov 2026).
+   * Equity and cash have no accrued interest; their formula is unchanged.
+   * Formula (Equity and Cash):
    *   MarketValue = (price * face_value / 100) * (directed_quantity / face_value)
    *               = price / 100 * directed_quantity
    *   Where price is quoted as a percentage of par (e.g. 95 means 95% of face).
-   * Example: face=1000, price=95, qty=20000 → MV = 95/100 * 20000 = 19,000.
-   * Formula (TIPS): the real clean price is scaled by the index ratio.
+   * Example (no accrued interest): face=1000, price=95, qty=20000 → MV = 95/100 * 20000 = 19,000.
+   * Formula (Bond and FRN): clean value plus accrued interest.
+   *   MarketValue = clean_price / 100 * directed_quantity + ACCRUED_INTEREST
+   *   Where clean_price is the market clean price per 100 face (CLEAN_PRICE)
+   *   and ACCRUED_INTEREST is the position's accrued interest in dollars, on
+   *   the bond's day count (BondDetails.day_count, else its hierarchy default),
+   *   at the settlement date ACCRUED_INTEREST uses (LM-509). Zero-coupon
+   *   bonds accrue 0, so their full value equals their clean value.
+   * Formula (TIPS): the real clean price is scaled by the index ratio, plus
+   *   the inflation-adjusted accrued interest.
    *   MarketValue = (clean_price / 100 * face_value * index_ratio) * (directed_quantity / face_value)
-   *               = clean_price / 100 * index_ratio * directed_quantity
+   *                 + ACCRUED_INTEREST
+   *               = clean_price / 100 * index_ratio * directed_quantity + ACCRUED_INTEREST
    *   Where index_ratio is INDEX_RATIO: rounded to 5 decimals per 31 CFR 356
    *   Appendix B, and unfloored. The deflation floor does not apply to market
-   *   value (see INFLATION_ADJUSTED_PRINCIPAL).
-   *   The TIPS result is rounded to cents (a project rule, not Appendix B
-   *   text), so it equals the PROFIT_LOSS (TIPS) market side.
-   * Example (TIPS): price=97.5, index_ratio=1.2, qty=20000 → MV = 97.5/100 * 1.2 * 20000 = 23,400.
+   *   value (see INFLATION_ADJUSTED_PRINCIPAL). ACCRUED_INTEREST is the TIPS
+   *   accrued: the real accrued scaled by the same index ratio.
+   * Rounding (Bond, TIPS, FRN; a project rule, not Appendix B text): the
+   *   clean part and ACCRUED_INTEREST are each rounded to cents, then added.
+   *   So the TIPS result equals the PROFIT_LOSS (TIPS) market side.
+   * Example (Bond): CRWV 9.25% 2030, 1,000,000 face at 81.375, settle 2026-11-30:
+   *   813,750 + 45,993.06 = 859,743.06.
+   *   Clean part: 81.375 / 100 * 1,000,000 = 813,750.
+   *   ACCRUED_INTEREST: 30/360 US, coupons Jun 1 and Dec 1, from 2026-06-01:
+   *     179 of the period's 180 days, 0.0925 / 2 * 179 / 180 * 1,000,000
+   *     = 45,993.0555... → 45,993.06.
+   * Example (TIPS): price=97.5, index_ratio=1.2, qty=20000, settling on a
+   *   coupon date (ACCRUED_INTEREST 0) → MV = 97.5/100 * 1.2 * 20000 + 0 = 23,400.
+   * P&amp;L: PROFIT_LOSS is full market value − full cost, so accrued interest is
+   *   on both sides for bonds, TIPS and FRNs (see PROFIT_LOSS).
    * Model assumptions: None — this is a direct mark-to-market calculation.
    * Applicability: Bond, TIPS, FRN, Equity (price=share price, face_value=1), Cash.
    * Units: Dollars (or settlement currency).
@@ -72,6 +95,9 @@ public enum MeasureProto
    * Formula: Returns the input price as-is (quoted as % of par for bonds).
    *   Over time this may incorporate adjustments such as stock splits.
    * Model assumptions: None — pass-through of the input price.
+   *   It is a per-100 clean price, not the full cost: it carries no accrued
+   *   interest. PROFIT_LOSS for Bond, TIPS and FRN does not use it; it uses
+   *   the full cost from the lots (LM-519). Equity and cash still use it.
    * Applicability: Bond, TIPS, FRN, Equity, Cash.
    * Units: Quoted price (% of par for bonds; dollar price for equities).
    * </pre>
@@ -484,24 +510,45 @@ public enum MeasureProto
   /**
    * <pre>
    * The profit or loss on a position relative to its cost basis.
-   * Formula:
+   * Rule (LM-519): PROFIT_LOSS = full market value − full cost. Full cost
+   *   includes the accrued interest paid at purchase. Coupon income is booked
+   *   as child cash (LM-493 decision 5) and is never part of PROFIT_LOSS.
+   * Formula (Equity and Cash):
    *   ProfitLoss = MarketValue - (UnadjustedCostBasis / d * DirectedQuantity)
-   *   Where d = 100 for par-quoted securities (bonds, TIPS, FRNs) and
-   *   d = 1 for dollar-quoted securities (equities, cash).
-   * Example (bond): MV=19,000, UCB=90 (% of par), qty=20000 face →
-   *   ProfitLoss = 19000 - (90 / 100 * 20000) = 19000 - 18000 = 1,000.
+   *   Where d = 1 for dollar-quoted securities (equities, cash). They have no
+   *   accrued interest, so MarketValue and this cost are both full.
    * Example (equity): MV=5,500, UCB=50 (dollars per share), qty=100 →
    *   ProfitLoss = 5500 - (50 / 1 * 100) = 5500 - 5000 = 500.
-   * The measure is absent, never 0, when MarketValue, UnadjustedCostBasis
-   * or DirectedQuantity is unavailable.
-   * Formula (TIPS): replaces the formula above for TIPS. Nominal and clean,
-   *   with both sides index-adjusted (LM-405):
+   * Absent (Equity and Cash): the measure is absent, never 0, when
+   *   MarketValue, UnadjustedCostBasis or DirectedQuantity is unavailable.
+   * Formula (Bond and FRN): full market value minus full cost, from the
+   *   open lots (LM-519):
+   *     MarketSide = MARKET_VALUE: clean_price / 100 * directed_quantity + ACCRUED_INTEREST
+   *     CostSide   = sum over the open lots i in cost_basis.lots of
+   *                  (price_i / 100 * face_i + AccruedInterest(S_i, face_i))
+   *     ProfitLoss = MarketSide - CostSide
+   *   cost_basis: BondInput.cost_basis or FrnInput.cost_basis.
+   *   price_i: the lot's clean purchase price per 100 face (TaxLotProto.price).
+   *   face_i: the open lot's remaining quantity (TaxLotProto.open_quantity).
+   *   S_i: the lot's settlement date, TaxLotProto.open_date plus the product's
+   *     settlement lag (T+1 business day for Treasuries). valuation-service
+   *     owns the lag; lots carry no settlement field.
+   *   AccruedInterest(S_i, face_i): the accrued interest paid at purchase:
+   *     ACCRUED_INTEREST for face_i settling on S_i, on the bond's day count
+   *     (BondDetails.day_count, else its hierarchy default). FRN: from the
+   *     FrnInput.fixings for the lot's accrual period.
+   *   UnadjustedCostBasis is not used: it is a clean price, and a clean cost
+   *     against the full market value would put accrued interest into P&amp;L.
+   * Formula (TIPS): the same rule, nominal, with both sides index-adjusted
+   *   (LM-405, LM-519):
    *     MarketSide = clean_price / 100 * IndexRatio(valuation date) * directed_quantity
+   *                  + ACCRUED_INTEREST
    *     CostSide   = sum over the open lots i in TipsInput.cost_basis.lots of
-   *                  price_i / 100 * IndexRatio(S_i) * face_i
+   *                  (price_i / 100 * IndexRatio(S_i) * face_i + AccruedInterest(S_i, face_i))
    *     ProfitLoss = MarketSide - CostSide
    *   MarketSide: the real clean price (TipsInput.clean_price) scaled by
-   *     INDEX_RATIO for the valuation date. It equals MARKET_VALUE for TIPS.
+   *     INDEX_RATIO for the valuation date, plus the TIPS ACCRUED_INTEREST.
+   *     It equals MARKET_VALUE for TIPS.
    *   price_i: the lot's real purchase price per 100 face (TaxLotProto.price).
    *   face_i: the open lot's remaining quantity (TaxLotProto.open_quantity),
    *     in original (unadjusted) face units.
@@ -512,31 +559,47 @@ public enum MeasureProto
    *     settlement date, from the CPI-U readings for months L-3 and L-2 of
    *     S_i's month L in TipsInput.cpi.readings, divided by base_cpi, and
    *     rounded as REFERENCE_CPI and INDEX_RATIO are.
-   *   Accrued interest is excluded on both sides.
-   * Absent (TIPS): the measure is absent, never 0 and never the real-price
-   *   fallback (the UnadjustedCostBasis formula above), when:
-   *   - there are no lots (TipsInput.cost_basis unset or its lots empty);
+   *   AccruedInterest(S_i, face_i): the inflation-adjusted accrued interest
+   *     paid at purchase: the real accrued on ACT/ACT ICMA for face_i at S_i,
+   *     scaled by IndexRatio(S_i). It reuses the lot's L-3 and L-2 CPI-U
+   *     months, so it adds no absent case.
+   *   Accrued interest is included on both sides.
+   * Absent (Bond, FRN and TIPS): the measure is absent, never 0, never the
+   *   clean-cost fallback and, for TIPS, never the real-price fallback (the
+   *   UnadjustedCostBasis formula above), when:
+   *   - there are no lots (cost_basis unset or its lots empty);
    *   - a lot has no open_date;
-   *   - a needed CPI-U month is missing: L-3 or L-2 of any lot's settlement
+   *   - FRN: a needed fixing is missing: FrnInput.fixings has no fixing for
+   *     a lot's purchase accrual period;
+   *   - TIPS: a needed CPI-U month is missing: L-3 or L-2 of any lot's settlement
    *     month. TipsInput.cpi with reference_cpi carries no lot months, so the
    *     measure is absent then. (A missing m-3 or m-2 of the valuation month
    *     makes the whole request invalid; see TipsInput.cpi.)
-   * Rounding (TIPS): 31 CFR 356 Appendix B. Each reference CPI and each
-   *   index ratio is rounded to 5 decimals (half up). Project rule, not
-   *   Appendix B text: MarketSide and CostSide (after the sum) are each
-   *   rounded to cents, and ProfitLoss is the difference of the rounded sides.
-   * Example (TIPS): 912810RL4, 0.750% due 2045-02-15, base_cpi 235.48150.
+   * Rounding (Bond, FRN and TIPS; project rule, not Appendix B text): on each
+   *   side the clean part (CostSide: after the sum over lots) and the accrued
+   *   (CostSide: after the sum) are each rounded to cents, then added, and
+   *   ProfitLoss is the difference of the rounded sides. TIPS also follows
+   *   31 CFR 356 Appendix B: each reference CPI and each index ratio is
+   *   rounded to 5 decimals (half up).
+   * Example (TIPS): 912810RL4, 0.750% due 2045-02-15, base_cpi 235.48150,
+   *   coupons Feb 15 and Aug 15, accrued on ACT/ACT ICMA.
    *   Lot: face 100,000, real price 68.1875, open_date 2026-07-27, settling
    *     2026-07-28. CPI-U April 2026 333.020, May 2026 335.123 →
    *     RefCPI = 333.020 + 27/31 * (335.123 - 333.020) = 334.85165,
    *     IndexRatio = 334.85165 / 235.48150 = 1.42199,
-   *     CostSide = 68.1875 / 100 * 1.42199 * 100,000 = 96,961.94.
+   *     clean cost = 68.1875 / 100 * 1.42199 * 100,000 = 96,961.94,
+   *     accrued paid = 0.0075 / 2 * 163 / 181 * 1.42199 * 100,000 = 480.22
+   *       (2026-02-15 to 2026-07-28: 163 of the period's 181 days),
+   *     CostSide = 96,961.94 + 480.22 = 97,442.16.
    *   Valuation 2026-10-28, clean_price 67.625. CPI-U July 2026 333.918,
    *     August 2026 334.980 →
    *     RefCPI = 333.918 + 27/31 * (334.980 - 333.918) = 334.84297,
    *     IndexRatio = 334.84297 / 235.48150 = 1.42195,
-   *     MarketSide = 67.625 / 100 * 1.42195 * 100,000 = 96,159.37.
-   *   ProfitLoss = 96,159.37 - 96,961.94 = -802.57.
+   *     clean value = 67.625 / 100 * 1.42195 * 100,000 = 96,159.37,
+   *     accrued = 0.0075 / 2 * 74 / 184 * 1.42195 * 100,000 = 214.45
+   *       (2026-08-15 to 2026-10-28: 74 of the period's 184 days),
+   *     MarketSide = 96,159.37 + 214.45 = 96,373.82.
+   *   ProfitLoss = 96,373.82 - 97,442.16 = -1,068.34.
    * Applicability: All security types.
    * Units: Dollars (or settlement currency).
    * </pre>
@@ -547,31 +610,38 @@ public enum MeasureProto
   /**
    * <pre>
    * The profit or loss as a percentage of the original cost basis.
-   * Formula:
+   * Rule (LM-519): PROFIT_LOSS = full market value − full cost. Full cost
+   *   includes the accrued interest paid at purchase. Coupon income is booked
+   *   as child cash (LM-493 decision 5) and is never part of PROFIT_LOSS. The
+   *   denominator is that full cost.
+   * Formula (Equity and Cash):
    *   ProfitLossPercent = ProfitLoss / (UnadjustedCostBasis / d * DirectedQuantity)
-   *   Where d = 100 for par-quoted securities (bonds, TIPS, FRNs) and
-   *   d = 1 for dollar-quoted securities (equities, cash).
-   * The measure is absent, never 0, when MarketValue, UnadjustedCostBasis
-   * or DirectedQuantity is unavailable.
-   * Formula (TIPS): replaces the formula above for TIPS (LM-405):
+   *   Where d = 1 for dollar-quoted securities (equities, cash).
+   * Absent (Equity and Cash): the measure is absent, never 0, when
+   *   MarketValue, UnadjustedCostBasis or DirectedQuantity is unavailable.
+   * Formula (Bond and TIPS): the full cost is the denominator (LM-519):
    *     ProfitLossPercent = ProfitLoss / CostSide
-   *   ProfitLoss and CostSide are PROFIT_LOSS (TIPS): nominal and clean, with
-   *   the market side at INDEX_RATIO for the valuation date and each open
-   *   lot's real price at the index ratio for its settlement date
+   *   ProfitLoss and CostSide are PROFIT_LOSS (Bond, FRN and TIPS): full
+   *   market value − full cost, where CostSide includes the accrued interest
+   *   paid at purchase. For TIPS both are nominal, with the market side at
+   *   INDEX_RATIO for the valuation date and each open lot's real price and
+   *   accrued at the index ratio for its settlement date
    *   (TaxLotProto.open_date plus the product's settlement lag). Accrued
-   *   interest is excluded on both sides.
-   * Absent (TIPS): the measure is absent, never 0 and never the real-price
-   *   fallback (the UnadjustedCostBasis formula above), when:
-   *   - there are no lots (TipsInput.cost_basis unset or its lots empty);
+   *   interest is included on both sides. TREASURY_FRN is not in applies_to
+   *   (LM-427).
+   * Absent (Bond and TIPS): the measure is absent, never 0, never the
+   *   clean-cost fallback and, for TIPS, never the real-price fallback (the
+   *   UnadjustedCostBasis formula above), when:
+   *   - there are no lots (cost_basis unset or its lots empty);
    *   - a lot has no open_date;
-   *   - a needed CPI-U month is missing (see PROFIT_LOSS).
-   * Rounding (TIPS): ProfitLoss and CostSide are rounded as in PROFIT_LOSS:
-   *   31 CFR 356 Appendix B, reference CPI and index ratio to 5 decimals,
-   *   then each side to cents (a project rule). The ratio is not rounded
-   *   further.
-   * Example (TIPS): 912810RL4 (see PROFIT_LOSS): cost 96,961.94,
-   *   market 96,159.37, P&amp;L -802.57 →
-   *   ProfitLossPercent = -802.57 / 96,961.94 = -0.0082772 (rounded here only).
+   *   - TIPS: a needed CPI-U month is missing (see PROFIT_LOSS).
+   * Rounding (Bond and TIPS): ProfitLoss and CostSide are rounded as in
+   *   PROFIT_LOSS: each clean part and each accrued to cents, then added (a
+   *   project rule); for TIPS, 31 CFR 356 Appendix B, reference CPI and index
+   *   ratio to 5 decimals. The ratio is not rounded further.
+   * Example (TIPS): 912810RL4 (see PROFIT_LOSS): cost 97,442.16,
+   *   market 96,373.82, P&amp;L -1,068.34 →
+   *   ProfitLossPercent = -1,068.34 / 97,442.16 = -0.0109638 (rounded here only).
    * Applicability: All security types.
    * Units: Decimal (0-1 scale; e.g. 0.05 = 5.00% gain).
    * </pre>
@@ -927,21 +997,44 @@ public enum MeasureProto
   public static final int DIRECTED_QUANTITY_VALUE = 1;
   /**
    * <pre>
-   * The current dollar value of a position at the given market price.
-   * Formula:
+   * The current dollar value of a position at the given market price. For
+   * bonds, TIPS and FRNs it is the full (dirty) value of the position: the
+   * clean value plus ACCRUED_INTEREST (LM-519, owner ruling of 28 Nov 2026).
+   * Equity and cash have no accrued interest; their formula is unchanged.
+   * Formula (Equity and Cash):
    *   MarketValue = (price * face_value / 100) * (directed_quantity / face_value)
    *               = price / 100 * directed_quantity
    *   Where price is quoted as a percentage of par (e.g. 95 means 95% of face).
-   * Example: face=1000, price=95, qty=20000 → MV = 95/100 * 20000 = 19,000.
-   * Formula (TIPS): the real clean price is scaled by the index ratio.
+   * Example (no accrued interest): face=1000, price=95, qty=20000 → MV = 95/100 * 20000 = 19,000.
+   * Formula (Bond and FRN): clean value plus accrued interest.
+   *   MarketValue = clean_price / 100 * directed_quantity + ACCRUED_INTEREST
+   *   Where clean_price is the market clean price per 100 face (CLEAN_PRICE)
+   *   and ACCRUED_INTEREST is the position's accrued interest in dollars, on
+   *   the bond's day count (BondDetails.day_count, else its hierarchy default),
+   *   at the settlement date ACCRUED_INTEREST uses (LM-509). Zero-coupon
+   *   bonds accrue 0, so their full value equals their clean value.
+   * Formula (TIPS): the real clean price is scaled by the index ratio, plus
+   *   the inflation-adjusted accrued interest.
    *   MarketValue = (clean_price / 100 * face_value * index_ratio) * (directed_quantity / face_value)
-   *               = clean_price / 100 * index_ratio * directed_quantity
+   *                 + ACCRUED_INTEREST
+   *               = clean_price / 100 * index_ratio * directed_quantity + ACCRUED_INTEREST
    *   Where index_ratio is INDEX_RATIO: rounded to 5 decimals per 31 CFR 356
    *   Appendix B, and unfloored. The deflation floor does not apply to market
-   *   value (see INFLATION_ADJUSTED_PRINCIPAL).
-   *   The TIPS result is rounded to cents (a project rule, not Appendix B
-   *   text), so it equals the PROFIT_LOSS (TIPS) market side.
-   * Example (TIPS): price=97.5, index_ratio=1.2, qty=20000 → MV = 97.5/100 * 1.2 * 20000 = 23,400.
+   *   value (see INFLATION_ADJUSTED_PRINCIPAL). ACCRUED_INTEREST is the TIPS
+   *   accrued: the real accrued scaled by the same index ratio.
+   * Rounding (Bond, TIPS, FRN; a project rule, not Appendix B text): the
+   *   clean part and ACCRUED_INTEREST are each rounded to cents, then added.
+   *   So the TIPS result equals the PROFIT_LOSS (TIPS) market side.
+   * Example (Bond): CRWV 9.25% 2030, 1,000,000 face at 81.375, settle 2026-11-30:
+   *   813,750 + 45,993.06 = 859,743.06.
+   *   Clean part: 81.375 / 100 * 1,000,000 = 813,750.
+   *   ACCRUED_INTEREST: 30/360 US, coupons Jun 1 and Dec 1, from 2026-06-01:
+   *     179 of the period's 180 days, 0.0925 / 2 * 179 / 180 * 1,000,000
+   *     = 45,993.0555... → 45,993.06.
+   * Example (TIPS): price=97.5, index_ratio=1.2, qty=20000, settling on a
+   *   coupon date (ACCRUED_INTEREST 0) → MV = 97.5/100 * 1.2 * 20000 + 0 = 23,400.
+   * P&amp;L: PROFIT_LOSS is full market value − full cost, so accrued interest is
+   *   on both sides for bonds, TIPS and FRNs (see PROFIT_LOSS).
    * Model assumptions: None — this is a direct mark-to-market calculation.
    * Applicability: Bond, TIPS, FRN, Equity (price=share price, face_value=1), Cash.
    * Units: Dollars (or settlement currency).
@@ -957,6 +1050,9 @@ public enum MeasureProto
    * Formula: Returns the input price as-is (quoted as % of par for bonds).
    *   Over time this may incorporate adjustments such as stock splits.
    * Model assumptions: None — pass-through of the input price.
+   *   It is a per-100 clean price, not the full cost: it carries no accrued
+   *   interest. PROFIT_LOSS for Bond, TIPS and FRN does not use it; it uses
+   *   the full cost from the lots (LM-519). Equity and cash still use it.
    * Applicability: Bond, TIPS, FRN, Equity, Cash.
    * Units: Quoted price (% of par for bonds; dollar price for equities).
    * </pre>
@@ -1369,24 +1465,45 @@ public enum MeasureProto
   /**
    * <pre>
    * The profit or loss on a position relative to its cost basis.
-   * Formula:
+   * Rule (LM-519): PROFIT_LOSS = full market value − full cost. Full cost
+   *   includes the accrued interest paid at purchase. Coupon income is booked
+   *   as child cash (LM-493 decision 5) and is never part of PROFIT_LOSS.
+   * Formula (Equity and Cash):
    *   ProfitLoss = MarketValue - (UnadjustedCostBasis / d * DirectedQuantity)
-   *   Where d = 100 for par-quoted securities (bonds, TIPS, FRNs) and
-   *   d = 1 for dollar-quoted securities (equities, cash).
-   * Example (bond): MV=19,000, UCB=90 (% of par), qty=20000 face →
-   *   ProfitLoss = 19000 - (90 / 100 * 20000) = 19000 - 18000 = 1,000.
+   *   Where d = 1 for dollar-quoted securities (equities, cash). They have no
+   *   accrued interest, so MarketValue and this cost are both full.
    * Example (equity): MV=5,500, UCB=50 (dollars per share), qty=100 →
    *   ProfitLoss = 5500 - (50 / 1 * 100) = 5500 - 5000 = 500.
-   * The measure is absent, never 0, when MarketValue, UnadjustedCostBasis
-   * or DirectedQuantity is unavailable.
-   * Formula (TIPS): replaces the formula above for TIPS. Nominal and clean,
-   *   with both sides index-adjusted (LM-405):
+   * Absent (Equity and Cash): the measure is absent, never 0, when
+   *   MarketValue, UnadjustedCostBasis or DirectedQuantity is unavailable.
+   * Formula (Bond and FRN): full market value minus full cost, from the
+   *   open lots (LM-519):
+   *     MarketSide = MARKET_VALUE: clean_price / 100 * directed_quantity + ACCRUED_INTEREST
+   *     CostSide   = sum over the open lots i in cost_basis.lots of
+   *                  (price_i / 100 * face_i + AccruedInterest(S_i, face_i))
+   *     ProfitLoss = MarketSide - CostSide
+   *   cost_basis: BondInput.cost_basis or FrnInput.cost_basis.
+   *   price_i: the lot's clean purchase price per 100 face (TaxLotProto.price).
+   *   face_i: the open lot's remaining quantity (TaxLotProto.open_quantity).
+   *   S_i: the lot's settlement date, TaxLotProto.open_date plus the product's
+   *     settlement lag (T+1 business day for Treasuries). valuation-service
+   *     owns the lag; lots carry no settlement field.
+   *   AccruedInterest(S_i, face_i): the accrued interest paid at purchase:
+   *     ACCRUED_INTEREST for face_i settling on S_i, on the bond's day count
+   *     (BondDetails.day_count, else its hierarchy default). FRN: from the
+   *     FrnInput.fixings for the lot's accrual period.
+   *   UnadjustedCostBasis is not used: it is a clean price, and a clean cost
+   *     against the full market value would put accrued interest into P&amp;L.
+   * Formula (TIPS): the same rule, nominal, with both sides index-adjusted
+   *   (LM-405, LM-519):
    *     MarketSide = clean_price / 100 * IndexRatio(valuation date) * directed_quantity
+   *                  + ACCRUED_INTEREST
    *     CostSide   = sum over the open lots i in TipsInput.cost_basis.lots of
-   *                  price_i / 100 * IndexRatio(S_i) * face_i
+   *                  (price_i / 100 * IndexRatio(S_i) * face_i + AccruedInterest(S_i, face_i))
    *     ProfitLoss = MarketSide - CostSide
    *   MarketSide: the real clean price (TipsInput.clean_price) scaled by
-   *     INDEX_RATIO for the valuation date. It equals MARKET_VALUE for TIPS.
+   *     INDEX_RATIO for the valuation date, plus the TIPS ACCRUED_INTEREST.
+   *     It equals MARKET_VALUE for TIPS.
    *   price_i: the lot's real purchase price per 100 face (TaxLotProto.price).
    *   face_i: the open lot's remaining quantity (TaxLotProto.open_quantity),
    *     in original (unadjusted) face units.
@@ -1397,31 +1514,47 @@ public enum MeasureProto
    *     settlement date, from the CPI-U readings for months L-3 and L-2 of
    *     S_i's month L in TipsInput.cpi.readings, divided by base_cpi, and
    *     rounded as REFERENCE_CPI and INDEX_RATIO are.
-   *   Accrued interest is excluded on both sides.
-   * Absent (TIPS): the measure is absent, never 0 and never the real-price
-   *   fallback (the UnadjustedCostBasis formula above), when:
-   *   - there are no lots (TipsInput.cost_basis unset or its lots empty);
+   *   AccruedInterest(S_i, face_i): the inflation-adjusted accrued interest
+   *     paid at purchase: the real accrued on ACT/ACT ICMA for face_i at S_i,
+   *     scaled by IndexRatio(S_i). It reuses the lot's L-3 and L-2 CPI-U
+   *     months, so it adds no absent case.
+   *   Accrued interest is included on both sides.
+   * Absent (Bond, FRN and TIPS): the measure is absent, never 0, never the
+   *   clean-cost fallback and, for TIPS, never the real-price fallback (the
+   *   UnadjustedCostBasis formula above), when:
+   *   - there are no lots (cost_basis unset or its lots empty);
    *   - a lot has no open_date;
-   *   - a needed CPI-U month is missing: L-3 or L-2 of any lot's settlement
+   *   - FRN: a needed fixing is missing: FrnInput.fixings has no fixing for
+   *     a lot's purchase accrual period;
+   *   - TIPS: a needed CPI-U month is missing: L-3 or L-2 of any lot's settlement
    *     month. TipsInput.cpi with reference_cpi carries no lot months, so the
    *     measure is absent then. (A missing m-3 or m-2 of the valuation month
    *     makes the whole request invalid; see TipsInput.cpi.)
-   * Rounding (TIPS): 31 CFR 356 Appendix B. Each reference CPI and each
-   *   index ratio is rounded to 5 decimals (half up). Project rule, not
-   *   Appendix B text: MarketSide and CostSide (after the sum) are each
-   *   rounded to cents, and ProfitLoss is the difference of the rounded sides.
-   * Example (TIPS): 912810RL4, 0.750% due 2045-02-15, base_cpi 235.48150.
+   * Rounding (Bond, FRN and TIPS; project rule, not Appendix B text): on each
+   *   side the clean part (CostSide: after the sum over lots) and the accrued
+   *   (CostSide: after the sum) are each rounded to cents, then added, and
+   *   ProfitLoss is the difference of the rounded sides. TIPS also follows
+   *   31 CFR 356 Appendix B: each reference CPI and each index ratio is
+   *   rounded to 5 decimals (half up).
+   * Example (TIPS): 912810RL4, 0.750% due 2045-02-15, base_cpi 235.48150,
+   *   coupons Feb 15 and Aug 15, accrued on ACT/ACT ICMA.
    *   Lot: face 100,000, real price 68.1875, open_date 2026-07-27, settling
    *     2026-07-28. CPI-U April 2026 333.020, May 2026 335.123 →
    *     RefCPI = 333.020 + 27/31 * (335.123 - 333.020) = 334.85165,
    *     IndexRatio = 334.85165 / 235.48150 = 1.42199,
-   *     CostSide = 68.1875 / 100 * 1.42199 * 100,000 = 96,961.94.
+   *     clean cost = 68.1875 / 100 * 1.42199 * 100,000 = 96,961.94,
+   *     accrued paid = 0.0075 / 2 * 163 / 181 * 1.42199 * 100,000 = 480.22
+   *       (2026-02-15 to 2026-07-28: 163 of the period's 181 days),
+   *     CostSide = 96,961.94 + 480.22 = 97,442.16.
    *   Valuation 2026-10-28, clean_price 67.625. CPI-U July 2026 333.918,
    *     August 2026 334.980 →
    *     RefCPI = 333.918 + 27/31 * (334.980 - 333.918) = 334.84297,
    *     IndexRatio = 334.84297 / 235.48150 = 1.42195,
-   *     MarketSide = 67.625 / 100 * 1.42195 * 100,000 = 96,159.37.
-   *   ProfitLoss = 96,159.37 - 96,961.94 = -802.57.
+   *     clean value = 67.625 / 100 * 1.42195 * 100,000 = 96,159.37,
+   *     accrued = 0.0075 / 2 * 74 / 184 * 1.42195 * 100,000 = 214.45
+   *       (2026-08-15 to 2026-10-28: 74 of the period's 184 days),
+   *     MarketSide = 96,159.37 + 214.45 = 96,373.82.
+   *   ProfitLoss = 96,373.82 - 97,442.16 = -1,068.34.
    * Applicability: All security types.
    * Units: Dollars (or settlement currency).
    * </pre>
@@ -1432,31 +1565,38 @@ public enum MeasureProto
   /**
    * <pre>
    * The profit or loss as a percentage of the original cost basis.
-   * Formula:
+   * Rule (LM-519): PROFIT_LOSS = full market value − full cost. Full cost
+   *   includes the accrued interest paid at purchase. Coupon income is booked
+   *   as child cash (LM-493 decision 5) and is never part of PROFIT_LOSS. The
+   *   denominator is that full cost.
+   * Formula (Equity and Cash):
    *   ProfitLossPercent = ProfitLoss / (UnadjustedCostBasis / d * DirectedQuantity)
-   *   Where d = 100 for par-quoted securities (bonds, TIPS, FRNs) and
-   *   d = 1 for dollar-quoted securities (equities, cash).
-   * The measure is absent, never 0, when MarketValue, UnadjustedCostBasis
-   * or DirectedQuantity is unavailable.
-   * Formula (TIPS): replaces the formula above for TIPS (LM-405):
+   *   Where d = 1 for dollar-quoted securities (equities, cash).
+   * Absent (Equity and Cash): the measure is absent, never 0, when
+   *   MarketValue, UnadjustedCostBasis or DirectedQuantity is unavailable.
+   * Formula (Bond and TIPS): the full cost is the denominator (LM-519):
    *     ProfitLossPercent = ProfitLoss / CostSide
-   *   ProfitLoss and CostSide are PROFIT_LOSS (TIPS): nominal and clean, with
-   *   the market side at INDEX_RATIO for the valuation date and each open
-   *   lot's real price at the index ratio for its settlement date
+   *   ProfitLoss and CostSide are PROFIT_LOSS (Bond, FRN and TIPS): full
+   *   market value − full cost, where CostSide includes the accrued interest
+   *   paid at purchase. For TIPS both are nominal, with the market side at
+   *   INDEX_RATIO for the valuation date and each open lot's real price and
+   *   accrued at the index ratio for its settlement date
    *   (TaxLotProto.open_date plus the product's settlement lag). Accrued
-   *   interest is excluded on both sides.
-   * Absent (TIPS): the measure is absent, never 0 and never the real-price
-   *   fallback (the UnadjustedCostBasis formula above), when:
-   *   - there are no lots (TipsInput.cost_basis unset or its lots empty);
+   *   interest is included on both sides. TREASURY_FRN is not in applies_to
+   *   (LM-427).
+   * Absent (Bond and TIPS): the measure is absent, never 0, never the
+   *   clean-cost fallback and, for TIPS, never the real-price fallback (the
+   *   UnadjustedCostBasis formula above), when:
+   *   - there are no lots (cost_basis unset or its lots empty);
    *   - a lot has no open_date;
-   *   - a needed CPI-U month is missing (see PROFIT_LOSS).
-   * Rounding (TIPS): ProfitLoss and CostSide are rounded as in PROFIT_LOSS:
-   *   31 CFR 356 Appendix B, reference CPI and index ratio to 5 decimals,
-   *   then each side to cents (a project rule). The ratio is not rounded
-   *   further.
-   * Example (TIPS): 912810RL4 (see PROFIT_LOSS): cost 96,961.94,
-   *   market 96,159.37, P&amp;L -802.57 →
-   *   ProfitLossPercent = -802.57 / 96,961.94 = -0.0082772 (rounded here only).
+   *   - TIPS: a needed CPI-U month is missing (see PROFIT_LOSS).
+   * Rounding (Bond and TIPS): ProfitLoss and CostSide are rounded as in
+   *   PROFIT_LOSS: each clean part and each accrued to cents, then added (a
+   *   project rule); for TIPS, 31 CFR 356 Appendix B, reference CPI and index
+   *   ratio to 5 decimals. The ratio is not rounded further.
+   * Example (TIPS): 912810RL4 (see PROFIT_LOSS): cost 97,442.16,
+   *   market 96,373.82, P&amp;L -1,068.34 →
+   *   ProfitLossPercent = -1,068.34 / 97,442.16 = -0.0109638 (rounded here only).
    * Applicability: All security types.
    * Units: Decimal (0-1 scale; e.g. 0.05 = 5.00% gain).
    * </pre>

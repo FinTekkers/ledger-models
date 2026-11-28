@@ -1,11 +1,16 @@
 {
   "item": "LM-405",
-  "note": "Owner-supplied inputs for the TIPS PROFIT_LOSS worked example (issue #405, 28 Oct 2026), each with its source. Never service output: test_lm405_tips_pnl_spec.py re-derives the documented numbers from these inputs with 31 CFR 356 Appendix B rounding.",
+  "note": "Owner-supplied inputs for the TIPS PROFIT_LOSS worked example (issue #405, 28 Oct 2026), each with its source. Never service output: test_lm405_tips_pnl_spec.py re-derives the documented numbers from these inputs with 31 CFR 356 Appendix B rounding. LM-519 adds the coupon terms and the accrued interest on both sides (full market value - full cost).",
   "security": {
     "cusip": "912810RL4",
     "description": "TIPS 0.750% due 2045-02-15, dated 2015-02-15",
     "base_cpi": "235.48150",
-    "source": "TreasuryDirect TA_WS referenceCpiOnOriginalDatedDate: https://www.treasurydirect.gov/TA_WS/securities/search?cusip=912810RL4&format=json"
+    "coupon_rate": "0.0075",
+    "coupon_frequency": 2,
+    "coupon_month_days": [[2, 15], [8, 15]],
+    "day_count": "ACT_ACT_ICMA",
+    "source": "TreasuryDirect TA_WS referenceCpiOnOriginalDatedDate: https://www.treasurydirect.gov/TA_WS/securities/search?cusip=912810RL4&format=json",
+    "coupon_source": "the 0.750% coupon from the description; coupons Feb 15 and Aug 15 from the 2045-02-15 maturity; ACT/ACT ICMA is the Treasury accrual rule (FinTekkers TIPS knowledge doc, section 4)"
   },
   "lot": {
     "face": "100000",
@@ -32,11 +37,20 @@
   "expected": {
     "lot_reference_cpi": "334.85165",
     "lot_index_ratio": "1.42199",
-    "cost": "96961.94",
+    "clean_cost": "96961.94",
+    "lot_accrued_days": "163",
+    "lot_period_days": "181",
+    "lot_accrued": "480.22",
+    "cost": "97442.16",
     "valuation_reference_cpi": "334.84297",
     "valuation_index_ratio": "1.42195",
-    "market": "96159.37",
-    "profit_loss": "-802.57",
-    "profit_loss_percent": "-0.0082772"
-  }
+    "clean_market": "96159.37",
+    "valuation_accrued_days": "74",
+    "valuation_period_days": "184",
+    "valuation_accrued": "214.45",
+    "market": "96373.82",
+    "profit_loss": "-1068.34",
+    "profit_loss_percent": "-0.0109638"
+  },
+  "expected_source": "LM-405 figures (reference CPIs, index ratios, clean_cost, clean_market) from the owner's inputs. LM-519 accrued figures: ACT/ACT ICMA real accrued x index ratio, rounded to cents, checked against QuantLib v1.44 FixedRateBond.accruedAmount (0.33770718 and 0.15081522 per 100 real face); for the Quant golden cases sub-step to confirm."
 }
