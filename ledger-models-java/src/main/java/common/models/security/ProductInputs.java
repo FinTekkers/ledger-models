@@ -168,7 +168,7 @@ public final class ProductInputs {
         static final ValuationInputTypes INPUT_TYPES = load();
     }
 
-    private static final class ShippedMeasures {
+    static final class ShippedMeasures {
         static final JsonArray MEASURES = loadMeasures();
     }
 
@@ -235,11 +235,7 @@ public final class ProductInputs {
             JsonObject m = e.getAsJsonObject();
             boolean implemented = new JsonPrimitive(true).equals(m.get("implemented"));
             if (!"valuation-service".equals(stringOrNull(m.get("computed_by"))) || !implemented) continue;
-            boolean applies = false;
-            for (JsonElement node : catalogArray(m, "applies_to")) {
-                if (lineage.contains(stringOrNull(node))) applies = true;
-            }
-            if (!applies) continue;
+            if (!appliesToAny(m, lineage)) continue;
             String name = stringOrNull(m.get("name"));
             MeasureProto measure;
             try {
@@ -250,6 +246,19 @@ public final class ProductInputs {
             if (!out.contains(measure)) out.add(measure);
         }
         return out;
+    }
+
+    /**
+     * True when the catalog entry {@code m}'s {@code applies_to} names any of {@code nodes}.
+     *
+     * @throws IllegalStateException if {@code applies_to} is not a list
+     */
+    static boolean appliesToAny(JsonObject m, Set<String> nodes) {
+        boolean applies = false;
+        for (JsonElement node : catalogArray(m, "applies_to")) {
+            if (nodes.contains(stringOrNull(node))) applies = true;
+        }
+        return applies;
     }
 
     /**

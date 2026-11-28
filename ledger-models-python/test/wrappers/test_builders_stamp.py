@@ -546,6 +546,8 @@ NOT_BUILDERS = {
     "models.security.product_inputs.MarketDataKind": "str enum of market-data kinds, not a message",
     "models.security.product_inputs.MarketData": "frozen holder of the caller's market-data protos; creates none",
     "models.security.product_inputs.check_product_input": "validator; raises or returns None",
+    "models.security.measure_support.measure_support": "catalog lookup; returns a MeasureSupport value",
+    "models.security.measure_support.MeasureSupport": "str enum of catalog statuses, not a message",
     "models.security.default_price_types.DefaultPriceTypes": "parsed registry section; holds PriceTypeProto values, not messages",
     "models.security.default_price_types.parse_default_price_types": "registry parser; returns a DefaultPriceTypes",
     "models.security.default_price_types.default_price_type_for": "registry lookup; returns a PriceTypeProto value or None",

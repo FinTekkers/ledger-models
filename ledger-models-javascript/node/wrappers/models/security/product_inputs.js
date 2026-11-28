@@ -28,7 +28,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.checkProductInput = exports.forSecurity = exports.shippedValuationArms = exports.parseValuationArms = exports.ValuationArms = exports.measuresForArmIn = exports.measuresForInputTypeIn = exports.measuresForArm = exports.measuresForInputType = exports.requiredMarketData = exports.armFor = exports.inputTypeFor = exports.shippedValuationInputTypes = exports.valuationInputTypesFromHierarchy = exports.parseValuationInputTypes = exports.ValuationInputTypes = void 0;
+exports.checkProductInput = exports.forSecurity = exports.shippedValuationArms = exports.parseValuationArms = exports.ValuationArms = exports.measuresForArmIn = exports.appliesToAny = exports.shippedMeasures = exports.measuresForInputTypeIn = exports.measuresForArm = exports.measuresForInputType = exports.requiredMarketData = exports.armFor = exports.inputTypeFor = exports.shippedValuationInputTypes = exports.valuationInputTypesFromHierarchy = exports.parseValuationInputTypes = exports.ValuationInputTypes = void 0;
 const hierarchy_json_1 = __importDefault(require("../../../../hierarchy.json"));
 const measures_json_1 = __importDefault(require("../../../../catalog/measures.json"));
 const measure_pb_1 = require("../../../fintekkers/models/position/measure_pb");
@@ -251,7 +251,7 @@ exports.requiredMarketData = requiredMarketData;
  * to `inputType`. A fresh array.
  */
 function measuresForInputType(inputType) {
-    return measuresForInputTypeIn(measures_json_1.default.measures, inputType);
+    return measuresForInputTypeIn(shippedMeasures(), inputType);
 }
 exports.measuresForInputType = measuresForInputType;
 /** @deprecated Use measuresForInputType. Removed in a later release (LM-418). */
@@ -284,10 +284,7 @@ function measuresForInputTypeIn(measures, inputType) {
         const m = raw;
         if (m.computed_by !== 'valuation-service' || m.implemented !== true)
             continue;
-        if (!Array.isArray(m.applies_to)) {
-            throw new Error(`catalog/measures.json: 'applies_to' must be a list in ${JSON.stringify(m)}`);
-        }
-        if (!m.applies_to.some(n => typeof n === 'string' && lineage.has(n)))
+        if (!appliesToAny(m, lineage))
             continue;
         const name = m.name;
         if (typeof name !== 'string' || !hasOwn(measure_pb_1.MeasureProto, name)) {
@@ -300,6 +297,29 @@ function measuresForInputTypeIn(measures, inputType) {
     return out;
 }
 exports.measuresForInputTypeIn = measuresForInputTypeIn;
+/**
+ * The bundled catalog's measures list. Not exported from the package index.
+ * @internal
+ */
+function shippedMeasures() {
+    const measures = measures_json_1.default.measures;
+    if (!Array.isArray(measures))
+        throw new Error('catalog/measures.json has no measures list');
+    return measures;
+}
+exports.shippedMeasures = shippedMeasures;
+/**
+ * True when the catalog entry `m`'s applies_to names any of `nodes`. Throws
+ * when applies_to is not a list. Not exported from the package index.
+ * @internal
+ */
+function appliesToAny(m, nodes) {
+    if (!Array.isArray(m.applies_to)) {
+        throw new Error(`catalog/measures.json: 'applies_to' must be a list in ${JSON.stringify(m)}`);
+    }
+    return m.applies_to.some(n => typeof n === 'string' && nodes.has(n));
+}
+exports.appliesToAny = appliesToAny;
 /**
  * @deprecated Use measuresForInputTypeIn. Removed in a later release (LM-418).
  * @internal

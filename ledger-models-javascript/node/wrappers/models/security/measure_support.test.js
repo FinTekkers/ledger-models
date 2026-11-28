@@ -1,0 +1,93 @@
+"use strict";
+var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    var desc = Object.getOwnPropertyDescriptor(m, k);
+    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+      desc = { enumerable: true, get: function() { return m[k]; } };
+    }
+    Object.defineProperty(o, k2, desc);
+}) : (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    o[k2] = m[k];
+}));
+var __setModuleDefault = (this && this.__setModuleDefault) || (Object.create ? (function(o, v) {
+    Object.defineProperty(o, "default", { enumerable: true, value: v });
+}) : function(o, v) {
+    o["default"] = v;
+});
+var __importStar = (this && this.__importStar) || function (mod) {
+    if (mod && mod.__esModule) return mod;
+    var result = {};
+    if (mod != null) for (var k in mod) if (k !== "default" && Object.prototype.hasOwnProperty.call(mod, k)) __createBinding(result, mod, k);
+    __setModuleDefault(result, mod);
+    return result;
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+/**
+ * LM-521: measureSupport follows catalog/measures.json applies_to and
+ * implemented for every measure, the same rule as Rust, through the package
+ * entry (index). The expected status is derived here from ledger-models-protos'
+ * catalog and hierarchy.json, never from a list in code.
+ */
+const fs = __importStar(require("fs"));
+const path = __importStar(require("path"));
+const errors_1 = require("../errors");
+const measure_pb_1 = require("../../../fintekkers/models/position/measure_pb");
+const product_type_pb_1 = require("../../../fintekkers/models/security/product_type_pb");
+// The package entry (index), required at run time so index.ts stays out of
+// this tsc program and emits no index.d.ts.
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const pkg = require(path.resolve(__dirname, '../../../../index'));
+const { MeasureSupport, REASON_NOT_APPLICABLE, REASON_NOT_IMPLEMENTED, measureSupport, measureSupportReason } = pkg;
+const PROTOS = path.resolve(__dirname, '../../../../../ledger-models-protos');
+function readJson(relative) {
+    return JSON.parse(fs.readFileSync(path.join(PROTOS, relative), 'utf-8'));
+}
+/** `leaf` and its ancestors, walked from hierarchy.json parent links. */
+function lineage(leaf) {
+    var _a;
+    const types = readJson('hierarchy.json').product_types;
+    const out = new Set();
+    for (let node = leaf; node !== undefined; node = (_a = types[node].parent) !== null && _a !== void 0 ? _a : undefined)
+        out.add(node);
+    return out;
+}
+test('CORP_BOND status follows the catalog for every measure', () => {
+    const covering = lineage('CORP_BOND');
+    const seen = new Set();
+    let precedence = false;
+    for (const m of readJson('catalog/measures.json').measures) {
+        const name = m.name;
+        expect(Object.prototype.hasOwnProperty.call(measure_pb_1.MeasureProto, name)).toBe(true);
+        const covered = m.applies_to.some(n => covering.has(n));
+        const implemented = m.implemented;
+        const expected = !covered ? MeasureSupport.NOT_APPLICABLE
+            : !implemented ? MeasureSupport.NOT_IMPLEMENTED
+                : MeasureSupport.SUPPORTED;
+        const measure = measure_pb_1.MeasureProto[name];
+        expect([name, measureSupport(measure, product_type_pb_1.ProductTypeProto.CORP_BOND)]).toEqual([name, expected]);
+        precedence || (precedence = !covered && !implemented);
+        seen.add(expected);
+    }
+    expect(precedence).toBe(true);
+    expect([...seen].sort()).toEqual(Object.values(MeasureSupport).sort());
+});
+test('reason constants and measureSupportReason', () => {
+    expect(REASON_NOT_IMPLEMENTED).toBe('not implemented');
+    expect(REASON_NOT_APPLICABLE).toBe('not applicable');
+    expect(measureSupportReason(MeasureSupport.NOT_IMPLEMENTED)).toBe(REASON_NOT_IMPLEMENTED);
+    expect(measureSupportReason(MeasureSupport.NOT_APPLICABLE)).toBe(REASON_NOT_APPLICABLE);
+    expect(measureSupportReason(MeasureSupport.SUPPORTED)).toBeNull();
+});
+test('a product type outside the hierarchy is an error', () => {
+    let error;
+    try {
+        measureSupport(measure_pb_1.MeasureProto.DV01, product_type_pb_1.ProductTypeProto.PRODUCT_TYPE_UNKNOWN);
+    }
+    catch (e) {
+        error = e;
+    }
+    expect(error).toBeInstanceOf(errors_1.ModelValidationError);
+    expect(error.violations.map(v => v.getField())).toEqual(['product_type']);
+});
+//# sourceMappingURL=measure_support.test.js.map

@@ -209,10 +209,7 @@ def _measures_for_input_type_in(measures: List[Dict[str, Any]], input_type: str)
     for m in measures:
         if m.get("computed_by") != "valuation-service" or m.get("implemented") is not True:
             continue
-        applies_to = m.get("applies_to")
-        if not isinstance(applies_to, list):
-            raise InvalidRegistryError(f"catalog/measures.json: 'applies_to' must be a list in {m!r}")
-        if not any(node in lineage for node in applies_to):
+        if not _applies_to_any(m, lineage):
             continue
         name = m.get("name")
         if name not in MeasureProto.keys():
@@ -221,6 +218,15 @@ def _measures_for_input_type_in(measures: List[Dict[str, Any]], input_type: str)
         if value not in out:
             out.append(value)
     return out
+
+
+def _applies_to_any(m: Dict[str, Any], nodes: Set[str]) -> bool:
+    """True when the catalog entry `m`'s applies_to names any of `nodes`.
+    Raises InvalidRegistryError when applies_to is not a list."""
+    applies_to = m.get("applies_to")
+    if not isinstance(applies_to, list):
+        raise InvalidRegistryError(f"catalog/measures.json: 'applies_to' must be a list in {m!r}")
+    return any(node in nodes for node in applies_to)
 
 
 @lru_cache(maxsize=1)

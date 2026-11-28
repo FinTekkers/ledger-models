@@ -262,7 +262,7 @@ export function requiredMarketData(security: SecurityProto): MarketDataKind[] {
  * to `inputType`. A fresh array.
  */
 export function measuresForInputType(inputType: string): MeasureProto[] {
-  return measuresForInputTypeIn(catalog.measures, inputType);
+  return measuresForInputTypeIn(shippedMeasures(), inputType);
 }
 
 /** @deprecated Use measuresForInputType. Removed in a later release (LM-418). */
@@ -289,10 +289,7 @@ export function measuresForInputTypeIn(measures: ReadonlyArray<unknown>, inputTy
   for (const raw of measures) {
     const m = raw as Record<string, unknown>;
     if (m.computed_by !== 'valuation-service' || m.implemented !== true) continue;
-    if (!Array.isArray(m.applies_to)) {
-      throw new Error(`catalog/measures.json: 'applies_to' must be a list in ${JSON.stringify(m)}`);
-    }
-    if (!m.applies_to.some(n => typeof n === 'string' && lineage.has(n))) continue;
+    if (!appliesToAny(m, lineage)) continue;
     const name = m.name;
     if (typeof name !== 'string' || !hasOwn(MeasureProto, name)) {
       throw new Error(`catalog/measures.json: '${String(name)}' is not a MeasureProto name`);
@@ -301,6 +298,28 @@ export function measuresForInputTypeIn(measures: ReadonlyArray<unknown>, inputTy
     if (!out.includes(measure)) out.push(measure);
   }
   return out;
+}
+
+/**
+ * The bundled catalog's measures list. Not exported from the package index.
+ * @internal
+ */
+export function shippedMeasures(): ReadonlyArray<unknown> {
+  const measures: unknown = catalog.measures;
+  if (!Array.isArray(measures)) throw new Error('catalog/measures.json has no measures list');
+  return measures;
+}
+
+/**
+ * True when the catalog entry `m`'s applies_to names any of `nodes`. Throws
+ * when applies_to is not a list. Not exported from the package index.
+ * @internal
+ */
+export function appliesToAny(m: Record<string, unknown>, nodes: ReadonlySet<string>): boolean {
+  if (!Array.isArray(m.applies_to)) {
+    throw new Error(`catalog/measures.json: 'applies_to' must be a list in ${JSON.stringify(m)}`);
+  }
+  return m.applies_to.some(n => typeof n === 'string' && nodes.has(n));
 }
 
 /**

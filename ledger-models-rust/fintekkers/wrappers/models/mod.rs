@@ -6,6 +6,7 @@ pub mod default_price_types;
 pub mod floating_rate_note;
 pub mod index_security;
 pub mod issuance;
+pub mod measure_support;
 pub mod mortgage_backed_security;
 pub mod portfolio;
 pub mod position;

@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.icmaYearFraction = exports.icmaPeriodFraction = exports.yearFraction = exports.dayCount = exports.resolveDayCount = exports.defaultDayCountFor = exports.shippedDefaultDayCounts = exports.parseDefaultDayCount = exports.DefaultDayCounts = exports.DayCountConventionProto = exports.ServiceUnavailable = exports.SecurityMetricServiceError = exports.InvalidMetricPoints = exports.UnknownMetric = exports.MissingSecurityId = exports.SecurityMetricInputError = exports.RECORD_CHUNK_SIZE = exports.MetricPoint = exports.MetricSeries = exports.MetricResult = exports.getSecurityMetricService = exports.setSecurityMetricFetcher = exports.SecurityMetricService = void 0;
+exports.measureSupportReason = exports.measureSupport = exports.REASON_NOT_APPLICABLE = exports.REASON_NOT_IMPLEMENTED = exports.MeasureSupport = exports.icmaYearFraction = exports.icmaPeriodFraction = exports.yearFraction = exports.dayCount = exports.resolveDayCount = exports.defaultDayCountFor = exports.shippedDefaultDayCounts = exports.parseDefaultDayCount = exports.DefaultDayCounts = exports.DayCountConventionProto = exports.ServiceUnavailable = exports.SecurityMetricServiceError = exports.InvalidMetricPoints = exports.UnknownMetric = exports.MissingSecurityId = exports.SecurityMetricInputError = exports.RECORD_CHUNK_SIZE = exports.MetricPoint = exports.MetricSeries = exports.MetricResult = exports.getSecurityMetricService = exports.setSecurityMetricFetcher = exports.SecurityMetricService = void 0;
 console.log('Done');
 // Security metrics (LM-485).
 var SecurityMetricService_1 = require("./node/wrappers/services/security-metric-service/SecurityMetricService");
@@ -31,4 +31,11 @@ Object.defineProperty(exports, "dayCount", { enumerable: true, get: function () 
 Object.defineProperty(exports, "yearFraction", { enumerable: true, get: function () { return day_count_1.yearFraction; } });
 Object.defineProperty(exports, "icmaPeriodFraction", { enumerable: true, get: function () { return day_count_1.icmaPeriodFraction; } });
 Object.defineProperty(exports, "icmaYearFraction", { enumerable: true, get: function () { return day_count_1.icmaYearFraction; } });
+// Measure support by product type, from catalog/measures.json (LM-521).
+var measure_support_1 = require("./node/wrappers/models/security/measure_support");
+Object.defineProperty(exports, "MeasureSupport", { enumerable: true, get: function () { return measure_support_1.MeasureSupport; } });
+Object.defineProperty(exports, "REASON_NOT_IMPLEMENTED", { enumerable: true, get: function () { return measure_support_1.REASON_NOT_IMPLEMENTED; } });
+Object.defineProperty(exports, "REASON_NOT_APPLICABLE", { enumerable: true, get: function () { return measure_support_1.REASON_NOT_APPLICABLE; } });
+Object.defineProperty(exports, "measureSupport", { enumerable: true, get: function () { return measure_support_1.measureSupport; } });
+Object.defineProperty(exports, "measureSupportReason", { enumerable: true, get: function () { return measure_support_1.measureSupportReason; } });
 //# sourceMappingURL=index.js.map
