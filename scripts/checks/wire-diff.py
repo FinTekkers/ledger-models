@@ -492,7 +492,7 @@ LM522 = {
 
 def lm522(key: str, old, new, head: dict) -> bool:
     """LM-522: YieldConventionProto (COMPOUNDED = 0, STREET = 1) and
-    BondInput.yield_convention = 3 added. Additions of exactly these only;
+    ValuationRequestProto.yield_convention = 90 added. Additions of exactly these only;
     every existing field and value keeps its number, name and type."""
     return old is None and key in LM522 and new == LM522[key]
 

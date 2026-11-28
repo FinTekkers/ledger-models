@@ -7,6 +7,6 @@
     ]}
   ],
   "added": [
-    {"message": ".fintekkers.requests.valuation.BondInput", "number": 3, "name": "yield_convention", "type": ".fintekkers.requests.valuation.YieldConventionProto"}
+    {"message": ".fintekkers.requests.valuation.ValuationRequestProto", "number": 90, "name": "yield_convention", "type": ".fintekkers.requests.valuation.YieldConventionProto"}
   ]
 }

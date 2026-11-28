@@ -1,24 +1,23 @@
 """The yield convention contract (LM-522).
 
-BondInput carries yield_convention (3), a YieldConventionProto with
-COMPOUNDED = 0 (the default) and STREET = 1. STREET round-trips inside a
-ValuationRequestProto, request bytes written by v1.1.62 (before LM-522) parse
+ValuationRequestProto carries yield_convention (90), a YieldConventionProto
+with COMPOUNDED = 0 (the default) and STREET = 1. STREET round-trips, request
+bytes written by v1.1.62 (before LM-522) parse
 as COMPOUNDED, and the comment on yield_convention is the spec: the STREET
 formula, when it applies, actual days over 360 for CORP_BOND and AGENCY only,
 the MSRB Rule G-33(b)(ii)(B)(2) citation, and that Treasuries ignore the
-option. ValuationRequestProto itself has no yield_convention.
+option.
 
 Comments are found by the name they document, never by line number.
 """
 import re
 from pathlib import Path
 
-from fintekkers.requests.valuation import product_inputs_pb2
-from fintekkers.requests.valuation.product_inputs_pb2 import BondInput, ProductInput, YieldConventionProto
-from fintekkers.requests.valuation.valuation_request_pb2 import ValuationRequestProto
+from fintekkers.requests.valuation import product_inputs_pb2, valuation_request_pb2
+from fintekkers.requests.valuation.valuation_request_pb2 import ValuationRequestProto, YieldConventionProto
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-PRODUCT_INPUTS = REPO_ROOT / "ledger-models-protos" / "fintekkers" / "requests" / "valuation" / "product_inputs.proto"
+VALUATION_REQUEST = REPO_ROOT / "ledger-models-protos" / "fintekkers" / "requests" / "valuation" / "valuation_request.proto"
 OLD_REQUEST_HEX = REPO_ROOT / "test-fixtures" / "wire" / "lm-509-request-v1.1.62.hex"
 
 
@@ -53,65 +52,65 @@ def _spec_gaps(comment: str) -> list:
         "Treasury types named": all(t in prose for t in ("TBILL", "TREASURY_NOTE", "TREASURY_BOND")),
         "fallback": ("Everything else falls back to COMPOUNDED" in prose
                      and "more than one cash flow left" in prose
-                     and "every other product type valued through BondInput" in prose),
+                     and "every non-bond product (non-bond products ignore the field)" in prose),
     }
     return [name for name, ok in required.items() if not ok]
 
 
 def _request(convention: int) -> ValuationRequestProto:
-    return ValuationRequestProto(product_input=ProductInput(bond=BondInput(yield_convention=convention)))
+    return ValuationRequestProto(yield_convention=convention)
 
 
 # --- Wire (metric lines 1 and 2) ----------------------------------------------
 
 def test_enum_numbers():
-    assert product_inputs_pb2.COMPOUNDED == YieldConventionProto.Value("COMPOUNDED") == 0
-    assert product_inputs_pb2.STREET == YieldConventionProto.Value("STREET") == 1
-    field = BondInput.DESCRIPTOR.fields_by_name["yield_convention"]
-    assert field.number == 3
+    assert valuation_request_pb2.COMPOUNDED == YieldConventionProto.Value("COMPOUNDED") == 0
+    assert valuation_request_pb2.STREET == YieldConventionProto.Value("STREET") == 1
+    field = ValuationRequestProto.DESCRIPTOR.fields_by_name["yield_convention"]
+    assert field.number == 90
     assert field.enum_type.full_name == "fintekkers.requests.valuation.YieldConventionProto"
 
 
-def test_the_field_is_on_bond_input_only():
-    assert "yield_convention" not in ValuationRequestProto.DESCRIPTOR.fields_by_name
-    for message in (product_inputs_pb2.TipsInput, product_inputs_pb2.FrnInput, product_inputs_pb2.MbsInput):
+def test_the_field_is_on_valuation_request_only():
+    for message in (product_inputs_pb2.BondInput, product_inputs_pb2.TipsInput, product_inputs_pb2.FrnInput,
+                    product_inputs_pb2.MbsInput):
         assert "yield_convention" not in message.DESCRIPTOR.fields_by_name
 
 
 def test_street_round_trips():
-    parsed = ValuationRequestProto.FromString(_request(product_inputs_pb2.STREET).SerializeToString())
-    assert parsed.product_input.bond.yield_convention == product_inputs_pb2.STREET == 1
-    assert YieldConventionProto.Name(parsed.product_input.bond.yield_convention) == "STREET"
+    parsed = ValuationRequestProto.FromString(_request(valuation_request_pb2.STREET).SerializeToString())
+    assert parsed.yield_convention == valuation_request_pb2.STREET == 1
+    assert YieldConventionProto.Name(parsed.yield_convention) == "STREET"
 
 
 def test_v1_1_62_request_bytes_read_compounded():
     parsed = ValuationRequestProto.FromString(bytes.fromhex(OLD_REQUEST_HEX.read_text().strip()))
     assert parsed.product_input.WhichOneof("input") == "bond"
-    assert parsed.product_input.bond.yield_convention == product_inputs_pb2.COMPOUNDED == 0
-    assert YieldConventionProto.Name(parsed.product_input.bond.yield_convention) == "COMPOUNDED"
+    assert parsed.yield_convention == valuation_request_pb2.COMPOUNDED == 0
+    assert YieldConventionProto.Name(parsed.yield_convention) == "COMPOUNDED"
 
 
 # --- The comment is the spec (metric line 3) -------------------------------------
 
 def test_yield_convention_comment_states_the_spec():
-    comment = _block(PRODUCT_INPUTS, "yield_convention")
-    assert "YieldConventionProto yield_convention = 3;" in comment
+    comment = _block(VALUATION_REQUEST, "yield_convention")
+    assert "YieldConventionProto yield_convention = 90;" in comment
     assert _spec_gaps(comment) == []
 
 
 def test_spec_check_fails_without_the_msrb_citation():
-    comment = _block(PRODUCT_INPUTS, "yield_convention")
+    comment = _block(VALUATION_REQUEST, "yield_convention")
     without = "\n".join(line for line in comment.splitlines() if "MSRB" not in line)
     assert "MSRB citation" in _spec_gaps(without)
 
 
 def test_spec_check_fails_without_the_treasury_line():
-    comment = _block(PRODUCT_INPUTS, "yield_convention")
+    comment = _block(VALUATION_REQUEST, "yield_convention")
     without = "\n".join(line for line in comment.splitlines() if "Treasuries ignore" not in line)
     assert "Treasuries ignore" in _spec_gaps(without)
 
 
 def test_street_value_says_the_existing_stub_convention_is_compounded():
-    street = _prose(_block(PRODUCT_INPUTS, "STREET"))
+    street = _prose(_block(VALUATION_REQUEST, "STREET"))
     assert "MSRB Rule G-33(b)(ii)(B)(2)" in street
     assert '"Street/SIFMA stub convention" in measure.proto is COMPOUNDED, not this' in street

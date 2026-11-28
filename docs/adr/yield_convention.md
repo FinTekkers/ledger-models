@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (LM-522). Additive and contract only: a new `YieldConventionProto` (`COMPOUNDED = 0`, `STREET = 1`) and `BondInput.yield_convention = 3`, both in `product_inputs.proto`. Every existing field, number and enum value is unchanged. The `lm522` rule in `scripts/checks/wire-diff.py` allows exactly these additions (from `test-fixtures/field-changes/lm-522.json`). valuation-service does the maths in VS-177; no ledger-models binding or wrapper computes a yield, duration or DV01.
+Accepted (LM-522). Additive and contract only: a new `YieldConventionProto` (`COMPOUNDED = 0`, `STREET = 1`) and `ValuationRequestProto.yield_convention = 90`, both in `valuation_request.proto`. Every existing field, number and enum value is unchanged. The `lm522` rule in `scripts/checks/wire-diff.py` allows exactly these additions (from `test-fixtures/field-changes/lm-522.json`). valuation-service does the maths in VS-177; no ledger-models binding or wrapper computes a yield, duration or DV01.
 
 ## Context
 
@@ -10,22 +10,23 @@ Valuation always compounds a bond's yield at its coupon frequency (`MeasureProto
 
 ## Decision
 
-### One enum field on BondInput, implicit presence
+### One enum field on ValuationRequestProto, implicit presence
 
 ```proto
-// product_inputs.proto
+// valuation_request.proto
 enum YieldConventionProto {
   COMPOUNDED = 0;
   STREET = 1;
 }
-// BondInput
-YieldConventionProto yield_convention = 3;
+// ValuationRequestProto
+YieldConventionProto yield_convention = 90;
 ```
 
-- **Per product, not per request.** The yield convention is a calculation choice for one bond, like `TipsInput.assumed_inflation_rate`, not a request-wide setting like `ValuationRequestProto.settlement_convention`. So it sits on `BondInput`. `TipsInput`, `FrnInput`, `MbsInput` and the unit-priced inputs do not carry it. The enum lives in `product_inputs.proto` beside the field, because `valuation_request.proto` imports `product_inputs.proto` and not the other way round.
-- **Default is today.** `COMPOUNDED` is value 0, so a `BondInput` without the field reads COMPOUNDED in every binding and is valued exactly as before. Request bytes written by v1.1.62 decode as COMPOUNDED (`test-fixtures/wire/lm-509-request-v1.1.62.hex`, which carries a `BondInput`).
+- **One field on the request.** The option is one field on `ValuationRequestProto`, beside `settlement_convention` (80). There is no product-specific RPC or top-level message. Products it does not apply to ignore it. Field 90 was unused; the reserved numbers are 20, 22, 24 and 25.
+- **No name collision.** Proto3 enum values share the package scope. Nothing else in `fintekkers.requests.valuation` is named `COMPOUNDED` or `STREET`.
+- **Default is today.** `COMPOUNDED` is value 0, so a request without the field reads COMPOUNDED in every binding and is valued exactly as before. Request bytes written by v1.1.62 decode as COMPOUNDED (`test-fixtures/wire/lm-509-request-v1.1.62.hex`).
 - **Implicit presence.** Unset and an explicit COMPOUNDED are the same on the wire. Nothing needs to tell them apart.
-- **The comment is the spec.** The `BondInput.yield_convention` comment states the formula, when STREET applies and the day basis. The `STREET` enum value repeats the citation and says that the existing "Street/SIFMA stub convention" (`w = DSC/E`) in `measure.proto` is COMPOUNDED, not STREET.
+- **The comment is the spec.** The `ValuationRequestProto.yield_convention` comment states the formula, when STREET applies and the day basis. The `STREET` enum value repeats the citation and says that the existing "Street/SIFMA stub convention" (`w = DSC/E`) in `measure.proto` is COMPOUNDED, not STREET.
 
 ### The STREET rule (owner ruling, 28 Nov 2026)
 
@@ -41,14 +42,15 @@ y = (redemption + final coupon) / dirty price − 1, annualised as 360 / days to
 - **Check:** AAPL, redemption 100, final coupon 1.675, dirty price 100.75922, 70 days: `(101.675 ÷ 100.75922 − 1) × 360 ÷ 70 = 4.674%`.
 - `ProductTypeProto` has no `AGENCY` value yet. It is named so an agency product type added later gets STREET without a spec change.
 
-### Applicability (BondInput only)
+### Applicability
 
 | `security.product_type` | With `STREET` |
 | --- | --- |
 | `CORP_BOND` (and `AGENCY`), fixed coupon, one cash flow left | STREET |
 | `CORP_BOND` / `AGENCY` with more than one cash flow left, or a coupon that is not fixed | COMPOUNDED |
-| Treasuries: `TBILL`, `TREASURY_NOTE`, `TREASURY_BOND` | COMPOUNDED |
-| Every other product type valued through `BondInput` (e.g. `SOVEREIGN_BOND`, `MUNI_BOND`) | COMPOUNDED |
+| Treasuries: `TBILL`, `TREASURY_NOTE`, `TREASURY_BOND`, `TIPS`, `TREASURY_FRN`, `STRIPS` | COMPOUNDED |
+| Every other bond (`SOVEREIGN_BOND`, `MUNI_BOND`, `MORTGAGE_BACKED`) | COMPOUNDED |
+| Every non-bond product | Ignores the field |
 
 Treasuries stay COMPOUNDED by ruling. 31 CFR 356 Appendix B has no final-period rule for notes or bonds (its only simple yield, VI.D.1, is for bills), and SIFMA's *Standard Securities Calculation Methods* is a paid publication that cannot be quoted. No Treasury final-period rule is added. Munis, sovereigns and others can be added later, each with its own sourced basis.
 
@@ -56,12 +58,12 @@ Durations and DV01 follow the yield actually used. Accrued interest and `clean_p
 
 ## Alternatives
 
-- **A request-wide field on `ValuationRequestProto`.** The first draft of LM-522 (never released). Rejected by the owner: the convention belongs to one bond's calculation, and a request field would need a list of products that ignore it.
+- **A field on `BondInput`.** It would scope the option to bond inputs. Not chosen: the approved plan and the item put the option on `ValuationRequestProto`, with non-bond products ignoring it. `BondInput` also carries Treasuries, so it would still need the product-type rule.
 - **Echo the applied convention in `ValuationResponseProto`.** Lets a client see that STREET fell back to COMPOUNDED, but widens the contract and makes VS-177 fill a second field. It can be added later without a break.
 - **An `optional` field with explicit presence.** Tells "unset" from "explicitly COMPOUNDED", but adds `has`/`clear` and `Option` handling in every binding for no current need.
 
 ## Consequences
 
 - **Silent fallback.** A STREET request that falls back to COMPOUNDED (a Treasury, a bond with two cash flows left) gives a response that looks the same as a COMPOUNDED one; the client cannot tell which yield it got. VS-177 must not invent its own signal; a response echo is the follow-up if one is needed.
-- Consumers need no change. A service raises its ledger-models minimum only when its code reads `yield_convention`. Rust code that builds `BondInput` with a struct literal and no `..Default::default()` must add `yield_convention` when it raises its minimum, as with `cost_basis` (LM-364).
-- Never reuse `BondInput` number 3 or the enum numbers. If they are removed, reserve them as LM-514 did.
+- Consumers need no change. A service raises its ledger-models minimum only when its code reads `yield_convention`. Rust code that builds `ValuationRequestProto` with a struct literal and no `..Default::default()` must add `yield_convention` when it raises its minimum, as with `settlement_convention` (LM-509).
+- Never reuse `ValuationRequestProto` number 90 or the enum numbers. If they are removed, reserve them as LM-514 did.
