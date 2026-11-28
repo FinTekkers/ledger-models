@@ -30,6 +30,8 @@ REMOVED = [
 REQUEST_FIELDS_ON_MAIN = {1, 2, 10, 21, 23, 30, 70}
 # LM-509 adds settlement_convention = 80, and nothing else.
 LM509_REQUEST_FIELDS = {80}
+# LM-522 adds yield_convention = 90, and nothing else.
+LM522_REQUEST_FIELDS = {90}
 TAX_LOT = tax_lot_pb2.TaxLotProto
 COST_BASIS = product_inputs_pb2.CostBasisInput
 
@@ -77,7 +79,7 @@ def test_cost_basis_is_20_on_bond_tips_and_frn():
 
 def test_valuation_request_has_no_new_fields():
     fields = set(valuation_request_pb2.ValuationRequestProto.DESCRIPTOR.fields_by_number)
-    assert fields == REQUEST_FIELDS_ON_MAIN | LM509_REQUEST_FIELDS
+    assert fields == REQUEST_FIELDS_ON_MAIN | LM509_REQUEST_FIELDS | LM522_REQUEST_FIELDS
 
 
 def test_24_and_25_stay_reserved():
