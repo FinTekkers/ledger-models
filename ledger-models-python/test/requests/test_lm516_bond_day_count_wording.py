@@ -11,6 +11,7 @@ import json
 from pathlib import Path
 
 import pytest
+from lm519_undo import undone_proto
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 MEASURE_PROTO = REPO_ROOT / "ledger-models-protos" / "fintekkers" / "models" / "position" / "measure.proto"
@@ -109,7 +110,8 @@ def test_catalog_copies_match_golden():
 
 
 def test_proto_edit_is_wording_only():
-    text = MEASURE_PROTO.read_text()
+    # LM-519's four measure comments are swapped back first (lm519_undo).
+    text = undone_proto()
     for before, after, count in PROTO_EDITS:
         assert text.count(after) == count, after
         text = text.replace(after, before)

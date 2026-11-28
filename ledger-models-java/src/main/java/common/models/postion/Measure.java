@@ -23,7 +23,9 @@ public enum Measure {
             "lot will be $100. However the cash impact is $99, hence you will see a tax lot impact on the cash " +
             "security."), //TODO: I'm not liking this approach. Currently it seems like tax lots are off
 
-    MARKET_VALUE("The mark-to-market value of a given position, use prevailing market data."),
+    MARKET_VALUE("The mark-to-market value of a given position, use prevailing market data. " +
+            "For bonds, TIPS and FRNs it is the full (dirty) value: clean value plus ACCRUED_INTEREST " +
+            "(LM-519). Equity and cash are unchanged: price / 100 * directed_quantity."),
 
     UNADJUSTED_COST_BASIS("The unadjusted price of a tax lot when established"),
 
@@ -42,16 +44,27 @@ public enum Measure {
             "discounted at the bond's yield to maturity. Returned as a quoted price (% of par)."),
 
     PROFIT_LOSS("The profit or loss on a position relative to its cost basis. " +
-            "Formula: MarketValue - (UnadjustedCostBasis / d * DirectedQuantity), where d = 100 for " +
-            "par-quoted securities (bonds, TIPS, FRNs) and d = 1 for dollar-quoted securities " +
-            "(equities, cash). Absent, never 0, when MarketValue, UnadjustedCostBasis or " +
-            "DirectedQuantity is unavailable. Units: Dollars."),
+            "PROFIT_LOSS = full market value − full cost. Full cost includes the accrued interest " +
+            "paid at purchase. Coupon income is booked as child cash (LM-493 decision 5) and is never " +
+            "part of PROFIT_LOSS (LM-519). " +
+            "Equity and cash: MarketValue - (UnadjustedCostBasis / d * DirectedQuantity), where d = 1 " +
+            "for dollar-quoted securities (equities, cash); absent, never 0, when MarketValue, " +
+            "UnadjustedCostBasis or DirectedQuantity is unavailable. " +
+            "Bond, TIPS and FRN: MARKET_VALUE (full) minus the sum over the open lots of each lot's " +
+            "clean cost plus the accrued interest paid at its settlement; absent, never 0 and never a " +
+            "clean-cost fallback, when there are no lots, a lot has no open_date or a needed fixing or " +
+            "CPI-U month is missing. Units: Dollars."),
 
     PROFIT_LOSS_PERCENT("The profit or loss as a percentage of the original cost basis. " +
-            "Formula: ProfitLoss / (UnadjustedCostBasis / d * DirectedQuantity), where d = 100 for " +
-            "par-quoted securities (bonds, TIPS, FRNs) and d = 1 for dollar-quoted securities " +
-            "(equities, cash). Absent, never 0, when MarketValue, UnadjustedCostBasis or " +
-            "DirectedQuantity is unavailable. Units: Decimal (0-1 scale)."),
+            "PROFIT_LOSS = full market value − full cost. Full cost includes the accrued interest " +
+            "paid at purchase. Coupon income is booked as child cash (LM-493 decision 5) and is never " +
+            "part of PROFIT_LOSS (LM-519). " +
+            "Equity and cash: ProfitLoss / (UnadjustedCostBasis / d * DirectedQuantity), where d = 1 " +
+            "for dollar-quoted securities (equities, cash); absent, never 0, when MarketValue, " +
+            "UnadjustedCostBasis or DirectedQuantity is unavailable. " +
+            "Bond and TIPS: ProfitLoss / CostSide, the full cost from the lots as in PROFIT_LOSS; " +
+            "absent, never 0 and never a clean-cost fallback, when PROFIT_LOSS is. " +
+            "Units: Decimal (0-1 scale)."),
 
     ACCRUED_INTEREST("Bond coupon interest earned but not yet paid since the last coupon date. " +
             "Computed by valuation-service from coupon_rate, coupon_frequency, and the day-count " +

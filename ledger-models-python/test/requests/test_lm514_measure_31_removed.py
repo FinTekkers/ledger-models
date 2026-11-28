@@ -15,6 +15,7 @@ import subprocess
 from pathlib import Path
 
 from fintekkers.models.position.measure_pb2 import MeasureProto
+from lm519_undo import undone_proto
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 MEASURE_PROTO = REPO_ROOT / "ledger-models-protos" / "fintekkers" / "models" / "position" / "measure.proto"
@@ -31,6 +32,7 @@ GENERATED = (":!*_pb2.py", ":!*_pb2.pyi", ":!*_pb.js", ":!*_pb.d.ts", ":!ledger-
 # lines 852-875) replaced by the LM-514 comment and the two reserved lines,
 # then LM-516's day-count rewording in the measure comments (that file was
 # df1f7b87...; test_lm516_bond_day_count_wording.py checks the rewording alone).
+# Checked with LM-519's four measure comments swapped back (lm519_undo).
 MEASURE_PROTO_FULL_SHA256 = "14f89013133e52dd2532fb27cfe8c9d7f5a9a76553608c55719a2fd8b7f0cf48"
 
 
@@ -49,7 +51,7 @@ def test_lm514_name_only_in_reserved_line():
 
 
 def test_measure_proto_full_text_unchanged_but_for_31():
-    assert hashlib.sha256(MEASURE_PROTO.read_bytes()).hexdigest() == MEASURE_PROTO_FULL_SHA256
+    assert hashlib.sha256(undone_proto().encode()).hexdigest() == MEASURE_PROTO_FULL_SHA256
 
 
 def _dv01_block() -> str:

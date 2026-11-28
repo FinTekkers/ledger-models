@@ -13,6 +13,7 @@ import re
 from pathlib import Path
 
 import pytest
+from lm519_undo import block, undo_catalog, undone_proto
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 MEASURE = REPO_ROOT / "ledger-models-protos" / "fintekkers" / "models" / "position" / "measure.proto"
@@ -91,14 +92,16 @@ def test_worked_example_is_stated(source):
 
 @pytest.mark.parametrize("name", [n for n in UNCHANGED["measure_proto_comments"] if n not in AMENDED])
 def test_proto_comment_is_unchanged(name):
-    assert _block(MEASURE, name) == UNCHANGED["measure_proto_comments"][name]
+    # LM-519 appended to UNADJUSTED_COST_BASIS; checked with it swapped back.
+    assert block(undone_proto(), name).rstrip("\n") == UNCHANGED["measure_proto_comments"][name]
 
 
 @pytest.mark.parametrize("name", [n for n in UNCHANGED["catalog"] if n not in AMENDED])
 def test_catalog_entry_is_unchanged(name):
     # LM-403 added computed_by and depends_on; every key in the baseline stays as it was.
     baseline = UNCHANGED["catalog"][name]
-    entry = _entries()[name]
+    # LM-519 appended to UNADJUSTED_COST_BASIS; checked with it swapped back.
+    entry = {m["name"]: m for m in undo_catalog(json.loads(CATALOG.read_text()))["measures"]}[name]
     assert set(entry) - set(baseline) <= {"computed_by", "depends_on"}
     assert {key: entry.get(key) for key in baseline} == baseline
 
