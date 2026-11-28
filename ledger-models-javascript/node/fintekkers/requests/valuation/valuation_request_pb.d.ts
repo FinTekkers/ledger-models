@@ -48,6 +48,8 @@ export class ValuationRequestProto extends jspb.Message {
     clearSettlementConvention(): void;
     getSettlementConvention(): SettlementConventionProto | undefined;
     setSettlementConvention(value?: SettlementConventionProto): ValuationRequestProto;
+    getYieldConvention(): YieldConventionProto;
+    setYieldConvention(value: YieldConventionProto): ValuationRequestProto;
 
     serializeBinary(): Uint8Array;
     toObject(includeInstance?: boolean): ValuationRequestProto.AsObject;
@@ -69,6 +71,7 @@ export namespace ValuationRequestProto {
         asofDatetime?: fintekkers_models_util_local_timestamp_pb.LocalTimestampProto.AsObject,
         productInput?: fintekkers_requests_valuation_product_inputs_pb.ProductInput.AsObject,
         settlementConvention?: SettlementConventionProto.AsObject,
+        yieldConvention: YieldConventionProto,
     }
 }
 
@@ -99,4 +102,9 @@ export namespace SettlementConventionProto {
         settlementLagBusinessDays: number,
         calendarId: string,
     }
+}
+
+export enum YieldConventionProto {
+    COMPOUNDED = 0,
+    STREET = 1,
 }
