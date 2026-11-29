@@ -17,6 +17,7 @@
     "CREDIT_BOND":      { "parent": "BOND", "abstract": true, "label": "Credit Bond" },
     "CORP_BOND":        { "parent": "CREDIT_BOND", "asset_class": "CREDIT", "instrument_type": "CASH", "label": "Corporate Bond",     "status": "active" },
     "MUNI_BOND":        { "parent": "CREDIT_BOND", "asset_class": "CREDIT", "instrument_type": "CASH", "label": "Municipal Bond",     "status": "active" },
+    "AGENCY":           { "parent": "CREDIT_BOND", "asset_class": "CREDIT", "instrument_type": "CASH", "label": "Agency Debenture",   "status": "active" },
     "CONVERTIBLE_BOND": { "parent": "CREDIT_BOND", "asset_class": "CREDIT", "instrument_type": "CASH", "label": "Convertible Bond",   "status": "planned" },
     "COCO":             { "parent": "CREDIT_BOND", "asset_class": "CREDIT", "instrument_type": "CASH", "label": "Contingent Convertible Bond (CoCo)", "status": "planned" },
 
@@ -191,6 +192,7 @@
     "TIPS":          "ACT_ACT_ICMA",
     "STRIPS":        "ACT_ACT_ICMA",
     "TBILL":         "ACT_360",
-    "CORP_BOND":     "THIRTY_360_US"
+    "CORP_BOND":     "THIRTY_360_US",
+    "AGENCY":        "THIRTY_360_US"
   }
 }

@@ -184,7 +184,7 @@ public enum MeasureProto
    * No lots: the measure is absent, with a "no open lots" warning, never 0.
    * Scope: tax basis only. Book (GAAP/IFRS) cost is out of scope.
    * Applicability: TREASURY_NOTE, TREASURY_BOND, SOVEREIGN_BOND, CORP_BOND,
-   *   MUNI_BOND, TIPS, TREASURY_FRN.
+   *   AGENCY, MUNI_BOND, TIPS, TREASURY_FRN.
    * Units: Price per 100 face (% of par). TIPS: per 100 original face, in
    *   nominal dollars.
    * </pre>
@@ -1139,7 +1139,7 @@ public enum MeasureProto
    * No lots: the measure is absent, with a "no open lots" warning, never 0.
    * Scope: tax basis only. Book (GAAP/IFRS) cost is out of scope.
    * Applicability: TREASURY_NOTE, TREASURY_BOND, SOVEREIGN_BOND, CORP_BOND,
-   *   MUNI_BOND, TIPS, TREASURY_FRN.
+   *   AGENCY, MUNI_BOND, TIPS, TREASURY_FRN.
    * Units: Price per 100 face (% of par). TIPS: per 100 original face, in
    *   nominal dollars.
    * </pre>

@@ -78,6 +78,15 @@ public enum ProductTypeProto
   MORTGAGE_BACKED(10),
   /**
    * <pre>
+   * Fixed-coupon agency debenture (FHLB, FNMA, FHLMC, FFCB notes), LM-529.
+   * Not agency MBS: see MORTGAGE_BACKED.
+   * </pre>
+   *
+   * <code>AGENCY = 11;</code>
+   */
+  AGENCY(11),
+  /**
+   * <pre>
    * Stocks (20-29)
    * </pre>
    *
@@ -221,6 +230,15 @@ public enum ProductTypeProto
   public static final int MORTGAGE_BACKED_VALUE = 10;
   /**
    * <pre>
+   * Fixed-coupon agency debenture (FHLB, FNMA, FHLMC, FFCB notes), LM-529.
+   * Not agency MBS: see MORTGAGE_BACKED.
+   * </pre>
+   *
+   * <code>AGENCY = 11;</code>
+   */
+  public static final int AGENCY_VALUE = 11;
+  /**
+   * <pre>
    * Stocks (20-29)
    * </pre>
    *
@@ -348,6 +366,7 @@ public enum ProductTypeProto
       case 8: return CORP_BOND;
       case 9: return MUNI_BOND;
       case 10: return MORTGAGE_BACKED;
+      case 11: return AGENCY;
       case 20: return COMMON_STOCK;
       case 21: return PREFERRED_STOCK;
       case 22: return ADR;

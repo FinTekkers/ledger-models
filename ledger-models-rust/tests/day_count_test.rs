@@ -104,7 +104,7 @@ fn presence_is_false_when_unset_and_default_literal_compiles() {
 // ---------- metric 2: hierarchy.json default_day_count ----------
 
 #[test]
-fn shipped_section_has_the_six_leaf_mappings() {
+fn shipped_section_has_the_seven_leaf_mappings() {
     let section = hierarchy()["default_day_count"].clone();
     assert_eq!(
         section,
@@ -114,7 +114,8 @@ fn shipped_section_has_the_six_leaf_mappings() {
             "TIPS": "ACT_ACT_ICMA",
             "STRIPS": "ACT_ACT_ICMA",
             "TBILL": "ACT_360",
-            "CORP_BOND": "THIRTY_360_US"
+            "CORP_BOND": "THIRTY_360_US",
+            "AGENCY": "THIRTY_360_US" // LM-529
         })
     );
     assert_eq!(&parse_default_day_count(&section.to_string()).unwrap(), shipped_default_day_counts().unwrap());

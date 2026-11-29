@@ -52,12 +52,13 @@ Proto3 `optional`, so every binding can tell unset from an explicit value (`hasD
   "TIPS":          "ACT_ACT_ICMA",
   "STRIPS":        "ACT_ACT_ICMA",
   "TBILL":         "ACT_360",
-  "CORP_BOND":     "THIRTY_360_US"
+  "CORP_BOND":     "THIRTY_360_US",
+  "AGENCY":        "THIRTY_360_US"
 }
 ```
 
 - **Leaf keys only.** There is no entry on `GOV_BOND` or `BOND`. Otherwise `TREASURY_FRN`, `SOVEREIGN_BOND`, `MUNI_BOND` and `MORTGAGE_BACKED` would inherit a convention nobody chose for them. They resolve to `UNKNOWN_DAY_COUNT` until an item classifies them.
-- **No `AGENCY` key.** `AGENCY` is not a `product_types` node or a `ProductTypeProto` value, so the load check would reject it. Agency debentures booked as `CORP_BOND` get `THIRTY_360_US`. Agency MBS (`MORTGAGE_BACKED`) has no entry. An agency product type is a separate item.
+- **`AGENCY` (LM-529) maps to `THIRTY_360_US`, like `CORP_BOND`.** Agency MBS (`MORTGAGE_BACKED`) has no entry. See `docs/adr/agency_product_type.md`.
 - There is no mapping table in any binding. `ledger-models-protos/fixtures/default_day_count_cases.json` lists every `ProductTypeProto` value with its expected convention (or `UNKNOWN_DAY_COUNT`); every binding's tests check against it and check its keys equal the enum's names, so a new product fails all four suites until someone classifies it.
 
 ### Resolution rule (identical in every binding)
@@ -89,7 +90,7 @@ The `default_day_count` section is parsed once, on first use, separately from ev
 
 ## Rulings recorded at approval
 
-- Metric 2 drops `AGENCY` (not a product type, above).
+- Metric 2 drops `AGENCY` (not a product type at the time; superseded by LM-529).
 - Every fixture `year_fraction` is in years. For CoreWeave under ICMA that is 90/364; ICMA rows also carry `period_fraction` 90/182.
 - The CoreWeave ICMA coupon period is 2026-12-01 → 2027-06-01 (182 days). 2027-03-01 is the accrual end (settlement), not the period end.
 

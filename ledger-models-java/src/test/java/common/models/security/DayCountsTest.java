@@ -95,14 +95,15 @@ class DayCountsTest {
     // ---------- metric 2: hierarchy.json default_day_count ----------
 
     @Test
-    void shippedSectionHasTheSixLeafMappings() throws IOException {
+    void shippedSectionHasTheSevenLeafMappings() throws IOException {
         Map<String, String> expected = Map.of(
                 "TREASURY_NOTE", "ACT_ACT_ICMA",
                 "TREASURY_BOND", "ACT_ACT_ICMA",
                 "TIPS", "ACT_ACT_ICMA",
                 "STRIPS", "ACT_ACT_ICMA",
                 "TBILL", "ACT_360",
-                "CORP_BOND", "THIRTY_360_US");
+                "CORP_BOND", "THIRTY_360_US",
+                "AGENCY", "THIRTY_360_US"); // LM-529
         JsonObject section = hierarchy().getAsJsonObject(DayCounts.SECTION);
         assertEquals(expected, section.entrySet().stream()
                 .collect(Collectors.toMap(Map.Entry::getKey, e -> e.getValue().getAsString())));

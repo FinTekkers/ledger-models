@@ -258,8 +258,6 @@ private static final long serialVersionUID = 0L;
    *     count (BondDetails.day_count, else its hierarchy default).
    *     Example: redemption 100, final coupon 1.675, dirty price 100.75922,
    *     70 days to maturity: (101.675 / 100.75922 − 1) × 360 / 70 = 4.674%.
-   *     ProductTypeProto has no AGENCY value yet; it is named here so an
-   *     agency product type added later gets STREET without a spec change.
    *   - Other bond types ignore it and stay COMPOUNDED, with no error:
    *     Treasuries (TBILL, TREASURY_NOTE, TREASURY_BOND, TIPS, TREASURY_FRN,
    *     STRIPS; no Treasury final-period rule is defined here), SOVEREIGN_BOND,
@@ -306,8 +304,6 @@ private static final long serialVersionUID = 0L;
    *     count (BondDetails.day_count, else its hierarchy default).
    *     Example: redemption 100, final coupon 1.675, dirty price 100.75922,
    *     70 days to maturity: (101.675 / 100.75922 − 1) × 360 / 70 = 4.674%.
-   *     ProductTypeProto has no AGENCY value yet; it is named here so an
-   *     agency product type added later gets STREET without a spec change.
    *   - Other bond types ignore it and stay COMPOUNDED, with no error:
    *     Treasuries (TBILL, TREASURY_NOTE, TREASURY_BOND, TIPS, TREASURY_FRN,
    *     STRIPS; no Treasury final-period rule is defined here), SOVEREIGN_BOND,
@@ -1509,8 +1505,6 @@ private static final long serialVersionUID = 0L;
      *     count (BondDetails.day_count, else its hierarchy default).
      *     Example: redemption 100, final coupon 1.675, dirty price 100.75922,
      *     70 days to maturity: (101.675 / 100.75922 − 1) × 360 / 70 = 4.674%.
-     *     ProductTypeProto has no AGENCY value yet; it is named here so an
-     *     agency product type added later gets STREET without a spec change.
      *   - Other bond types ignore it and stay COMPOUNDED, with no error:
      *     Treasuries (TBILL, TREASURY_NOTE, TREASURY_BOND, TIPS, TREASURY_FRN,
      *     STRIPS; no Treasury final-period rule is defined here), SOVEREIGN_BOND,
@@ -1557,8 +1551,6 @@ private static final long serialVersionUID = 0L;
      *     count (BondDetails.day_count, else its hierarchy default).
      *     Example: redemption 100, final coupon 1.675, dirty price 100.75922,
      *     70 days to maturity: (101.675 / 100.75922 − 1) × 360 / 70 = 4.674%.
-     *     ProductTypeProto has no AGENCY value yet; it is named here so an
-     *     agency product type added later gets STREET without a spec change.
      *   - Other bond types ignore it and stay COMPOUNDED, with no error:
      *     Treasuries (TBILL, TREASURY_NOTE, TREASURY_BOND, TIPS, TREASURY_FRN,
      *     STRIPS; no Treasury final-period rule is defined here), SOVEREIGN_BOND,
@@ -1609,8 +1601,6 @@ private static final long serialVersionUID = 0L;
      *     count (BondDetails.day_count, else its hierarchy default).
      *     Example: redemption 100, final coupon 1.675, dirty price 100.75922,
      *     70 days to maturity: (101.675 / 100.75922 − 1) × 360 / 70 = 4.674%.
-     *     ProductTypeProto has no AGENCY value yet; it is named here so an
-     *     agency product type added later gets STREET without a spec change.
      *   - Other bond types ignore it and stay COMPOUNDED, with no error:
      *     Treasuries (TBILL, TREASURY_NOTE, TREASURY_BOND, TIPS, TREASURY_FRN,
      *     STRIPS; no Treasury final-period rule is defined here), SOVEREIGN_BOND,
@@ -1659,8 +1649,6 @@ private static final long serialVersionUID = 0L;
      *     count (BondDetails.day_count, else its hierarchy default).
      *     Example: redemption 100, final coupon 1.675, dirty price 100.75922,
      *     70 days to maturity: (101.675 / 100.75922 − 1) × 360 / 70 = 4.674%.
-     *     ProductTypeProto has no AGENCY value yet; it is named here so an
-     *     agency product type added later gets STREET without a spec change.
      *   - Other bond types ignore it and stay COMPOUNDED, with no error:
      *     Treasuries (TBILL, TREASURY_NOTE, TREASURY_BOND, TIPS, TREASURY_FRN,
      *     STRIPS; no Treasury final-period rule is defined here), SOVEREIGN_BOND,
@@ -1714,8 +1702,6 @@ private static final long serialVersionUID = 0L;
      *     count (BondDetails.day_count, else its hierarchy default).
      *     Example: redemption 100, final coupon 1.675, dirty price 100.75922,
      *     70 days to maturity: (101.675 / 100.75922 − 1) × 360 / 70 = 4.674%.
-     *     ProductTypeProto has no AGENCY value yet; it is named here so an
-     *     agency product type added later gets STREET without a spec change.
      *   - Other bond types ignore it and stay COMPOUNDED, with no error:
      *     Treasuries (TBILL, TREASURY_NOTE, TREASURY_BOND, TIPS, TREASURY_FRN,
      *     STRIPS; no Treasury final-period rule is defined here), SOVEREIGN_BOND,

@@ -32,6 +32,8 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 class Lm412EnumValuesTest {
 
     private static final Path FIELD_CHANGES = Path.of("..", "test-fixtures", "field-changes", "lm-412.json");
+    // Values later items added: LM-529's ProductTypeProto AGENCY = 11.
+    private static final Path LM529 = Path.of("..", "test-fixtures", "field-changes", "lm-529.json");
 
     private static final Map<String, EnumDescriptor> ENUMS = Map.of(
             ".fintekkers.models.price.PriceTypeProto", PriceTypeProto.getDescriptor(),
@@ -77,6 +79,18 @@ class Lm412EnumValuesTest {
         }
     }
 
+    /** "number name" values later items added to {@code enumName}. */
+    private static Set<String> addedLater(String enumName) throws IOException {
+        Set<String> out = new TreeSet<>();
+        for (JsonElement el : JsonParser.parseString(Files.readString(LM529)).getAsJsonObject().getAsJsonArray("added_values")) {
+            JsonObject o = el.getAsJsonObject();
+            if (o.get("enum").getAsString().equals(enumName)) {
+                out.add(o.get("number").getAsInt() + " " + o.get("name").getAsString());
+            }
+        }
+        return out;
+    }
+
     @Test
     void keptPlusAddedIsTheWholeEnum() throws IOException {
         List<JsonObject> listed = new ArrayList<>();
@@ -90,10 +104,13 @@ class Lm412EnumValuesTest {
                     .filter(o -> o.get("enum").getAsString().equals(e.getKey()))
                     .map(o -> o.get("number").getAsInt() + " " + o.get("name").getAsString())
                     .collect(Collectors.toCollection(TreeSet::new));
+            // Values later items added are taken back off first.
+            Set<String> later = addedLater(e.getKey());
             Set<String> actual = e.getValue().getValues().stream()
                     .map(v -> v.getNumber() + " " + v.getName())
+                    .filter(v -> !later.contains(v))
                     .collect(Collectors.toCollection(TreeSet::new));
-            assertEquals(e.getValue().getValues().size(), expected.size(), e.getKey());
+            assertEquals(e.getValue().getValues().size() - later.size(), expected.size(), e.getKey());
             assertEquals(expected, actual, e.getKey());
         }
     }

@@ -39,6 +39,7 @@ import pytest
 from fintekkers.models.position import measure_pb2
 from fintekkers.models.security import product_type_pb2
 from fintekkers.wrappers.models.security.product_inputs import _measures_for_input_type_in, measures_for_input_type
+import lm529_undo
 from lm519_undo import undone_catalog, undone_proto
 
 _PYTHON = Path(__file__).resolve().parents[1]
@@ -183,7 +184,8 @@ def test_lm425_catalog_edits_touch_only_applies_to_and_implemented():
 
 
 def _lm425_diffs():
-    after = {m["name"]: m for m in json.loads(SOURCE.read_text())["measures"]}
+    # LM-529 added AGENCY to ADJUSTED_COST_BASIS applies_to; swapped back.
+    after = {m["name"]: m for m in lm529_undo.undo_catalog(json.loads(SOURCE.read_text()))["measures"]}
     return {
         (old["name"], field): (old[field], after[old["name"]][field])
         for old in LM425_BEFORE

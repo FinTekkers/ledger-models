@@ -15,6 +15,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.EnumSet;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Stream;
 
@@ -93,5 +94,45 @@ class MeasureSupportTest {
                 () -> MeasureSupport.of(MeasureProto.DV01, ProductTypeProto.PRODUCT_TYPE_UNKNOWN));
         assertEquals(1, e.getViolations().size());
         assertEquals("product_type", e.getViolations().get(0).getField());
+    }
+
+    // ---------- LM-529: AGENCY answers exactly as CORP_BOND ----------
+
+    /** Every MeasureProto value from the generated enum, never from catalog keys. */
+    private static Stream<MeasureProto> allMeasures() {
+        return Stream.of(MeasureProto.values()).filter(m -> m != MeasureProto.UNRECOGNIZED);
+    }
+
+    @Test
+    void agencyMatchesCorpBondForEveryMeasure() {
+        allMeasures().forEach(m -> assertEquals(
+                MeasureSupport.of(m, ProductTypeProto.CORP_BOND), MeasureSupport.of(m, ProductTypeProto.AGENCY), m.name()));
+    }
+
+    @Test
+    void agencyParityIsNotVacuous() {
+        assertTrue(allMeasures().anyMatch(m -> MeasureSupport.of(m, ProductTypeProto.CORP_BOND) == MeasureSupport.SUPPORTED),
+                "no measure is SUPPORTED for CORP_BOND");
+        // The one catalog row that lists leaves, edited by hand in LM-529.
+        assertEquals(MeasureSupport.SUPPORTED, MeasureSupport.of(MeasureProto.ADJUSTED_COST_BASIS, ProductTypeProto.AGENCY));
+        assertEquals(MeasureSupport.SUPPORTED, MeasureSupport.of(MeasureProto.ADJUSTED_COST_BASIS, ProductTypeProto.CORP_BOND));
+    }
+
+    /** Guardrail 2: every pre-LM-529 product type x measure answer is unchanged. */
+    @Test
+    void preLm529AnswersAreUnchanged() throws IOException {
+        JsonObject before = readJson(Path.of("..", "test-fixtures", "catalog", "lm-529-before.json"))
+                .getAsJsonObject("measure_support");
+        assertEquals(28, before.size());
+        assertTrue(!before.has("AGENCY"));
+        for (Map.Entry<String, JsonElement> product : before.entrySet()) {
+            JsonObject row = product.getValue().getAsJsonObject();
+            assertEquals(allMeasures().count(), row.size(), product.getKey());
+            for (Map.Entry<String, JsonElement> m : row.entrySet()) {
+                assertEquals(MeasureSupport.valueOf(m.getValue().getAsString()),
+                        MeasureSupport.of(MeasureProto.valueOf(m.getKey()), ProductTypeProto.valueOf(product.getKey())),
+                        product.getKey() + " " + m.getKey());
+            }
+        }
     }
 }

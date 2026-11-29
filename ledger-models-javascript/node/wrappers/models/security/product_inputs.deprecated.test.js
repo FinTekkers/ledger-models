@@ -78,6 +78,13 @@ describe('armFor matches inputTypeFor on every fixture case', () => {
             expect(expected).toBe(c.input_type);
     });
 });
+test('armFor(AGENCY / FIXED) is bond', () => {
+    // LM-529, with no fixture skip path.
+    const s = new security_pb_1.SecurityProto()
+        .setProductType(product_type_pb_1.ProductTypeProto.AGENCY)
+        .setBondDetails(new security_pb_1.BondDetailsProto().setCouponType(coupon_type_pb_1.CouponTypeProto.FIXED));
+    expect((0, product_inputs_1.armFor)(s)).toBe('bond');
+});
 describe('measuresForArm matches measuresForInputType', () => {
     const fixture = readJson('test-fixtures', 'catalog', 'measures-for-input-type.json');
     const inputTypes = [...Object.keys(fixture.input_types), fixture.unknown_input_type];

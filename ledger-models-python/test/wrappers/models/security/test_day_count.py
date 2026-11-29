@@ -76,7 +76,7 @@ def test_day_count_presence_is_false_when_unset():
 
 # ---------- metric 2: hierarchy.json default_day_count ----------
 
-def test_shipped_section_has_the_six_leaf_mappings():
+def test_shipped_section_has_the_seven_leaf_mappings():
     section = _read(PROTOS / "hierarchy.json")["default_day_count"]
     assert section == {
         "TREASURY_NOTE": "ACT_ACT_ICMA",
@@ -85,6 +85,7 @@ def test_shipped_section_has_the_six_leaf_mappings():
         "STRIPS": "ACT_ACT_ICMA",
         "TBILL": "ACT_360",
         "CORP_BOND": "THIRTY_360_US",
+        "AGENCY": "THIRTY_360_US",  # LM-529
     }
     assert DC.parse_default_day_count(section).entries == DC.shipped().entries
 

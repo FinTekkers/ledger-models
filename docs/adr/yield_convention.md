@@ -43,7 +43,7 @@ y = (redemption + final coupon) / dirty price − 1, annualised as 360 / days to
 - **Day basis: actual days / 360.** Owner's stated convention, not inferred from vendor output: days to redemption (`DSR`) are actual days from the effective settlement date (`ValuationRequestProto.settlement_convention`, LM-509) to maturity, and the year (`M × E`) is 360. So `M × E ÷ DSR = 360 ÷ actual days`. This matches the street convention used by Bloomberg and iFAST.
 - **Dirty price** is `BondInput.clean_price` plus accrued interest on the bond's day count (LM-516).
 - **Check:** AAPL, redemption 100, final coupon 1.675, dirty price 100.75922, 70 days: `(101.675 ÷ 100.75922 − 1) × 360 ÷ 70 = 4.674%`.
-- `ProductTypeProto` has no `AGENCY` value yet. It is named so an agency product type added later gets STREET without a spec change.
+- `AGENCY` is `ProductTypeProto` 11 (LM-529, see `docs/adr/agency_product_type.md`).
 
 ### Applicability
 

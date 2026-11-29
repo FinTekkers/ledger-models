@@ -83,3 +83,60 @@ fn product_type_outside_the_hierarchy_is_an_error() {
         other => panic!("expected Validation, got {other:?}"),
     }
 }
+
+// ---------- LM-529: AGENCY answers exactly as CORP_BOND ----------
+
+/// Every MeasureProto value prost knows, from the generated enum (0..=127
+/// covers it), never from catalog keys.
+fn all_measures() -> Vec<MeasureProto> {
+    (0..=127).filter_map(MeasureProto::from_i32).collect()
+}
+
+#[test]
+fn agency_matches_corp_bond_for_every_measure() {
+    let measures = all_measures();
+    assert!(measures.len() >= 30, "too few MeasureProto values: {}", measures.len());
+    for measure in measures {
+        assert_eq!(
+            measure_support(measure, ProductTypeProto::Agency),
+            measure_support(measure, ProductTypeProto::CorpBond),
+            "{}",
+            measure.as_str_name()
+        );
+    }
+}
+
+#[test]
+fn agency_parity_is_not_vacuous() {
+    assert!(
+        all_measures().into_iter().any(|m| measure_support(m, ProductTypeProto::CorpBond) == Ok(MeasureSupport::Supported)),
+        "no measure is Supported for CORP_BOND"
+    );
+    // The one catalog row that lists leaves, edited by hand in LM-529.
+    assert_eq!(measure_support(MeasureProto::AdjustedCostBasis, ProductTypeProto::Agency), Ok(MeasureSupport::Supported));
+    assert_eq!(measure_support(MeasureProto::AdjustedCostBasis, ProductTypeProto::CorpBond), Ok(MeasureSupport::Supported));
+}
+
+// Guardrail 2: every pre-LM-529 product type x measure answer is unchanged.
+#[test]
+fn pre_lm529_answers_are_unchanged() {
+    let before = read_json("../test-fixtures/catalog/lm-529-before.json")["measure_support"].clone();
+    let before = before.as_object().expect("measure_support");
+    assert_eq!(before.len(), 28);
+    assert!(!before.contains_key("AGENCY"));
+    for (product, row) in before {
+        let product_type = ProductTypeProto::from_str_name(product).unwrap_or_else(|| panic!("{product}"));
+        let row = row.as_object().expect("row");
+        assert_eq!(row.len(), all_measures().len(), "{product}");
+        for (name, expected) in row {
+            let measure = MeasureProto::from_str_name(name).unwrap_or_else(|| panic!("{name}"));
+            let expected = match expected.as_str() {
+                Some("SUPPORTED") => MeasureSupport::Supported,
+                Some("NOT_IMPLEMENTED") => MeasureSupport::NotImplemented,
+                Some("NOT_APPLICABLE") => MeasureSupport::NotApplicable,
+                other => panic!("{product} {name}: {other:?}"),
+            };
+            assert_eq!(measure_support(measure, product_type), Ok(expected), "{product} {name}");
+        }
+    }
+}

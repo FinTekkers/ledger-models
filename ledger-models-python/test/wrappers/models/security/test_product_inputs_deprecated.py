@@ -78,6 +78,16 @@ def test_arm_for_matches_input_type_for(case):
         assert expected == case["input_type"]
 
 
+def test_arm_for_agency_fixed_is_bond():
+    # LM-529, with no fixture skip path.
+    security = SecurityProto(
+        product_type=ProductTypeProto.AGENCY,
+        bond_details=BondDetailsProto(coupon_type=CouponTypeProto.FIXED),
+    )
+    with pytest.deprecated_call(match="input_type_for"):
+        assert arm_for(security) == "bond"
+
+
 MEASURES = _json("test-fixtures", "catalog", "measures-for-input-type.json")
 
 

@@ -93,6 +93,16 @@ class ProductInputsDeprecatedAliasesTest {
     }
 
     @Test
+    void armForAgencyFixedIsBond() {
+        // LM-529, with no fixture skip path.
+        SecurityProto s = SecurityProto.newBuilder()
+                .setProductType(ProductTypeProto.AGENCY)
+                .setBondDetails(BondDetailsProto.newBuilder().setCouponType(CouponTypeProto.FIXED))
+                .build();
+        assertEquals("bond", ProductInputs.armFor(s));
+    }
+
+    @Test
     void measuresForArmMatchesMeasuresForInputType() throws IOException {
         JsonObject fixture = readJson(Path.of("..", "test-fixtures", "catalog", "measures-for-input-type.json"));
         List<String> inputTypes = new ArrayList<>(fixture.getAsJsonObject("input_types").keySet());

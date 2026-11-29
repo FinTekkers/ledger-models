@@ -69,6 +69,17 @@ fn arm_for_matches_input_type_for_on_every_fixture_case() {
     assert!(compared >= 5, "too few fixture cases compared: {compared}");
 }
 
+// LM-529, with no fixture skip path.
+#[test]
+fn arm_for_agency_fixed_is_bond() {
+    let s = SecurityProto {
+        product_type: ProductTypeProto::Agency.into(),
+        bond_details: Some(BondDetailsProto { coupon_type: CouponTypeProto::Fixed.into(), ..Default::default() }),
+        ..Default::default()
+    };
+    assert_eq!(arm_for(&s), Ok("bond"));
+}
+
 #[test]
 fn measures_for_arm_matches_measures_for_input_type() {
     let fixture = read_json("../test-fixtures/catalog/measures-for-input-type.json");

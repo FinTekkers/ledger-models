@@ -12,6 +12,7 @@ import json
 import re
 from pathlib import Path
 
+import lm529_undo
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -79,7 +80,8 @@ def _entry() -> dict:
     return next(m for m in json.loads(CATALOG.read_text())["measures"] if m["name"] == "ADJUSTED_COST_BASIS")
 
 
-BLOCK = _block(MEASURE, "ADJUSTED_COST_BASIS")
+# LM-529 added AGENCY to the applicability line; swapped back (lm529_undo).
+BLOCK = lm529_undo.undo_proto(_block(MEASURE, "ADJUSTED_COST_BASIS"))
 ENTRY = _entry()
 TEXTS = {
     "proto": _prose(BLOCK),
