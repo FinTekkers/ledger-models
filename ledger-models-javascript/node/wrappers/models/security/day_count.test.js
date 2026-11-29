@@ -78,7 +78,7 @@ test('day_count presence is false when unset', () => {
     expect(new security_pb_1.BondDetailsProto().setDayCount(day_count_convention_pb_1.DayCountConventionProto.ACT_360).hasDayCount()).toBe(true);
 });
 // ---------- metric 2: hierarchy.json default_day_count ----------
-test('the shipped section has the six leaf mappings', () => {
+test('the shipped section has the seven leaf mappings', () => {
     const section = readJson(path.join(PROTOS, 'hierarchy.json')).default_day_count;
     expect(section).toEqual({
         TREASURY_NOTE: 'ACT_ACT_ICMA',
@@ -87,6 +87,7 @@ test('the shipped section has the six leaf mappings', () => {
         STRIPS: 'ACT_ACT_ICMA',
         TBILL: 'ACT_360',
         CORP_BOND: 'THIRTY_360_US',
+        AGENCY: 'THIRTY_360_US', // LM-529
     });
     expect([...(0, day_count_1.parseDefaultDayCount)(section).entries]).toEqual([...(0, day_count_1.shippedDefaultDayCounts)().entries]);
 });

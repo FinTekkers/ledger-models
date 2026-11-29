@@ -90,4 +90,34 @@ test('a product type outside the hierarchy is an error', () => {
     expect(error).toBeInstanceOf(errors_1.ModelValidationError);
     expect(error.violations.map(v => v.getField())).toEqual(['product_type']);
 });
+// ---------- LM-529: AGENCY answers exactly as CORP_BOND ----------
+// Every MeasureProto value from the generated enum, never from catalog keys.
+const ALL_MEASURES = Object.entries(measure_pb_1.MeasureProto);
+test('AGENCY matches CORP_BOND for every measure', () => {
+    expect(ALL_MEASURES.length).toBeGreaterThanOrEqual(30);
+    for (const [name, measure] of ALL_MEASURES) {
+        expect([name, measureSupport(measure, product_type_pb_1.ProductTypeProto.AGENCY)])
+            .toEqual([name, measureSupport(measure, product_type_pb_1.ProductTypeProto.CORP_BOND)]);
+    }
+});
+test('AGENCY parity is not vacuous', () => {
+    expect(ALL_MEASURES.some(([, m]) => measureSupport(m, product_type_pb_1.ProductTypeProto.CORP_BOND) === MeasureSupport.SUPPORTED))
+        .toBe(true);
+    // The one catalog row that lists leaves, edited by hand in LM-529.
+    expect(measureSupport(measure_pb_1.MeasureProto.ADJUSTED_COST_BASIS, product_type_pb_1.ProductTypeProto.AGENCY)).toBe(MeasureSupport.SUPPORTED);
+    expect(measureSupport(measure_pb_1.MeasureProto.ADJUSTED_COST_BASIS, product_type_pb_1.ProductTypeProto.CORP_BOND)).toBe(MeasureSupport.SUPPORTED);
+});
+test('every pre-LM-529 product type x measure answer is unchanged', () => {
+    const before = readJson('../test-fixtures/catalog/lm-529-before.json').measure_support;
+    expect(Object.keys(before)).toHaveLength(28);
+    expect(Object.prototype.hasOwnProperty.call(before, 'AGENCY')).toBe(false);
+    const products = product_type_pb_1.ProductTypeProto;
+    const measures = measure_pb_1.MeasureProto;
+    for (const [product, row] of Object.entries(before)) {
+        expect(Object.keys(row).sort()).toEqual(ALL_MEASURES.map(([n]) => n).sort());
+        for (const [name, expected] of Object.entries(row)) {
+            expect([product, name, measureSupport(measures[name], products[product])]).toEqual([product, name, expected]);
+        }
+    }
+});
 //# sourceMappingURL=measure_support.test.js.map

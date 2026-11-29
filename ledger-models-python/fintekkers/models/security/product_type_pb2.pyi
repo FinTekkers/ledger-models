@@ -17,6 +17,7 @@ class ProductTypeProto(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
     CORP_BOND: _ClassVar[ProductTypeProto]
     MUNI_BOND: _ClassVar[ProductTypeProto]
     MORTGAGE_BACKED: _ClassVar[ProductTypeProto]
+    AGENCY: _ClassVar[ProductTypeProto]
     COMMON_STOCK: _ClassVar[ProductTypeProto]
     PREFERRED_STOCK: _ClassVar[ProductTypeProto]
     ADR: _ClassVar[ProductTypeProto]
@@ -46,6 +47,7 @@ SOVEREIGN_BOND: ProductTypeProto
 CORP_BOND: ProductTypeProto
 MUNI_BOND: ProductTypeProto
 MORTGAGE_BACKED: ProductTypeProto
+AGENCY: ProductTypeProto
 COMMON_STOCK: ProductTypeProto
 PREFERRED_STOCK: ProductTypeProto
 ADR: ProductTypeProto

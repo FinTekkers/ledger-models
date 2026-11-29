@@ -11,6 +11,7 @@ import json
 import re
 from pathlib import Path
 
+import lm529_undo
 import pytest
 from lm519_undo import block, undone_proto
 
@@ -60,10 +61,14 @@ def _prose(text: str) -> str:
 
 
 def _entry() -> dict:
-    return next(m for m in json.loads(CATALOG.read_text())["measures"] if m["name"] == "ADJUSTED_COST_BASIS")
+    # LM-529 added AGENCY to applies_to; swapped back (lm529_undo).
+    catalog = lm529_undo.undo_catalog(json.loads(CATALOG.read_text()))
+    return next(m for m in catalog["measures"] if m["name"] == "ADJUSTED_COST_BASIS")
 
 
-SPEC = _prose(_block(MEASURE, "ADJUSTED_COST_BASIS"))
+# LM-529 added AGENCY to the applicability line; swapped back (lm529_undo via
+# undone_proto).
+SPEC = _prose(block(undone_proto(), "ADJUSTED_COST_BASIS"))
 ENTRY = _entry()
 CATALOG_TEXT = _prose(" ".join(
     [ENTRY["description"], ENTRY["formula"], ENTRY["units"]] + ENTRY["model_assumptions"]))

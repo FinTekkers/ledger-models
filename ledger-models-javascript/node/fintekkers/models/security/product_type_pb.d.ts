@@ -18,6 +18,7 @@ export enum ProductTypeProto {
     CORP_BOND = 8,
     MUNI_BOND = 9,
     MORTGAGE_BACKED = 10,
+    AGENCY = 11,
     COMMON_STOCK = 20,
     PREFERRED_STOCK = 21,
     ADR = 22,

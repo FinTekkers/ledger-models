@@ -26,6 +26,20 @@ fn entries(section: &str) -> Vec<Value> {
     fixture()[section].as_array().unwrap().clone()
 }
 
+/// (number, name) values later items added to `name`: LM-529's
+/// ProductTypeProto AGENCY = 11 (test-fixtures/field-changes/lm-529.json).
+fn added_later(name: &str) -> BTreeSet<(i64, String)> {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../test-fixtures/field-changes/lm-529.json");
+    let lm529: Value = serde_json::from_str(&std::fs::read_to_string(path).expect("read fixture")).expect("parse fixture");
+    lm529["added_values"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|v| v["enum"].as_str() == Some(name))
+        .map(|v| (v["number"].as_i64().unwrap(), v["name"].as_str().unwrap().to_string()))
+        .collect()
+}
+
 fn pool() -> DescriptorPool {
     DescriptorPool::decode(LEDGER_MODELS_PROTO_FILE_DESCRIPTOR_SET).expect("descriptor set")
 }
@@ -83,8 +97,11 @@ fn kept_plus_added_is_the_whole_enum() {
             .map(|v| (v["number"].as_i64().unwrap(), v["name"].as_str().unwrap().to_string()))
             .collect();
         let e = pool.get_enum_by_name(name.trim_start_matches('.')).expect("enum");
-        let actual: BTreeSet<(i64, String)> = e.values().map(|v| (v.number() as i64, v.name().to_string())).collect();
-        assert_eq!(e.values().len(), expected.len(), "{name}");
+        // Values later items added are taken back off first.
+        let later = added_later(name);
+        let actual: BTreeSet<(i64, String)> =
+            e.values().map(|v| (v.number() as i64, v.name().to_string())).filter(|v| !later.contains(v)).collect();
+        assert_eq!(e.values().len() - later.len(), expected.len(), "{name}");
         assert_eq!(actual, expected, "{name}");
     }
 }

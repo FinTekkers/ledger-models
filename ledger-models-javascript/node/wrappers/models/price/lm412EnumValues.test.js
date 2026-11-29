@@ -37,6 +37,9 @@ const price_type_pb_1 = require("../../../fintekkers/models/price/price_type_pb"
 const product_type_pb_1 = require("../../../fintekkers/models/security/product_type_pb");
 const fixturePath = path.resolve(__dirname, '../../../../../test-fixtures/field-changes/lm-412.json');
 const spec = JSON.parse(fs.readFileSync(fixturePath, 'utf8'));
+// Values later items added: LM-529's ProductTypeProto AGENCY = 11.
+const lm529Path = path.resolve(__dirname, '../../../../../test-fixtures/field-changes/lm-529.json');
+const addedLater = JSON.parse(fs.readFileSync(lm529Path, 'utf8')).added_values;
 const ENUMS = {
     '.fintekkers.models.price.PriceTypeProto': price_type_pb_1.PriceTypeProto,
     '.fintekkers.models.security.ProductTypeProto': product_type_pb_1.ProductTypeProto,
@@ -57,8 +60,11 @@ test.each(Object.keys(ENUMS))('kept plus added is the whole of %s', (name) => {
         .filter((v) => v.enum === name)
         .map((v) => `${v.number} ${v.name}`)
         .sort();
+    // Values later items added are taken back off first.
+    const later = new Set(addedLater.filter((v) => v.enum === name).map((v) => `${v.number} ${v.name}`));
     const actual = Object.entries(ENUMS[name])
         .map(([n, number]) => `${number} ${n}`)
+        .filter((v) => !later.has(v))
         .sort();
     expect(actual.length).toBe(listed.length);
     expect(actual).toEqual(listed);

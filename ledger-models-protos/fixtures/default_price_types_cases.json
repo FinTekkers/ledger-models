@@ -12,6 +12,7 @@
     "CORP_BOND":             "PERCENTAGE",
     "MUNI_BOND":             "PERCENTAGE",
     "MORTGAGE_BACKED":       "PERCENTAGE",
+    "AGENCY":                "PERCENTAGE",
     "COMMON_STOCK":          "ABSOLUTE",
     "PREFERRED_STOCK":       "ABSOLUTE",
     "ADR":                   "ABSOLUTE",

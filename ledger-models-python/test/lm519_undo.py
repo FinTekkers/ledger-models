@@ -6,11 +6,16 @@ those texts; their tests swap the LM-519 text back to the snapshot in
 test-fixtures/catalog/lm-519-before.json (main at 3021f7e5) and then run
 their own check unchanged. test_lm519_full_market_value.py checks that the
 swap gives back main's measure.proto and catalogs byte for byte.
+
+LM-529's later edit to the ADJUSTED_COST_BASIS applicability is swapped back
+first (lm529_undo), so these helpers still give the text as LM-519 left it.
 """
 import copy
 import json
 import re
 from pathlib import Path
+
+import lm529_undo
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 MEASURE_PROTO = REPO_ROOT / "ledger-models-protos" / "fintekkers" / "models" / "position" / "measure.proto"
@@ -33,7 +38,9 @@ def block(text: str, name: str) -> str:
 
 
 def undo_proto(text: str) -> str:
-    """measure.proto text with each LM-519 block swapped for its snapshot."""
+    """measure.proto text with each LM-519 block swapped for its snapshot
+    (and LM-529's applicability line swapped back first)."""
+    text = lm529_undo.undo_proto(text)
     for name in NAMES:
         current = block(text, name)
         assert text.count(current) == 1, name
@@ -47,8 +54,8 @@ def undone_proto() -> str:
 
 def undo_catalog(catalog: dict) -> dict:
     """A copy of a parsed measures.json with each LM-519 entry swapped for its
-    snapshot."""
-    undone = copy.deepcopy(catalog)
+    snapshot (and LM-529's applies_to edit taken back first)."""
+    undone = lm529_undo.undo_catalog(catalog)
     for i, entry in enumerate(undone["measures"]):
         if entry["name"] in BEFORE["catalog"]:
             undone["measures"][i] = copy.deepcopy(BEFORE["catalog"][entry["name"]])

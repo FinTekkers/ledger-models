@@ -27,6 +27,7 @@ This file ships alongside [`hierarchy.json`](./hierarchy.json) as the canonical 
 | German Bund 2% 2034 | BOND › GOV_BOND › SOVEREIGN_BOND | FIXED_INCOME › RATES | CASH |
 | AAPL 4.5% 2030 (CUSIP 037833…) | BOND › CREDIT_BOND › CORP_BOND | FIXED_INCOME › CREDIT | CASH |
 | California GO 5% 2035 | BOND › CREDIT_BOND › MUNI_BOND | FIXED_INCOME › CREDIT | CASH |
+| FHLB 4.5% 2029 agency debenture | BOND › CREDIT_BOND › AGENCY | FIXED_INCOME › CREDIT | CASH |
 | AAPL 1.25% 2027 convertible *(planned)* | BOND › CREDIT_BOND › CONVERTIBLE_BOND | FIXED_INCOME › CREDIT | CASH |
 | FNMA 30Y 5.5% pool *(planned)* | BOND › STRUCTURED_BOND › MBS_PASSTHROUGH | FIXED_INCOME › CREDIT | CASH |
 | ZN Jun 2026 (10Y Treasury future) *(planned)* | FUTURE › BOND_FUTURE | FIXED_INCOME › RATES | DERIVATIVE |

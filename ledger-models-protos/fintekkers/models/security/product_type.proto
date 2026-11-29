@@ -42,6 +42,9 @@ enum ProductTypeProto {
   CORP_BOND      = 8;
   MUNI_BOND      = 9;
   MORTGAGE_BACKED = 10;
+  // Fixed-coupon agency debenture (FHLB, FNMA, FHLMC, FFCB notes), LM-529.
+  // Not agency MBS: see MORTGAGE_BACKED.
+  AGENCY          = 11;
 
   // Stocks (20-29)
   COMMON_STOCK    = 20;

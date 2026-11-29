@@ -99,6 +99,9 @@ pub enum ProductTypeProto {
     CorpBond = 8,
     MuniBond = 9,
     MortgageBacked = 10,
+    /// Fixed-coupon agency debenture (FHLB, FNMA, FHLMC, FFCB notes), LM-529.
+    /// Not agency MBS: see MORTGAGE_BACKED.
+    Agency = 11,
     /// Stocks (20-29)
     CommonStock = 20,
     PreferredStock = 21,
@@ -141,6 +144,7 @@ impl ProductTypeProto {
             ProductTypeProto::CorpBond => "CORP_BOND",
             ProductTypeProto::MuniBond => "MUNI_BOND",
             ProductTypeProto::MortgageBacked => "MORTGAGE_BACKED",
+            ProductTypeProto::Agency => "AGENCY",
             ProductTypeProto::CommonStock => "COMMON_STOCK",
             ProductTypeProto::PreferredStock => "PREFERRED_STOCK",
             ProductTypeProto::Adr => "ADR",
@@ -175,6 +179,7 @@ impl ProductTypeProto {
             "CORP_BOND" => Some(Self::CorpBond),
             "MUNI_BOND" => Some(Self::MuniBond),
             "MORTGAGE_BACKED" => Some(Self::MortgageBacked),
+            "AGENCY" => Some(Self::Agency),
             "COMMON_STOCK" => Some(Self::CommonStock),
             "PREFERRED_STOCK" => Some(Self::PreferredStock),
             "ADR" => Some(Self::Adr),

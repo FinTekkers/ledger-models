@@ -79,3 +79,37 @@ def test_product_type_outside_the_hierarchy_is_an_error():
     with pytest.raises(ModelValidationError) as e:
         measure_support(MeasureProto.DV01, ProductTypeProto.PRODUCT_TYPE_UNKNOWN)
     assert [v.field for v in e.value.violations] == ["product_type"]
+
+
+# ---------- LM-529: AGENCY answers exactly as CORP_BOND ----------
+
+# Every pre-LM-529 product type x measure answer, from main before LM-529.
+LM529_BEFORE = _read("../test-fixtures/catalog/lm-529-before.json")
+
+
+def test_agency_matches_corp_bond_for_every_measure():
+    # Looped over the generated MeasureProto, never catalog keys, so a measure
+    # missing from the shipped catalog cannot drop out of the loop.
+    for name in MeasureProto.keys():
+        measure = MeasureProto.Value(name)
+        assert measure_support(measure, ProductTypeProto.AGENCY) is measure_support(
+            measure, ProductTypeProto.CORP_BOND), name
+
+
+def test_agency_parity_is_not_vacuous():
+    supported = [n for n in MeasureProto.keys()
+                 if measure_support(MeasureProto.Value(n), ProductTypeProto.CORP_BOND) is MeasureSupport.SUPPORTED]
+    assert supported, "no measure is SUPPORTED for CORP_BOND"
+    # The one catalog row that lists leaves, edited by hand in LM-529.
+    assert measure_support(MeasureProto.ADJUSTED_COST_BASIS, ProductTypeProto.AGENCY) is MeasureSupport.SUPPORTED
+    assert measure_support(MeasureProto.ADJUSTED_COST_BASIS, ProductTypeProto.CORP_BOND) is MeasureSupport.SUPPORTED
+
+
+def test_pre_lm529_answers_are_unchanged():
+    snapshot = LM529_BEFORE["measure_support"]
+    assert len(snapshot) == 28 and "AGENCY" not in snapshot
+    for product, row in snapshot.items():
+        assert set(row) == set(MeasureProto.keys()), product
+        for name, expected in row.items():
+            actual = measure_support(MeasureProto.Value(name), ProductTypeProto.Value(product))
+            assert actual.value == expected, (product, name)

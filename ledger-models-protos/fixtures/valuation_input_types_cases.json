@@ -4,6 +4,8 @@
     { "product_type": "TBILL",            "coupon_type": "ZERO",                "input_type": "bond", "requires": [] },
     { "product_type": "TIPS",             "coupon_type": "FIXED",               "input_type": "tips", "requires": ["CPI_U"] },
     { "product_type": "CORP_BOND",        "coupon_type": "FLOAT",               "input_type": "frn",  "requires": ["FRN_FIXINGS"] },
+    { "product_type": "AGENCY",           "coupon_type": "FIXED",               "input_type": "bond", "requires": [] },
+    { "product_type": "AGENCY",           "coupon_type": "ZERO",                "input_type": "bond", "requires": [] },
     { "product_type": "TREASURY_NOTE",    "coupon_type": "FLOAT",               "input_type": "frn",  "requires": ["FRN_FIXINGS"], "_note": "the BOND coupon_types entry overrides the BOND node entry" },
     { "product_type": "FX_SPOT",          "coupon_type": "UNKNOWN_COUPON_TYPE", "error": "UnmappedProductTypeError" },
     { "product_type": "CMBS",             "coupon_type": "FIXED",               "error": "UnmappedProductTypeError", "_note": "a deeper unpriced node beats the BOND node entry; CMBS does not inherit mbs" },

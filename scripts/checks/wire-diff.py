@@ -524,9 +524,21 @@ def lm522(key: str, old, new, head: dict) -> bool:
     return old is None and key in LM522 and new == LM522[key]
 
 
+LM529 = {
+    f"value {v['enum']} = {v['number']}": v["name"]
+    for v in json.loads((REPO / "test-fixtures/field-changes/lm-529.json").read_text())["added_values"]
+}
+
+
+def lm529(key: str, old, new, head: dict) -> bool:
+    """LM-529: ProductTypeProto.AGENCY = 11 added. That addition only; every
+    existing value keeps its number and name."""
+    return old is None and key in LM529 and new == LM529[key]
+
+
 ALLOWED = [lm318, lm332, lm343, lm348, lm349, lm344, lm365, lm367, lm364, lm382, lm389, lm395, lm408, lm412, lm411,
            lm433, lm465, lm477, lm484, lm491, lm498, lm508, lm509, lm514,
-           lm522]
+           lm522, lm529]
 
 
 def main() -> int:

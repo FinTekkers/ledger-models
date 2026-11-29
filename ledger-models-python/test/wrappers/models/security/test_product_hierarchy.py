@@ -21,6 +21,9 @@ check-python-wheel-hierarchy.sh for the post-build wheel inspection
 that DOES catch that regression.
 """
 
+import json
+from pathlib import Path
+
 import pytest
 
 from fintekkers.wrappers.models.security import product_hierarchy as PH
@@ -41,9 +44,10 @@ def test_active_product_types_match_m1_spec_count():
     """Sentinel against accidental dropping or reverting of registry entries.
     M1 of #257 locked in 26 active leaves; #274 Phase 2 promotes
     MORTGAGE_BACKED to active, taking the count to 27; LM-412 adds
-    T_BILL_13_WEEK_SERIES, taking it to 28."""
+    T_BILL_13_WEEK_SERIES, taking it to 28; LM-529 adds AGENCY, taking it
+    to 29."""
     active = PH.active_product_types()
-    assert len(active) == 28, f"expected 28 active leaves, got {len(active)}: {active}"
+    assert len(active) == 29, f"expected 29 active leaves, got {len(active)}: {active}"
 
 
 def test_active_product_types_include_known_m1_leaves():
@@ -72,7 +76,7 @@ def test_t_bill_13_week_series_is_classified_like_sofr_series():
 
 def test_descendants_of_bond_walks_transitively():
     descendants = set(PH.descendants_of("BOND"))
-    for expected in ["TBILL", "TREASURY_NOTE", "CORP_BOND", "MUNI_BOND"]:
+    for expected in ["TBILL", "TREASURY_NOTE", "CORP_BOND", "MUNI_BOND", "AGENCY"]:
         assert expected in descendants, f"{expected} missing from descendants_of('BOND')"
 
 
@@ -103,3 +107,16 @@ def test_label_returns_human_readable_string():
 def test_instrument_types_are_three_known_values():
     its = PH.all_instrument_types()
     assert its == ["CASH", "DERIVATIVE", "REFERENCE_INDEX"]
+
+
+def test_lm529_adds_agency_and_changes_no_existing_entry():
+    """LM-529 guardrail 2: every hierarchy.json product_types entry and
+    default_day_count mapping from main before LM-529 is unchanged; AGENCY is
+    the only addition to each."""
+    root = next(p for p in Path(__file__).resolve().parents if (p / "ledger-models-protos" / "hierarchy.json").exists())
+    before = json.loads((root / "test-fixtures" / "catalog" / "lm-529-before.json").read_text())
+    after = json.loads((root / "ledger-models-protos" / "hierarchy.json").read_text())
+    agency = {"parent": "CREDIT_BOND", "asset_class": "CREDIT", "instrument_type": "CASH",
+              "label": "Agency Debenture", "status": "active"}
+    assert after["product_types"] == {**before["hierarchy_product_types"], "AGENCY": agency}
+    assert after["default_day_count"] == {**before["default_day_count"], "AGENCY": "THIRTY_360_US"}

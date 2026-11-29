@@ -1,0 +1,6 @@
+{
+  "item": "LM-529",
+  "added_values": [
+    {"enum": ".fintekkers.models.security.ProductTypeProto", "number": 11, "name": "AGENCY"}
+  ]
+}
