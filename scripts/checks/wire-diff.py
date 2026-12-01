@@ -562,9 +562,9 @@ LM532 = {
 
 def lm532(key: str, old, new, head: dict) -> bool:
     """LM-532 (owner, 1 Dec 2026): PriceSourceProto QUOTE = 3, TRADE_REPORT = 4
-    and EVALUATED = 5; enums PriceKindProto and TradeSideProto; message
-    TradeSizeProto (quantity = 1, is_capped = 2); PriceProto price_kind = 16,
-    trade_side = 17, trade_size = 18 and trade_time = 19; and
+    and EVALUATED = 5; enum PriceKindProto; message TradeSizeProto
+    (quantity = 1, is_capped = 2); PriceProto price_kind = 16, trade_size = 17
+    and trade_time = 18 (no trade_side: owner ruling, 1 Dec 2026); and
     QueryPriceRequestProto price_sources = 28 and price_kinds = 29 added.
     Additions of exactly these only; every existing field and value, including
     PriceProto field 10, keeps its number, name and type."""

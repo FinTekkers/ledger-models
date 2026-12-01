@@ -12,7 +12,6 @@ import * as fintekkers_models_security_security_pb from "../../../fintekkers/mod
 import * as fintekkers_models_price_price_type_pb from "../../../fintekkers/models/price/price_type_pb";
 import * as fintekkers_models_price_price_source_pb from "../../../fintekkers/models/price/price_source_pb";
 import * as fintekkers_models_price_price_kind_pb from "../../../fintekkers/models/price/price_kind_pb";
-import * as fintekkers_models_price_trade_side_pb from "../../../fintekkers/models/price/trade_side_pb";
 import * as fintekkers_models_price_trade_size_pb from "../../../fintekkers/models/price/trade_size_pb";
 import * as fintekkers_models_util_object_type_pb from "../../../fintekkers/models/util/object_type_pb";
 import * as fintekkers_models_util_version_pb from "../../../fintekkers/models/util/version_pb";
@@ -73,8 +72,6 @@ export class PriceProto extends jspb.Message {
     setAsk(value?: fintekkers_models_util_decimal_value_pb.DecimalValueProto): PriceProto;
     getPriceKind(): fintekkers_models_price_price_kind_pb.PriceKindProto;
     setPriceKind(value: fintekkers_models_price_price_kind_pb.PriceKindProto): PriceProto;
-    getTradeSide(): fintekkers_models_price_trade_side_pb.TradeSideProto;
-    setTradeSide(value: fintekkers_models_price_trade_side_pb.TradeSideProto): PriceProto;
 
     hasTradeSize(): boolean;
     clearTradeSize(): void;
@@ -112,7 +109,6 @@ export namespace PriceProto {
         bid?: fintekkers_models_util_decimal_value_pb.DecimalValueProto.AsObject,
         ask?: fintekkers_models_util_decimal_value_pb.DecimalValueProto.AsObject,
         priceKind: fintekkers_models_price_price_kind_pb.PriceKindProto,
-        tradeSide: fintekkers_models_price_trade_side_pb.TradeSideProto,
         tradeSize?: fintekkers_models_price_trade_size_pb.TradeSizeProto.AsObject,
         tradeTime?: fintekkers_models_util_local_timestamp_pb.LocalTimestampProto.AsObject,
     }

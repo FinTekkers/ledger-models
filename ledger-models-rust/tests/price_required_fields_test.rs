@@ -5,7 +5,7 @@
 mod common;
 use common::decimal;
 
-use ledger_models::fintekkers::models::price::{PriceProto, PriceSourceProto, PriceTypeProto, TradeSideProto, TradeSizeProto};
+use ledger_models::fintekkers::models::price::{PriceProto, PriceSourceProto, PriceTypeProto, TradeSizeProto};
 use ledger_models::fintekkers::models::security::SecurityProto;
 use ledger_models::fintekkers::models::util::{LocalTimestampProto, UuidProto};
 use ledger_models::fintekkers::requests::util::errors::ErrorProto;
@@ -56,7 +56,6 @@ fn with_trade_fields(source: PriceSourceProto) -> PriceProto {
     PriceProto {
         price_type: PriceTypeProto::Percentage as i32,
         price_source: source as i32,
-        trade_side: TradeSideProto::CustomerBuy as i32,
         trade_size: Some(TradeSizeProto { quantity: Some(decimal("1000000")), is_capped: true }),
         trade_time: Some(LocalTimestampProto {
             timestamp: Some(prost_types::Timestamp { seconds: 1_796_137_200, nanos: 0 }),
@@ -67,16 +66,15 @@ fn with_trade_fields(source: PriceSourceProto) -> PriceProto {
 }
 
 #[test]
-fn trade_side_on_a_quote_is_a_violation_naming_it() {
-    // LM-532: trade_side, trade_size and trade_time are set only on TRADE_REPORT prices.
+fn trade_size_on_a_quote_is_a_violation_naming_it() {
+    // LM-532: trade_size and trade_time are set only on TRADE_REPORT prices.
     let mut p = with_trade_fields(PriceSourceProto::Quote);
-    p.trade_size = None;
     p.trade_time = None;
     let fields: Vec<String> = validate_price(&p).into_iter().map(|v| v.field).collect();
-    assert_eq!(fields, vec!["trade_side"]);
+    assert_eq!(fields, vec!["trade_size"]);
 
     let fields: Vec<String> = validate_price(&with_trade_fields(PriceSourceProto::Quote)).into_iter().map(|v| v.field).collect();
-    assert_eq!(fields, vec!["trade_side", "trade_size", "trade_time"]);
+    assert_eq!(fields, vec!["trade_size", "trade_time"]);
 }
 
 #[test]

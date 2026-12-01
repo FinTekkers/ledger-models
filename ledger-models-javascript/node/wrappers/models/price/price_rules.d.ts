@@ -8,7 +8,7 @@ import type { FieldViolationProto } from '../../../fintekkers/requests/util/erro
  * one of price, bid and ask has a non-empty unscaled_value (zero is valid, see
  * the PriceProto comment), else a violation on `price`; when bid and ask are
  * both set, ask >= bid, else a violation on `ask` (LM-508); and `price_type`
- * is not UNKNOWN_PRICE_TYPE. Unless price_source is TRADE_REPORT, trade_side,
+ * is not UNKNOWN_PRICE_TYPE. Unless price_source is TRADE_REPORT,
  * trade_size and trade_time are unset, else a violation on each one set
  * (LM-532). Only bid and ask are parsed, for the
  * comparison; an unreadable one skips it. Never throws on bad or unset
@@ -23,7 +23,6 @@ export declare const BID = "bid";
 export declare const ASK = "ask";
 export declare const PRICE_TYPE = "price_type";
 /** LM-532: set only on a TRADE_REPORT price. */
-export declare const TRADE_SIDE = "trade_side";
 export declare const TRADE_SIZE = "trade_size";
 export declare const TRADE_TIME = "trade_time";
 /** Returns every field-level violation on this price, or an empty array when it is valid. */

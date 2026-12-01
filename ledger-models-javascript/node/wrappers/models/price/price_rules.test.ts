@@ -3,7 +3,6 @@
 import { PriceProto } from '../../../fintekkers/models/price/price_pb';
 import { PriceTypeProto } from '../../../fintekkers/models/price/price_type_pb';
 import { PriceSourceProto } from '../../../fintekkers/models/price/price_source_pb';
-import { TradeSideProto } from '../../../fintekkers/models/price/trade_side_pb';
 import { TradeSizeProto } from '../../../fintekkers/models/price/trade_size_pb';
 import { LocalTimestampProto } from '../../../fintekkers/models/util/local_timestamp_pb';
 import { Timestamp } from 'google-protobuf/google/protobuf/timestamp_pb';
@@ -101,21 +100,20 @@ describe('price_rules.validate', () => {
         }
     });
 
-    test('trade_side on a QUOTE price gives one violation on trade_side (LM-532)', () => {
-        const proto = valid().setPriceSource(PriceSourceProto.QUOTE).setTradeSide(TradeSideProto.CUSTOMER_BUY);
-        expect(fields(proto)).toEqual(['trade_side']);
+    test('trade_size on a QUOTE price gives one violation on trade_size (LM-532)', () => {
+        const proto = valid().setPriceSource(PriceSourceProto.QUOTE).setTradeSize(new TradeSizeProto().setQuantity(decimal('5')));
+        expect(fields(proto)).toEqual(['trade_size']);
     });
 
-    test('trade_side, trade_size and trade_time on a TRADE_REPORT price are valid (LM-532)', () => {
+    test('trade_size and trade_time on a TRADE_REPORT price are valid (LM-532)', () => {
         const proto = valid()
             .setPriceSource(PriceSourceProto.TRADE_REPORT)
-            .setTradeSide(TradeSideProto.INTER_DEALER)
             .setTradeSize(new TradeSizeProto().setQuantity(decimal('1000000')).setIsCapped(true))
             .setTradeTime(new LocalTimestampProto().setTimestamp(new Timestamp().setSeconds(1796144400)).setTimeZone('UTC'));
         expect(fields(proto)).toEqual([]);
-        // The same three on an unset (MARKET) source give one violation each.
+        // The same two on an unset (MARKET) source give one violation each.
         expect(fields(proto.setPriceSource(PriceSourceProto.UNKNOWN_PRICE_SOURCE)))
-            .toEqual(['trade_side', 'trade_size', 'trade_time']);
+            .toEqual(['trade_size', 'trade_time']);
     });
 
     test('empty, null or undefined proto gives three violations without throwing', () => {

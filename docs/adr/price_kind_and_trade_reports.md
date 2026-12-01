@@ -38,16 +38,20 @@ end-of-day quote is `QUOTE` + `CLOSE`; a TRACE print is `TRADE_REPORT` +
 
 ### Trade fields, flat on `PriceProto`
 
-`trade_side = 17` (`TradeSideProto`: `CUSTOMER_BUY`, `CUSTOMER_SELL`,
-`INTER_DEALER`), `trade_size = 18` (`TradeSizeProto`: decimal `quantity`,
-face for bonds, plus `is_capped` for sizes such as TRACE `1MM+`, where
-`quantity` is a floor) and `trade_time = 19` (`LocalTimestampProto`, set only
-when it differs from `as_of`).
+`trade_size = 17` (`TradeSizeProto`: decimal `quantity`, face for bonds,
+plus `is_capped` for sizes such as TRACE `1MM+`, where `quantity` is a floor)
+and `trade_time = 18` (`LocalTimestampProto`, set only when it differs from
+`as_of`).
+
+- **No `trade_side`** (owner ruling, 1 Dec 2026). Nothing reads it yet: the
+  TRACE loader (MDI PR #175) would only fill it, and `getPrice` /
+  `getClosePrice` exclude trade reports. Add it on a new number when
+  something uses it.
 
 - **Flat, not a nested `TradeReportProto`.** The owner named these fields and
   `PriceProto` already holds `bid` / `ask` flat.
 - **Set only for `TRADE_REPORT`.** Each language's price validator reports a
-  violation naming `trade_side`, `trade_size` or `trade_time` when one is set
+  violation naming `trade_size` or `trade_time` when one is set
   on another source. The validator runs on write; prices stored before LM-532
   have none of these fields, so they still validate clean.
 
@@ -101,11 +105,11 @@ persists the new fields.
 
 ### Names
 
-- **Zero values are `UNKNOWN_PRICE_KIND` and `UNKNOWN_TRADE_SIDE`,** not a bare
+- **The zero value is `UNKNOWN_PRICE_KIND`,** not a bare
   `UNSPECIFIED`. Proto3 enum values share their package's scope, so a bare
   `UNSPECIFIED` would block every later enum in `fintekkers.models.price`.
-- **`OPEN`, `CLOSE`, `INTRADAY`, `CUSTOMER_BUY`, `CUSTOMER_SELL`,
-  `INTER_DEALER`, `QUOTE`, `TRADE_REPORT` and `EVALUATED` are unprefixed.**
+- **`OPEN`, `CLOSE`, `INTRADAY`, `QUOTE`, `TRADE_REPORT` and `EVALUATED`
+  are unprefixed.**
   The owner named them and the package already uses unprefixed names
   (`MARKET`, `TRADE`). The cost: they are now package-level names in
   `fintekkers.models.price`, and no later enum there can reuse them.
@@ -130,5 +134,5 @@ persists the new fields.
   names that source. No stored row has that source today, so existing results
   are identical.
 - Rollback after release: ship a patch that reverts the wrapper methods and
-  the default filter; keep the proto additions, or mark `PriceProto` 16-19
+  the default filter; keep the proto additions, or mark `PriceProto` 16-18
   and `QueryPriceRequestProto` 28-29 `reserved` if they are ever removed.

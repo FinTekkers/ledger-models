@@ -56,7 +56,7 @@ public enum PriceSourceProto
    * <pre>
    * LM-532: a trade reported to a market or regulator, e.g. a FINRA TRACE
    * print or an exchange trade. Only TRADE_REPORT prices carry
-   * PriceProto.trade_side, trade_size and trade_time. Excluded by default
+   * PriceProto.trade_size and trade_time. Excluded by default
    * from reads that name no source.
    * </pre>
    *
@@ -114,7 +114,7 @@ public enum PriceSourceProto
    * <pre>
    * LM-532: a trade reported to a market or regulator, e.g. a FINRA TRACE
    * print or an exchange trade. Only TRADE_REPORT prices carry
-   * PriceProto.trade_side, trade_size and trade_time. Excluded by default
+   * PriceProto.trade_size and trade_time. Excluded by default
    * from reads that name no source.
    * </pre>
    *

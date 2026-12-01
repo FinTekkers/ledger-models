@@ -1,6 +1,6 @@
 """wire-diff.py rule lm532 allows exactly the LM-532 additions: three
-PriceSourceProto values, PriceKindProto, TradeSideProto, TradeSizeProto,
-PriceProto 16-19 and QueryPriceRequestProto 28-29. Any other change,
+PriceSourceProto values, PriceKindProto, TradeSizeProto, PriceProto 16-18
+and QueryPriceRequestProto 28-29. Any other change,
 including to PriceProto field 10, is rejected.
 
 Keys use wire-diff's shape() form, with the leading dot. The values come from
@@ -33,9 +33,9 @@ def test_the_spec_lists_the_owner_values():
         (3, "QUOTE"), (4, "TRADE_REPORT"), (5, "EVALUATED")]
     added = {(f["message"], f["number"]): f["name"] for f in SPEC["added"]}
     assert added[(PRICE, 16)] == "price_kind"
-    assert added[(PRICE, 17)] == "trade_side"
-    assert added[(PRICE, 18)] == "trade_size"
-    assert added[(PRICE, 19)] == "trade_time"
+    assert added[(PRICE, 17)] == "trade_size"
+    assert added[(PRICE, 18)] == "trade_time"
+    assert (PRICE, 19) not in added
     assert added[(QUERY, 28)] == "price_sources"
     assert added[(QUERY, 29)] == "price_kinds"
     assert not any(f["message"] == PRICE and f["number"] == 10 for f in SPEC["added"])
@@ -56,6 +56,7 @@ def test_existing_values_and_fields_are_untouched():
 def test_other_numbers_names_or_types_are_rejected():
     assert not wire_diff.lm532(f"value {SOURCE} = 6", None, "QUOTE", {})
     assert not wire_diff.lm532(f"field {PRICE} = 20", None, f"{PKG}.PriceKindProto price_kind", {})
+    assert not wire_diff.lm532(f"field {PRICE} = 19", None, f"{PKG}.TradeSideProto trade_side", {})
     assert not wire_diff.lm532(f"field {PRICE} = 16", None, f"{PKG}.PriceKindProto kind", {})
     assert not wire_diff.lm532(f"field {QUERY} = 28", None, f"{SOURCE} price_sources", {})
     assert not wire_diff.lm532(f"field {PRICE} = 16", f"{PKG}.PriceKindProto price_kind", None, {})

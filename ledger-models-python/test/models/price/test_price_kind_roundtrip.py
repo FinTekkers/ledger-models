@@ -14,7 +14,6 @@ from fintekkers.models.price.price_kind_pb2 import PriceKindProto
 from fintekkers.models.price.price_pb2 import PriceProto
 from fintekkers.models.price.price_source_pb2 import PriceSourceProto
 from fintekkers.models.price.price_type_pb2 import PriceTypeProto
-from fintekkers.models.price.trade_side_pb2 import TradeSideProto
 from fintekkers.models.price.trade_size_pb2 import TradeSizeProto
 from fintekkers.models.util.local_timestamp_pb2 import LocalTimestampProto
 from fintekkers.requests.price.query_price_request_pb2 import PriceFrequencyProto, QueryPriceRequestProto
@@ -34,7 +33,6 @@ def test_pre_lm532_price_reads_as_market_with_new_fields_unset():
     assert proto.price_source == PriceSourceProto.UNKNOWN_PRICE_SOURCE
     assert price_rules.is_market_price(proto)
     assert proto.price_kind == PriceKindProto.UNKNOWN_PRICE_KIND
-    assert proto.trade_side == TradeSideProto.UNKNOWN_TRADE_SIDE
     assert not proto.HasField("trade_size")
     assert not proto.HasField("trade_time")
 
@@ -76,20 +74,16 @@ def test_price_source_and_kind_round_trip(source, kind):
     assert parsed.price_kind == kind
 
 
-@pytest.mark.parametrize("side", [TradeSideProto.CUSTOMER_BUY, TradeSideProto.CUSTOMER_SELL, TradeSideProto.INTER_DEALER],
-                         ids=TradeSideProto.Name)
-def test_trade_report_fields_round_trip(side):
+def test_trade_report_fields_round_trip():
     proto = PriceProto(
         price_source=PriceSourceProto.TRADE_REPORT,
         price_kind=PriceKindProto.INTRADAY,
-        trade_side=side,
         trade_size=TradeSizeProto(quantity=encode_decimal(Decimal("1000000")), is_capped=True),
         trade_time=TRADE_TIME,
     )
     parsed = PriceProto.FromString(proto.SerializeToString())
     assert parsed.price_source == PriceSourceProto.TRADE_REPORT
     assert parsed.price_kind == PriceKindProto.INTRADAY
-    assert parsed.trade_side == side
     assert decode_decimal(parsed.trade_size.quantity) == Decimal("1000000")
     assert parsed.trade_size.is_capped
     assert parsed.trade_time == TRADE_TIME

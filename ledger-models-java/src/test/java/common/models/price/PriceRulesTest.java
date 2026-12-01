@@ -5,7 +5,6 @@ import common.models.errors.ModelValidationException;
 import fintekkers.models.price.PriceProto;
 import fintekkers.models.price.PriceSourceProto;
 import fintekkers.models.price.PriceTypeProto;
-import fintekkers.models.price.TradeSideProto;
 import fintekkers.models.price.TradeSizeProto;
 import fintekkers.models.security.SecurityProto;
 import fintekkers.models.util.DecimalValue.DecimalValueProto;
@@ -151,16 +150,17 @@ class PriceRulesTest {
     }
 
     @Test
-    void tradeSideOnQuote_oneViolationOnTradeSide() {
-        // LM-532: trade fields 17-19 belong to TRADE_REPORT prices only.
-        PriceProto p = valid().setPriceSource(PriceSourceProto.QUOTE).setTradeSide(TradeSideProto.CUSTOMER_BUY).build();
-        assertEquals(List.of("trade_side"), fields(PriceRules.validate(p)));
+    void tradeSizeOnQuote_oneViolationOnTradeSize() {
+        // LM-532: trade fields 17-18 belong to TRADE_REPORT prices only.
+        PriceProto p = valid().setPriceSource(PriceSourceProto.QUOTE)
+                .setTradeSize(TradeSizeProto.newBuilder().setQuantity(Decimals.decimal("5")))
+                .build();
+        assertEquals(List.of("trade_size"), fields(PriceRules.validate(p)));
     }
 
     @Test
     void tradeFieldsOnTradeReport_isValid() {
         PriceProto p = valid().setPriceSource(PriceSourceProto.TRADE_REPORT)
-                .setTradeSide(TradeSideProto.INTER_DEALER)
                 .setTradeSize(TradeSizeProto.newBuilder().setQuantity(Decimals.decimal("1000000")).setIsCapped(true))
                 .setTradeTime(TRADE_TIME)
                 .build();
@@ -170,10 +170,9 @@ class PriceRulesTest {
     @Test
     void allTradeFieldsOnUnsetSource_oneViolationPerFieldInOrder() {
         PriceProto p = valid()
-                .setTradeSide(TradeSideProto.CUSTOMER_SELL)
                 .setTradeSize(TradeSizeProto.newBuilder().setQuantity(Decimals.decimal("5")))
                 .setTradeTime(TRADE_TIME)
                 .build();
-        assertEquals(List.of("trade_side", "trade_size", "trade_time"), fields(PriceRules.validate(p)));
+        assertEquals(List.of("trade_size", "trade_time"), fields(PriceRules.validate(p)));
     }
 }

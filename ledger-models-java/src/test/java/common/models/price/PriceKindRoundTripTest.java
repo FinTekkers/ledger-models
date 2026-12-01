@@ -6,7 +6,6 @@ import fintekkers.models.price.PriceKindProto;
 import fintekkers.models.price.PriceProto;
 import fintekkers.models.price.PriceSourceProto;
 import fintekkers.models.price.PriceTypeProto;
-import fintekkers.models.price.TradeSideProto;
 import fintekkers.models.price.TradeSizeProto;
 import fintekkers.models.security.SecurityProto;
 import fintekkers.models.util.LocalTimestamp.LocalTimestampProto;
@@ -51,7 +50,6 @@ class PriceKindRoundTripTest {
         assertEquals(PriceSourceProto.UNKNOWN_PRICE_SOURCE_VALUE, p.getPriceSourceValue());
         assertTrue(PriceRules.isMarketPrice(p), "an unset source reads as MARKET");
         assertEquals(PriceKindProto.UNKNOWN_PRICE_KIND, p.getPriceKind());
-        assertEquals(TradeSideProto.UNKNOWN_TRADE_SIDE, p.getTradeSide());
         assertFalse(p.hasTradeSize());
         assertFalse(p.hasTradeTime());
 
@@ -89,34 +87,29 @@ class PriceKindRoundTripTest {
     }
 
     @Test
-    void everyNewSourceKindAndSide_roundTrips() throws IOException {
+    void everyNewSourceAndKind_roundTrips() throws IOException {
         List<PriceSourceProto> sources = List.of(PriceSourceProto.QUOTE, PriceSourceProto.TRADE_REPORT, PriceSourceProto.EVALUATED);
         List<PriceKindProto> kinds = List.of(PriceKindProto.OPEN, PriceKindProto.CLOSE, PriceKindProto.INTRADAY);
-        List<TradeSideProto> sides = List.of(TradeSideProto.CUSTOMER_BUY, TradeSideProto.CUSTOMER_SELL, TradeSideProto.INTER_DEALER);
         for (PriceSourceProto source : sources) {
             for (PriceKindProto kind : kinds) {
-                for (TradeSideProto side : sides) {
-                    PriceProto sent = PriceProto.newBuilder()
-                            .setUuid(ProtoSerializationUtil.serializeUUID(UUID.randomUUID()))
-                            .setSecurity(SecurityProto.newBuilder().setUuid(ProtoSerializationUtil.serializeUUID(UUID.randomUUID())))
-                            .setPriceType(PriceTypeProto.PERCENTAGE)
-                            .setPrice(Decimals.decimal("99.5"))
-                            .setPriceSource(source)
-                            .setPriceKind(kind)
-                            .setTradeSide(side)
-                            .setTradeSize(TradeSizeProto.newBuilder().setQuantity(Decimals.decimal("1000000")).setIsCapped(true))
-                            .setTradeTime(TRADE_TIME)
-                            .build();
-                    PriceProto read = PriceProto.parseFrom(sent.toByteArray());
-                    String what = source + "/" + kind + "/" + side;
-                    assertEquals(sent, read, what);
-                    assertEquals(source, read.getPriceSource(), what);
-                    assertEquals(kind, read.getPriceKind(), what);
-                    assertEquals(side, read.getTradeSide(), what);
-                    assertEquals("1000000", Decimals.text(read.getTradeSize().getQuantity()), what);
-                    assertTrue(read.getTradeSize().getIsCapped(), what);
-                    assertEquals(TRADE_TIME, read.getTradeTime(), what);
-                }
+                PriceProto sent = PriceProto.newBuilder()
+                        .setUuid(ProtoSerializationUtil.serializeUUID(UUID.randomUUID()))
+                        .setSecurity(SecurityProto.newBuilder().setUuid(ProtoSerializationUtil.serializeUUID(UUID.randomUUID())))
+                        .setPriceType(PriceTypeProto.PERCENTAGE)
+                        .setPrice(Decimals.decimal("99.5"))
+                        .setPriceSource(source)
+                        .setPriceKind(kind)
+                        .setTradeSize(TradeSizeProto.newBuilder().setQuantity(Decimals.decimal("1000000")).setIsCapped(true))
+                        .setTradeTime(TRADE_TIME)
+                        .build();
+                PriceProto read = PriceProto.parseFrom(sent.toByteArray());
+                String what = source + "/" + kind;
+                assertEquals(sent, read, what);
+                assertEquals(source, read.getPriceSource(), what);
+                assertEquals(kind, read.getPriceKind(), what);
+                assertEquals("1000000", Decimals.text(read.getTradeSize().getQuantity()), what);
+                assertTrue(read.getTradeSize().getIsCapped(), what);
+                assertEquals(TRADE_TIME, read.getTradeTime(), what);
             }
         }
 

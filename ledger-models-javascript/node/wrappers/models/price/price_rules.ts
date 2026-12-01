@@ -1,7 +1,6 @@
 import { PriceProto } from '../../../fintekkers/models/price/price_pb';
 import { PriceTypeProto } from '../../../fintekkers/models/price/price_type_pb';
 import { PriceSourceProto } from '../../../fintekkers/models/price/price_source_pb';
-import { TradeSideProto } from '../../../fintekkers/models/price/trade_side_pb';
 import type { FieldViolationProto } from '../../../fintekkers/requests/util/errors/field_violation_pb';
 import { ModelValidationError, violation } from '../errors';
 import { UUID } from '../utils/uuid';
@@ -17,7 +16,7 @@ import type { DecimalValueProto } from '../../../fintekkers/models/util/decimal_
  * one of price, bid and ask has a non-empty unscaled_value (zero is valid, see
  * the PriceProto comment), else a violation on `price`; when bid and ask are
  * both set, ask >= bid, else a violation on `ask` (LM-508); and `price_type`
- * is not UNKNOWN_PRICE_TYPE. Unless price_source is TRADE_REPORT, trade_side,
+ * is not UNKNOWN_PRICE_TYPE. Unless price_source is TRADE_REPORT,
  * trade_size and trade_time are unset, else a violation on each one set
  * (LM-532). Only bid and ask are parsed, for the
  * comparison; an unreadable one skips it. Never throws on bad or unset
@@ -33,7 +32,6 @@ export const BID = 'bid';
 export const ASK = 'ask';
 export const PRICE_TYPE = 'price_type';
 /** LM-532: set only on a TRADE_REPORT price. */
-export const TRADE_SIDE = 'trade_side';
 export const TRADE_SIZE = 'trade_size';
 export const TRADE_TIME = 'trade_time';
 
@@ -58,9 +56,6 @@ export function validate(proto: PriceProto | null | undefined): FieldViolationPr
         out.push(violation(PRICE_TYPE, id, 'price_type must not be UNKNOWN_PRICE_TYPE'));
     }
     if (p.getPriceSource() !== PriceSourceProto.TRADE_REPORT) {
-        if (p.getTradeSide() !== TradeSideProto.UNKNOWN_TRADE_SIDE) {
-            out.push(violation(TRADE_SIDE, id, 'trade_side is set only when price_source is TRADE_REPORT'));
-        }
         if (p.hasTradeSize()) {
             out.push(violation(TRADE_SIZE, id, 'trade_size is set only when price_source is TRADE_REPORT'));
         }

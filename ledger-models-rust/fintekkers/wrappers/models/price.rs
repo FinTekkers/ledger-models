@@ -246,7 +246,6 @@ pub const BID_FIELD: &str = "bid";
 pub const ASK_FIELD: &str = "ask";
 pub const PRICE_TYPE_FIELD: &str = "price_type";
 /// LM-532: the trade-report-only fields.
-pub const TRADE_SIDE_FIELD: &str = "trade_side";
 pub const TRADE_SIZE_FIELD: &str = "trade_size";
 pub const TRADE_TIME_FIELD: &str = "trade_time";
 
@@ -256,9 +255,9 @@ pub const TRADE_TIME_FIELD: &str = "trade_time";
 /// UUID; at least one of price, bid and ask is set (zero is valid, see the
 /// PriceProto comment), else a violation on `price`; when bid and ask are both
 /// set, ask >= bid, else a violation on `ask` (LM-508); `price_type` is
-/// not UNKNOWN_PRICE_TYPE; and unless `price_source` is TRADE_REPORT, none of
-/// `trade_side` (non-zero), `trade_size` and `trade_time` is set, one
-/// violation per field set (LM-532). Only bid and ask are parsed, for the comparison;
+/// not UNKNOWN_PRICE_TYPE; and unless `price_source` is TRADE_REPORT, neither
+/// `trade_size` nor `trade_time` is set, one violation per field set
+/// (LM-532). Only bid and ask are parsed, for the comparison;
 /// an unreadable one skips it. A link price is not skipped: hydrate it
 /// first. `PriceWrapper::new` does not call this.
 pub fn validate_price(proto: &PriceProto) -> Vec<FieldViolationProto> {
@@ -289,7 +288,6 @@ pub fn validate_price(proto: &PriceProto) -> Vec<FieldViolationProto> {
     }
     if proto.price_source != PriceSourceProto::TradeReport as i32 {
         let only_on_reports = [
-            (TRADE_SIDE_FIELD, proto.trade_side != 0),
             (TRADE_SIZE_FIELD, proto.trade_size.is_some()),
             (TRADE_TIME_FIELD, proto.trade_time.is_some()),
         ];

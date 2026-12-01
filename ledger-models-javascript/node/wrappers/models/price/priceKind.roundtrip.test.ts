@@ -1,4 +1,4 @@
-// LM-532: PriceProto price_kind / trade_side / trade_size / trade_time and
+// LM-532: PriceProto price_kind / trade_size / trade_time and
 // QueryPriceRequestProto price_sources / price_kinds. Bytes written before
 // LM-532 come from test-fixtures/price/lm-532-cases.json, shared with the
 // Java, Python and Rust tests.
@@ -9,7 +9,6 @@ import { PriceProto } from '../../../fintekkers/models/price/price_pb';
 import { PriceKindProto } from '../../../fintekkers/models/price/price_kind_pb';
 import { PriceSourceProto } from '../../../fintekkers/models/price/price_source_pb';
 import { PriceTypeProto } from '../../../fintekkers/models/price/price_type_pb';
-import { TradeSideProto } from '../../../fintekkers/models/price/trade_side_pb';
 import { TradeSizeProto } from '../../../fintekkers/models/price/trade_size_pb';
 import { LocalTimestampProto } from '../../../fintekkers/models/util/local_timestamp_pb';
 import { PriceFrequencyProto, QueryPriceRequestProto } from '../../../fintekkers/requests/price/query_price_request_pb';
@@ -42,7 +41,6 @@ describe('bytes written before LM-532', () => {
         // UNKNOWN_PRICE_SOURCE reads as MARKET.
         expect(matchesSources(proto, [PriceSourceProto.MARKET])).toBe(true);
         expect(proto.getPriceKind()).toBe(PriceKindProto.UNKNOWN_PRICE_KIND);
-        expect(proto.getTradeSide()).toBe(TradeSideProto.UNKNOWN_TRADE_SIDE);
         expect(proto.hasTradeSize()).toBe(false);
         expect(proto.hasTradeTime()).toBe(false);
 
@@ -79,7 +77,6 @@ describe('bytes written before LM-532', () => {
 describe('round trip', () => {
     const SOURCES = [PriceSourceProto.QUOTE, PriceSourceProto.TRADE_REPORT, PriceSourceProto.EVALUATED];
     const KINDS = [PriceKindProto.OPEN, PriceKindProto.CLOSE, PriceKindProto.INTRADAY];
-    const SIDES = [TradeSideProto.CUSTOMER_BUY, TradeSideProto.CUSTOMER_SELL, TradeSideProto.INTER_DEALER];
 
     test.each(SOURCES.flatMap(source => KINDS.map((kind): [PriceSourceProto, PriceKindProto] => [source, kind])))('price source %s kind %s', (source, kind) => {
         const back = PriceProto.deserializeBinary(new PriceProto().setPriceSource(source).setPriceKind(kind).serializeBinary());
@@ -87,11 +84,10 @@ describe('round trip', () => {
         expect(back.getPriceKind()).toBe(kind);
     });
 
-    test.each(SIDES)('trade report with trade_side %s, trade_size and trade_time', (side) => {
+    test('trade report with trade_size and trade_time', () => {
         const proto = new PriceProto()
             .setPriceSource(PriceSourceProto.TRADE_REPORT)
             .setPriceKind(PriceKindProto.INTRADAY)
-            .setTradeSide(side)
             .setTradeSize(new TradeSizeProto().setQuantity(encodeDecimal(parseDecimalString('1000000'))).setIsCapped(true))
             .setTradeTime(utc(1796144400, 123456789));
 
@@ -99,7 +95,6 @@ describe('round trip', () => {
 
         expect(back.getPriceSource()).toBe(PriceSourceProto.TRADE_REPORT);
         expect(back.getPriceKind()).toBe(PriceKindProto.INTRADAY);
-        expect(back.getTradeSide()).toBe(side);
         expect(back.hasTradeSize()).toBe(true);
         expect(toCanonicalString(decodeDecimal(back.getTradeSize()!.getQuantity()!))).toBe('1000000');
         expect(back.getTradeSize()!.getIsCapped()).toBe(true);

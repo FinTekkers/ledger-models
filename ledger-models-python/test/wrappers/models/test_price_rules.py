@@ -9,7 +9,6 @@ from google.protobuf.timestamp_pb2 import Timestamp
 from fintekkers.models.price.price_pb2 import PriceProto
 from fintekkers.models.price.price_source_pb2 import PriceSourceProto
 from fintekkers.models.price.price_type_pb2 import PriceTypeProto
-from fintekkers.models.price.trade_side_pb2 import TradeSideProto
 from fintekkers.models.price.trade_size_pb2 import TradeSizeProto
 from fintekkers.models.security.security_pb2 import SecurityProto
 from fintekkers.models.util.decimal_value_pb2 import DecimalValueProto
@@ -146,28 +145,26 @@ def test_is_market_price_unset_and_trade():
     assert not price_rules.is_market_price(PriceProto.FromString(trade.SerializeToString()))
 
 
-def test_trade_side_on_a_quote_one_violation_on_trade_side():
+def test_trade_size_on_a_quote_one_violation_on_trade_size():
     """LM-532: the trade fields belong to TRADE_REPORT prices only."""
     p = _valid()
     p.price_source = PriceSourceProto.QUOTE
-    p.trade_side = TradeSideProto.CUSTOMER_BUY
-    assert _fields(p) == ["trade_side"]
+    p.trade_size.CopyFrom(TradeSizeProto(quantity=encode_decimal(Decimal("5"))))
+    assert _fields(p) == ["trade_size"]
 
 
 def test_trade_fields_on_another_source_one_violation_each():
     p = _valid()
-    p.trade_side = TradeSideProto.INTER_DEALER
     p.trade_size.CopyFrom(TradeSizeProto(quantity=encode_decimal(Decimal("1000000")), is_capped=True))
     p.trade_time.CopyFrom(LocalTimestampProto(timestamp=Timestamp(seconds=1796137200), time_zone="UTC"))
     violations = price_rules.validate(p)
-    assert [v.field for v in violations] == ["trade_side", "trade_size", "trade_time"]
+    assert [v.field for v in violations] == ["trade_size", "trade_time"]
     assert all(v.object_id.raw_uuid == PRICE_ID.bytes for v in violations)
 
 
 def test_trade_fields_on_a_trade_report_are_valid():
     p = _valid()
     p.price_source = PriceSourceProto.TRADE_REPORT
-    p.trade_side = TradeSideProto.CUSTOMER_SELL
     p.trade_size.CopyFrom(TradeSizeProto(quantity=encode_decimal(Decimal("1000000")), is_capped=True))
     p.trade_time.CopyFrom(LocalTimestampProto(timestamp=Timestamp(seconds=1796137200), time_zone="UTC"))
     assert _fields(p) == []

@@ -5,9 +5,9 @@ Rules, checked in this order: `security` has a non-empty UUID; at least one
 of price, bid and ask has a non-empty unscaled_value (zero is valid, see the
 PriceProto comment), else a violation on `price`; when bid and ask are both
 set, ask >= bid, else a violation on `ask` (LM-508); `price_type` is not
-UNKNOWN_PRICE_TYPE; and, unless price_source is TRADE_REPORT, none of
-trade_side (non-zero), trade_size and trade_time is set, else one violation
-per field set (LM-532). Only bid and ask are parsed, for the comparison; an
+UNKNOWN_PRICE_TYPE; and, unless price_source is TRADE_REPORT, neither
+trade_size nor trade_time is set, else one violation per field set
+(LM-532). Only bid and ask are parsed, for the comparison; an
 unreadable one skips it. Never raises on bad or unset input; None is checked as an empty
 PriceProto. Unlike security_rules, a link price is not skipped: hydrate it
 first. The Price wrapper does not call these rules.
@@ -19,7 +19,6 @@ from uuid import UUID
 from fintekkers.models.price.price_pb2 import PriceProto
 from fintekkers.models.price.price_source_pb2 import PriceSourceProto
 from fintekkers.models.price.price_type_pb2 import PriceTypeProto
-from fintekkers.models.price.trade_side_pb2 import TradeSideProto
 from fintekkers.models.util.decimal_value_pb2 import DecimalValueProto
 from fintekkers.requests.util.errors.field_violation_pb2 import FieldViolationProto
 from fintekkers.wrappers.models.errors import ModelValidationError, violation
@@ -32,7 +31,6 @@ BID = "bid"
 ASK = "ask"
 PRICE_TYPE = "price_type"
 # LM-532: set only on a TRADE_REPORT price.
-TRADE_SIDE = "trade_side"
 TRADE_SIZE = "trade_size"
 TRADE_TIME = "trade_time"
 
@@ -53,13 +51,8 @@ def validate(proto: Optional[PriceProto]) -> list[FieldViolationProto]:
     if p.price_type == PriceTypeProto.UNKNOWN_PRICE_TYPE:
         out.append(violation(PRICE_TYPE, object_id, "price_type must not be UNKNOWN_PRICE_TYPE"))
     if p.price_source != PriceSourceProto.TRADE_REPORT:
-        trade_fields = (
-            (TRADE_SIDE, p.trade_side != TradeSideProto.UNKNOWN_TRADE_SIDE),
-            (TRADE_SIZE, p.HasField(TRADE_SIZE)),
-            (TRADE_TIME, p.HasField(TRADE_TIME)),
-        )
-        for field, is_set in trade_fields:
-            if is_set:
+        for field in (TRADE_SIZE, TRADE_TIME):
+            if p.HasField(field):
                 out.append(violation(field, object_id, f"{field} is set only when price_source is TRADE_REPORT"))
     return out
 

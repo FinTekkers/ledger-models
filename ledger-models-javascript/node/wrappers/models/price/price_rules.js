@@ -1,10 +1,9 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.requireValid = exports.validate = exports.TRADE_TIME = exports.TRADE_SIZE = exports.TRADE_SIDE = exports.PRICE_TYPE = exports.ASK = exports.BID = exports.PRICE = exports.SECURITY = void 0;
+exports.requireValid = exports.validate = exports.TRADE_TIME = exports.TRADE_SIZE = exports.PRICE_TYPE = exports.ASK = exports.BID = exports.PRICE = exports.SECURITY = void 0;
 const price_pb_1 = require("../../../fintekkers/models/price/price_pb");
 const price_type_pb_1 = require("../../../fintekkers/models/price/price_type_pb");
 const price_source_pb_1 = require("../../../fintekkers/models/price/price_source_pb");
-const trade_side_pb_1 = require("../../../fintekkers/models/price/trade_side_pb");
 const errors_1 = require("../errors");
 const uuid_1 = require("../utils/uuid");
 const decimal_1 = require("../utils/decimal");
@@ -16,7 +15,7 @@ const decimal_1 = require("../utils/decimal");
  * one of price, bid and ask has a non-empty unscaled_value (zero is valid, see
  * the PriceProto comment), else a violation on `price`; when bid and ask are
  * both set, ask >= bid, else a violation on `ask` (LM-508); and `price_type`
- * is not UNKNOWN_PRICE_TYPE. Unless price_source is TRADE_REPORT, trade_side,
+ * is not UNKNOWN_PRICE_TYPE. Unless price_source is TRADE_REPORT,
  * trade_size and trade_time are unset, else a violation on each one set
  * (LM-532). Only bid and ask are parsed, for the
  * comparison; an unreadable one skips it. Never throws on bad or unset
@@ -31,7 +30,6 @@ exports.BID = 'bid';
 exports.ASK = 'ask';
 exports.PRICE_TYPE = 'price_type';
 /** LM-532: set only on a TRADE_REPORT price. */
-exports.TRADE_SIDE = 'trade_side';
 exports.TRADE_SIZE = 'trade_size';
 exports.TRADE_TIME = 'trade_time';
 /** Returns every field-level violation on this price, or an empty array when it is valid. */
@@ -56,9 +54,6 @@ function validate(proto) {
         out.push((0, errors_1.violation)(exports.PRICE_TYPE, id, 'price_type must not be UNKNOWN_PRICE_TYPE'));
     }
     if (p.getPriceSource() !== price_source_pb_1.PriceSourceProto.TRADE_REPORT) {
-        if (p.getTradeSide() !== trade_side_pb_1.TradeSideProto.UNKNOWN_TRADE_SIDE) {
-            out.push((0, errors_1.violation)(exports.TRADE_SIDE, id, 'trade_side is set only when price_source is TRADE_REPORT'));
-        }
         if (p.hasTradeSize()) {
             out.push((0, errors_1.violation)(exports.TRADE_SIZE, id, 'trade_size is set only when price_source is TRADE_REPORT'));
         }

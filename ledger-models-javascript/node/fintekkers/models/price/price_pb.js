@@ -35,8 +35,6 @@ var fintekkers_models_price_price_source_pb = require('../../../fintekkers/model
 goog.object.extend(proto, fintekkers_models_price_price_source_pb);
 var fintekkers_models_price_price_kind_pb = require('../../../fintekkers/models/price/price_kind_pb.js');
 goog.object.extend(proto, fintekkers_models_price_price_kind_pb);
-var fintekkers_models_price_trade_side_pb = require('../../../fintekkers/models/price/trade_side_pb.js');
-goog.object.extend(proto, fintekkers_models_price_trade_side_pb);
 var fintekkers_models_price_trade_size_pb = require('../../../fintekkers/models/price/trade_size_pb.js');
 goog.object.extend(proto, fintekkers_models_price_trade_size_pb);
 var fintekkers_models_util_object_type_pb = require('../../../fintekkers/models/util/object_type_pb.js');
@@ -111,7 +109,6 @@ proto.fintekkers.models.price.PriceProto.toObject = function(includeInstance, ms
     bid: (f = msg.getBid()) && fintekkers_models_util_decimal_value_pb.DecimalValueProto.toObject(includeInstance, f),
     ask: (f = msg.getAsk()) && fintekkers_models_util_decimal_value_pb.DecimalValueProto.toObject(includeInstance, f),
     priceKind: jspb.Message.getFieldWithDefault(msg, 16, 0),
-    tradeSide: jspb.Message.getFieldWithDefault(msg, 17, 0),
     tradeSize: (f = msg.getTradeSize()) && fintekkers_models_price_trade_size_pb.TradeSizeProto.toObject(includeInstance, f),
     tradeTime: (f = msg.getTradeTime()) && fintekkers_models_util_local_timestamp_pb.LocalTimestampProto.toObject(includeInstance, f)
   };
@@ -216,15 +213,11 @@ proto.fintekkers.models.price.PriceProto.deserializeBinaryFromReader = function(
       msg.setPriceKind(value);
       break;
     case 17:
-      var value = /** @type {!proto.fintekkers.models.price.TradeSideProto} */ (reader.readEnum());
-      msg.setTradeSide(value);
-      break;
-    case 18:
       var value = new fintekkers_models_price_trade_size_pb.TradeSizeProto;
       reader.readMessage(value,fintekkers_models_price_trade_size_pb.TradeSizeProto.deserializeBinaryFromReader);
       msg.setTradeSize(value);
       break;
-    case 19:
+    case 18:
       var value = new fintekkers_models_util_local_timestamp_pb.LocalTimestampProto;
       reader.readMessage(value,fintekkers_models_util_local_timestamp_pb.LocalTimestampProto.deserializeBinaryFromReader);
       msg.setTradeTime(value);
@@ -365,17 +358,10 @@ proto.fintekkers.models.price.PriceProto.serializeBinaryToWriter = function(mess
       f
     );
   }
-  f = message.getTradeSide();
-  if (f !== 0.0) {
-    writer.writeEnum(
-      17,
-      f
-    );
-  }
   f = message.getTradeSize();
   if (f != null) {
     writer.writeMessage(
-      18,
+      17,
       f,
       fintekkers_models_price_trade_size_pb.TradeSizeProto.serializeBinaryToWriter
     );
@@ -383,7 +369,7 @@ proto.fintekkers.models.price.PriceProto.serializeBinaryToWriter = function(mess
   f = message.getTradeTime();
   if (f != null) {
     writer.writeMessage(
-      19,
+      18,
       f,
       fintekkers_models_util_local_timestamp_pb.LocalTimestampProto.serializeBinaryToWriter
     );
@@ -815,30 +801,12 @@ proto.fintekkers.models.price.PriceProto.prototype.setPriceKind = function(value
 
 
 /**
- * optional TradeSideProto trade_side = 17;
- * @return {!proto.fintekkers.models.price.TradeSideProto}
- */
-proto.fintekkers.models.price.PriceProto.prototype.getTradeSide = function() {
-  return /** @type {!proto.fintekkers.models.price.TradeSideProto} */ (jspb.Message.getFieldWithDefault(this, 17, 0));
-};
-
-
-/**
- * @param {!proto.fintekkers.models.price.TradeSideProto} value
- * @return {!proto.fintekkers.models.price.PriceProto} returns this
- */
-proto.fintekkers.models.price.PriceProto.prototype.setTradeSide = function(value) {
-  return jspb.Message.setProto3EnumField(this, 17, value);
-};
-
-
-/**
- * optional TradeSizeProto trade_size = 18;
+ * optional TradeSizeProto trade_size = 17;
  * @return {?proto.fintekkers.models.price.TradeSizeProto}
  */
 proto.fintekkers.models.price.PriceProto.prototype.getTradeSize = function() {
   return /** @type{?proto.fintekkers.models.price.TradeSizeProto} */ (
-    jspb.Message.getWrapperField(this, fintekkers_models_price_trade_size_pb.TradeSizeProto, 18));
+    jspb.Message.getWrapperField(this, fintekkers_models_price_trade_size_pb.TradeSizeProto, 17));
 };
 
 
@@ -847,7 +815,7 @@ proto.fintekkers.models.price.PriceProto.prototype.getTradeSize = function() {
  * @return {!proto.fintekkers.models.price.PriceProto} returns this
 */
 proto.fintekkers.models.price.PriceProto.prototype.setTradeSize = function(value) {
-  return jspb.Message.setWrapperField(this, 18, value);
+  return jspb.Message.setWrapperField(this, 17, value);
 };
 
 
@@ -865,17 +833,17 @@ proto.fintekkers.models.price.PriceProto.prototype.clearTradeSize = function() {
  * @return {boolean}
  */
 proto.fintekkers.models.price.PriceProto.prototype.hasTradeSize = function() {
-  return jspb.Message.getField(this, 18) != null;
+  return jspb.Message.getField(this, 17) != null;
 };
 
 
 /**
- * optional fintekkers.models.util.LocalTimestampProto trade_time = 19;
+ * optional fintekkers.models.util.LocalTimestampProto trade_time = 18;
  * @return {?proto.fintekkers.models.util.LocalTimestampProto}
  */
 proto.fintekkers.models.price.PriceProto.prototype.getTradeTime = function() {
   return /** @type{?proto.fintekkers.models.util.LocalTimestampProto} */ (
-    jspb.Message.getWrapperField(this, fintekkers_models_util_local_timestamp_pb.LocalTimestampProto, 19));
+    jspb.Message.getWrapperField(this, fintekkers_models_util_local_timestamp_pb.LocalTimestampProto, 18));
 };
 
 
@@ -884,7 +852,7 @@ proto.fintekkers.models.price.PriceProto.prototype.getTradeTime = function() {
  * @return {!proto.fintekkers.models.price.PriceProto} returns this
 */
 proto.fintekkers.models.price.PriceProto.prototype.setTradeTime = function(value) {
-  return jspb.Message.setWrapperField(this, 19, value);
+  return jspb.Message.setWrapperField(this, 18, value);
 };
 
 
@@ -902,7 +870,7 @@ proto.fintekkers.models.price.PriceProto.prototype.clearTradeTime = function() {
  * @return {boolean}
  */
 proto.fintekkers.models.price.PriceProto.prototype.hasTradeTime = function() {
-  return jspb.Message.getField(this, 19) != null;
+  return jspb.Message.getField(this, 18) != null;
 };
 
 

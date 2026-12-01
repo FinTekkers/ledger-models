@@ -7,7 +7,7 @@ mod common;
 use common::{decimal, Canonical};
 
 use ledger_models::fintekkers::models::price::{
-    PriceKindProto, PriceProto, PriceSourceProto, PriceTypeProto, TradeSideProto, TradeSizeProto,
+    PriceKindProto, PriceProto, PriceSourceProto, PriceTypeProto, TradeSizeProto,
 };
 use ledger_models::fintekkers::models::util::{LocalTimestampProto, UuidProto};
 use ledger_models::fintekkers::requests::price::query_price_request_proto::TimeRange;
@@ -50,7 +50,6 @@ fn pre_lm532_price_bytes_read_as_market_with_no_new_fields() {
     assert_eq!(p.price_source, PriceSourceProto::UnknownPriceSource as i32);
     assert!(is_market_price(&p), "an unset source reads as MARKET");
     assert_eq!(p.price_kind, PriceKindProto::UnknownPriceKind as i32);
-    assert_eq!(p.trade_side, TradeSideProto::UnknownTradeSide as i32);
     assert!(p.trade_size.is_none());
     assert!(p.trade_time.is_none());
 
@@ -90,15 +89,13 @@ fn pre_lm532_query_bytes_have_no_source_or_kind_filter() {
 fn new_price_fields_round_trip() {
     let sources = [PriceSourceProto::Quote, PriceSourceProto::TradeReport, PriceSourceProto::Evaluated];
     let kinds = [PriceKindProto::Open, PriceKindProto::Close, PriceKindProto::Intraday];
-    let sides = [TradeSideProto::CustomerBuy, TradeSideProto::CustomerSell, TradeSideProto::InterDealer];
-    for (i, ((source, kind), side)) in sources.iter().zip(kinds).zip(sides).enumerate() {
+    for (i, (source, kind)) in sources.iter().zip(kinds).enumerate() {
         let original = PriceProto {
             uuid: Some(uuid("53200000-0000-4000-8000-000000000001")),
             as_of: Some(utc(1_796_137_200)),
             price: Some(decimal("99.5")),
             price_source: *source as i32,
             price_kind: kind as i32,
-            trade_side: side as i32,
             trade_size: Some(TradeSizeProto { quantity: Some(decimal("1000000")), is_capped: true }),
             trade_time: Some(utc(1_796_137_200 - i as i64)),
             ..Default::default()
@@ -107,7 +104,6 @@ fn new_price_fields_round_trip() {
         assert_eq!(back, original);
         assert_eq!(PriceSourceProto::from_i32(back.price_source), Some(*source));
         assert_eq!(PriceKindProto::from_i32(back.price_kind), Some(kind));
-        assert_eq!(TradeSideProto::from_i32(back.trade_side), Some(side));
         let size = back.trade_size.as_ref().expect("trade_size");
         assert_eq!(size.quantity.as_ref().map(|q| q.canonical()).as_deref(), Some("1000000"));
         assert!(size.is_capped);

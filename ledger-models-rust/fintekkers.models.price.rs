@@ -69,7 +69,7 @@ pub enum PriceSourceProto {
     Quote = 3,
     /// LM-532: a trade reported to a market or regulator, e.g. a FINRA TRACE
     /// print or an exchange trade. Only TRADE_REPORT prices carry
-    /// PriceProto.trade_side, trade_size and trade_time. Excluded by default
+    /// PriceProto.trade_size and trade_time. Excluded by default
     /// from reads that name no source.
     TradeReport = 4,
     /// LM-532: an administrator's or vendor's end-of-day valuation, e.g.
@@ -147,44 +147,6 @@ impl PriceKindProto {
         }
     }
 }
-/// LM-532: the side of a reported market trade (PriceProto.trade_side). Set
-/// only when price_source is TRADE_REPORT. Sides follow FINRA TRACE.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
-#[repr(i32)]
-pub enum TradeSideProto {
-    /// Unset.
-    UnknownTradeSide = 0,
-    /// A customer bought from a dealer.
-    CustomerBuy = 1,
-    /// A customer sold to a dealer.
-    CustomerSell = 2,
-    /// A trade between two dealers.
-    InterDealer = 3,
-}
-impl TradeSideProto {
-    /// String value of the enum field names used in the ProtoBuf definition.
-    ///
-    /// The values are not transformed in any way and thus are considered stable
-    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
-    pub fn as_str_name(&self) -> &'static str {
-        match self {
-            TradeSideProto::UnknownTradeSide => "UNKNOWN_TRADE_SIDE",
-            TradeSideProto::CustomerBuy => "CUSTOMER_BUY",
-            TradeSideProto::CustomerSell => "CUSTOMER_SELL",
-            TradeSideProto::InterDealer => "INTER_DEALER",
-        }
-    }
-    /// Creates an enum from field names used in the ProtoBuf definition.
-    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
-        match value {
-            "UNKNOWN_TRADE_SIDE" => Some(Self::UnknownTradeSide),
-            "CUSTOMER_BUY" => Some(Self::CustomerBuy),
-            "CUSTOMER_SELL" => Some(Self::CustomerSell),
-            "INTER_DEALER" => Some(Self::InterDealer),
-            _ => None,
-        }
-    }
-}
 /// LM-532: the size of a reported market trade (PriceProto.trade_size). Set
 /// only when price_source is TRADE_REPORT.
 #[allow(clippy::derive_partial_eq_without_eq)]
@@ -246,16 +208,13 @@ pub struct PriceProto {
     /// See docs/adr/price_kind_and_trade_reports.md.
     #[prost(enumeration = "PriceKindProto", tag = "16")]
     pub price_kind: i32,
-    /// LM-532: trade fields 17-19 are set only when price_source is
+    /// LM-532: trade fields 17-18 are set only when price_source is
     /// TRADE_REPORT (a trade reported to a market or regulator). The models
-    /// validators report any of them set on another source.
-    /// The side of the reported trade.
-    #[prost(enumeration = "TradeSideProto", tag = "17")]
-    pub trade_side: i32,
+    /// validators report either of them set on another source.
     /// The reported size, with a flag for capped sizes such as TRACE "1MM+".
-    #[prost(message, optional, tag = "18")]
+    #[prost(message, optional, tag = "17")]
     pub trade_size: ::core::option::Option<TradeSizeProto>,
     /// The full execution timestamp. Set only when it differs from as_of.
-    #[prost(message, optional, tag = "19")]
+    #[prost(message, optional, tag = "18")]
     pub trade_time: ::core::option::Option<super::util::LocalTimestampProto>,
 }
