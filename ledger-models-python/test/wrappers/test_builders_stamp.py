@@ -324,7 +324,7 @@ def _note() -> SecurityProto:
 
 def _price() -> PriceProto:
     return stamp_own(PriceProto(
-        uuid=_uuid(104), as_of=_timestamp(), mid=encode_decimal(Decimal("99.5")), security=_security(),
+        uuid=_uuid(104), as_of=_timestamp(), price=encode_decimal(Decimal("99.5")), security=_security(),
     ))
 
 

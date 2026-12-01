@@ -27,7 +27,7 @@ _price_fetcher = None
 class PriceKind(Enum):
     """LM-508: which side of the market get_price() returned. Wrapper only;
     the proto has no enum for it. See docs/adr/price_bid_ask_mid.md."""
-    MID = "MID"
+    PRICE = "PRICE"
     DERIVED_MID = "DERIVED_MID"
     BID = "BID"
     ASK = "ASK"
@@ -96,33 +96,34 @@ class Price:
         self.proto = resolved
 
     def get_price(self) -> Decimal:
-        """The one number this price resolves to: mid if set; else the
+        """The one number this price resolves to: price if set; else the
         bid/ask midpoint when both are set; else the one side that is set.
-        Raises ModelValidationError on `mid` when none is set. For new code
+        Raises ModelValidationError on `price` when none is set. For new code
         prefer get_price_quote(), which also says which kind it is."""
         return self.get_price_quote().value
 
     def get_price_kind(self) -> PriceKind:
-        """The kind get_price() returned (MID, DERIVED_MID, BID or ASK)."""
+        """The kind get_price() returned (PRICE, DERIVED_MID, BID or ASK)."""
         return self.get_price_quote().kind
 
     def get_price_quote(self) -> PriceQuote:
         """The resolved value and its kind. Raises ModelValidationError on
-        `mid` when none of mid, bid and ask is set."""
-        mid, bid, ask = self.get_mid(), self.get_bid(), self.get_ask()
-        if mid is not None:
-            return PriceQuote(mid, PriceKind.MID)
+        `price` when none of price, bid and ask is set."""
+        price, bid, ask = self.get_raw_price(), self.get_bid(), self.get_ask()
+        if price is not None:
+            return PriceQuote(price, PriceKind.PRICE)
         if bid is not None and ask is not None:
             return PriceQuote(midpoint(bid, ask), PriceKind.DERIVED_MID)
         if bid is not None:
             return PriceQuote(bid, PriceKind.BID)
         if ask is not None:
             return PriceQuote(ask, PriceKind.ASK)
-        raise ModelValidationError([violation("mid", self._object_id(), "one of mid, bid or ask is required")])
+        raise ModelValidationError([violation("price", self._object_id(), "one of price, bid or ask is required")])
 
-    def get_mid(self) -> Optional[Decimal]:
-        """The raw mid, or None when unset."""
-        return self._side("mid")
+    def get_raw_price(self) -> Optional[Decimal]:
+        """The raw price (field 10), or None when unset. get_price() resolves
+        it with bid and ask."""
+        return self._side("price")
 
     def get_bid(self) -> Optional[Decimal]:
         """The raw bid, or None when unset."""
@@ -153,34 +154,34 @@ class Price:
 
     @staticmethod
     def create_price(security: Optional[Security], price: "Decimal | int", as_of_date:Timestamp):
-        """A mid-only price (LM-508: field 10 is now named mid)."""
-        return Price.create_quote(security, as_of_date, mid=price)
+        """A price-only price: field 10 set, bid and ask unset."""
+        return Price.create_quote(security, as_of_date, price=price)
 
     @staticmethod
     def create_quote(security: Optional[Security], as_of_date: Timestamp,
-                     mid: "Decimal | int | None" = None, bid: "Decimal | int | None" = None,
+                     price: "Decimal | int | None" = None, bid: "Decimal | int | None" = None,
                      ask: "Decimal | int | None" = None,
                      price_type: "Optional[PriceTypeProto.ValueType]" = None) -> "Price":
-        """LM-508: a price from any mix of mid, bid and ask; None leaves a side
+        """LM-508: a price from any mix of price, bid and ask; None leaves a side
         unset, and so does an unset price_type. Not validated here: see
         price_rules.validate."""
         # LM-449: an inline trade price may have no security; leave it unset.
         uuid_value = FintekkersUuid.new_uuid().as_uuid()
 
-        price = stamp(PriceProto(
+        proto = stamp(PriceProto(
             as_of=LocalTimestampProto(
                 timestamp=as_of_date, time_zone="America/New_York"
             ),
             is_link=False,
             uuid=UUIDProto(raw_uuid=uuid_value.bytes),
-            mid=_encode_optional(mid),
+            price=_encode_optional(price),
             bid=_encode_optional(bid),
             ask=_encode_optional(ask),
             security=security.proto if security is not None else None,
             price_type=price_type,
         ), ObjectTypeProto.OBJECT_TYPE_PRICE)
 
-        return Price(price)
+        return Price(proto)
 
 
 def _encode_optional(value: "Decimal | int | None") -> Optional[DecimalValueProto]:

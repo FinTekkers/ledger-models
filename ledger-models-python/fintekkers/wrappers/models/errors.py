@@ -99,7 +99,7 @@ class MissingPriceSideError(ModelValidationError):
     """Typed input error: a valuation asked for price_side BID or ASK and the
     price does not carry that side. Raised by product_inputs.for_security
     (and so ValuationService.run_valuation) before any request is built; there
-    is no fallback to mid or to the other side (LM-518). Carries one violation
+    is no fallback to price or to the other side (LM-518). Carries one violation
     on `bid` or `ask` whose object_id is the price's UUID
     (docs/adr/price_bid_ask_mid.md)."""
 

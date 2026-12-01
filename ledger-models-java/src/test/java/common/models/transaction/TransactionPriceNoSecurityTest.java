@@ -74,7 +74,7 @@ class TransactionPriceNoSecurityTest {
                 .setPrice(PriceProto.newBuilder()
                         .setUuid(ProtoSerializationUtil.serializeUUID(PRICE_ID))
                         .setAsOf(AS_OF)
-                        .setMid(ProtoSerializationUtil.serializeBigDecimal(PRICE))
+                        .setPrice(ProtoSerializationUtil.serializeBigDecimal(PRICE))
                         .setPriceType(PriceTypeProto.PERCENTAGE))
                 .build();
     }

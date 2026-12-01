@@ -1,0 +1,6 @@
+{
+  "item": "LM-531",
+  "renamed": [
+    {"message": ".fintekkers.models.price.PriceProto", "number": 10, "type": ".fintekkers.models.util.DecimalValueProto", "old_name": "mid", "new_name": "price"}
+  ]
+}

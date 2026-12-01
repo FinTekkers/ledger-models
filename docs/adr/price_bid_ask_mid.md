@@ -1,10 +1,14 @@
-# ADR: Bid, ask and mid on `PriceProto`
+# ADR: Bid, ask and price on `PriceProto`
 
 ## Status
 
 Accepted (LM-508). Proto rename and two new fields; wrappers, validators,
 serializers and pricer inputs in Java, Python, JS/TS and Rust. Consumers
 adopt it in their own items.
+
+Amended (LM-531, owner ruling 1 Dec 2026): field 10 is named `price` again,
+and the wrapper kind for it is `PRICE`. See "LM-531: field 10 is `price`
+again" below. The filename keeps `mid` so existing links still work.
 
 ## Context
 
@@ -20,12 +24,12 @@ the side matters for valuation.
 
 | Field | Number | Type | Meaning |
 | --- | --- | --- | --- |
-| `mid` | `10` | `DecimalValueProto` | The mid. Named `price` before LM-508. |
+| `price` | `10` | `DecimalValueProto` | For a quote, the mid (bid/ask midpoint) when published; for a trade (our own or a reported market trade), the executed price; for a close or end-of-day value, that value. Named `mid` from LM-508 to LM-531. |
 | `bid` | `14` | `DecimalValueProto` | The price a buyer quotes. |
 | `ask` | `15` | `DecimalValueProto` | The price a seller quotes. |
 
 - **Rename, not replace.** Field 10 keeps its number and type, so every
-  price stored before this change reads as a mid with no migration. A new
+  price stored before this change reads back with no migration. A new
   field plus a deprecated `price` would leave two fields meaning the same
   thing forever. The cost is a source break in the generated accessors and
   the JSON name, which the owner accepted (see `docs/release-notes/lm-508.md`).
@@ -33,9 +37,9 @@ the side matters for valuation.
 - **One unit.** `price_type` is the unit of all three numbers. No per-side
   unit and no new enum: a quote whose sides are in different units is not a
   quote.
-- **Validity.** At least one of mid, bid and ask is set (a non-empty
+- **Validity.** At least one of price, bid and ask is set (a non-empty
   `unscaled_value`; zero is valid), and ask ≥ bid when both are set. The
-  validators report the first on `mid` and the second on `ask`.
+  validators report the first on `price` and the second on `ask`.
 
 The proto comment is the spec.
 
@@ -43,19 +47,19 @@ The proto comment is the spec.
 
 One number, for callers that need one:
 
-1. `mid` if set → kind `MID`;
+1. `price` if set → kind `PRICE`;
 2. else `(bid + ask) / 2` when both are set → kind `DERIVED_MID`;
 3. else `bid` → kind `BID`;
 4. else `ask` → kind `ASK`;
-5. else none: Java `null`, Python `ModelValidationError` on `mid`, JS a
-   `ModelValidationError` on `mid`, Rust `Error::Validation` on `mid`.
+5. else none: Java `null`, Python `ModelValidationError` on `price`, JS a
+   `ModelValidationError` on `price`, Rust `Error::Validation` on `price`.
 
-A set mid wins even when bid and ask are also set: a producer that publishes
-a mid (e.g. FedInvest end of day) means it.
+A set price wins even when bid and ask are also set: a producer that
+publishes one (e.g. FedInvest end of day, or an executed trade) means it.
 
 ### The kind lives in the wrappers
 
-`MID`, `DERIVED_MID`, `BID` and `ASK` are a wrapper enum in each language
+`PRICE`, `DERIVED_MID`, `BID` and `ASK` are a wrapper enum in each language
 (Java `PriceQuote.Kind`, Python `PriceKind`, JS `PriceKind`, Rust
 `PriceKind`), not a proto enum: it is derived from which fields are set, so
 storing it could only disagree with them.
@@ -68,17 +72,18 @@ already has field 13 `price_source` (MARKET / TRADE), and the generated
 
 - `getPriceQuote()` (Python `get_price_quote()`, Rust `try_price_quote()`)
   returns the value and its kind together. **New code should use it**, so it
-  cannot treat a bid as a mid by accident.
+  cannot treat a bid as a price by accident.
 - `getPrice()` (Python `get_price()`, Rust `try_price()`) keeps its name and
   return type and returns the resolved value. It is the compatibility path:
-  every existing caller compiles unchanged and, on mid-only data, gets the
+  every existing caller compiles unchanged and, on price-only data, gets the
   same number.
 - `getPriceKind()` returns the kind alone.
-- `getMid()`, `getBid()`, `getAsk()` return the raw fields, or null / None /
+- `getRawPrice()` (Python `get_raw_price()`, Rust `try_raw_price()`),
+  `getBid()`, `getAsk()` return the raw fields, or null / None /
   `undefined` when unset.
 - Builders take any mix: Java `Price.forQuote`, Python `Price.create_quote`,
-  JS `Price.createQuote`, Rust `PriceProtoBuilder::mid / bid / ask`. The
-  one-number helpers write `mid`, so their bytes are unchanged.
+  JS `Price.createQuote`, Rust `PriceProtoBuilder::price / bid / ask`. The
+  one-number helpers write field 10, so their bytes are unchanged.
 
 ### Exact midpoint
 
@@ -101,7 +106,7 @@ needs more is an `Error`, never rounded. The shared cases in
 ### Pricer inputs
 
 `ProductInputs.forSecurity` (and its Python, JS and Rust counterparts) puts
-the resolved value into `clean_price` / `unit_price`. Mid, bid or ask is
+the resolved value into `clean_price` / `unit_price`. Price, bid or ask is
 copied as is; only a derived midpoint is a new decimal. A bid-only quote is
 therefore valued at its bid; before, it had no price. Under "models first"
 this rule belongs here, not in each service.
@@ -112,8 +117,9 @@ this rule belongs here, not in each service.
 `BID`, `ASK`) says which side the caller *asks for* when valuing. Python's
 `for_security(..., price_side=)` and `ValuationService.run_valuation(...,
 price_side=)` take it as a keyword; the default `MID` is the resolution
-above, unchanged. `BID` or `ASK` sends that raw side as `clean_price` /
-`unit_price` and **never falls back** to mid or the other side: a side that
+above (price, else the midpoint, else the one side), unchanged; LM-531 did
+not rename it, as it is a request-side choice, not field 10. `BID` or `ASK`
+sends that raw side as `clean_price` / `unit_price` and **never falls back** to price or the other side: a side that
 is unset (or present but empty) raises `MissingPriceSideError`, a
 `ModelValidationError` on field `bid` or `ask` whose message names the side,
 before any request is built. The caller's `PriceProto` is only read. Bid and
@@ -123,9 +129,35 @@ follow-up item.
 ## Consequences
 
 - Source break for every consumer that uses the generated accessor, the JSON
-  name or the violation field name `"price"`. Listed in
-  `docs/release-notes/lm-508.md`.
+  name or the violation field name. Listed in
+  `docs/release-notes/lm-508.md` and, for the rename back, in
+  `docs/release-notes/lm-531.md`.
 - A consumer on an older release reads a bid-only or ask-only price as no
-  price. Producers write mid-only until consumers have upgraded.
+  price. Producers write price-only until consumers have upgraded.
 - `wire-diff.py` rule `lm508` allows exactly the rename and the two
   additions.
+
+## LM-531: field 10 is `price` again
+
+LM-508 named field 10 `mid`, but it also holds numbers that are not
+midpoints: equity closes, FedInvest end of day, our own transaction prices
+(`price_source` TRADE) and, later, reported market trades (e.g. FINRA
+TRACE). The owner ruled on 1 Dec 2026 to name it `price` again.
+
+- **Name and comment only.** Number `10` and type `DecimalValueProto` are
+  unchanged, so stored bytes read back the same. `wire-diff.py` rule `lm531`
+  allows exactly this rename. `bid` and `ask` are unchanged.
+- **The proto comment says what it holds**: for a quote, the mid when
+  published; for a trade, the executed price; for a close or end-of-day
+  value, that value.
+- **Wrapper kind `PRICE`.** The kind for field 10 is `PRICE` (Rust
+  `PriceKind::Price`), not `MID`, so a trade or a close is not reported as a
+  mid. `DERIVED_MID` stays: it really is a midpoint.
+- **Raw getter `getRawPrice()`** (Python `get_raw_price()`, Rust
+  `try_raw_price()`), not `getPrice()`: `getPrice()` already returns the
+  resolved value, and reusing it for the raw field would silently change
+  what existing callers get.
+- **Validator field `price`.** `PRICE` / `PRICE_FIELD` is the current
+  constant again; LM-508's field-10 constant is removed.
+- `scripts/checks/no-mid-field.sh` keeps the old accessors from coming back.
+- Source-breaking for consumers; see `docs/release-notes/lm-531.md`.

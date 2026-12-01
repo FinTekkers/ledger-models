@@ -77,7 +77,7 @@ class ValuationService:
                 ``settlement_convention=ValuationRequests.settlement_convention(trade_date, 1, "US_SIFMA")``
                 Omitted, the field is left unset, as before.
             price_side: Keyword only (LM-518). PriceSide.MID (default) sends the
-                resolved price (mid, else the bid/ask midpoint, else the one side
+                resolved price (price, else the bid/ask midpoint, else the one side
                 set). BID or ASK sends that side and never falls back. Bid and
                 ask analytics are two calls, one per side.
 

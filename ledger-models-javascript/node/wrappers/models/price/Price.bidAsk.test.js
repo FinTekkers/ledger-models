@@ -26,7 +26,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-// LM-508: PriceProto bid / ask / mid. Driven by
+// LM-508: PriceProto bid / ask / price. Driven by
 // test-fixtures/price/lm-508-cases.json, which the Java, Python and Rust
 // tests share. Values compare as canonical plain strings (Decimal.toFixed() /
 // toCanonicalString), so a scale or precision drift fails.
@@ -46,6 +46,7 @@ const price_rules_1 = require("./price_rules");
 const FIXTURE = path.resolve(__dirname, '../../../../../test-fixtures/price/lm-508-cases.json');
 const CASES = JSON.parse(fs.readFileSync(FIXTURE, 'utf8'));
 const LEGACY = CASES.legacy;
+const CURRENT = CASES.current_release;
 const RESOLVE = CASES.resolve;
 const VALIDATE = CASES.validate;
 const GOLDEN = CASES.golden_cases;
@@ -58,18 +59,18 @@ function legacyProto() {
 }
 function quote(c) {
     const side = (v) => (v === undefined ? undefined : new decimal_js_1.Decimal(v));
-    return Price_1.default.createQuote({ mid: side(c.mid), bid: side(c.bid), ask: side(c.ask) }, null, AS_OF, price_type_pb_1.PriceTypeProto.PERCENTAGE);
+    return Price_1.default.createQuote({ price: side(c.price), bid: side(c.bid), ask: side(c.ask) }, null, AS_OF, price_type_pb_1.PriceTypeProto.PERCENTAGE);
 }
 const plain = (d) => (d === undefined ? undefined : d.toFixed());
-test('legacy bytes read as mid', () => {
+test('legacy bytes read as price', () => {
     const proto = legacyProto();
-    expect((0, decimal_1.toCanonicalString)((0, decimal_1.decodeDecimal)(proto.getMid()))).toBe(LEGACY.mid);
+    expect((0, decimal_1.toCanonicalString)((0, decimal_1.decodeDecimal)(proto.getPrice()))).toBe(LEGACY.price);
     expect(proto.hasBid()).toBe(false);
     expect(proto.hasAsk()).toBe(false);
     const price = new Price_1.default(proto);
     expect(price.getPrice().toFixed()).toBe('99.5');
-    expect(price.getPriceKind()).toBe(Price_1.PriceKind.MID);
-    expect(plain(price.getMid())).toBe('99.5');
+    expect(price.getPriceKind()).toBe(Price_1.PriceKind.PRICE);
+    expect(plain(price.getRawPrice())).toBe('99.5');
     expect(price.getBid()).toBeUndefined();
     expect(price.getAsk()).toBeUndefined();
 });
@@ -79,6 +80,29 @@ test('the one-number helper rebuilds the legacy bytes exactly', () => {
     const rebuilt = Price_1.default.create(new decimal_js_1.Decimal('99.5'), security, new datetime_1.ZonedDateTime(old.getAsOf()), price_type_pb_1.PriceTypeProto.PERCENTAGE).proto;
     rebuilt.setUuid(new uuid_1.UUID(uuid_1.UUID.fromString(LEGACY.uuid)).toUUIDProto());
     expect(hex(rebuilt.serializeBinary())).toBe(LEGACY.hex);
+});
+test('current-release bytes read as price', () => {
+    // LM-531: v1.1.73 wrote field 10 as mid; the same bytes read as price.
+    const proto = price_pb_1.PriceProto.deserializeBinary(new Uint8Array(Buffer.from(CURRENT.hex, 'hex')));
+    expect(proto.hasPrice()).toBe(true);
+    expect(CURRENT.price).toBe('101.25');
+    expect((0, decimal_1.toCanonicalString)((0, decimal_1.decodeDecimal)(proto.getPrice()))).toBe('101.25');
+    expect(proto.hasBid()).toBe(false);
+    expect(proto.hasAsk()).toBe(false);
+    const price = new Price_1.default(proto);
+    expect(plain(price.getRawPrice())).toBe('101.25');
+    expect(price.getPrice().toFixed()).toBe('101.25');
+    expect(price.getPriceKind()).toBe(Price_1.PriceKind.PRICE);
+    expect(price.getBid()).toBeUndefined();
+    expect(price.getAsk()).toBeUndefined();
+});
+test('the price setter writes the current-release bytes', () => {
+    // LM-531: written with the renamed field, the bytes equal v1.1.73's.
+    const security = new security_1.default(new security_pb_1.SecurityProto().setUuid(new uuid_1.UUID(uuid_1.UUID.fromString(CURRENT.security_uuid)).toUUIDProto()));
+    const asOf = new datetime_1.ZonedDateTime(price_pb_1.PriceProto.deserializeBinary(new Uint8Array(Buffer.from(CURRENT.hex, 'hex'))).getAsOf());
+    const rebuilt = Price_1.default.createQuote({ price: new decimal_js_1.Decimal(CURRENT.price) }, security, asOf, price_type_pb_1.PriceTypeProto.PERCENTAGE).proto;
+    rebuilt.setUuid(new uuid_1.UUID(uuid_1.UUID.fromString(CURRENT.uuid)).toUUIDProto());
+    expect(hex(rebuilt.serializeBinary())).toBe(CURRENT.hex);
 });
 describe.each(RESOLVE)('$name', (c) => {
     test('getPrice resolves to the exact value and kind', () => {
@@ -91,7 +115,7 @@ describe.each(RESOLVE)('$name', (c) => {
     });
     test('a stored quote reads back unchanged', () => {
         const read = new Price_1.default(price_pb_1.PriceProto.deserializeBinary(quote(c).proto.serializeBinary()));
-        expect(plain(read.getMid())).toBe(c.mid);
+        expect(plain(read.getRawPrice())).toBe(c.price);
         expect(plain(read.getBid())).toBe(c.bid);
         expect(plain(read.getAsk())).toBe(c.ask);
         expect(read.getPrice().toFixed()).toBe(c.value);
@@ -101,7 +125,7 @@ describe.each(RESOLVE)('$name', (c) => {
         expect((0, decimal_1.toCanonicalString)((0, decimal_1.decodeDecimal)((0, Price_1.resolvedPriceDecimal)(quote(c).proto)))).toBe(c.value);
     });
 });
-test('no side set throws a ModelValidationError on mid', () => {
+test('no side set throws a ModelValidationError on price', () => {
     const price = quote({});
     for (const read of [() => price.getPrice(), () => price.getPriceKind(), () => price.getPriceQuote()]) {
         let err;
@@ -112,7 +136,7 @@ test('no side set throws a ModelValidationError on mid', () => {
             err = e;
         }
         expect(err).toBeInstanceOf(errors_1.ModelValidationError);
-        expect(err.violations.map(v => v.getField())).toEqual(['mid']);
+        expect(err.violations.map(v => v.getField())).toEqual(['price']);
     }
     expect((0, Price_1.resolvedPriceDecimal)(price.proto)).toBeUndefined();
 });
@@ -121,8 +145,8 @@ describe.each(VALIDATE)('validate: $name', (c) => {
         const proto = new price_pb_1.PriceProto()
             .setSecurity(new security_pb_1.SecurityProto().setUuid(uuid_1.UUID.random().toUUIDProto()))
             .setPriceType(price_type_pb_1.PriceTypeProto.PERCENTAGE);
-        if (c.mid !== undefined)
-            proto.setMid((0, decimal_1.encodeDecimal)((0, decimal_1.parseDecimalString)(c.mid)));
+        if (c.price !== undefined)
+            proto.setPrice((0, decimal_1.encodeDecimal)((0, decimal_1.parseDecimalString)(c.price)));
         if (c.bid !== undefined)
             proto.setBid((0, decimal_1.encodeDecimal)((0, decimal_1.parseDecimalString)(c.bid)));
         if (c.ask !== undefined)

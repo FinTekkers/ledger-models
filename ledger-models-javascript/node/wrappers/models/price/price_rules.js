@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.requireValid = exports.validate = exports.PRICE_TYPE = exports.PRICE = exports.ASK = exports.BID = exports.MID = exports.SECURITY = void 0;
+exports.requireValid = exports.validate = exports.PRICE_TYPE = exports.ASK = exports.BID = exports.PRICE = exports.SECURITY = void 0;
 const price_pb_1 = require("../../../fintekkers/models/price/price_pb");
 const price_type_pb_1 = require("../../../fintekkers/models/price/price_type_pb");
 const errors_1 = require("../errors");
@@ -11,8 +11,8 @@ const decimal_1 = require("../utils/decimal");
  * (docs/adr/typed-input-errors.md). Pure: proto in, violations out.
  *
  * Rules, checked in this order: `security` has a non-empty UUID; at least
- * one of mid, bid and ask has a non-empty unscaled_value (zero is valid, see
- * the PriceProto comment), else a violation on `mid`; when bid and ask are
+ * one of price, bid and ask has a non-empty unscaled_value (zero is valid, see
+ * the PriceProto comment), else a violation on `price`; when bid and ask are
  * both set, ask >= bid, else a violation on `ask` (LM-508); and `price_type`
  * is not UNKNOWN_PRICE_TYPE. Only bid and ask are parsed, for the
  * comparison; an unreadable one skips it. Never throws on bad or unset
@@ -21,12 +21,10 @@ const decimal_1 = require("../utils/decimal");
  * wrapper does not call these rules.
  */
 exports.SECURITY = 'security';
-/** LM-508: field 10, named `price` before. */
-exports.MID = 'mid';
+/** Field 10 (LM-531: named `price` again). */
+exports.PRICE = 'price';
 exports.BID = 'bid';
 exports.ASK = 'ask';
-/** @deprecated LM-508 renamed field 10 to `mid`; use MID. */
-exports.PRICE = exports.MID;
 exports.PRICE_TYPE = 'price_type';
 /** Returns every field-level violation on this price, or an empty array when it is valid. */
 function validate(proto) {
@@ -37,11 +35,11 @@ function validate(proto) {
     if (!((_b = (_a = p.getSecurity()) === null || _a === void 0 ? void 0 : _a.getUuid()) === null || _b === void 0 ? void 0 : _b.getRawUuid_asU8().length)) {
         out.push((0, errors_1.violation)(exports.SECURITY, id, 'security with a non-empty uuid is required'));
     }
-    const mid = setOrUndefined(p.getMid());
+    const price = setOrUndefined(p.getPrice());
     const bid = setOrUndefined(p.getBid());
     const ask = setOrUndefined(p.getAsk());
-    if (!mid && !bid && !ask) {
-        out.push((0, errors_1.violation)(exports.MID, id, 'one of mid, bid or ask is required'));
+    if (!price && !bid && !ask) {
+        out.push((0, errors_1.violation)(exports.PRICE, id, 'one of price, bid or ask is required'));
     }
     if (bid && ask && isBelow(ask, bid)) {
         out.push((0, errors_1.violation)(exports.ASK, id, 'ask must not be less than bid'));

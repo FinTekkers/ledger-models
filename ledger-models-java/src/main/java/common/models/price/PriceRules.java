@@ -20,8 +20,8 @@ import static common.models.errors.ModelValidationException.violation;
  * {@link #validate} / {@link #requireValid} instead of copying the rules.
  *
  * <p>Rules, checked in this order: {@code security} has a non-empty UUID;
- * at least one of mid, bid and ask has a non-empty unscaled_value (zero is
- * valid, see the PriceProto comment), else a violation on {@code mid};
+ * at least one of price, bid and ask has a non-empty unscaled_value (zero is
+ * valid, see the PriceProto comment), else a violation on {@code price};
  * when bid and ask are both set, ask &gt;= bid, else a violation on
  * {@code ask} (LM-508); and {@code price_type} is not UNKNOWN_PRICE_TYPE.
  * Only bid and ask are parsed, for the comparison; an unreadable one skips it.
@@ -32,13 +32,10 @@ import static common.models.errors.ModelValidationException.violation;
  */
 public final class PriceRules {
     public static final String SECURITY = "security";
-    /** LM-508: field 10, named {@code price} before. */
-    public static final String MID = "mid";
+    /** Field 10 (LM-531: named {@code price} again). */
+    public static final String PRICE = "price";
     public static final String BID = "bid";
     public static final String ASK = "ask";
-    /** @deprecated LM-508 renamed field 10 to {@code mid}; use {@link #MID}. */
-    @Deprecated
-    public static final String PRICE = MID;
     public static final String PRICE_TYPE = "price_type";
 
     private PriceRules() {}
@@ -51,11 +48,11 @@ public final class PriceRules {
         if (!p.hasSecurity() || !p.getSecurity().hasUuid() || p.getSecurity().getUuid().getRawUuid().isEmpty()) {
             out.add(violation(SECURITY, id, "security with a non-empty uuid is required"));
         }
-        boolean hasMid = !ProtoSerializationUtil.isUnsetDecimal(p.getMid());
+        boolean hasPrice = !ProtoSerializationUtil.isUnsetDecimal(p.getPrice());
         boolean hasBid = !ProtoSerializationUtil.isUnsetDecimal(p.getBid());
         boolean hasAsk = !ProtoSerializationUtil.isUnsetDecimal(p.getAsk());
-        if (!hasMid && !hasBid && !hasAsk) {
-            out.add(violation(MID, id, "one of mid, bid or ask is required"));
+        if (!hasPrice && !hasBid && !hasAsk) {
+            out.add(violation(PRICE, id, "one of price, bid or ask is required"));
         }
         if (hasBid && hasAsk && isBelow(p.getAsk(), p.getBid())) {
             out.add(violation(ASK, id, "ask must not be less than bid"));

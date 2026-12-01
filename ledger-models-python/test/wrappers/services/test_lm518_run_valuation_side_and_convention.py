@@ -77,7 +77,7 @@ def test_settlement_convention_passed_through_unchanged():
     convention = _convention()
     before = convention.SerializeToString(deterministic=True)
     service = _service()
-    _run(service, _security("bond"), _quote(mid="99.40"), settlement_convention=convention)
+    _run(service, _security("bond"), _quote(price="99.40"), settlement_convention=convention)
     [request] = service.stub.requests
     sent = request.settlement_convention
     assert (sent.trade_date.year, sent.trade_date.month, sent.trade_date.day) == (2026, 11, 25)
@@ -94,8 +94,8 @@ def test_settlement_convention_passed_through_unchanged():
     ({}, "99.40"),
 ])
 def test_price_side_selects_value(kwargs, expected):
-    # mid 99.40 differs from the bid/ask midpoint 99.50, so MID can't be the midpoint.
-    price = _quote(mid="99.40", bid="99.25", ask="99.75")
+    # price 99.40 differs from the bid/ask midpoint 99.50, so MID can't be the midpoint.
+    price = _quote(price="99.40", bid="99.25", ask="99.75")
     before = price.proto.SerializeToString(deterministic=True)
     service = _service()
     _run(service, _security("bond"), price, **kwargs)
@@ -114,16 +114,16 @@ def test_mid_on_bid_ask_only_price_sends_midpoint():
 
 def test_bid_on_equity_sends_unit_price():
     service = _service()
-    _run(service, _security("equity"), _quote(mid="10.40", bid="10.25", ask="10.75"), price_side=PriceSide.BID)
+    _run(service, _security("equity"), _quote(price="10.40", bid="10.25", ask="10.75"), price_side=PriceSide.BID)
     [request] = service.stub.requests
     assert request.product_input.WhichOneof("input") == "equity"
     assert decode_decimal(request.product_input.equity.unit_price) == Decimal("10.25")
 
 
 @pytest.mark.parametrize("side, sides", [
-    (PriceSide.BID, {"mid": "99.40"}),
-    (PriceSide.ASK, {"mid": "99.40", "bid": "99.25"}),
-    (PriceSide.BID, {"mid": "99.40", "ask": "99.75"}),
+    (PriceSide.BID, {"price": "99.40"}),
+    (PriceSide.ASK, {"price": "99.40", "bid": "99.25"}),
+    (PriceSide.BID, {"price": "99.40", "ask": "99.75"}),
 ])
 def test_missing_side_raises_and_sends_nothing(side, sides):
     price = _quote(**sides)
@@ -143,7 +143,7 @@ def test_missing_side_raises_and_sends_nothing(side, sides):
 
 def test_empty_but_present_bid_raises_and_sends_nothing():
     proto = PriceProto()
-    proto.CopyFrom(_quote(mid="99.40", ask="99.75").proto)
+    proto.CopyFrom(_quote(price="99.40", ask="99.75").proto)
     proto.bid.CopyFrom(DecimalValueProto())
     assert proto.HasField("bid")
     service = _service()
@@ -153,7 +153,7 @@ def test_empty_but_present_bid_raises_and_sends_nothing():
 
 
 def test_default_request_matches_todays_build():
-    security, price = _security("bond"), _quote(mid="99.40", bid="99.25", ask="99.75")
+    security, price = _security("bond"), _quote(price="99.40", bid="99.25", ask="99.75")
     position = PositionProto()
     service = _service()
     _run(service, security, price)
@@ -173,7 +173,7 @@ def test_default_request_matches_todays_build():
 
 def test_positional_call_binds_as_today():
     service = _service()
-    service.run_valuation(_security("bond"), Position(PositionProto()), _quote(mid="99.40"), MEASURES, AS_OF)
+    service.run_valuation(_security("bond"), Position(PositionProto()), _quote(price="99.40"), MEASURES, AS_OF)
     [request] = service.stub.requests
     assert _sent_price(request) == Decimal("99.40")
     assert request.asof_datetime == ProtoSerializationUtil.serialize(AS_OF)
@@ -182,12 +182,12 @@ def test_positional_call_binds_as_today():
 
 def test_new_arguments_are_keyword_only():
     with pytest.raises(TypeError):
-        _service().run_valuation(_security("bond"), Position(PositionProto()), _quote(mid="99.40"),
+        _service().run_valuation(_security("bond"), Position(PositionProto()), _quote(price="99.40"),
                                  MEASURES, AS_OF, None, _convention())
 
 
 def test_string_price_side_raises_type_error():
     service = _service()
     with pytest.raises(TypeError):
-        _run(service, _security("bond"), _quote(mid="99.40", bid="99.25"), price_side="BID")
+        _run(service, _security("bond"), _quote(price="99.40", bid="99.25"), price_side="BID")
     assert service.stub.requests == []

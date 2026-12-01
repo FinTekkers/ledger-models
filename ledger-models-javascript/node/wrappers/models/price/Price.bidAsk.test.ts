@@ -1,4 +1,4 @@
-// LM-508: PriceProto bid / ask / mid. Driven by
+// LM-508: PriceProto bid / ask / price. Driven by
 // test-fixtures/price/lm-508-cases.json, which the Java, Python and Rust
 // tests share. Values compare as canonical plain strings (Decimal.toFixed() /
 // toCanonicalString), so a scale or precision drift fails.
@@ -16,13 +16,14 @@ import { UUID } from '../utils/uuid';
 import Price, { PriceKind, resolvedPriceDecimal } from './Price';
 import { validate } from './price_rules';
 
-type Sides = { mid?: string; bid?: string; ask?: string };
+type Sides = { price?: string; bid?: string; ask?: string };
 type ResolveCase = Sides & { name: string; value: string; kind: keyof typeof PriceKind; tolerance?: string };
 type ValidateCase = Sides & { name: string; violations: string[] };
 
 const FIXTURE = path.resolve(__dirname, '../../../../../test-fixtures/price/lm-508-cases.json');
 const CASES = JSON.parse(fs.readFileSync(FIXTURE, 'utf8'));
 const LEGACY = CASES.legacy;
+const CURRENT = CASES.current_release;
 const RESOLVE: ResolveCase[] = CASES.resolve;
 const VALIDATE: ValidateCase[] = CASES.validate;
 const GOLDEN: ResolveCase[] = CASES.golden_cases;
@@ -38,21 +39,21 @@ function legacyProto(): PriceProto {
 
 function quote(c: Sides): Price {
     const side = (v?: string) => (v === undefined ? undefined : new Decimal(v));
-    return Price.createQuote({ mid: side(c.mid), bid: side(c.bid), ask: side(c.ask) }, null, AS_OF, PriceTypeProto.PERCENTAGE);
+    return Price.createQuote({ price: side(c.price), bid: side(c.bid), ask: side(c.ask) }, null, AS_OF, PriceTypeProto.PERCENTAGE);
 }
 
 const plain = (d?: Decimal) => (d === undefined ? undefined : d.toFixed());
 
-test('legacy bytes read as mid', () => {
+test('legacy bytes read as price', () => {
     const proto = legacyProto();
 
-    expect(toCanonicalString(decodeDecimal(proto.getMid()!))).toBe(LEGACY.mid);
+    expect(toCanonicalString(decodeDecimal(proto.getPrice()!))).toBe(LEGACY.price);
     expect(proto.hasBid()).toBe(false);
     expect(proto.hasAsk()).toBe(false);
     const price = new Price(proto);
     expect(price.getPrice().toFixed()).toBe('99.5');
-    expect(price.getPriceKind()).toBe(PriceKind.MID);
-    expect(plain(price.getMid())).toBe('99.5');
+    expect(price.getPriceKind()).toBe(PriceKind.PRICE);
+    expect(plain(price.getRawPrice())).toBe('99.5');
     expect(price.getBid()).toBeUndefined();
     expect(price.getAsk()).toBeUndefined();
 });
@@ -64,6 +65,33 @@ test('the one-number helper rebuilds the legacy bytes exactly', () => {
     rebuilt.setUuid(new UUID(UUID.fromString(LEGACY.uuid)).toUUIDProto());
 
     expect(hex(rebuilt.serializeBinary())).toBe(LEGACY.hex);
+});
+
+test('current-release bytes read as price', () => {
+    // LM-531: v1.1.73 wrote field 10 as mid; the same bytes read as price.
+    const proto = PriceProto.deserializeBinary(new Uint8Array(Buffer.from(CURRENT.hex, 'hex')));
+
+    expect(proto.hasPrice()).toBe(true);
+    expect(CURRENT.price).toBe('101.25');
+    expect(toCanonicalString(decodeDecimal(proto.getPrice()!))).toBe('101.25');
+    expect(proto.hasBid()).toBe(false);
+    expect(proto.hasAsk()).toBe(false);
+    const price = new Price(proto);
+    expect(plain(price.getRawPrice())).toBe('101.25');
+    expect(price.getPrice().toFixed()).toBe('101.25');
+    expect(price.getPriceKind()).toBe(PriceKind.PRICE);
+    expect(price.getBid()).toBeUndefined();
+    expect(price.getAsk()).toBeUndefined();
+});
+
+test('the price setter writes the current-release bytes', () => {
+    // LM-531: written with the renamed field, the bytes equal v1.1.73's.
+    const security = new Security(new SecurityProto().setUuid(new UUID(UUID.fromString(CURRENT.security_uuid)).toUUIDProto()));
+    const asOf = new ZonedDateTime(PriceProto.deserializeBinary(new Uint8Array(Buffer.from(CURRENT.hex, 'hex'))).getAsOf()!);
+    const rebuilt = Price.createQuote({ price: new Decimal(CURRENT.price) }, security, asOf, PriceTypeProto.PERCENTAGE).proto;
+    rebuilt.setUuid(new UUID(UUID.fromString(CURRENT.uuid)).toUUIDProto());
+
+    expect(hex(rebuilt.serializeBinary())).toBe(CURRENT.hex);
 });
 
 describe.each(RESOLVE)('$name', (c) => {
@@ -80,7 +108,7 @@ describe.each(RESOLVE)('$name', (c) => {
     test('a stored quote reads back unchanged', () => {
         const read = new Price(PriceProto.deserializeBinary(quote(c).proto.serializeBinary()));
 
-        expect(plain(read.getMid())).toBe(c.mid);
+        expect(plain(read.getRawPrice())).toBe(c.price);
         expect(plain(read.getBid())).toBe(c.bid);
         expect(plain(read.getAsk())).toBe(c.ask);
         expect(read.getPrice().toFixed()).toBe(c.value);
@@ -92,7 +120,7 @@ describe.each(RESOLVE)('$name', (c) => {
     });
 });
 
-test('no side set throws a ModelValidationError on mid', () => {
+test('no side set throws a ModelValidationError on price', () => {
     const price = quote({});
 
     for (const read of [() => price.getPrice(), () => price.getPriceKind(), () => price.getPriceQuote()]) {
@@ -103,7 +131,7 @@ test('no side set throws a ModelValidationError on mid', () => {
             err = e;
         }
         expect(err).toBeInstanceOf(ModelValidationError);
-        expect((err as ModelValidationError).violations.map(v => v.getField())).toEqual(['mid']);
+        expect((err as ModelValidationError).violations.map(v => v.getField())).toEqual(['price']);
     }
     expect(resolvedPriceDecimal(price.proto)).toBeUndefined();
 });
@@ -113,7 +141,7 @@ describe.each(VALIDATE)('validate: $name', (c) => {
         const proto = new PriceProto()
             .setSecurity(new SecurityProto().setUuid(UUID.random().toUUIDProto()))
             .setPriceType(PriceTypeProto.PERCENTAGE);
-        if (c.mid !== undefined) proto.setMid(encodeDecimal(parseDecimalString(c.mid)));
+        if (c.price !== undefined) proto.setPrice(encodeDecimal(parseDecimalString(c.price)));
         if (c.bid !== undefined) proto.setBid(encodeDecimal(parseDecimalString(c.bid)));
         if (c.ask !== undefined) proto.setAsk(encodeDecimal(parseDecimalString(c.ask)));
 

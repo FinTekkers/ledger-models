@@ -266,9 +266,9 @@ public final class ProductInputs {
      *
      * <p>Sets the input type's security and puts the price's resolved value
      * into clean_price (bond, tips, frn, mbs) or unit_price (equity, cash).
-     * LM-508: the value is the PriceProto comment's order: mid if set; else
+     * LM-508: the value is the PriceProto comment's order: price if set; else
      * the bid/ask midpoint when both are set; else the one side that is set,
-     * so a bid-only quote is valued at its bid. Mid, bid or ask is copied as
+     * so a bid-only quote is valued at its bid. Price, bid or ask is copied as
      * is; only the midpoint is a new decimal. With none set the price field is
      * left unset. Never sets cost_basis. {@code marketData} supplies the input
      * type's other fields.
@@ -331,10 +331,10 @@ public final class ProductInputs {
 
     /** LM-508: the resolved price decimal for {@link #forSecurity}, or null when none is set. */
     private static DecimalValueProto resolvedPrice(PriceProto price) {
-        boolean mid = !ProtoSerializationUtil.isUnsetDecimal(price.getMid());
+        boolean hasPrice = !ProtoSerializationUtil.isUnsetDecimal(price.getPrice());
         boolean bid = !ProtoSerializationUtil.isUnsetDecimal(price.getBid());
         boolean ask = !ProtoSerializationUtil.isUnsetDecimal(price.getAsk());
-        if (mid) return price.getMid();
+        if (hasPrice) return price.getPrice();
         if (bid && ask) {
             return ProtoSerializationUtil.serializeBigDecimal(PriceQuote.midpoint(
                     ProtoSerializationUtil.deserializeBigDecimal(price.getBid()),

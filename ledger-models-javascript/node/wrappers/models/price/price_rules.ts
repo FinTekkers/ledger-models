@@ -12,8 +12,8 @@ import type { DecimalValueProto } from '../../../fintekkers/models/util/decimal_
  * (docs/adr/typed-input-errors.md). Pure: proto in, violations out.
  *
  * Rules, checked in this order: `security` has a non-empty UUID; at least
- * one of mid, bid and ask has a non-empty unscaled_value (zero is valid, see
- * the PriceProto comment), else a violation on `mid`; when bid and ask are
+ * one of price, bid and ask has a non-empty unscaled_value (zero is valid, see
+ * the PriceProto comment), else a violation on `price`; when bid and ask are
  * both set, ask >= bid, else a violation on `ask` (LM-508); and `price_type`
  * is not UNKNOWN_PRICE_TYPE. Only bid and ask are parsed, for the
  * comparison; an unreadable one skips it. Never throws on bad or unset
@@ -23,12 +23,10 @@ import type { DecimalValueProto } from '../../../fintekkers/models/util/decimal_
  */
 
 export const SECURITY = 'security';
-/** LM-508: field 10, named `price` before. */
-export const MID = 'mid';
+/** Field 10 (LM-531: named `price` again). */
+export const PRICE = 'price';
 export const BID = 'bid';
 export const ASK = 'ask';
-/** @deprecated LM-508 renamed field 10 to `mid`; use MID. */
-export const PRICE = MID;
 export const PRICE_TYPE = 'price_type';
 
 /** Returns every field-level violation on this price, or an empty array when it is valid. */
@@ -39,11 +37,11 @@ export function validate(proto: PriceProto | null | undefined): FieldViolationPr
     if (!p.getSecurity()?.getUuid()?.getRawUuid_asU8().length) {
         out.push(violation(SECURITY, id, 'security with a non-empty uuid is required'));
     }
-    const mid = setOrUndefined(p.getMid());
+    const price = setOrUndefined(p.getPrice());
     const bid = setOrUndefined(p.getBid());
     const ask = setOrUndefined(p.getAsk());
-    if (!mid && !bid && !ask) {
-        out.push(violation(MID, id, 'one of mid, bid or ask is required'));
+    if (!price && !bid && !ask) {
+        out.push(violation(PRICE, id, 'one of price, bid or ask is required'));
     }
     if (bid && ask && isBelow(ask, bid)) {
         out.push(violation(ASK, id, 'ask must not be less than bid'));

@@ -98,7 +98,7 @@ proto.fintekkers.models.price.PriceProto.toObject = function(includeInstance, ms
     isLink: jspb.Message.getBooleanFieldWithDefault(msg, 7, false),
     validFrom: (f = msg.getValidFrom()) && fintekkers_models_util_local_timestamp_pb.LocalTimestampProto.toObject(includeInstance, f),
     validTo: (f = msg.getValidTo()) && fintekkers_models_util_local_timestamp_pb.LocalTimestampProto.toObject(includeInstance, f),
-    mid: (f = msg.getMid()) && fintekkers_models_util_decimal_value_pb.DecimalValueProto.toObject(includeInstance, f),
+    price: (f = msg.getPrice()) && fintekkers_models_util_decimal_value_pb.DecimalValueProto.toObject(includeInstance, f),
     security: (f = msg.getSecurity()) && fintekkers_models_security_security_pb.SecurityProto.toObject(includeInstance, f),
     priceType: jspb.Message.getFieldWithDefault(msg, 12, 0),
     priceSource: jspb.Message.getFieldWithDefault(msg, 13, 0),
@@ -176,7 +176,7 @@ proto.fintekkers.models.price.PriceProto.deserializeBinaryFromReader = function(
     case 10:
       var value = new fintekkers_models_util_decimal_value_pb.DecimalValueProto;
       reader.readMessage(value,fintekkers_models_util_decimal_value_pb.DecimalValueProto.deserializeBinaryFromReader);
-      msg.setMid(value);
+      msg.setPrice(value);
       break;
     case 11:
       var value = new fintekkers_models_security_security_pb.SecurityProto;
@@ -284,7 +284,7 @@ proto.fintekkers.models.price.PriceProto.serializeBinaryToWriter = function(mess
       fintekkers_models_util_local_timestamp_pb.LocalTimestampProto.serializeBinaryToWriter
     );
   }
-  f = message.getMid();
+  f = message.getPrice();
   if (f != null) {
     writer.writeMessage(
       10,
@@ -555,10 +555,10 @@ proto.fintekkers.models.price.PriceProto.prototype.hasValidTo = function() {
 
 
 /**
- * optional fintekkers.models.util.DecimalValueProto mid = 10;
+ * optional fintekkers.models.util.DecimalValueProto price = 10;
  * @return {?proto.fintekkers.models.util.DecimalValueProto}
  */
-proto.fintekkers.models.price.PriceProto.prototype.getMid = function() {
+proto.fintekkers.models.price.PriceProto.prototype.getPrice = function() {
   return /** @type{?proto.fintekkers.models.util.DecimalValueProto} */ (
     jspb.Message.getWrapperField(this, fintekkers_models_util_decimal_value_pb.DecimalValueProto, 10));
 };
@@ -568,7 +568,7 @@ proto.fintekkers.models.price.PriceProto.prototype.getMid = function() {
  * @param {?proto.fintekkers.models.util.DecimalValueProto|undefined} value
  * @return {!proto.fintekkers.models.price.PriceProto} returns this
 */
-proto.fintekkers.models.price.PriceProto.prototype.setMid = function(value) {
+proto.fintekkers.models.price.PriceProto.prototype.setPrice = function(value) {
   return jspb.Message.setWrapperField(this, 10, value);
 };
 
@@ -577,8 +577,8 @@ proto.fintekkers.models.price.PriceProto.prototype.setMid = function(value) {
  * Clears the message field making it undefined.
  * @return {!proto.fintekkers.models.price.PriceProto} returns this
  */
-proto.fintekkers.models.price.PriceProto.prototype.clearMid = function() {
-  return this.setMid(undefined);
+proto.fintekkers.models.price.PriceProto.prototype.clearPrice = function() {
+  return this.setPrice(undefined);
 };
 
 
@@ -586,7 +586,7 @@ proto.fintekkers.models.price.PriceProto.prototype.clearMid = function() {
  * Returns whether this field is set.
  * @return {boolean}
  */
-proto.fintekkers.models.price.PriceProto.prototype.hasMid = function() {
+proto.fintekkers.models.price.PriceProto.prototype.hasPrice = function() {
   return jspb.Message.getField(this, 10) != null;
 };
 
