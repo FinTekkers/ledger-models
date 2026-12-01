@@ -256,4 +256,108 @@ public interface PriceProtoOrBuilder extends
    * <code>.fintekkers.models.util.DecimalValueProto ask = 15;</code>
    */
   fintekkers.models.util.DecimalValue.DecimalValueProtoOrBuilder getAskOrBuilder();
+
+  /**
+   * <pre>
+   * LM-532: open, close or intraday. Independent of price_source: an iFAST
+   * end-of-day quote is QUOTE + CLOSE; a TRACE print is TRADE_REPORT +
+   * INTRADAY. Unset (UNKNOWN_PRICE_KIND) for prices stored before LM-532.
+   * See docs/adr/price_kind_and_trade_reports.md.
+   * </pre>
+   *
+   * <code>.fintekkers.models.price.PriceKindProto price_kind = 16;</code>
+   * @return The enum numeric value on the wire for priceKind.
+   */
+  int getPriceKindValue();
+  /**
+   * <pre>
+   * LM-532: open, close or intraday. Independent of price_source: an iFAST
+   * end-of-day quote is QUOTE + CLOSE; a TRACE print is TRADE_REPORT +
+   * INTRADAY. Unset (UNKNOWN_PRICE_KIND) for prices stored before LM-532.
+   * See docs/adr/price_kind_and_trade_reports.md.
+   * </pre>
+   *
+   * <code>.fintekkers.models.price.PriceKindProto price_kind = 16;</code>
+   * @return The priceKind.
+   */
+  fintekkers.models.price.PriceKindProto getPriceKind();
+
+  /**
+   * <pre>
+   * LM-532: trade fields 17-19 are set only when price_source is
+   * TRADE_REPORT (a trade reported to a market or regulator). The models
+   * validators report any of them set on another source.
+   * The side of the reported trade.
+   * </pre>
+   *
+   * <code>.fintekkers.models.price.TradeSideProto trade_side = 17;</code>
+   * @return The enum numeric value on the wire for tradeSide.
+   */
+  int getTradeSideValue();
+  /**
+   * <pre>
+   * LM-532: trade fields 17-19 are set only when price_source is
+   * TRADE_REPORT (a trade reported to a market or regulator). The models
+   * validators report any of them set on another source.
+   * The side of the reported trade.
+   * </pre>
+   *
+   * <code>.fintekkers.models.price.TradeSideProto trade_side = 17;</code>
+   * @return The tradeSide.
+   */
+  fintekkers.models.price.TradeSideProto getTradeSide();
+
+  /**
+   * <pre>
+   * The reported size, with a flag for capped sizes such as TRACE "1MM+".
+   * </pre>
+   *
+   * <code>.fintekkers.models.price.TradeSizeProto trade_size = 18;</code>
+   * @return Whether the tradeSize field is set.
+   */
+  boolean hasTradeSize();
+  /**
+   * <pre>
+   * The reported size, with a flag for capped sizes such as TRACE "1MM+".
+   * </pre>
+   *
+   * <code>.fintekkers.models.price.TradeSizeProto trade_size = 18;</code>
+   * @return The tradeSize.
+   */
+  fintekkers.models.price.TradeSizeProto getTradeSize();
+  /**
+   * <pre>
+   * The reported size, with a flag for capped sizes such as TRACE "1MM+".
+   * </pre>
+   *
+   * <code>.fintekkers.models.price.TradeSizeProto trade_size = 18;</code>
+   */
+  fintekkers.models.price.TradeSizeProtoOrBuilder getTradeSizeOrBuilder();
+
+  /**
+   * <pre>
+   * The full execution timestamp. Set only when it differs from as_of.
+   * </pre>
+   *
+   * <code>.fintekkers.models.util.LocalTimestampProto trade_time = 19;</code>
+   * @return Whether the tradeTime field is set.
+   */
+  boolean hasTradeTime();
+  /**
+   * <pre>
+   * The full execution timestamp. Set only when it differs from as_of.
+   * </pre>
+   *
+   * <code>.fintekkers.models.util.LocalTimestampProto trade_time = 19;</code>
+   * @return The tradeTime.
+   */
+  fintekkers.models.util.LocalTimestamp.LocalTimestampProto getTradeTime();
+  /**
+   * <pre>
+   * The full execution timestamp. Set only when it differs from as_of.
+   * </pre>
+   *
+   * <code>.fintekkers.models.util.LocalTimestampProto trade_time = 19;</code>
+   */
+  fintekkers.models.util.LocalTimestamp.LocalTimestampProtoOrBuilder getTradeTimeOrBuilder();
 }

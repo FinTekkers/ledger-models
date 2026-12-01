@@ -8,6 +8,8 @@ import "fintekkers/models/position/position_filter.proto";
 import "fintekkers/models/util/date_range.proto";
 import "fintekkers/models/util/object_type.proto";
 import "fintekkers/models/util/version.proto";
+import "fintekkers/models/price/price_source.proto";
+import "fintekkers/models/price/price_kind.proto";
 
 option java_multiple_files = true;
 
@@ -141,6 +143,23 @@ message QueryPriceRequestProto {
   // unchanged across pages. Clients that set neither `limit` nor
   // `page_token` get exactly today's results.
   string page_token = 51;
+
+  // LM-532: source filter. Empty = no filter on source, except that
+  // TRADE_REPORT prices are excluded: with price_sources empty, TRADE_REPORT
+  // prices are excluded. Readers get quotes and evaluated / market prices
+  // unless they ask for trades by naming TRADE_REPORT here. When non-empty,
+  // only prices with one of these sources match. UNKNOWN_PRICE_SOURCE and
+  // MARKET match each other: an unset source reads as MARKET, so naming
+  // either matches unset and MARKET prices alike.
+  // Until PSR-60, servers ignore this field and the wrappers filter on the
+  // client. See docs/adr/price_kind_and_trade_reports.md.
+  repeated fintekkers.models.price.PriceSourceProto price_sources = 28;
+
+  // LM-532: kind filter (open, close, intraday). Empty = no filter on kind.
+  // When non-empty, only prices with one of these kinds match;
+  // UNKNOWN_PRICE_KIND matches prices with no kind. Until PSR-60, servers
+  // ignore this field.
+  repeated fintekkers.models.price.PriceKindProto price_kinds = 29;
 }
 
 

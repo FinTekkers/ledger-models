@@ -1,9 +1,12 @@
-from datetime import date, datetime
+import inspect
+from datetime import date, datetime, timezone
+from uuid import UUID
 
 from fintekkers.models.util.local_date_pb2 import LocalDateProto
 from fintekkers.wrappers.models.util.date_utils import get_date_proto
 from fintekkers.wrappers.requests.price import QueryPriceRequest
 from fintekkers.wrappers.services.price import PriceService
+from fintekkers.wrappers.services.security import SecurityService
 
 import pytest
 
@@ -70,14 +73,31 @@ def test_price_service_renamed_methods_exist():
     assert hasattr(PriceService, 'get_latest_price')
     assert hasattr(PriceService, 'get_price_as_of_datetime')
     assert hasattr(PriceService, 'get_price_as_of_date')
-    assert not hasattr(PriceService, 'get_price') or callable(getattr(PriceService, 'get_price', None)) is False
+    # LM-532 brought back get_price, by security UUID: one definition, not an
+    # overload of the identifier forms (the last definition would win silently).
+    assert list(inspect.signature(PriceService.get_price).parameters) == ['self', 'security_id', 'as_of', 'sources']
 
 
-def test_price_service_renamed_methods_raise_not_implemented():
+def test_price_service_get_latest_price_raises_not_implemented():
     svc = PriceService.__new__(PriceService)
     with pytest.raises(NotImplementedError):
         svc.get_latest_price("TEST", None)
-    with pytest.raises(NotImplementedError):
-        svc.get_price_as_of_datetime("TEST", None, datetime.now())
-    with pytest.raises(NotImplementedError):
-        svc.get_price_as_of_date("TEST", None, date.today())
+
+
+def test_price_service_as_of_methods_delegate_to_get_price(monkeypatch):
+    """LM-532: the identifier forms look the security up, then call get_price
+    (the date form at the end of that UTC day)."""
+    security_id = UUID(int=532)
+    lookups, calls = [], []
+    monkeypatch.setattr(SecurityService, "get_security_uuid_by_identifier",
+                        lambda self, identifier, identifier_type: lookups.append(identifier) or security_id)
+    monkeypatch.setattr(PriceService, "get_price", lambda self, uuid, as_of: calls.append((uuid, as_of)))
+    svc = PriceService.__new__(PriceService)
+    at = datetime(2026, 12, 1, 17)
+
+    svc.get_price_as_of_datetime("TEST", None, at)
+    svc.get_price_as_of_date("TEST", None, date(2026, 12, 1))
+
+    assert lookups == ["TEST", "TEST"]
+    assert calls == [(security_id, at),
+                     (security_id, datetime(2026, 12, 1, 23, 59, 59, 999999, tzinfo=timezone.utc))]

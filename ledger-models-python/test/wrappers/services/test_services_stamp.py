@@ -39,6 +39,7 @@ from fintekkers.models.position.measure_pb2 import MeasureProto
 from fintekkers.models.position.position_filter_pb2 import PositionFilterProto
 from fintekkers.models.position.position_pb2 import PositionProto
 from fintekkers.models.price.price_pb2 import PriceProto
+from fintekkers.models.price.price_source_pb2 import PriceSourceProto
 from fintekkers.models.security.identifier.identifier_pb2 import IdentifierProto
 from fintekkers.models.security.identifier.identifier_type_pb2 import IdentifierTypeProto
 from fintekkers.models.security.product_type_pb2 import ProductTypeProto
@@ -205,6 +206,10 @@ class _FakeStream:
 
     def cancel(self) -> None:
         self.cancelled = True
+
+    def __iter__(self):
+        while self._items:
+            yield self._items.pop(0)
 
 
 def _stream(*items) -> Callable[[], _FakeStream]:
@@ -438,6 +443,23 @@ DRIVEN = {
         [("SecurityService", "Search"), ("PriceService", "Search")],
         responses={("SecurityService", "Search"): _found_security_stream()},
         extra=_identifier_filter_is_stamped),
+    # LM-532
+    f"{_PR}.get_price": Case(
+        lambda: PriceService().get_price(UUID(int=12), datetime(2026, 12, 1, 17), [PriceSourceProto.QUOTE]),
+        [("PriceService", "Search")]),
+    f"{_PR}.get_close_price": Case(
+        lambda: PriceService().get_close_price(UUID(int=13), date(2026, 12, 1)),
+        [("PriceService", "Search")]),
+    f"{_PR}.get_price_as_of_datetime": Case(
+        lambda: PriceService().get_price_as_of_datetime("912796Y29", IdentifierTypeProto.CUSIP, datetime(2026, 12, 1, 17)),
+        [("SecurityService", "Search"), ("PriceService", "Search")],
+        responses={("SecurityService", "Search"): _found_security_stream()},
+        extra=_identifier_filter_is_stamped),
+    f"{_PR}.get_price_as_of_date": Case(
+        lambda: PriceService().get_price_as_of_date("912796Y29", IdentifierTypeProto.CUSIP, date(2026, 12, 1)),
+        [("SecurityService", "Search"), ("PriceService", "Search")],
+        responses={("SecurityService", "Search"): _found_security_stream()},
+        extra=_identifier_filter_is_stamped),
     f"{_PR}.list_ids": Case(
         lambda: PriceService().list_ids(),
         [("PriceService", "ListIds")]),
@@ -633,8 +655,6 @@ EXCLUDED = {
     f"{_S}.get_fields": "sends google.protobuf.Empty, which has no object_type",
     f"{_V}.get_measure_result": "reads a ValuationResponseProto the caller holds; sends nothing",
     f"{_PR}.get_latest_price": "raises NotImplementedError; builds nothing",
-    f"{_PR}.get_price_as_of_datetime": "raises NotImplementedError; builds nothing",
-    f"{_PR}.get_price_as_of_date": "raises NotImplementedError; builds nothing",
     f"{_SMF}.get_latest": "Protocol declaration of the fetcher seam; no body",
     f"{_SMF}.search": "Protocol declaration of the fetcher seam; no body",
     f"{_SMF}.create_or_update": "Protocol declaration of the fetcher seam; no body",

@@ -10,4 +10,7 @@ export enum PriceSourceProto {
     UNKNOWN_PRICE_SOURCE = 0,
     MARKET = 1,
     TRADE = 2,
+    QUOTE = 3,
+    TRADE_REPORT = 4,
+    EVALUATED = 5,
 }

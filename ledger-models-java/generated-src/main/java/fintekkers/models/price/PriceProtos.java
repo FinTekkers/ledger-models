@@ -36,28 +36,37 @@ public final class PriceProtos {
       "models/security/security.proto\032(fintekke" +
       "rs/models/price/price_type.proto\032*fintek" +
       "kers/models/price/price_source.proto\032(fi" +
-      "ntekkers/models/util/object_type.proto\032$" +
-      "fintekkers/models/util/version.proto\"\344\005\n" +
-      "\nPriceProto\022<\n\013object_type\030\001 \001(\0162\'.finte" +
-      "kkers.models.util.ObjectTypeProto\0225\n\007ver" +
-      "sion\030\002 \001(\0132$.fintekkers.models.util.Vers" +
-      "ionProto\022/\n\004uuid\030\005 \001(\0132!.fintekkers.mode" +
-      "ls.util.UUIDProto\022:\n\005as_of\030\006 \001(\0132+.finte" +
-      "kkers.models.util.LocalTimestampProto\022\017\n" +
-      "\007is_link\030\007 \001(\010\022?\n\nvalid_from\030\010 \001(\0132+.fin" +
-      "tekkers.models.util.LocalTimestampProto\022" +
-      "=\n\010valid_to\030\t \001(\0132+.fintekkers.models.ut" +
-      "il.LocalTimestampProto\0228\n\005price\030\n \001(\0132)." +
-      "fintekkers.models.util.DecimalValueProto" +
-      "\022;\n\010security\030\013 \001(\0132).fintekkers.models.s" +
-      "ecurity.SecurityProto\022;\n\nprice_type\030\014 \001(" +
-      "\0162\'.fintekkers.models.price.PriceTypePro" +
-      "to\022?\n\014price_source\030\r \001(\0162).fintekkers.mo" +
-      "dels.price.PriceSourceProto\0226\n\003bid\030\016 \001(\013" +
-      "2).fintekkers.models.util.DecimalValuePr" +
-      "oto\0226\n\003ask\030\017 \001(\0132).fintekkers.models.uti" +
-      "l.DecimalValueProtoB\017B\013PriceProtosP\001b\006pr" +
-      "oto3"
+      "ntekkers/models/price/price_kind.proto\032(" +
+      "fintekkers/models/price/trade_side.proto" +
+      "\032(fintekkers/models/price/trade_size.pro" +
+      "to\032(fintekkers/models/util/object_type.p" +
+      "roto\032$fintekkers/models/util/version.pro" +
+      "to\"\334\007\n\nPriceProto\022<\n\013object_type\030\001 \001(\0162\'" +
+      ".fintekkers.models.util.ObjectTypeProto\022" +
+      "5\n\007version\030\002 \001(\0132$.fintekkers.models.uti" +
+      "l.VersionProto\022/\n\004uuid\030\005 \001(\0132!.fintekker" +
+      "s.models.util.UUIDProto\022:\n\005as_of\030\006 \001(\0132+" +
+      ".fintekkers.models.util.LocalTimestampPr" +
+      "oto\022\017\n\007is_link\030\007 \001(\010\022?\n\nvalid_from\030\010 \001(\013" +
+      "2+.fintekkers.models.util.LocalTimestamp" +
+      "Proto\022=\n\010valid_to\030\t \001(\0132+.fintekkers.mod" +
+      "els.util.LocalTimestampProto\0228\n\005price\030\n " +
+      "\001(\0132).fintekkers.models.util.DecimalValu" +
+      "eProto\022;\n\010security\030\013 \001(\0132).fintekkers.mo" +
+      "dels.security.SecurityProto\022;\n\nprice_typ" +
+      "e\030\014 \001(\0162\'.fintekkers.models.price.PriceT" +
+      "ypeProto\022?\n\014price_source\030\r \001(\0162).fintekk" +
+      "ers.models.price.PriceSourceProto\0226\n\003bid" +
+      "\030\016 \001(\0132).fintekkers.models.util.DecimalV" +
+      "alueProto\0226\n\003ask\030\017 \001(\0132).fintekkers.mode" +
+      "ls.util.DecimalValueProto\022;\n\nprice_kind\030" +
+      "\020 \001(\0162\'.fintekkers.models.price.PriceKin" +
+      "dProto\022;\n\ntrade_side\030\021 \001(\0162\'.fintekkers." +
+      "models.price.TradeSideProto\022;\n\ntrade_siz" +
+      "e\030\022 \001(\0132\'.fintekkers.models.price.TradeS" +
+      "izeProto\022?\n\ntrade_time\030\023 \001(\0132+.fintekker" +
+      "s.models.util.LocalTimestampProtoB\017B\013Pri" +
+      "ceProtosP\001b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -68,6 +77,9 @@ public final class PriceProtos {
           fintekkers.models.security.SecurityProtos.getDescriptor(),
           fintekkers.models.price.PriceTypeProtos.getDescriptor(),
           fintekkers.models.price.PriceSourceProtos.getDescriptor(),
+          fintekkers.models.price.PriceKindProtos.getDescriptor(),
+          fintekkers.models.price.TradeSideProtos.getDescriptor(),
+          fintekkers.models.price.TradeSizeProtos.getDescriptor(),
           fintekkers.models.util.ObjectTypeProtos.getDescriptor(),
           fintekkers.models.util.VersionProtos.getDescriptor(),
         });
@@ -76,13 +88,16 @@ public final class PriceProtos {
     internal_static_fintekkers_models_price_PriceProto_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_fintekkers_models_price_PriceProto_descriptor,
-        new java.lang.String[] { "ObjectType", "Version", "Uuid", "AsOf", "IsLink", "ValidFrom", "ValidTo", "Price", "Security", "PriceType", "PriceSource", "Bid", "Ask", });
+        new java.lang.String[] { "ObjectType", "Version", "Uuid", "AsOf", "IsLink", "ValidFrom", "ValidTo", "Price", "Security", "PriceType", "PriceSource", "Bid", "Ask", "PriceKind", "TradeSide", "TradeSize", "TradeTime", });
     fintekkers.models.util.DecimalValue.getDescriptor();
     fintekkers.models.util.LocalTimestamp.getDescriptor();
     fintekkers.models.util.Uuid.getDescriptor();
     fintekkers.models.security.SecurityProtos.getDescriptor();
     fintekkers.models.price.PriceTypeProtos.getDescriptor();
     fintekkers.models.price.PriceSourceProtos.getDescriptor();
+    fintekkers.models.price.PriceKindProtos.getDescriptor();
+    fintekkers.models.price.TradeSideProtos.getDescriptor();
+    fintekkers.models.price.TradeSizeProtos.getDescriptor();
     fintekkers.models.util.ObjectTypeProtos.getDescriptor();
     fintekkers.models.util.VersionProtos.getDescriptor();
   }

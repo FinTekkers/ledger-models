@@ -73,6 +73,10 @@ echo "== no mid field (LM-531)"
 # release notes, field-change specs and their tests (allowlisted).
 scripts/checks/no-mid-field.sh
 scripts/checks/no-mid-field.test.sh
+echo "== price source and kind comments (LM-532)"
+# The proto comments state the TRADE_REPORT default exclusion, kind/source
+# independence with its examples, and the TRADE and MARKET meanings.
+scripts/checks/lm532-proto-comments.sh
 scripts/checks/descriptor-identical.test.sh
 # The LM-418 rename itself changes proto comments only and hierarchy.json
 # key names only. Checked while the merge base still has the legacy

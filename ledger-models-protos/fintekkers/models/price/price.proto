@@ -9,6 +9,9 @@ import "fintekkers/models/util/uuid.proto";
 import "fintekkers/models/security/security.proto";
 import "fintekkers/models/price/price_type.proto";
 import "fintekkers/models/price/price_source.proto";
+import "fintekkers/models/price/price_kind.proto";
+import "fintekkers/models/price/trade_side.proto";
+import "fintekkers/models/price/trade_size.proto";
 import "fintekkers/models/util/object_type.proto";
 import "fintekkers/models/util/version.proto";
 
@@ -56,6 +59,22 @@ message PriceProto {
   // The ask (offer): the price a seller quotes. Optional; when bid is also
   // set, ask >= bid.
   fintekkers.models.util.DecimalValueProto ask = 15;
+
+  // LM-532: open, close or intraday. Independent of price_source: an iFAST
+  // end-of-day quote is QUOTE + CLOSE; a TRACE print is TRADE_REPORT +
+  // INTRADAY. Unset (UNKNOWN_PRICE_KIND) for prices stored before LM-532.
+  // See docs/adr/price_kind_and_trade_reports.md.
+  PriceKindProto price_kind = 16;
+
+  // LM-532: trade fields 17-19 are set only when price_source is
+  // TRADE_REPORT (a trade reported to a market or regulator). The models
+  // validators report any of them set on another source.
+  // The side of the reported trade.
+  TradeSideProto trade_side = 17;
+  // The reported size, with a flag for capped sizes such as TRACE "1MM+".
+  TradeSizeProto trade_size = 18;
+  // The full execution timestamp. Set only when it differs from as_of.
+  fintekkers.models.util.LocalTimestampProto trade_time = 19;
 
   /*
   TODO: Price types:

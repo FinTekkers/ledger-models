@@ -48,3 +48,12 @@ export {
   measureSupport,
   measureSupportReason,
 } from './node/wrappers/models/security/measure_support';
+
+// Price selection by source and kind (LM-532).
+export {
+  matchesSources,
+  latest,
+  selectClose,
+  closeWarning,
+  type ClosePrice,
+} from './node/wrappers/models/price/priceSelection';

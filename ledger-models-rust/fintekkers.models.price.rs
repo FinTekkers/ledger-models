@@ -46,15 +46,35 @@ impl PriceTypeProto {
         }
     }
 }
+/// Where a price came from. Independent of PriceProto.price_kind (open,
+/// close or intraday): see price_kind.proto. See docs/adr/price_source.md and
+/// docs/adr/price_kind_and_trade_reports.md.
+///
+/// Readers exclude TRADE_REPORT by default: a price query or getPrice with no
+/// source filter never returns a TRADE_REPORT price unless the caller names
+/// TRADE_REPORT (QueryPriceRequestProto.price_sources).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
 pub enum PriceSourceProto {
     /// Unset. Read as MARKET: prices stored before this field existed.
     UnknownPriceSource = 0,
-    /// A published or observed market price (e.g. FedInvest end of day).
+    /// An unspecified market price: a published or observed market price whose
+    /// finer source (quote, trade report, evaluated) is not recorded. Prices
+    /// stored before LM-532 read as this, so existing data is unchanged.
     Market = 1,
-    /// The price a transaction was executed at.
+    /// The price our own ledger transaction executed at. Never a market print:
+    /// a trade reported to a market or regulator is TRADE_REPORT.
     Trade = 2,
+    /// LM-532: an indicative or firm dealer quote, e.g. iFAST.
+    Quote = 3,
+    /// LM-532: a trade reported to a market or regulator, e.g. a FINRA TRACE
+    /// print or an exchange trade. Only TRADE_REPORT prices carry
+    /// PriceProto.trade_side, trade_size and trade_time. Excluded by default
+    /// from reads that name no source.
+    TradeReport = 4,
+    /// LM-532: an administrator's or vendor's end-of-day valuation, e.g.
+    /// FedInvest.
+    Evaluated = 5,
 }
 impl PriceSourceProto {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -66,6 +86,9 @@ impl PriceSourceProto {
             PriceSourceProto::UnknownPriceSource => "UNKNOWN_PRICE_SOURCE",
             PriceSourceProto::Market => "MARKET",
             PriceSourceProto::Trade => "TRADE",
+            PriceSourceProto::Quote => "QUOTE",
+            PriceSourceProto::TradeReport => "TRADE_REPORT",
+            PriceSourceProto::Evaluated => "EVALUATED",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -74,9 +97,107 @@ impl PriceSourceProto {
             "UNKNOWN_PRICE_SOURCE" => Some(Self::UnknownPriceSource),
             "MARKET" => Some(Self::Market),
             "TRADE" => Some(Self::Trade),
+            "QUOTE" => Some(Self::Quote),
+            "TRADE_REPORT" => Some(Self::TradeReport),
+            "EVALUATED" => Some(Self::Evaluated),
             _ => None,
         }
     }
+}
+/// LM-532: when in the day a price applies. Kind is independent of source
+/// (PriceSourceProto): an iFAST end-of-day quote is QUOTE + CLOSE; a TRACE
+/// print is TRADE_REPORT + INTRADAY. getClosePrice returns the CLOSE price for
+/// a UTC day. See docs/adr/price_kind_and_trade_reports.md.
+///
+/// Not to be confused with the wrappers' PriceKind (PRICE, DERIVED_MID, BID,
+/// ASK), which says which side of a price was read.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum PriceKindProto {
+    /// Unset: prices stored before LM-532.
+    UnknownPriceKind = 0,
+    /// The day's opening price.
+    Open = 1,
+    /// The day's close or end-of-day price.
+    Close = 2,
+    /// A price during the day, neither open nor close.
+    Intraday = 3,
+}
+impl PriceKindProto {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            PriceKindProto::UnknownPriceKind => "UNKNOWN_PRICE_KIND",
+            PriceKindProto::Open => "OPEN",
+            PriceKindProto::Close => "CLOSE",
+            PriceKindProto::Intraday => "INTRADAY",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "UNKNOWN_PRICE_KIND" => Some(Self::UnknownPriceKind),
+            "OPEN" => Some(Self::Open),
+            "CLOSE" => Some(Self::Close),
+            "INTRADAY" => Some(Self::Intraday),
+            _ => None,
+        }
+    }
+}
+/// LM-532: the side of a reported market trade (PriceProto.trade_side). Set
+/// only when price_source is TRADE_REPORT. Sides follow FINRA TRACE.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum TradeSideProto {
+    /// Unset.
+    UnknownTradeSide = 0,
+    /// A customer bought from a dealer.
+    CustomerBuy = 1,
+    /// A customer sold to a dealer.
+    CustomerSell = 2,
+    /// A trade between two dealers.
+    InterDealer = 3,
+}
+impl TradeSideProto {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            TradeSideProto::UnknownTradeSide => "UNKNOWN_TRADE_SIDE",
+            TradeSideProto::CustomerBuy => "CUSTOMER_BUY",
+            TradeSideProto::CustomerSell => "CUSTOMER_SELL",
+            TradeSideProto::InterDealer => "INTER_DEALER",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "UNKNOWN_TRADE_SIDE" => Some(Self::UnknownTradeSide),
+            "CUSTOMER_BUY" => Some(Self::CustomerBuy),
+            "CUSTOMER_SELL" => Some(Self::CustomerSell),
+            "INTER_DEALER" => Some(Self::InterDealer),
+            _ => None,
+        }
+    }
+}
+/// LM-532: the size of a reported market trade (PriceProto.trade_size). Set
+/// only when price_source is TRADE_REPORT.
+#[allow(clippy::derive_partial_eq_without_eq)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct TradeSizeProto {
+    /// Face amount for bonds; quantity (units) otherwise. When is_capped is
+    /// true this is a floor, not the exact size.
+    #[prost(message, optional, tag = "1")]
+    pub quantity: ::core::option::Option<super::util::DecimalValueProto>,
+    /// True when the reported size is capped, e.g. TRACE "1MM+": the trade was
+    /// at least quantity.
+    #[prost(bool, tag = "2")]
+    pub is_capped: bool,
 }
 #[allow(clippy::derive_partial_eq_without_eq)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -119,4 +240,22 @@ pub struct PriceProto {
     /// set, ask >= bid.
     #[prost(message, optional, tag = "15")]
     pub ask: ::core::option::Option<super::util::DecimalValueProto>,
+    /// LM-532: open, close or intraday. Independent of price_source: an iFAST
+    /// end-of-day quote is QUOTE + CLOSE; a TRACE print is TRADE_REPORT +
+    /// INTRADAY. Unset (UNKNOWN_PRICE_KIND) for prices stored before LM-532.
+    /// See docs/adr/price_kind_and_trade_reports.md.
+    #[prost(enumeration = "PriceKindProto", tag = "16")]
+    pub price_kind: i32,
+    /// LM-532: trade fields 17-19 are set only when price_source is
+    /// TRADE_REPORT (a trade reported to a market or regulator). The models
+    /// validators report any of them set on another source.
+    /// The side of the reported trade.
+    #[prost(enumeration = "TradeSideProto", tag = "17")]
+    pub trade_side: i32,
+    /// The reported size, with a flag for capped sizes such as TRACE "1MM+".
+    #[prost(message, optional, tag = "18")]
+    pub trade_size: ::core::option::Option<TradeSizeProto>,
+    /// The full execution timestamp. Set only when it differs from as_of.
+    #[prost(message, optional, tag = "19")]
+    pub trade_time: ::core::option::Option<super::util::LocalTimestampProto>,
 }

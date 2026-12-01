@@ -1,0 +1,460 @@
+{
+  "description": "LM-532: price source / kind selection, shared by the Java PriceServiceCloseTest, Python test_price_close, Rust price_service_close_test and JS price.close.test. Every suite runs every case id and fails on an id it does not know. Each case seeds a stub price service with `rows` (after `filler`, if any) for security `security_uuid`. The stub ignores every request filter (price_sources, price_kinds, date_range, horizon, as_of, frequency), like today's server, returns every seeded row, pages at `page_size` rows (default: one page) with an opaque next_page_token, and records each request. Rows are PriceProto with security = link to security_uuid, price_type PERCENTAGE, price = `price`; an absent source or kind key means the field is unset. Filler row i (0-based) has uuid uuid_prefix + i zero-padded to 12 digits. Calls run in order on one stub: `close` is getClosePrice(security, date); `price` is getPrice(security, as_of, sources). expect.uuid null means no price. expect.warning (close only) is compared with string equality. expect.request is the first recorded request of that call: price_sources and price_kinds as enum names in order; date_range start/end as UTC seconds plus nanos; horizon as an enum name. expect.pages, when present, is the number of requests the call made.",
+  "rules": {
+    "default_sources": "price_sources empty: every source except TRADE_REPORT. Non-empty: only the named sources. UNKNOWN_PRICE_SOURCE (0) and MARKET (1) are the same source on both sides: a row with 0 reads as MARKET, and naming either matches rows with 0 or 1.",
+    "latest": "Greatest as_of; on an exact as_of tie, the smallest uuid in canonical lowercase string form.",
+    "close": "Rows whose as_of is outside [date 00:00:00Z, date+1 00:00:00Z) are dropped, then TRADE_REPORT rows. The latest remaining row with price_kind CLOSE, with no warning. Else the latest remaining row, with the warning. Else no price and no warning.",
+    "warning": "No CLOSE price on <date>; returned the latest <KIND> <SOURCE> price at <as_of>. <KIND> is the PriceKindProto name; <SOURCE> is the PriceSourceProto name, with 0 written as MARKET; an unrecognised number is written as the number. <as_of> is UTC as YYYY-MM-DDTHH:MM:SSZ, sub-second digits dropped.",
+    "get_price": "Request: SECURITY_ID filter, as_of, horizon PRICE_HORIZON_1_WEEK, no frequency, limit 1000, price_sources as given. Rows outside [as_of - 7 x 24h, as_of] are dropped, then the source filter, then latest.",
+    "get_close_price": "Request: SECURITY_ID filter, date_range from date 00:00:00Z to date 23:59:59.999999999Z, no frequency, limit 1000, empty price_sources and price_kinds."
+  },
+  "security_uuid": "53200000-0000-4000-8000-000000000002",
+  "pre": {
+    "source": "Bytes written by the release before LM-532 (main at 75a329a4776d4572569c6918ebfa1a0e921e65f9, ledger-models-python bindings). Never regenerate these from the current bindings.",
+    "price_hex": "080b2a120a1053200000000040008000000000000001320d0a0608f0c1bbd8061203555443420d0a0608f0c1bbd806120355544352065a0203e360015a162a120a10532000000000400080000000000000023801600272065a0226c560027a065a0226f76002",
+    "price": {
+      "uuid": "53200000-0000-4000-8000-000000000001",
+      "security_uuid": "53200000-0000-4000-8000-000000000002",
+      "as_of_seconds": 1796137200,
+      "time_zone": "UTC",
+      "price_type": "PERCENTAGE",
+      "price": "99.5",
+      "bid": "99.25",
+      "ask": "99.75"
+    },
+    "query_hex": "087eb20154aa01510835224a0a34747970652e676f6f676c65617069732e636f6d2f66696e74656b6b6572732e6d6f64656c732e7574696c2e5555494450726f746f12120a1053200000000040008000000000000002a00101ba010d0a060890fabbd8061203555443c00114d20124520d0a0608809cb8d80612035554435a130a0c08ffbebdd80610ff93ebdc031203555443d801e8079a0306706167652d32",
+    "query": {
+      "as_of_seconds": 1796144400,
+      "frequency": "PRICE_FREQUENCY_DAILY",
+      "date_range_start_seconds": 1796083200,
+      "date_range_end_seconds": 1796169599,
+      "date_range_end_nanos": 999999999,
+      "limit": 1000,
+      "page_token": "page-2"
+    }
+  },
+  "cases": [
+    {
+      "id": "close_exists",
+      "note": "A CLOSE quote exists: it is returned with no warning, even though a later same-day TRADE_REPORT exists.",
+      "rows": [
+        {
+          "uuid": "53200000-0000-4000-8000-000000000101",
+          "as_of": "2026-12-01T15:00:00Z",
+          "source": "QUOTE",
+          "kind": "INTRADAY",
+          "price": "99.4"
+        },
+        {
+          "uuid": "53200000-0000-4000-8000-000000000102",
+          "as_of": "2026-12-01T21:00:00Z",
+          "source": "QUOTE",
+          "kind": "CLOSE",
+          "price": "99.5"
+        },
+        {
+          "uuid": "53200000-0000-4000-8000-000000000103",
+          "as_of": "2026-12-01T22:00:00Z",
+          "source": "TRADE_REPORT",
+          "kind": "INTRADAY",
+          "price": "98"
+        }
+      ],
+      "calls": [
+        {
+          "call": "close",
+          "date": "2026-12-01",
+          "expect": {
+            "uuid": "53200000-0000-4000-8000-000000000102",
+            "warning": null,
+            "request": {
+              "price_sources": [],
+              "price_kinds": [],
+              "date_range": {
+                "start": "2026-12-01T00:00:00Z",
+                "start_nanos": 0,
+                "end": "2026-12-01T23:59:59Z",
+                "end_nanos": 999999999
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "close_latest_of_two",
+      "note": "Two CLOSE rows the same day: the later one wins.",
+      "rows": [
+        {
+          "uuid": "53200000-0000-4000-8000-000000000104",
+          "as_of": "2026-12-01T20:00:00Z",
+          "source": "EVALUATED",
+          "kind": "CLOSE",
+          "price": "99.5"
+        },
+        {
+          "uuid": "53200000-0000-4000-8000-000000000105",
+          "as_of": "2026-12-01T21:00:00Z",
+          "source": "QUOTE",
+          "kind": "CLOSE",
+          "price": "99.5"
+        }
+      ],
+      "calls": [
+        {
+          "call": "close",
+          "date": "2026-12-01",
+          "expect": {
+            "uuid": "53200000-0000-4000-8000-000000000105",
+            "warning": null,
+            "request": {
+              "price_sources": [],
+              "price_kinds": [],
+              "date_range": {
+                "start": "2026-12-01T00:00:00Z",
+                "start_nanos": 0,
+                "end": "2026-12-01T23:59:59Z",
+                "end_nanos": 999999999
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "no_price_that_day_earlier_day_exists",
+      "note": "Rows on the previous UTC day (including one second before midnight) and at 00:00:00 the next UTC day; none on the day. The stub returns them all; the client drops them: no price and no warning, never an older day.",
+      "rows": [
+        {
+          "uuid": "53200000-0000-4000-8000-000000000106",
+          "as_of": "2026-11-30T21:00:00Z",
+          "source": "QUOTE",
+          "kind": "CLOSE",
+          "price": "99.5"
+        },
+        {
+          "uuid": "53200000-0000-4000-8000-000000000107",
+          "as_of": "2026-11-30T23:59:59Z",
+          "source": "QUOTE",
+          "kind": "CLOSE",
+          "price": "99.5"
+        },
+        {
+          "uuid": "53200000-0000-4000-8000-000000000108",
+          "as_of": "2026-12-02T00:00:00Z",
+          "source": "QUOTE",
+          "kind": "CLOSE",
+          "price": "99.5"
+        }
+      ],
+      "calls": [
+        {
+          "call": "close",
+          "date": "2026-12-01",
+          "expect": {
+            "uuid": null,
+            "warning": null,
+            "request": {
+              "price_sources": [],
+              "price_kinds": [],
+              "date_range": {
+                "start": "2026-12-01T00:00:00Z",
+                "start_nanos": 0,
+                "end": "2026-12-01T23:59:59Z",
+                "end_nanos": 999999999
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "no_close_fallback",
+      "note": "No CLOSE: the latest same-day non-trade-report price (the 15:00 quote) is returned with a warning; the later 20:00 TRADE_REPORT never is.",
+      "rows": [
+        {
+          "uuid": "53200000-0000-4000-8000-000000000109",
+          "as_of": "2026-12-01T15:00:00Z",
+          "source": "QUOTE",
+          "kind": "INTRADAY",
+          "price": "99.5"
+        },
+        {
+          "uuid": "53200000-0000-4000-8000-000000000110",
+          "as_of": "2026-12-01T20:00:00Z",
+          "source": "TRADE_REPORT",
+          "kind": "INTRADAY",
+          "price": "98"
+        }
+      ],
+      "calls": [
+        {
+          "call": "close",
+          "date": "2026-12-01",
+          "expect": {
+            "uuid": "53200000-0000-4000-8000-000000000109",
+            "warning": "No CLOSE price on 2026-12-01; returned the latest INTRADAY QUOTE price at 2026-12-01T15:00:00Z",
+            "request": {
+              "price_sources": [],
+              "price_kinds": [],
+              "date_range": {
+                "start": "2026-12-01T00:00:00Z",
+                "start_nanos": 0,
+                "end": "2026-12-01T23:59:59Z",
+                "end_nanos": 999999999
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "trade_report_close_never_returned",
+      "note": "A TRADE_REPORT tagged CLOSE is never the close: the earlier quote comes back with a warning.",
+      "rows": [
+        {
+          "uuid": "53200000-0000-4000-8000-000000000111",
+          "as_of": "2026-12-01T15:00:00Z",
+          "source": "QUOTE",
+          "kind": "INTRADAY",
+          "price": "99.5"
+        },
+        {
+          "uuid": "53200000-0000-4000-8000-000000000112",
+          "as_of": "2026-12-01T21:00:00Z",
+          "source": "TRADE_REPORT",
+          "kind": "CLOSE",
+          "price": "98"
+        }
+      ],
+      "calls": [
+        {
+          "call": "close",
+          "date": "2026-12-01",
+          "expect": {
+            "uuid": "53200000-0000-4000-8000-000000000111",
+            "warning": "No CLOSE price on 2026-12-01; returned the latest INTRADAY QUOTE price at 2026-12-01T15:00:00Z",
+            "request": {
+              "price_sources": [],
+              "price_kinds": [],
+              "date_range": {
+                "start": "2026-12-01T00:00:00Z",
+                "start_nanos": 0,
+                "end": "2026-12-01T23:59:59Z",
+                "end_nanos": 999999999
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "legacy_unset_fallback",
+      "note": "A price stored before LM-532 (no source, no kind) is the fallback: its source reads as MARKET and its kind as UNKNOWN_PRICE_KIND.",
+      "rows": [
+        {
+          "uuid": "53200000-0000-4000-8000-000000000113",
+          "as_of": "2026-12-01T14:00:00Z",
+          "price": "99.5"
+        }
+      ],
+      "calls": [
+        {
+          "call": "close",
+          "date": "2026-12-01",
+          "expect": {
+            "uuid": "53200000-0000-4000-8000-000000000113",
+            "warning": "No CLOSE price on 2026-12-01; returned the latest UNKNOWN_PRICE_KIND MARKET price at 2026-12-01T14:00:00Z",
+            "request": {
+              "price_sources": [],
+              "price_kinds": [],
+              "date_range": {
+                "start": "2026-12-01T00:00:00Z",
+                "start_nanos": 0,
+                "end": "2026-12-01T23:59:59Z",
+                "end_nanos": 999999999
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "getprice_default_vs_trade_report",
+      "note": "One stub, two calls at 17:00. With no sources the 10:00 quote is returned, not the 16:00 TRADE_REPORT; naming TRADE_REPORT returns the trade report. The 18:00 quote is after as_of and never returned.",
+      "rows": [
+        {
+          "uuid": "53200000-0000-4000-8000-000000000114",
+          "as_of": "2026-12-01T10:00:00Z",
+          "source": "QUOTE",
+          "kind": "INTRADAY",
+          "price": "99.5"
+        },
+        {
+          "uuid": "53200000-0000-4000-8000-000000000115",
+          "as_of": "2026-12-01T16:00:00Z",
+          "source": "TRADE_REPORT",
+          "kind": "INTRADAY",
+          "price": "98"
+        },
+        {
+          "uuid": "53200000-0000-4000-8000-000000000116",
+          "as_of": "2026-12-01T18:00:00Z",
+          "source": "QUOTE",
+          "kind": "INTRADAY",
+          "price": "99.5"
+        }
+      ],
+      "calls": [
+        {
+          "call": "price",
+          "as_of": "2026-12-01T17:00:00Z",
+          "sources": [],
+          "expect": {
+            "uuid": "53200000-0000-4000-8000-000000000114",
+            "request": {
+              "price_sources": [],
+              "price_kinds": [],
+              "horizon": "PRICE_HORIZON_1_WEEK",
+              "as_of": "2026-12-01T17:00:00Z"
+            }
+          }
+        },
+        {
+          "call": "price",
+          "as_of": "2026-12-01T17:00:00Z",
+          "sources": [
+            "TRADE_REPORT"
+          ],
+          "expect": {
+            "uuid": "53200000-0000-4000-8000-000000000115",
+            "request": {
+              "price_sources": [
+                "TRADE_REPORT"
+              ],
+              "price_kinds": [],
+              "horizon": "PRICE_HORIZON_1_WEEK",
+              "as_of": "2026-12-01T17:00:00Z"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "two_pages",
+      "note": "The stub pages at 1000 rows: page 1 holds 1000 TRADE_REPORT filler rows at 16:00, page 2 the only quote. The client follows next_page_token and returns the quote.",
+      "page_size": 1000,
+      "filler": {
+        "count": 1000,
+        "uuid_prefix": "53200000-0000-4000-9000-",
+        "as_of": "2026-12-01T16:00:00Z",
+        "source": "TRADE_REPORT",
+        "kind": "INTRADAY",
+        "price": "98"
+      },
+      "rows": [
+        {
+          "uuid": "53200000-0000-4000-8000-000000000117",
+          "as_of": "2026-12-01T10:00:00Z",
+          "source": "QUOTE",
+          "kind": "INTRADAY",
+          "price": "99.5"
+        }
+      ],
+      "calls": [
+        {
+          "call": "price",
+          "as_of": "2026-12-01T17:00:00Z",
+          "sources": [],
+          "expect": {
+            "uuid": "53200000-0000-4000-8000-000000000117",
+            "pages": 2,
+            "request": {
+              "price_sources": [],
+              "price_kinds": [],
+              "horizon": "PRICE_HORIZON_1_WEEK",
+              "as_of": "2026-12-01T17:00:00Z"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "market_filter_matches_unset",
+      "note": "Naming MARKET matches a price with no source (it reads as MARKET).",
+      "rows": [
+        {
+          "uuid": "53200000-0000-4000-8000-000000000118",
+          "as_of": "2026-12-01T11:00:00Z",
+          "price": "99.5"
+        },
+        {
+          "uuid": "53200000-0000-4000-8000-000000000119",
+          "as_of": "2026-12-01T12:00:00Z",
+          "source": "QUOTE",
+          "kind": "INTRADAY",
+          "price": "99.5"
+        }
+      ],
+      "calls": [
+        {
+          "call": "price",
+          "as_of": "2026-12-01T17:00:00Z",
+          "sources": [
+            "MARKET"
+          ],
+          "expect": {
+            "uuid": "53200000-0000-4000-8000-000000000118",
+            "request": {
+              "price_sources": [
+                "MARKET"
+              ],
+              "price_kinds": [],
+              "horizon": "PRICE_HORIZON_1_WEEK",
+              "as_of": "2026-12-01T17:00:00Z"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "unknown_filter_matches_market",
+      "note": "Naming UNKNOWN_PRICE_SOURCE matches a MARKET price.",
+      "rows": [
+        {
+          "uuid": "53200000-0000-4000-8000-000000000120",
+          "as_of": "2026-12-01T11:00:00Z",
+          "source": "MARKET",
+          "price": "99.5"
+        },
+        {
+          "uuid": "53200000-0000-4000-8000-000000000121",
+          "as_of": "2026-12-01T12:00:00Z",
+          "source": "QUOTE",
+          "kind": "INTRADAY",
+          "price": "99.5"
+        }
+      ],
+      "calls": [
+        {
+          "call": "price",
+          "as_of": "2026-12-01T17:00:00Z",
+          "sources": [
+            "UNKNOWN_PRICE_SOURCE"
+          ],
+          "expect": {
+            "uuid": "53200000-0000-4000-8000-000000000120",
+            "request": {
+              "price_sources": [
+                "UNKNOWN_PRICE_SOURCE"
+              ],
+              "price_kinds": [],
+              "horizon": "PRICE_HORIZON_1_WEEK",
+              "as_of": "2026-12-01T17:00:00Z"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

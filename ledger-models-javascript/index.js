@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.measureSupportReason = exports.measureSupport = exports.REASON_NOT_APPLICABLE = exports.REASON_NOT_IMPLEMENTED = exports.MeasureSupport = exports.icmaYearFraction = exports.icmaPeriodFraction = exports.yearFraction = exports.dayCount = exports.resolveDayCount = exports.defaultDayCountFor = exports.shippedDefaultDayCounts = exports.parseDefaultDayCount = exports.DefaultDayCounts = exports.DayCountConventionProto = exports.ServiceUnavailable = exports.SecurityMetricServiceError = exports.InvalidMetricPoints = exports.UnknownMetric = exports.MissingSecurityId = exports.SecurityMetricInputError = exports.RECORD_CHUNK_SIZE = exports.MetricPoint = exports.MetricSeries = exports.MetricResult = exports.getSecurityMetricService = exports.setSecurityMetricFetcher = exports.SecurityMetricService = void 0;
+exports.closeWarning = exports.selectClose = exports.latest = exports.matchesSources = exports.measureSupportReason = exports.measureSupport = exports.REASON_NOT_APPLICABLE = exports.REASON_NOT_IMPLEMENTED = exports.MeasureSupport = exports.icmaYearFraction = exports.icmaPeriodFraction = exports.yearFraction = exports.dayCount = exports.resolveDayCount = exports.defaultDayCountFor = exports.shippedDefaultDayCounts = exports.parseDefaultDayCount = exports.DefaultDayCounts = exports.DayCountConventionProto = exports.ServiceUnavailable = exports.SecurityMetricServiceError = exports.InvalidMetricPoints = exports.UnknownMetric = exports.MissingSecurityId = exports.SecurityMetricInputError = exports.RECORD_CHUNK_SIZE = exports.MetricPoint = exports.MetricSeries = exports.MetricResult = exports.getSecurityMetricService = exports.setSecurityMetricFetcher = exports.SecurityMetricService = void 0;
 console.log('Done');
 // Security metrics (LM-485).
 var SecurityMetricService_1 = require("./node/wrappers/services/security-metric-service/SecurityMetricService");
@@ -38,4 +38,10 @@ Object.defineProperty(exports, "REASON_NOT_IMPLEMENTED", { enumerable: true, get
 Object.defineProperty(exports, "REASON_NOT_APPLICABLE", { enumerable: true, get: function () { return measure_support_1.REASON_NOT_APPLICABLE; } });
 Object.defineProperty(exports, "measureSupport", { enumerable: true, get: function () { return measure_support_1.measureSupport; } });
 Object.defineProperty(exports, "measureSupportReason", { enumerable: true, get: function () { return measure_support_1.measureSupportReason; } });
+// Price selection by source and kind (LM-532).
+var priceSelection_1 = require("./node/wrappers/models/price/priceSelection");
+Object.defineProperty(exports, "matchesSources", { enumerable: true, get: function () { return priceSelection_1.matchesSources; } });
+Object.defineProperty(exports, "latest", { enumerable: true, get: function () { return priceSelection_1.latest; } });
+Object.defineProperty(exports, "selectClose", { enumerable: true, get: function () { return priceSelection_1.selectClose; } });
+Object.defineProperty(exports, "closeWarning", { enumerable: true, get: function () { return priceSelection_1.closeWarning; } });
 //# sourceMappingURL=index.js.map

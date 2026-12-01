@@ -245,14 +245,20 @@ pub const PRICE_FIELD: &str = "price";
 pub const BID_FIELD: &str = "bid";
 pub const ASK_FIELD: &str = "ask";
 pub const PRICE_TYPE_FIELD: &str = "price_type";
+/// LM-532: the trade-report-only fields.
+pub const TRADE_SIDE_FIELD: &str = "trade_side";
+pub const TRADE_SIZE_FIELD: &str = "trade_size";
+pub const TRADE_TIME_FIELD: &str = "trade_time";
 
 /// Price input rules: Rust counterpart of Java's PriceRules
 /// (docs/adr/typed-input-errors.md). Returns every field-level violation, or
 /// an empty Vec when valid. Rules, in this order: `security` has a non-empty
 /// UUID; at least one of price, bid and ask is set (zero is valid, see the
 /// PriceProto comment), else a violation on `price`; when bid and ask are both
-/// set, ask >= bid, else a violation on `ask` (LM-508); and `price_type` is
-/// not UNKNOWN_PRICE_TYPE. Only bid and ask are parsed, for the comparison;
+/// set, ask >= bid, else a violation on `ask` (LM-508); `price_type` is
+/// not UNKNOWN_PRICE_TYPE; and unless `price_source` is TRADE_REPORT, none of
+/// `trade_side` (non-zero), `trade_size` and `trade_time` is set, one
+/// violation per field set (LM-532). Only bid and ask are parsed, for the comparison;
 /// an unreadable one skips it. A link price is not skipped: hydrate it
 /// first. `PriceWrapper::new` does not call this.
 pub fn validate_price(proto: &PriceProto) -> Vec<FieldViolationProto> {
@@ -280,6 +286,18 @@ pub fn validate_price(proto: &PriceProto) -> Vec<FieldViolationProto> {
     // Raw number, so an unrecognised value is not rejected.
     if proto.price_type == PriceTypeProto::UnknownPriceType as i32 {
         out.push(violation(PRICE_TYPE_FIELD, "price_type must not be UNKNOWN_PRICE_TYPE"));
+    }
+    if proto.price_source != PriceSourceProto::TradeReport as i32 {
+        let only_on_reports = [
+            (TRADE_SIDE_FIELD, proto.trade_side != 0),
+            (TRADE_SIZE_FIELD, proto.trade_size.is_some()),
+            (TRADE_TIME_FIELD, proto.trade_time.is_some()),
+        ];
+        for (field, set) in only_on_reports {
+            if set {
+                out.push(violation(field, &format!("{} is set only when price_source is TRADE_REPORT", field)));
+            }
+        }
     }
     out
 }

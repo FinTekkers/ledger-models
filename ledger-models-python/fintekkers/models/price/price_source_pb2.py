@@ -24,7 +24,7 @@ _sym_db = _symbol_database.Default()
 
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n*fintekkers/models/price/price_source.proto\x12\x17\x66intekkers.models.price*C\n\x10PriceSourceProto\x12\x18\n\x14UNKNOWN_PRICE_SOURCE\x10\x00\x12\n\n\x06MARKET\x10\x01\x12\t\n\x05TRADE\x10\x02\x42\x15\x42\x11PriceSourceProtosP\x01\x62\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n*fintekkers/models/price/price_source.proto\x12\x17\x66intekkers.models.price*o\n\x10PriceSourceProto\x12\x18\n\x14UNKNOWN_PRICE_SOURCE\x10\x00\x12\n\n\x06MARKET\x10\x01\x12\t\n\x05TRADE\x10\x02\x12\t\n\x05QUOTE\x10\x03\x12\x10\n\x0cTRADE_REPORT\x10\x04\x12\r\n\tEVALUATED\x10\x05\x42\x15\x42\x11PriceSourceProtosP\x01\x62\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -33,5 +33,5 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['DESCRIPTOR']._loaded_options = None
   _globals['DESCRIPTOR']._serialized_options = b'B\021PriceSourceProtosP\001'
   _globals['_PRICESOURCEPROTO']._serialized_start=71
-  _globals['_PRICESOURCEPROTO']._serialized_end=138
+  _globals['_PRICESOURCEPROTO']._serialized_end=182
 # @@protoc_insertion_point(module_scope)

@@ -5,6 +5,7 @@ import common.models.errors.ModelValidationException;
 import fintekkers.models.price.PriceProto;
 import fintekkers.models.price.PriceSourceProto;
 import fintekkers.models.price.PriceTypeProto;
+import fintekkers.models.price.TradeSideProto;
 import fintekkers.models.util.DecimalValue.DecimalValueProto;
 import fintekkers.requests.util.errors.FieldViolation.FieldViolationProto;
 import protos.serializers.util.proto.ProtoSerializationUtil;
@@ -23,7 +24,10 @@ import static common.models.errors.ModelValidationException.violation;
  * at least one of price, bid and ask has a non-empty unscaled_value (zero is
  * valid, see the PriceProto comment), else a violation on {@code price};
  * when bid and ask are both set, ask &gt;= bid, else a violation on
- * {@code ask} (LM-508); and {@code price_type} is not UNKNOWN_PRICE_TYPE.
+ * {@code ask} (LM-508); {@code price_type} is not UNKNOWN_PRICE_TYPE; and,
+ * unless price_source is TRADE_REPORT, none of {@code trade_side} (non-zero),
+ * {@code trade_size} and {@code trade_time} is set, one violation per field
+ * set (LM-532).
  * Only bid and ask are parsed, for the comparison; an unreadable one skips it.
  *
  * <p>Pure: proto in, violations out. Never throws on bad or unset input; a
@@ -37,6 +41,10 @@ public final class PriceRules {
     public static final String BID = "bid";
     public static final String ASK = "ask";
     public static final String PRICE_TYPE = "price_type";
+    /** LM-532: fields 17-19, set only on TRADE_REPORT prices. */
+    public static final String TRADE_SIDE = "trade_side";
+    public static final String TRADE_SIZE = "trade_size";
+    public static final String TRADE_TIME = "trade_time";
 
     private PriceRules() {}
 
@@ -60,6 +68,17 @@ public final class PriceRules {
         // Raw number, so an unrecognised value (Java's UNRECOGNIZED) is not rejected.
         if (p.getPriceTypeValue() == PriceTypeProto.UNKNOWN_PRICE_TYPE_VALUE) {
             out.add(violation(PRICE_TYPE, id, "price_type must not be UNKNOWN_PRICE_TYPE"));
+        }
+        if (p.getPriceSourceValue() != PriceSourceProto.TRADE_REPORT_VALUE) {
+            if (p.getTradeSideValue() != TradeSideProto.UNKNOWN_TRADE_SIDE_VALUE) {
+                out.add(violation(TRADE_SIDE, id, "trade_side must be set only when price_source is TRADE_REPORT"));
+            }
+            if (p.hasTradeSize()) {
+                out.add(violation(TRADE_SIZE, id, "trade_size must be set only when price_source is TRADE_REPORT"));
+            }
+            if (p.hasTradeTime()) {
+                out.add(violation(TRADE_TIME, id, "trade_time must be set only when price_source is TRADE_REPORT"));
+            }
         }
         return out;
     }

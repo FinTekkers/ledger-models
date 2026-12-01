@@ -532,6 +532,13 @@ NOT_BUILDERS = {
     "models.price_rules.validate": "validator; its FieldViolationProtos come from errors.violation (a builder)",
     "models.price_rules.require_valid": "validator; raises or returns None",
     "models.price_rules.is_market_price": "predicate; returns a bool, builds no proto",
+    # LM-532
+    "models.price_selection.ClosePrice": "dataclass holding a received Price and a warning; builds no proto",
+    "models.price_selection.matches_sources": "predicate; returns a bool, builds no proto",
+    "models.price_selection.latest": "picks one of the caller's protos; builds none",
+    "models.price_selection.select_close": "picks one of the caller's protos and wraps it; builds none",
+    "models.price_selection.close_warning": "returns a string, builds no proto",
+    "models.price_selection.as_of_instant": "reads a received proto's as_of; builds none",
     "models.security.security_rules.validate": "validator; its FieldViolationProtos come from errors.violation (a builder)",
     "models.security.security_rules.require_valid": "validator; raises or returns None",
     "models.transaction_rules.validate": "validator; its FieldViolationProtos come from errors.violation (a builder) or copy security_rules'",

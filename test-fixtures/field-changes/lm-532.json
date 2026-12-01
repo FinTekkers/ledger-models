@@ -1,0 +1,33 @@
+{
+  "item": "LM-532",
+  "added_values": [
+    {"enum": ".fintekkers.models.price.PriceSourceProto", "number": 3, "name": "QUOTE"},
+    {"enum": ".fintekkers.models.price.PriceSourceProto", "number": 4, "name": "TRADE_REPORT"},
+    {"enum": ".fintekkers.models.price.PriceSourceProto", "number": 5, "name": "EVALUATED"}
+  ],
+  "added_enums": [
+    {"enum": ".fintekkers.models.price.PriceKindProto", "values": [
+      {"number": 0, "name": "UNKNOWN_PRICE_KIND"},
+      {"number": 1, "name": "OPEN"},
+      {"number": 2, "name": "CLOSE"},
+      {"number": 3, "name": "INTRADAY"}
+    ]},
+    {"enum": ".fintekkers.models.price.TradeSideProto", "values": [
+      {"number": 0, "name": "UNKNOWN_TRADE_SIDE"},
+      {"number": 1, "name": "CUSTOMER_BUY"},
+      {"number": 2, "name": "CUSTOMER_SELL"},
+      {"number": 3, "name": "INTER_DEALER"}
+    ]}
+  ],
+  "added_messages": [".fintekkers.models.price.TradeSizeProto"],
+  "added": [
+    {"message": ".fintekkers.models.price.TradeSizeProto", "number": 1, "name": "quantity", "type": ".fintekkers.models.util.DecimalValueProto"},
+    {"message": ".fintekkers.models.price.TradeSizeProto", "number": 2, "name": "is_capped", "type": "bool"},
+    {"message": ".fintekkers.models.price.PriceProto", "number": 16, "name": "price_kind", "type": ".fintekkers.models.price.PriceKindProto"},
+    {"message": ".fintekkers.models.price.PriceProto", "number": 17, "name": "trade_side", "type": ".fintekkers.models.price.TradeSideProto"},
+    {"message": ".fintekkers.models.price.PriceProto", "number": 18, "name": "trade_size", "type": ".fintekkers.models.price.TradeSizeProto"},
+    {"message": ".fintekkers.models.price.PriceProto", "number": 19, "name": "trade_time", "type": ".fintekkers.models.util.LocalTimestampProto"},
+    {"message": ".fintekkers.requests.price.QueryPriceRequestProto", "number": 28, "name": "price_sources", "type": "repeated .fintekkers.models.price.PriceSourceProto"},
+    {"message": ".fintekkers.requests.price.QueryPriceRequestProto", "number": 29, "name": "price_kinds", "type": "repeated .fintekkers.models.price.PriceKindProto"}
+  ]
+}

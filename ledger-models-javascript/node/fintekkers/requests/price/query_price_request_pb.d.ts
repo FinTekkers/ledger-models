@@ -11,6 +11,8 @@ import * as fintekkers_models_position_position_filter_pb from "../../../fintekk
 import * as fintekkers_models_util_date_range_pb from "../../../fintekkers/models/util/date_range_pb";
 import * as fintekkers_models_util_object_type_pb from "../../../fintekkers/models/util/object_type_pb";
 import * as fintekkers_models_util_version_pb from "../../../fintekkers/models/util/version_pb";
+import * as fintekkers_models_price_price_source_pb from "../../../fintekkers/models/price/price_source_pb";
+import * as fintekkers_models_price_price_kind_pb from "../../../fintekkers/models/price/price_kind_pb";
 
 export class QueryPriceRequestProto extends jspb.Message { 
     getObjectType(): fintekkers_models_util_object_type_pb.ObjectTypeProto;
@@ -50,6 +52,14 @@ export class QueryPriceRequestProto extends jspb.Message {
     setLimit(value: number): QueryPriceRequestProto;
     getPageToken(): string;
     setPageToken(value: string): QueryPriceRequestProto;
+    clearPriceSourcesList(): void;
+    getPriceSourcesList(): Array<fintekkers_models_price_price_source_pb.PriceSourceProto>;
+    setPriceSourcesList(value: Array<fintekkers_models_price_price_source_pb.PriceSourceProto>): QueryPriceRequestProto;
+    addPriceSources(value: fintekkers_models_price_price_source_pb.PriceSourceProto, index?: number): fintekkers_models_price_price_source_pb.PriceSourceProto;
+    clearPriceKindsList(): void;
+    getPriceKindsList(): Array<fintekkers_models_price_price_kind_pb.PriceKindProto>;
+    setPriceKindsList(value: Array<fintekkers_models_price_price_kind_pb.PriceKindProto>): QueryPriceRequestProto;
+    addPriceKinds(value: fintekkers_models_price_price_kind_pb.PriceKindProto, index?: number): fintekkers_models_price_price_kind_pb.PriceKindProto;
 
     getTimeRangeCase(): QueryPriceRequestProto.TimeRangeCase;
 
@@ -75,6 +85,8 @@ export namespace QueryPriceRequestProto {
         dateRange?: fintekkers_models_util_date_range_pb.DateRangeProto.AsObject,
         limit: number,
         pageToken: string,
+        priceSourcesList: Array<fintekkers_models_price_price_source_pb.PriceSourceProto>,
+        priceKindsList: Array<fintekkers_models_price_price_kind_pb.PriceKindProto>,
     }
 
     export enum TimeRangeCase {

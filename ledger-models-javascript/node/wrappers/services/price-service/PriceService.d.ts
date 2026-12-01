@@ -1,10 +1,13 @@
 import Price from '../../models/price/Price';
 import { PositionFilter } from '../../models/position/positionfilter';
-import type { LocalTimestampProto } from '../../../fintekkers/models/util/local_timestamp_pb';
+import { LocalTimestampProto } from '../../../fintekkers/models/util/local_timestamp_pb';
 import type { PriceProto } from '../../../fintekkers/models/price/price_pb';
+import type { PriceSourceProto } from '../../../fintekkers/models/price/price_source_pb';
 import type { SummaryProto } from '../../../fintekkers/requests/util/errors/summary_pb';
 import type { CreatePriceResponseProto } from '../../../fintekkers/requests/price/create_price_response_pb';
+import { type Endpoint } from '../../util/serviceaddress';
 import LinkResolver from '../../util/link-resolver';
+import { type ClosePrice } from '../../models/price/priceSelection';
 /** The largest `limit` searchRange sends on one request. */
 export declare const MAX_SEARCH_RESULTS = 10000;
 export interface PriceSearchRangeOptions {
@@ -16,6 +19,11 @@ export interface PriceSearchRangeOptions {
     limit?: number;
     /** The request's as_of. Default: now, taken once for every window. */
     asOf?: LocalTimestampProto;
+    /**
+     * Sent as price_sources on every window, and applied to the rows (LM-532).
+     * Default: every source except TRADE_REPORT.
+     */
+    sources?: PriceSourceProto[];
 }
 export type PriceSearchErrorCode = 'INVALID_ARGUMENT' | 'SERVER_REPORTED' | 'UNSPLITTABLE' | 'OUT_OF_RANGE';
 export declare class PriceSearchError extends Error {
@@ -25,15 +33,23 @@ export declare class PriceSearchError extends Error {
 }
 declare class PriceService {
     private client;
-    constructor(apiKey?: string);
+    /**
+     * `endpoint` (LM-532) targets that address instead of the one the
+     * environment gives, e.g. `resolve(Service.PRICE, env)`; plaintext when
+     * `endpoint.plaintext`, as EnvConfig treats loopback hosts.
+     */
+    constructor(apiKey?: string, endpoint?: Endpoint);
     close(): void;
     validateCreateOrUpdate(price: Price | PriceProto): Promise<SummaryProto>;
     createOrUpdate(price: Price | PriceProto): Promise<CreatePriceResponseProto>;
     searchPriceAsOfNow(positionFilter: PositionFilter): Promise<Price[]>;
     /**
      * Search for prices matching the given filter, returning Price wrapper objects.
+     *
+     * `sources` (LM-532) is sent as price_sources and applied to the rows, as
+     * today's server ignores it. Default: every source except TRADE_REPORT.
      */
-    search(asOf: LocalTimestampProto, positionFilter: PositionFilter): Promise<Price[]>;
+    search(asOf: LocalTimestampProto, positionFilter: PositionFilter, sources?: PriceSourceProto[]): Promise<Price[]>;
     /**
      * Every price matching the filter with an as_of in [start, end], read in
      * chunks of at most `limit` rows (LM-494). search() sends no limit, so the
@@ -54,6 +70,10 @@ declare class PriceService {
      *   that window, so the server is not honouring date_range.
      * A gRPC stream error rejects unchanged, as in search().
      *
+     * `options.sources` is sent on every window and applied to the rows only
+     * after all windows are read, so the splitting counts every row the server
+     * returned (LM-532).
+     *
      * Server requirement: a server that returns fewer rows than asked must
      * say so with `truncated`, `row_cap` or `next_page_token`. A server that
      * cuts rows with none of those signals cannot be detected here.
@@ -61,6 +81,32 @@ declare class PriceService {
     searchRange(positionFilter: PositionFilter, options: PriceSearchRangeOptions): Promise<Price[]>;
     /** Streams one searchRange window, collecting rows and server signals. */
     private streamWindow;
+    /**
+     * The latest price for the security with an as_of in [asOf - 7 days, asOf]
+     * (LM-532), or undefined when there is none. asOf defaults to now.
+     *
+     * `sources` is sent as price_sources and applied to the rows; empty means
+     * every source except TRADE_REPORT. UNKNOWN_PRICE_SOURCE and MARKET match
+     * each other. On an exact as_of tie the smallest price UUID wins. Every
+     * page is read. A gRPC error rejects; it is never "no price".
+     */
+    getPrice(securityId: string, asOf?: LocalTimestampProto, sources?: PriceSourceProto[]): Promise<Price | undefined>;
+    /**
+     * The close for the security on `date` (YYYY-MM-DD), the UTC day (LM-532).
+     * The latest CLOSE price that day comes back with no warning; with none,
+     * the latest other price that day with a warning; else neither. A
+     * TRADE_REPORT price, or a price from another day, is never returned.
+     * Every page is read. A gRPC error rejects; it is never "no price".
+     */
+    getClosePrice(securityId: string, date: string): Promise<ClosePrice>;
+    /** A page request for one security: SECURITY_ID filter, as_of and limit; no frequency. */
+    private securityRequest;
+    /**
+     * Every row for `request`, one Search per page: the request is sent again
+     * with page_token set to the last message's next_page_token until that is
+     * empty.
+     */
+    private searchAllPages;
     /**
      * Backward-compatible alias for search().
      */
