@@ -68,6 +68,11 @@ echo "== no arm term (LM-418)"
 # "input type", never "arm", outside the deprecated aliases (allowlisted).
 scripts/checks/no-arm-term.sh
 scripts/checks/no-arm-term.test.sh
+echo "== no mid field (LM-531)"
+# PriceProto field 10 is price again: no old field or accessor outside the
+# release notes, field-change specs and their tests (allowlisted).
+scripts/checks/no-mid-field.sh
+scripts/checks/no-mid-field.test.sh
 scripts/checks/descriptor-identical.test.sh
 # The LM-418 rename itself changes proto comments only and hierarchy.json
 # key names only. Checked while the merge base still has the legacy

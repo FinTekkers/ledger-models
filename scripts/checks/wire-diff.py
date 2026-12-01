@@ -536,9 +536,23 @@ def lm529(key: str, old, new, head: dict) -> bool:
     return old is None and key in LM529 and new == LM529[key]
 
 
+LM531_SPEC = json.loads((REPO / "test-fixtures/field-changes/lm-531.json").read_text())
+LM531_RENAMED = {
+    f"field {f['message']} = {f['number']}": (f"{f['type']} {f['old_name']}", f"{f['type']} {f['new_name']}")
+    for f in LM531_SPEC["renamed"]
+}
+
+
+def lm531(key: str, old, new, head: dict) -> bool:
+    """LM-531 (owner ruling, 1 Dec 2026): PriceProto field 10 renamed back
+    mid -> price, same number and type. That rename only; no field is added
+    or removed and every other field keeps its number, name and type."""
+    return key in LM531_RENAMED and (old, new) == LM531_RENAMED[key]
+
+
 ALLOWED = [lm318, lm332, lm343, lm348, lm349, lm344, lm365, lm367, lm364, lm382, lm389, lm395, lm408, lm412, lm411,
            lm433, lm465, lm477, lm484, lm491, lm498, lm508, lm509, lm514,
-           lm522, lm529]
+           lm522, lm529, lm531]
 
 
 def main() -> int:

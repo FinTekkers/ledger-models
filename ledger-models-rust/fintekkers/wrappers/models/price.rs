@@ -31,7 +31,7 @@ use crate::raw_data_model_object_trait;
 /// docs/adr/price_bid_ask_mid.md.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum PriceKind {
-    Mid,
+    Price,
     DerivedMid,
     Bid,
     Ask,
@@ -136,35 +136,35 @@ impl PriceWrapper {
         ProtoSerializationUtil::deserialize_required_timestamp(self.proto.as_of.as_ref(), "price.as_of")
     }
 
-    /// The one number this price resolves to: mid if set; else the exact
+    /// The one number this price resolves to: price if set; else the exact
     /// bid/ask midpoint when both are set; else the one side that is set.
-    /// None set is `Error::Validation` naming `mid`; a malformed side, or a
+    /// None set is `Error::Validation` naming `price`; a malformed side, or a
     /// value Rust `Decimal` cannot hold exactly, names its field. For new code
     /// prefer [`Self::try_price_quote`], which also says which kind it is.
     pub fn try_price(&self) -> Result<Decimal, Error> {
         self.try_price_quote().map(|q| q.value)
     }
 
-    /// The kind [`Self::try_price`] returned (Mid, DerivedMid, Bid or Ask).
+    /// The kind [`Self::try_price`] returned (Price, DerivedMid, Bid or Ask).
     pub fn try_price_kind(&self) -> Result<PriceKind, Error> {
         self.try_price_quote().map(|q| q.kind)
     }
 
     /// The resolved value and its kind. Errors as [`Self::try_price`].
     pub fn try_price_quote(&self) -> Result<PriceQuote, Error> {
-        let mid = self.side(MID_FIELD)?;
+        let price = self.side(PRICE_FIELD)?;
         let bid = self.side(BID_FIELD)?;
         let ask = self.side(ASK_FIELD)?;
-        let (value, kind, field) = match (mid, bid, ask) {
-            (Some(mid), _, _) => (mid, PriceKind::Mid, MID_FIELD),
-            (None, Some(bid), Some(ask)) => (midpoint(&bid, &ask), PriceKind::DerivedMid, MID_FIELD),
+        let (value, kind, field) = match (price, bid, ask) {
+            (Some(price), _, _) => (price, PriceKind::Price, PRICE_FIELD),
+            (None, Some(bid), Some(ask)) => (midpoint(&bid, &ask), PriceKind::DerivedMid, PRICE_FIELD),
             (None, Some(bid), None) => (bid, PriceKind::Bid, BID_FIELD),
             (None, None, Some(ask)) => (ask, PriceKind::Ask, ASK_FIELD),
             (None, None, None) => {
                 return Err(Error::Validation(vec![FieldViolationProto {
-                    field: MID_FIELD.to_string(),
+                    field: PRICE_FIELD.to_string(),
                     object_id: object_id_of(self.proto.uuid.as_ref()),
-                    message: "one of mid, bid or ask is required".to_string(),
+                    message: "one of price, bid or ask is required".to_string(),
                 }]))
             }
         };
@@ -172,9 +172,10 @@ impl PriceWrapper {
         Ok(PriceQuote { value, kind })
     }
 
-    /// The raw mid; `Ok(None)` when unset.
-    pub fn try_mid(&self) -> Result<Option<Decimal>, Error> {
-        self.side_decimal(MID_FIELD)
+    /// The raw price (field 10); `Ok(None)` when unset. [`Self::try_price`]
+    /// resolves it with bid and ask.
+    pub fn try_raw_price(&self) -> Result<Option<Decimal>, Error> {
+        self.side_decimal(PRICE_FIELD)
     }
 
     /// The raw bid; `Ok(None)` when unset.
@@ -198,7 +199,7 @@ impl PriceWrapper {
         self.ensure_hydrated();
         let proto = self.active();
         let value = match field {
-            MID_FIELD => proto.mid.as_ref(),
+            PRICE_FIELD => proto.price.as_ref(),
             BID_FIELD => proto.bid.as_ref(),
             _ => proto.ask.as_ref(),
         };
@@ -239,19 +240,17 @@ impl Eq for PriceWrapper {}
 // ---------- Price input rules (LM-289) ----------
 
 pub const SECURITY_FIELD: &str = "security";
-/// LM-508: field 10, named `price` before.
-pub const MID_FIELD: &str = "mid";
+/// Field 10 (LM-531: named `price` again).
+pub const PRICE_FIELD: &str = "price";
 pub const BID_FIELD: &str = "bid";
 pub const ASK_FIELD: &str = "ask";
-#[deprecated(note = "LM-508 renamed field 10 to `mid`; use MID_FIELD")]
-pub const PRICE_FIELD: &str = MID_FIELD;
 pub const PRICE_TYPE_FIELD: &str = "price_type";
 
 /// Price input rules: Rust counterpart of Java's PriceRules
 /// (docs/adr/typed-input-errors.md). Returns every field-level violation, or
 /// an empty Vec when valid. Rules, in this order: `security` has a non-empty
-/// UUID; at least one of mid, bid and ask is set (zero is valid, see the
-/// PriceProto comment), else a violation on `mid`; when bid and ask are both
+/// UUID; at least one of price, bid and ask is set (zero is valid, see the
+/// PriceProto comment), else a violation on `price`; when bid and ask are both
 /// set, ask >= bid, else a violation on `ask` (LM-508); and `price_type` is
 /// not UNKNOWN_PRICE_TYPE. Only bid and ask are parsed, for the comparison;
 /// an unreadable one skips it. A link price is not skipped: hydrate it
@@ -269,9 +268,9 @@ pub fn validate_price(proto: &PriceProto) -> Vec<FieldViolationProto> {
         out.push(violation(SECURITY_FIELD, "security with a non-empty uuid is required"));
     }
     let set = |v: &Option<DecimalValueProto>| v.as_ref().filter(|d| !is_unset_decimal(d)).cloned();
-    let (mid, bid, ask) = (set(&proto.mid), set(&proto.bid), set(&proto.ask));
-    if mid.is_none() && bid.is_none() && ask.is_none() {
-        out.push(violation(MID_FIELD, "one of mid, bid or ask is required"));
+    let (price, bid, ask) = (set(&proto.price), set(&proto.bid), set(&proto.ask));
+    if price.is_none() && bid.is_none() && ask.is_none() {
+        out.push(violation(PRICE_FIELD, "one of price, bid or ask is required"));
     }
     if let (Some(bid), Some(ask)) = (bid, ask) {
         if is_below(&ask, &bid) {
@@ -286,15 +285,15 @@ pub fn validate_price(proto: &PriceProto) -> Vec<FieldViolationProto> {
 }
 
 /// LM-508: the decimal a price resolves to, read from the proto as given (a
-/// link is not hydrated): mid, bid or ask as is, or the exact bid/ask
+/// link is not hydrated): price, bid or ask as is, or the exact bid/ask
 /// midpoint as a new decimal. `Ok(None)` when none is set; a malformed bid
 /// or ask behind a midpoint is `Error::Validation` naming it. Same order as
 /// [`PriceWrapper::try_price`]; for pricer inputs and other proto-level
 /// readers.
 pub fn resolved_price_decimal(proto: &PriceProto) -> Result<Option<DecimalValueProto>, Error> {
     let set = |v: &Option<DecimalValueProto>| v.as_ref().filter(|d| !is_unset_decimal(d)).cloned();
-    Ok(match (set(&proto.mid), set(&proto.bid), set(&proto.ask)) {
-        (Some(mid), _, _) => Some(mid),
+    Ok(match (set(&proto.price), set(&proto.bid), set(&proto.ask)) {
+        (Some(price), _, _) => Some(price),
         (None, Some(bid), Some(ask)) => {
             let bid = decode_decimal(&bid).map_err(|e| e.in_field(BID_FIELD))?;
             let ask = decode_decimal(&ask).map_err(|e| e.in_field(ASK_FIELD))?;
@@ -337,8 +336,8 @@ pub fn is_market_price(proto: &PriceProto) -> bool {
         || proto.price_source == PriceSourceProto::Market as i32
 }
 
-/// Required-field rules only (LM-290): `security` and one of mid / bid / ask
-/// (LM-508: reported on `mid`), the same rules as [`validate_price`] minus
+/// Required-field rules only (LM-290): `security` and one of price / bid / ask
+/// (LM-508: reported on `price`), the same rules as [`validate_price`] minus
 /// `price_type` and the ask >= bid check. Returns one `ErrorProto`
 /// per failed rule, or an empty Vec when valid. Zero and negative prices are
 /// valid; the value is not parsed.
@@ -352,7 +351,7 @@ pub fn is_market_price(proto: &PriceProto) -> bool {
 pub fn validate_price_required_fields(proto: &PriceProto) -> Vec<ErrorProto> {
     validate_price(proto)
         .into_iter()
-        .filter(|v| v.field == MID_FIELD || v.field == SECURITY_FIELD)
+        .filter(|v| v.field == PRICE_FIELD || v.field == SECURITY_FIELD)
         .map(|v| ErrorProto {
             detail: Some(ErrorMessage {
                 message_for_user: v.message.clone(),
@@ -373,7 +372,7 @@ pub struct PriceProtoBuilder {
 
     uuid: UUIDWrapper,
     security: Option<SecurityProto>,
-    mid: Option<DecimalWrapper>,
+    price: Option<DecimalWrapper>,
     bid: Option<DecimalWrapper>,
     ask: Option<DecimalWrapper>,
     price_type: PriceTypeProto,
@@ -390,7 +389,7 @@ impl PriceProtoBuilder {
 
             uuid: UUIDWrapper::new_random(),
             security: None,
-            mid: None,
+            price: None,
             bid: None,
             ask: None,
             price_type: PriceTypeProto::UnknownPriceType,
@@ -427,14 +426,9 @@ impl PriceProtoBuilder {
         self
     }
 
-    /// Sets the mid (LM-508: field 10 is now named `mid`); same as [`Self::mid`].
-    pub fn price(self, price: DecimalWrapper) -> Self {
-        self.mid(price)
-    }
-
-    /// Sets the mid.
-    pub fn mid(mut self, mid: DecimalWrapper) -> Self {
-        self.mid = Some(mid);
+    /// Sets the price (field 10).
+    pub fn price(mut self, price: DecimalWrapper) -> Self {
+        self.price = Some(price);
         self
     }
 
@@ -462,15 +456,15 @@ impl PriceProtoBuilder {
     /// Builds the price. With no `.security(..)` the proto has no `security`
     /// (LM-449): an inline trade price need not name one, so this is not a
     /// standalone price and `validate_price` still reports the missing field.
-    /// LM-508: any mix of mid, bid and ask; none of them is
-    /// `Error::Validation` naming `mid`. Ask >= bid is not checked here: see
+    /// LM-508: any mix of price, bid and ask; none of them is
+    /// `Error::Validation` naming `price`. Ask >= bid is not checked here: see
     /// [`validate_price`].
     pub fn build(self) -> Result<PriceProto, Error> {
-        if self.mid.is_none() && self.bid.is_none() && self.ask.is_none() {
+        if self.price.is_none() && self.bid.is_none() && self.ask.is_none() {
             return Err(Error::Validation(vec![FieldViolationProto {
-                field: MID_FIELD.to_string(),
+                field: PRICE_FIELD.to_string(),
                 object_id: None,
-                message: "one of mid, bid or ask is required".to_string(),
+                message: "one of price, bid or ask is required".to_string(),
             }]));
         }
         let valid_to = match self.valid_to {
@@ -486,7 +480,7 @@ impl PriceProtoBuilder {
             is_link: self.is_link,
 
             uuid: Some(self.uuid.into()),
-            mid: self.mid.map(Into::into),
+            price: self.price.map(Into::into),
             bid: self.bid.map(Into::into),
             ask: self.ask.map(Into::into),
             security: self.security,
@@ -557,7 +551,7 @@ mod test {
             .dummy_price_wrapper(number)
             .proto;
 
-        let price = price_proto.mid.unwrap();
+        let price = price_proto.price.unwrap();
         let price_str = decode_decimal(&price).unwrap().to_string();
 
         assert_eq!(price_str, number.to_string());
@@ -569,7 +563,7 @@ mod test {
     #[test]
     fn build_without_security_has_no_security() {
         let proto = PriceProtoBuilder::new()
-            .mid(super::DecimalWrapper::from(dec!(99.5)))
+            .price(super::DecimalWrapper::from(dec!(99.5)))
             .build()
             .unwrap();
         assert!(proto.security.is_none());
@@ -613,7 +607,7 @@ mod test {
             uuid: Some(UuidProto { raw_uuid: uuid.as_bytes().to_vec() }),
             as_of: Some(as_of),
             is_link: false,
-            mid: Some(decimal_proto_str(value)),
+            price: Some(decimal_proto_str(value)),
             security: Some(SecurityProto { is_link: false, ..Default::default() }),
             ..Default::default()
         }
@@ -663,7 +657,7 @@ mod test {
                 uuid: Some(UuidProto { raw_uuid: Uuid::new_v4().as_bytes().to_vec() }),
                 ..Default::default()
             }),
-            mid: Some(decimal_proto_str("100.25")),
+            price: Some(decimal_proto_str("100.25")),
             price_type: PriceTypeProto::Percentage as i32,
             ..Default::default()
         }
@@ -695,23 +689,23 @@ mod test {
     }
 
     #[test]
-    fn rules_mid_absent_one_violation_on_mid() {
+    fn rules_price_absent_one_violation_on_price() {
         let mut p = rules_valid(Uuid::new_v4());
-        p.mid = None;
-        assert_eq!(rules_fields(&p), vec!["mid"]);
+        p.price = None;
+        assert_eq!(rules_fields(&p), vec!["price"]);
     }
 
     #[test]
-    fn rules_mid_empty_one_violation_on_mid() {
+    fn rules_price_empty_one_violation_on_price() {
         let mut p = rules_valid(Uuid::new_v4());
-        p.mid = Some(DecimalValueProto::default());
-        assert_eq!(rules_fields(&p), vec!["mid"]);
+        p.price = Some(DecimalValueProto::default());
+        assert_eq!(rules_fields(&p), vec!["price"]);
     }
 
     #[test]
     fn rules_price_zero_is_valid() {
         let mut p = rules_valid(Uuid::new_v4());
-        p.mid = Some(decimal_proto_str("0"));
+        p.price = Some(decimal_proto_str("0"));
         assert!(rules_fields(&p).is_empty());
     }
 
@@ -720,7 +714,7 @@ mod test {
         let over_cap = DecimalValueProto { unscaled_value: vec![0x01], scale: 4097 };
         for value in [decimal_proto_str("-1"), over_cap] {
             let mut p = rules_valid(Uuid::new_v4());
-            p.mid = Some(value.clone());
+            p.price = Some(value.clone());
             assert!(rules_fields(&p).is_empty(), "{:?}", value);
         }
     }
@@ -744,11 +738,11 @@ mod test {
         let price_id = Uuid::new_v4();
         let mut p = rules_valid(price_id);
         p.security = None;
-        p.mid = None;
+        p.price = None;
         p.price_type = PriceTypeProto::UnknownPriceType as i32;
         let violations = validate_price(&p);
         let fields: Vec<&str> = violations.iter().map(|v| v.field.as_str()).collect();
-        assert_eq!(fields, vec!["security", "mid", "price_type"]);
+        assert_eq!(fields, vec!["security", "price", "price_type"]);
         for v in &violations {
             assert_eq!(v.object_id.as_ref().unwrap().raw_uuid, price_id.as_bytes().to_vec());
         }
@@ -773,14 +767,14 @@ mod test {
     fn rules_empty_proto_three_violations() {
         let violations = validate_price(&PriceProto::default());
         let fields: Vec<&str> = violations.iter().map(|v| v.field.as_str()).collect();
-        assert_eq!(fields, vec!["security", "mid", "price_type"]);
+        assert_eq!(fields, vec!["security", "price", "price_type"]);
         assert!(violations[0].object_id.is_none());
     }
 
     #[test]
     fn rules_require_valid_returns_validation_error_carrying_violations() {
         let mut p = rules_valid(Uuid::new_v4());
-        p.mid = None;
+        p.price = None;
         let err = require_valid_price(&p).unwrap_err();
         assert!(matches!(err, Error::Validation(_)), "expected Error::Validation, got {:?}", err);
         assert_eq!(err.violations(), validate_price(&p).as_slice());
@@ -802,21 +796,21 @@ mod test {
     fn required_valid_values_have_no_errors() {
         for value in ["1.5", "0", "-1"] {
             let mut p = rules_valid(Uuid::new_v4());
-            p.mid = Some(decimal_proto_str(value));
+            p.price = Some(decimal_proto_str(value));
             assert!(validate_price_required_fields(&p).is_empty(), "{}", value);
         }
     }
 
     #[test]
-    fn required_mid_missing_one_error_naming_mid() {
+    fn required_price_missing_one_error_naming_price() {
         let mut unset = rules_valid(Uuid::new_v4());
-        unset.mid = None;
+        unset.price = None;
         let mut empty = rules_valid(Uuid::new_v4());
-        empty.mid = Some(DecimalValueProto::default());
+        empty.price = Some(DecimalValueProto::default());
         for p in [unset, empty] {
             let messages = required_messages(&validate_price_required_fields(&p));
             assert_eq!(messages.len(), 1, "{:?}", messages);
-            assert!(messages[0].contains("mid"), "{}", messages[0]);
+            assert!(messages[0].contains("price"), "{}", messages[0]);
             assert!(!messages[0].contains("security"), "{}", messages[0]);
         }
     }
@@ -834,10 +828,10 @@ mod test {
         }
     }
 
-    fn assert_names_mid_and_security(errors: &[ErrorProto]) {
+    fn assert_names_price_and_security(errors: &[ErrorProto]) {
         let messages = required_messages(errors);
         assert_eq!(messages.len(), 2, "{:?}", messages);
-        assert!(messages.iter().any(|m| m.contains("mid") && !m.contains("security")), "{:?}", messages);
+        assert!(messages.iter().any(|m| m.contains("price") && !m.contains("security")), "{:?}", messages);
         assert!(messages.iter().any(|m| m.contains("security")), "{:?}", messages);
         assert!(messages.iter().all(|m| !m.contains("price_type")), "{:?}", messages);
     }
@@ -845,16 +839,16 @@ mod test {
     #[test]
     fn required_both_missing_two_errors() {
         let mut p = rules_valid(Uuid::new_v4());
-        p.mid = None;
+        p.price = None;
         p.security = None;
-        assert_names_mid_and_security(&validate_price_required_fields(&p));
+        assert_names_price_and_security(&validate_price_required_fields(&p));
     }
 
     #[test]
     fn required_all_unset_default_proto() {
         // validate_price returns three violations here; price_type must be filtered out.
         assert_eq!(validate_price(&PriceProto::default()).len(), 3);
-        assert_names_mid_and_security(&validate_price_required_fields(&PriceProto::default()));
+        assert_names_price_and_security(&validate_price_required_fields(&PriceProto::default()));
     }
 
     #[test]
@@ -872,7 +866,7 @@ mod test {
     #[test]
     fn compact_only_price_passes_and_both_forms_empty_fails() {
         let mut p = rules_valid(Uuid::new_v4());
-        p.mid = Some(DecimalValueProto {
+        p.price = Some(DecimalValueProto {
             unscaled_value: vec![0x00],
             scale: 0,
             ..Default::default()
@@ -880,35 +874,35 @@ mod test {
         assert!(validate_price_required_fields(&p).is_empty());
         assert!(require_valid_price(&p).is_ok());
 
-        p.mid = Some(DecimalValueProto::default());
+        p.price = Some(DecimalValueProto::default());
         let errors = validate_price_required_fields(&p);
         assert_eq!(errors.len(), 1);
-        assert_eq!(errors[0].violations[0].field, "mid");
+        assert_eq!(errors[0].violations[0].field, "price");
     }
 
     #[test]
     fn try_price_reads_a_decimal_built_from_a_string() {
         let mut p = rules_valid(Uuid::new_v4());
-        p.mid = Some(decimal_proto_str("1.50"));
+        p.price = Some(decimal_proto_str("1.50"));
         let value = PriceWrapper::new(p).try_price().unwrap();
         assert_eq!(value.to_string(), "1.50");
     }
 
     #[test]
-    fn try_price_errors_name_mid() {
+    fn try_price_errors_name_price() {
         let mut p = rules_valid(Uuid::new_v4());
-        p.mid = Some(DecimalValueProto { unscaled_value: vec![0x01], scale: 4097 });
+        p.price = Some(DecimalValueProto { unscaled_value: vec![0x01], scale: 4097 });
         let err = PriceWrapper::new(p.clone()).try_price().unwrap_err();
-        assert_eq!(err.violations()[0].field, "mid");
-        p.mid = None;
+        assert_eq!(err.violations()[0].field, "price");
+        p.price = None;
         let err = PriceWrapper::new(p).try_price().unwrap_err();
-        assert_eq!(err.violations()[0].field, "mid");
+        assert_eq!(err.violations()[0].field, "price");
     }
 
     #[test]
     fn try_price_reads_compact_form() {
         let mut p = rules_valid(Uuid::new_v4());
-        p.mid = Some(decimal_proto(&Decimal::new(-12345, 2)));
+        p.price = Some(decimal_proto(&Decimal::new(-12345, 2)));
         assert_eq!(PriceWrapper::new(p).try_price().unwrap(), Decimal::new(-12345, 2));
     }
 }

@@ -29,7 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * LM-508: bid / ask / mid. Driven by test-fixtures/price/lm-508-cases.json,
+ * LM-508: bid / ask / price. Driven by test-fixtures/price/lm-508-cases.json,
  * which the Python, JS and Rust tests share. Values compare as canonical plain
  * strings ({@code toPlainString()}), so a scale or precision drift fails.
  */
@@ -46,7 +46,7 @@ class PriceBidAskTest {
     }
 
     private static Price quote(JsonObject c) {
-        return new Price(UUID.randomUUID(), side(c, "mid"), side(c, "bid"), side(c, "ask"), null, AS_OF,
+        return new Price(UUID.randomUUID(), side(c, "price"), side(c, "bid"), side(c, "ask"), null, AS_OF,
                 PriceTypeProto.PERCENTAGE);
     }
 
@@ -59,17 +59,17 @@ class PriceBidAskTest {
     }
 
     @Test
-    void legacyBytesReadAsMid() throws IOException {
+    void legacyBytesReadAsPrice() throws IOException {
         JsonObject legacy = cases().getAsJsonObject("legacy");
         PriceProto proto = legacyProto(legacy);
 
-        assertEquals(legacy.get("mid").getAsString(), ProtoSerializationUtil.deserializeBigDecimal(proto.getMid()).toPlainString());
+        assertEquals(legacy.get("price").getAsString(), ProtoSerializationUtil.deserializeBigDecimal(proto.getPrice()).toPlainString());
         assertFalse(proto.hasBid());
         assertFalse(proto.hasAsk());
         Price price = PriceSerializer.getInstance().deserialize(proto);
         assertEquals("99.5", price.getPrice().toPlainString());
-        assertEquals(PriceQuote.Kind.MID, price.getPriceKind());
-        assertEquals("99.5", price.getMid().toPlainString());
+        assertEquals(PriceQuote.Kind.PRICE, price.getPriceKind());
+        assertEquals("99.5", price.getRawPrice().toPlainString());
         assertNull(price.getBid());
         assertNull(price.getAsk());
     }
@@ -87,6 +87,42 @@ class PriceBidAskTest {
                 .build();
 
         assertArrayEquals(old.toByteArray(), rebuilt.toByteArray());
+    }
+
+    @Test
+    void currentReleaseBytesReadAsPrice() throws IOException {
+        // LM-531: v1.1.73 wrote field 10 as mid; the same bytes read as price.
+        JsonObject current = cases().getAsJsonObject("current_release");
+        PriceProto proto = legacyProto(current);
+
+        assertTrue(proto.hasPrice());
+        assertEquals("101.25", current.get("price").getAsString());
+        assertEquals("101.25", ProtoSerializationUtil.deserializeBigDecimal(proto.getPrice()).toPlainString());
+        assertFalse(proto.hasBid());
+        assertFalse(proto.hasAsk());
+        Price price = PriceSerializer.getInstance().deserialize(proto);
+        assertEquals("101.25", price.getRawPrice().toPlainString());
+        assertEquals("101.25", price.getPrice().toPlainString());
+        assertEquals(PriceQuote.Kind.PRICE, price.getPriceKind());
+        assertNull(price.getBid());
+        assertNull(price.getAsk());
+    }
+
+    @Test
+    void priceSetterWritesCurrentReleaseBytes() throws IOException {
+        // LM-531: written with the renamed field, the bytes equal v1.1.73's.
+        JsonObject current = cases().getAsJsonObject("current_release");
+        PriceProto old = legacyProto(current);
+        Price price = new Price(UUID.fromString(current.get("uuid").getAsString()),
+                new BigDecimal(current.get("price").getAsString()), null, null, null,
+                ProtoSerializationUtil.deserializeTimestamp(old.getAsOf()), PriceTypeProto.PERCENTAGE);
+
+        PriceProto rebuilt = PriceSerializer.getInstance().serialize(price).toBuilder()
+                .setSecurity(SecurityProto.newBuilder().setUuid(ProtoSerializationUtil.serializeUUID(
+                        UUID.fromString(current.get("security_uuid").getAsString()))))
+                .build();
+
+        assertEquals(current.get("hex").getAsString(), HexFormat.of().formatHex(rebuilt.toByteArray()));
     }
 
     @Test
@@ -108,12 +144,12 @@ class PriceBidAskTest {
         for (JsonElement e : cases().getAsJsonArray("resolve")) {
             JsonObject c = e.getAsJsonObject();
             String name = c.get("name").getAsString();
-            Price written = Price.forQuote(side(c, "mid"), side(c, "bid"), side(c, "ask"), null, AS_OF,
+            Price written = Price.forQuote(side(c, "price"), side(c, "bid"), side(c, "ask"), null, AS_OF,
                     PriceTypeProto.PERCENTAGE);
             byte[] bytes = PriceSerializer.getInstance().serialize(written).toByteArray();
             Price read = PriceSerializer.getInstance().deserialize(PriceProto.parseFrom(bytes));
 
-            assertEquals(plain(written.getMid()), plain(read.getMid()), name);
+            assertEquals(plain(written.getRawPrice()), plain(read.getRawPrice()), name);
             assertEquals(plain(written.getBid()), plain(read.getBid()), name);
             assertEquals(plain(written.getAsk()), plain(read.getAsk()), name);
             assertEquals(c.get("value").getAsString(), read.getPrice().toPlainString(), name);
@@ -137,7 +173,7 @@ class PriceBidAskTest {
             PriceProto.Builder b = PriceProto.newBuilder()
                     .setSecurity(SecurityProto.newBuilder().setUuid(ProtoSerializationUtil.serializeUUID(UUID.randomUUID())))
                     .setPriceType(PriceTypeProto.PERCENTAGE);
-            if (c.has("mid")) b.setMid(ProtoSerializationUtil.serializeBigDecimal(side(c, "mid")));
+            if (c.has("price")) b.setPrice(ProtoSerializationUtil.serializeBigDecimal(side(c, "price")));
             if (c.has("bid")) b.setBid(ProtoSerializationUtil.serializeBigDecimal(side(c, "bid")));
             if (c.has("ask")) b.setAsk(ProtoSerializationUtil.serializeBigDecimal(side(c, "ask")));
 

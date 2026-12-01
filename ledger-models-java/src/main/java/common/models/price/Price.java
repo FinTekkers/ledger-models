@@ -16,7 +16,7 @@ public class Price extends RawDataModelObject {
     private final Security security;
     private final PriceTypeProto priceType;
     // LM-508: any mix of the three; null is unset. getPrice() resolves them.
-    private BigDecimal mid;
+    private BigDecimal price;
     private final BigDecimal bid;
     private final BigDecimal ask;
 
@@ -39,13 +39,13 @@ public class Price extends RawDataModelObject {
     }
 
     /**
-     * LM-508: a price from any mix of mid, bid and ask; null leaves a side
+     * LM-508: a price from any mix of price, bid and ask; null leaves a side
      * unset. Not validated here: see {@link PriceRules#validate}.
      */
-    public Price(UUID id, BigDecimal mid, BigDecimal bid, BigDecimal ask, Security security, ZonedDateTime asOf,
+    public Price(UUID id, BigDecimal price, BigDecimal bid, BigDecimal ask, Security security, ZonedDateTime asOf,
                  PriceTypeProto priceType) {
         super(id, asOf);
-        this.mid = mid;
+        this.price = price;
         this.bid = bid;
         this.ask = ask;
         this.security = security;
@@ -53,7 +53,7 @@ public class Price extends RawDataModelObject {
     }
 
     /**
-     * The one number this price resolves to: mid if set; else the bid/ask
+     * The one number this price resolves to: price if set; else the bid/ask
      * midpoint when both are set; else the one side that is set. Null when
      * none is set. For new code prefer {@link #getPriceQuote()}, which also
      * says which kind it is; this stays for existing callers.
@@ -63,9 +63,9 @@ public class Price extends RawDataModelObject {
         return quote != null ? quote.value() : null;
     }
 
-    /** The resolved value and its kind (MID, DERIVED_MID, BID or ASK), or null when none is set. */
+    /** The resolved value and its kind (PRICE, DERIVED_MID, BID or ASK), or null when none is set. */
     public PriceQuote getPriceQuote() {
-        return PriceQuote.resolve(mid, bid, ask);
+        return PriceQuote.resolve(price, bid, ask);
     }
 
     /** The kind {@link #getPrice()} returned, or null when none is set. */
@@ -74,9 +74,9 @@ public class Price extends RawDataModelObject {
         return quote != null ? quote.kind() : null;
     }
 
-    /** The raw mid, or null when unset. */
-    public BigDecimal getMid() {
-        return mid;
+    /** The raw price (field 10), or null when unset. {@link #getPrice()} resolves it with bid and ask. */
+    public BigDecimal getRawPrice() {
+        return price;
     }
 
     /** The raw bid, or null when unset. */
@@ -97,9 +97,9 @@ public class Price extends RawDataModelObject {
         return priceType;
     }
 
-    /** Sets the mid (LM-508); bid and ask are unchanged. */
+    /** Sets the raw price (field 10); bid and ask are unchanged. */
     public void setPrice(BigDecimal price) {
-        this.mid = price;
+        this.price = price;
     }
 
     /**
@@ -131,17 +131,17 @@ public class Price extends RawDataModelObject {
     }
 
     /**
-     * LM-508: a price from any mix of mid, bid and ask (null leaves a side
+     * LM-508: a price from any mix of price, bid and ask (null leaves a side
      * unset), with {@code priceType} resolved as {@link #forTrade(BigDecimal,
      * Security, ZonedDateTime, PriceTypeProto)} does.
      *
      * @throws common.models.errors.NoDefaultPriceTypeError when the type is
      *         omitted and the product has no default
      */
-    public static Price forQuote(BigDecimal mid, BigDecimal bid, BigDecimal ask, Security security, ZonedDateTime asOf,
+    public static Price forQuote(BigDecimal price, BigDecimal bid, BigDecimal ask, Security security, ZonedDateTime asOf,
                                  PriceTypeProto priceType) {
         PriceTypeProto resolved = DefaultPriceTypes.resolve(security != null ? security.getProto() : null, priceType);
-        return new Price(UUID.randomUUID(), mid, bid, ask, security, asOf, resolved);
+        return new Price(UUID.randomUUID(), price, bid, ask, security, asOf, resolved);
     }
 
     /**

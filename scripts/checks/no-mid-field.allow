@@ -1,0 +1,25 @@
+# no-mid-field.sh allowlist (LM-531): <path><TAB><text>. A hit is allowed
+# when its line contains <text>, or <text> is * for the whole file. Keep this
+# to the LM-508 / LM-531 release notes and field-change specs, the fixture
+# provenance and the tests that name the old field.
+
+# The LM-531 check itself.
+scripts/checks/no-mid-field.sh	*
+scripts/checks/no-mid-field.allow	*
+scripts/checks/no-mid-field.test.sh	*
+
+# Release notes: the old -> new name tables.
+docs/release-notes/lm-508.md	*
+docs/release-notes/lm-531.md	*
+
+# Field-change specs for wire-diff.py rules lm508 and lm531, and their tests.
+test-fixtures/field-changes/lm-508.json	*
+test-fixtures/field-changes/lm-531.json	*
+ledger-models-python/test/requests/test_wire_diff_lm508.py	"new_name": "mid"
+ledger-models-python/test/requests/test_wire_diff_lm531.py	"old_name": "mid"
+
+# How the current_release bytes were written with v1.1.73 bindings.
+test-fixtures/price/lm-508-cases.json	"source": "LM-531: PriceProto bytes written by the current release, v1.1.73
+
+# Proto JSON never has the old key.
+ledger-models-python/test/models/price/test_price_bid_ask.py	assert "mid" not in out

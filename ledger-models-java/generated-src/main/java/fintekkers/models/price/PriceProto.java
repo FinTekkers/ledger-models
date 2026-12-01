@@ -222,45 +222,54 @@ private static final long serialVersionUID = 0L;
     return validTo_ == null ? fintekkers.models.util.LocalTimestamp.LocalTimestampProto.getDefaultInstance() : validTo_;
   }
 
-  public static final int MID_FIELD_NUMBER = 10;
-  private fintekkers.models.util.DecimalValue.DecimalValueProto mid_;
+  public static final int PRICE_FIELD_NUMBER = 10;
+  private fintekkers.models.util.DecimalValue.DecimalValueProto price_;
   /**
    * <pre>
-   * The mid. Field 10 was named `price` before LM-508; the wire is
-   * unchanged, so a price written then reads as a mid. Optional.
+   * The price. For a quote: the mid (bid/ask midpoint) when published.
+   * For a trade (our own transaction, price_source TRADE, or a reported
+   * market trade): the executed price. For a close or end-of-day value:
+   * that value. Optional; in price_type units. Named `price` before
+   * LM-508 and again from LM-531; the number and type never changed.
    * </pre>
    *
-   * <code>.fintekkers.models.util.DecimalValueProto mid = 10;</code>
-   * @return Whether the mid field is set.
+   * <code>.fintekkers.models.util.DecimalValueProto price = 10;</code>
+   * @return Whether the price field is set.
    */
   @java.lang.Override
-  public boolean hasMid() {
-    return mid_ != null;
+  public boolean hasPrice() {
+    return price_ != null;
   }
   /**
    * <pre>
-   * The mid. Field 10 was named `price` before LM-508; the wire is
-   * unchanged, so a price written then reads as a mid. Optional.
+   * The price. For a quote: the mid (bid/ask midpoint) when published.
+   * For a trade (our own transaction, price_source TRADE, or a reported
+   * market trade): the executed price. For a close or end-of-day value:
+   * that value. Optional; in price_type units. Named `price` before
+   * LM-508 and again from LM-531; the number and type never changed.
    * </pre>
    *
-   * <code>.fintekkers.models.util.DecimalValueProto mid = 10;</code>
-   * @return The mid.
+   * <code>.fintekkers.models.util.DecimalValueProto price = 10;</code>
+   * @return The price.
    */
   @java.lang.Override
-  public fintekkers.models.util.DecimalValue.DecimalValueProto getMid() {
-    return mid_ == null ? fintekkers.models.util.DecimalValue.DecimalValueProto.getDefaultInstance() : mid_;
+  public fintekkers.models.util.DecimalValue.DecimalValueProto getPrice() {
+    return price_ == null ? fintekkers.models.util.DecimalValue.DecimalValueProto.getDefaultInstance() : price_;
   }
   /**
    * <pre>
-   * The mid. Field 10 was named `price` before LM-508; the wire is
-   * unchanged, so a price written then reads as a mid. Optional.
+   * The price. For a quote: the mid (bid/ask midpoint) when published.
+   * For a trade (our own transaction, price_source TRADE, or a reported
+   * market trade): the executed price. For a close or end-of-day value:
+   * that value. Optional; in price_type units. Named `price` before
+   * LM-508 and again from LM-531; the number and type never changed.
    * </pre>
    *
-   * <code>.fintekkers.models.util.DecimalValueProto mid = 10;</code>
+   * <code>.fintekkers.models.util.DecimalValueProto price = 10;</code>
    */
   @java.lang.Override
-  public fintekkers.models.util.DecimalValue.DecimalValueProtoOrBuilder getMidOrBuilder() {
-    return mid_ == null ? fintekkers.models.util.DecimalValue.DecimalValueProto.getDefaultInstance() : mid_;
+  public fintekkers.models.util.DecimalValue.DecimalValueProtoOrBuilder getPriceOrBuilder() {
+    return price_ == null ? fintekkers.models.util.DecimalValue.DecimalValueProto.getDefaultInstance() : price_;
   }
 
   public static final int SECURITY_FIELD_NUMBER = 11;
@@ -293,7 +302,7 @@ private static final long serialVersionUID = 0L;
   private int priceType_ = 0;
   /**
    * <pre>
-   * The unit of mid, bid and ask.
+   * The unit of price, bid and ask.
    * </pre>
    *
    * <code>.fintekkers.models.price.PriceTypeProto price_type = 12;</code>
@@ -304,7 +313,7 @@ private static final long serialVersionUID = 0L;
   }
   /**
    * <pre>
-   * The unit of mid, bid and ask.
+   * The unit of price, bid and ask.
    * </pre>
    *
    * <code>.fintekkers.models.price.PriceTypeProto price_type = 12;</code>
@@ -447,8 +456,8 @@ private static final long serialVersionUID = 0L;
     if (validTo_ != null) {
       output.writeMessage(9, getValidTo());
     }
-    if (mid_ != null) {
-      output.writeMessage(10, getMid());
+    if (price_ != null) {
+      output.writeMessage(10, getPrice());
     }
     if (security_ != null) {
       output.writeMessage(11, getSecurity());
@@ -502,9 +511,9 @@ private static final long serialVersionUID = 0L;
       size += com.google.protobuf.CodedOutputStream
         .computeMessageSize(9, getValidTo());
     }
-    if (mid_ != null) {
+    if (price_ != null) {
       size += com.google.protobuf.CodedOutputStream
-        .computeMessageSize(10, getMid());
+        .computeMessageSize(10, getPrice());
     }
     if (security_ != null) {
       size += com.google.protobuf.CodedOutputStream
@@ -569,10 +578,10 @@ private static final long serialVersionUID = 0L;
       if (!getValidTo()
           .equals(other.getValidTo())) return false;
     }
-    if (hasMid() != other.hasMid()) return false;
-    if (hasMid()) {
-      if (!getMid()
-          .equals(other.getMid())) return false;
+    if (hasPrice() != other.hasPrice()) return false;
+    if (hasPrice()) {
+      if (!getPrice()
+          .equals(other.getPrice())) return false;
     }
     if (hasSecurity() != other.hasSecurity()) return false;
     if (hasSecurity()) {
@@ -627,9 +636,9 @@ private static final long serialVersionUID = 0L;
       hash = (37 * hash) + VALID_TO_FIELD_NUMBER;
       hash = (53 * hash) + getValidTo().hashCode();
     }
-    if (hasMid()) {
-      hash = (37 * hash) + MID_FIELD_NUMBER;
-      hash = (53 * hash) + getMid().hashCode();
+    if (hasPrice()) {
+      hash = (37 * hash) + PRICE_FIELD_NUMBER;
+      hash = (53 * hash) + getPrice().hashCode();
     }
     if (hasSecurity()) {
       hash = (37 * hash) + SECURITY_FIELD_NUMBER;
@@ -803,10 +812,10 @@ private static final long serialVersionUID = 0L;
         validToBuilder_.dispose();
         validToBuilder_ = null;
       }
-      mid_ = null;
-      if (midBuilder_ != null) {
-        midBuilder_.dispose();
-        midBuilder_ = null;
+      price_ = null;
+      if (priceBuilder_ != null) {
+        priceBuilder_.dispose();
+        priceBuilder_ = null;
       }
       security_ = null;
       if (securityBuilder_ != null) {
@@ -890,9 +899,9 @@ private static final long serialVersionUID = 0L;
             : validToBuilder_.build();
       }
       if (((from_bitField0_ & 0x00000080) != 0)) {
-        result.mid_ = midBuilder_ == null
-            ? mid_
-            : midBuilder_.build();
+        result.price_ = priceBuilder_ == null
+            ? price_
+            : priceBuilder_.build();
       }
       if (((from_bitField0_ & 0x00000100) != 0)) {
         result.security_ = securityBuilder_ == null
@@ -982,8 +991,8 @@ private static final long serialVersionUID = 0L;
       if (other.hasValidTo()) {
         mergeValidTo(other.getValidTo());
       }
-      if (other.hasMid()) {
-        mergeMid(other.getMid());
+      if (other.hasPrice()) {
+        mergePrice(other.getPrice());
       }
       if (other.hasSecurity()) {
         mergeSecurity(other.getSecurity());
@@ -1073,7 +1082,7 @@ private static final long serialVersionUID = 0L;
             } // case 74
             case 82: {
               input.readMessage(
-                  getMidFieldBuilder().getBuilder(),
+                  getPriceFieldBuilder().getBuilder(),
                   extensionRegistry);
               bitField0_ |= 0x00000080;
               break;
@@ -1857,53 +1866,62 @@ private static final long serialVersionUID = 0L;
       return validToBuilder_;
     }
 
-    private fintekkers.models.util.DecimalValue.DecimalValueProto mid_;
+    private fintekkers.models.util.DecimalValue.DecimalValueProto price_;
     private com.google.protobuf.SingleFieldBuilderV3<
-        fintekkers.models.util.DecimalValue.DecimalValueProto, fintekkers.models.util.DecimalValue.DecimalValueProto.Builder, fintekkers.models.util.DecimalValue.DecimalValueProtoOrBuilder> midBuilder_;
+        fintekkers.models.util.DecimalValue.DecimalValueProto, fintekkers.models.util.DecimalValue.DecimalValueProto.Builder, fintekkers.models.util.DecimalValue.DecimalValueProtoOrBuilder> priceBuilder_;
     /**
      * <pre>
-     * The mid. Field 10 was named `price` before LM-508; the wire is
-     * unchanged, so a price written then reads as a mid. Optional.
+     * The price. For a quote: the mid (bid/ask midpoint) when published.
+     * For a trade (our own transaction, price_source TRADE, or a reported
+     * market trade): the executed price. For a close or end-of-day value:
+     * that value. Optional; in price_type units. Named `price` before
+     * LM-508 and again from LM-531; the number and type never changed.
      * </pre>
      *
-     * <code>.fintekkers.models.util.DecimalValueProto mid = 10;</code>
-     * @return Whether the mid field is set.
+     * <code>.fintekkers.models.util.DecimalValueProto price = 10;</code>
+     * @return Whether the price field is set.
      */
-    public boolean hasMid() {
+    public boolean hasPrice() {
       return ((bitField0_ & 0x00000080) != 0);
     }
     /**
      * <pre>
-     * The mid. Field 10 was named `price` before LM-508; the wire is
-     * unchanged, so a price written then reads as a mid. Optional.
+     * The price. For a quote: the mid (bid/ask midpoint) when published.
+     * For a trade (our own transaction, price_source TRADE, or a reported
+     * market trade): the executed price. For a close or end-of-day value:
+     * that value. Optional; in price_type units. Named `price` before
+     * LM-508 and again from LM-531; the number and type never changed.
      * </pre>
      *
-     * <code>.fintekkers.models.util.DecimalValueProto mid = 10;</code>
-     * @return The mid.
+     * <code>.fintekkers.models.util.DecimalValueProto price = 10;</code>
+     * @return The price.
      */
-    public fintekkers.models.util.DecimalValue.DecimalValueProto getMid() {
-      if (midBuilder_ == null) {
-        return mid_ == null ? fintekkers.models.util.DecimalValue.DecimalValueProto.getDefaultInstance() : mid_;
+    public fintekkers.models.util.DecimalValue.DecimalValueProto getPrice() {
+      if (priceBuilder_ == null) {
+        return price_ == null ? fintekkers.models.util.DecimalValue.DecimalValueProto.getDefaultInstance() : price_;
       } else {
-        return midBuilder_.getMessage();
+        return priceBuilder_.getMessage();
       }
     }
     /**
      * <pre>
-     * The mid. Field 10 was named `price` before LM-508; the wire is
-     * unchanged, so a price written then reads as a mid. Optional.
+     * The price. For a quote: the mid (bid/ask midpoint) when published.
+     * For a trade (our own transaction, price_source TRADE, or a reported
+     * market trade): the executed price. For a close or end-of-day value:
+     * that value. Optional; in price_type units. Named `price` before
+     * LM-508 and again from LM-531; the number and type never changed.
      * </pre>
      *
-     * <code>.fintekkers.models.util.DecimalValueProto mid = 10;</code>
+     * <code>.fintekkers.models.util.DecimalValueProto price = 10;</code>
      */
-    public Builder setMid(fintekkers.models.util.DecimalValue.DecimalValueProto value) {
-      if (midBuilder_ == null) {
+    public Builder setPrice(fintekkers.models.util.DecimalValue.DecimalValueProto value) {
+      if (priceBuilder_ == null) {
         if (value == null) {
           throw new NullPointerException();
         }
-        mid_ = value;
+        price_ = value;
       } else {
-        midBuilder_.setMessage(value);
+        priceBuilder_.setMessage(value);
       }
       bitField0_ |= 0x00000080;
       onChanged();
@@ -1911,18 +1929,21 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The mid. Field 10 was named `price` before LM-508; the wire is
-     * unchanged, so a price written then reads as a mid. Optional.
+     * The price. For a quote: the mid (bid/ask midpoint) when published.
+     * For a trade (our own transaction, price_source TRADE, or a reported
+     * market trade): the executed price. For a close or end-of-day value:
+     * that value. Optional; in price_type units. Named `price` before
+     * LM-508 and again from LM-531; the number and type never changed.
      * </pre>
      *
-     * <code>.fintekkers.models.util.DecimalValueProto mid = 10;</code>
+     * <code>.fintekkers.models.util.DecimalValueProto price = 10;</code>
      */
-    public Builder setMid(
+    public Builder setPrice(
         fintekkers.models.util.DecimalValue.DecimalValueProto.Builder builderForValue) {
-      if (midBuilder_ == null) {
-        mid_ = builderForValue.build();
+      if (priceBuilder_ == null) {
+        price_ = builderForValue.build();
       } else {
-        midBuilder_.setMessage(builderForValue.build());
+        priceBuilder_.setMessage(builderForValue.build());
       }
       bitField0_ |= 0x00000080;
       onChanged();
@@ -1930,23 +1951,26 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The mid. Field 10 was named `price` before LM-508; the wire is
-     * unchanged, so a price written then reads as a mid. Optional.
+     * The price. For a quote: the mid (bid/ask midpoint) when published.
+     * For a trade (our own transaction, price_source TRADE, or a reported
+     * market trade): the executed price. For a close or end-of-day value:
+     * that value. Optional; in price_type units. Named `price` before
+     * LM-508 and again from LM-531; the number and type never changed.
      * </pre>
      *
-     * <code>.fintekkers.models.util.DecimalValueProto mid = 10;</code>
+     * <code>.fintekkers.models.util.DecimalValueProto price = 10;</code>
      */
-    public Builder mergeMid(fintekkers.models.util.DecimalValue.DecimalValueProto value) {
-      if (midBuilder_ == null) {
+    public Builder mergePrice(fintekkers.models.util.DecimalValue.DecimalValueProto value) {
+      if (priceBuilder_ == null) {
         if (((bitField0_ & 0x00000080) != 0) &&
-          mid_ != null &&
-          mid_ != fintekkers.models.util.DecimalValue.DecimalValueProto.getDefaultInstance()) {
-          getMidBuilder().mergeFrom(value);
+          price_ != null &&
+          price_ != fintekkers.models.util.DecimalValue.DecimalValueProto.getDefaultInstance()) {
+          getPriceBuilder().mergeFrom(value);
         } else {
-          mid_ = value;
+          price_ = value;
         }
       } else {
-        midBuilder_.mergeFrom(value);
+        priceBuilder_.mergeFrom(value);
       }
       bitField0_ |= 0x00000080;
       onChanged();
@@ -1954,71 +1978,83 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The mid. Field 10 was named `price` before LM-508; the wire is
-     * unchanged, so a price written then reads as a mid. Optional.
+     * The price. For a quote: the mid (bid/ask midpoint) when published.
+     * For a trade (our own transaction, price_source TRADE, or a reported
+     * market trade): the executed price. For a close or end-of-day value:
+     * that value. Optional; in price_type units. Named `price` before
+     * LM-508 and again from LM-531; the number and type never changed.
      * </pre>
      *
-     * <code>.fintekkers.models.util.DecimalValueProto mid = 10;</code>
+     * <code>.fintekkers.models.util.DecimalValueProto price = 10;</code>
      */
-    public Builder clearMid() {
+    public Builder clearPrice() {
       bitField0_ = (bitField0_ & ~0x00000080);
-      mid_ = null;
-      if (midBuilder_ != null) {
-        midBuilder_.dispose();
-        midBuilder_ = null;
+      price_ = null;
+      if (priceBuilder_ != null) {
+        priceBuilder_.dispose();
+        priceBuilder_ = null;
       }
       onChanged();
       return this;
     }
     /**
      * <pre>
-     * The mid. Field 10 was named `price` before LM-508; the wire is
-     * unchanged, so a price written then reads as a mid. Optional.
+     * The price. For a quote: the mid (bid/ask midpoint) when published.
+     * For a trade (our own transaction, price_source TRADE, or a reported
+     * market trade): the executed price. For a close or end-of-day value:
+     * that value. Optional; in price_type units. Named `price` before
+     * LM-508 and again from LM-531; the number and type never changed.
      * </pre>
      *
-     * <code>.fintekkers.models.util.DecimalValueProto mid = 10;</code>
+     * <code>.fintekkers.models.util.DecimalValueProto price = 10;</code>
      */
-    public fintekkers.models.util.DecimalValue.DecimalValueProto.Builder getMidBuilder() {
+    public fintekkers.models.util.DecimalValue.DecimalValueProto.Builder getPriceBuilder() {
       bitField0_ |= 0x00000080;
       onChanged();
-      return getMidFieldBuilder().getBuilder();
+      return getPriceFieldBuilder().getBuilder();
     }
     /**
      * <pre>
-     * The mid. Field 10 was named `price` before LM-508; the wire is
-     * unchanged, so a price written then reads as a mid. Optional.
+     * The price. For a quote: the mid (bid/ask midpoint) when published.
+     * For a trade (our own transaction, price_source TRADE, or a reported
+     * market trade): the executed price. For a close or end-of-day value:
+     * that value. Optional; in price_type units. Named `price` before
+     * LM-508 and again from LM-531; the number and type never changed.
      * </pre>
      *
-     * <code>.fintekkers.models.util.DecimalValueProto mid = 10;</code>
+     * <code>.fintekkers.models.util.DecimalValueProto price = 10;</code>
      */
-    public fintekkers.models.util.DecimalValue.DecimalValueProtoOrBuilder getMidOrBuilder() {
-      if (midBuilder_ != null) {
-        return midBuilder_.getMessageOrBuilder();
+    public fintekkers.models.util.DecimalValue.DecimalValueProtoOrBuilder getPriceOrBuilder() {
+      if (priceBuilder_ != null) {
+        return priceBuilder_.getMessageOrBuilder();
       } else {
-        return mid_ == null ?
-            fintekkers.models.util.DecimalValue.DecimalValueProto.getDefaultInstance() : mid_;
+        return price_ == null ?
+            fintekkers.models.util.DecimalValue.DecimalValueProto.getDefaultInstance() : price_;
       }
     }
     /**
      * <pre>
-     * The mid. Field 10 was named `price` before LM-508; the wire is
-     * unchanged, so a price written then reads as a mid. Optional.
+     * The price. For a quote: the mid (bid/ask midpoint) when published.
+     * For a trade (our own transaction, price_source TRADE, or a reported
+     * market trade): the executed price. For a close or end-of-day value:
+     * that value. Optional; in price_type units. Named `price` before
+     * LM-508 and again from LM-531; the number and type never changed.
      * </pre>
      *
-     * <code>.fintekkers.models.util.DecimalValueProto mid = 10;</code>
+     * <code>.fintekkers.models.util.DecimalValueProto price = 10;</code>
      */
     private com.google.protobuf.SingleFieldBuilderV3<
         fintekkers.models.util.DecimalValue.DecimalValueProto, fintekkers.models.util.DecimalValue.DecimalValueProto.Builder, fintekkers.models.util.DecimalValue.DecimalValueProtoOrBuilder> 
-        getMidFieldBuilder() {
-      if (midBuilder_ == null) {
-        midBuilder_ = new com.google.protobuf.SingleFieldBuilderV3<
+        getPriceFieldBuilder() {
+      if (priceBuilder_ == null) {
+        priceBuilder_ = new com.google.protobuf.SingleFieldBuilderV3<
             fintekkers.models.util.DecimalValue.DecimalValueProto, fintekkers.models.util.DecimalValue.DecimalValueProto.Builder, fintekkers.models.util.DecimalValue.DecimalValueProtoOrBuilder>(
-                getMid(),
+                getPrice(),
                 getParentForChildren(),
                 isClean());
-        mid_ = null;
+        price_ = null;
       }
-      return midBuilder_;
+      return priceBuilder_;
     }
 
     private fintekkers.models.security.SecurityProto security_;
@@ -2143,7 +2179,7 @@ private static final long serialVersionUID = 0L;
     private int priceType_ = 0;
     /**
      * <pre>
-     * The unit of mid, bid and ask.
+     * The unit of price, bid and ask.
      * </pre>
      *
      * <code>.fintekkers.models.price.PriceTypeProto price_type = 12;</code>
@@ -2154,7 +2190,7 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The unit of mid, bid and ask.
+     * The unit of price, bid and ask.
      * </pre>
      *
      * <code>.fintekkers.models.price.PriceTypeProto price_type = 12;</code>
@@ -2169,7 +2205,7 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The unit of mid, bid and ask.
+     * The unit of price, bid and ask.
      * </pre>
      *
      * <code>.fintekkers.models.price.PriceTypeProto price_type = 12;</code>
@@ -2182,7 +2218,7 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The unit of mid, bid and ask.
+     * The unit of price, bid and ask.
      * </pre>
      *
      * <code>.fintekkers.models.price.PriceTypeProto price_type = 12;</code>
@@ -2200,7 +2236,7 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The unit of mid, bid and ask.
+     * The unit of price, bid and ask.
      * </pre>
      *
      * <code>.fintekkers.models.price.PriceTypeProto price_type = 12;</code>

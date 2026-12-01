@@ -10,7 +10,7 @@ import { Decimal } from "decimal.js";
  * proto has no enum for it. See docs/adr/price_bid_ask_mid.md.
  */
 export declare enum PriceKind {
-    MID = "MID",
+    PRICE = "PRICE",
     DERIVED_MID = "DERIVED_MID",
     BID = "BID",
     ASK = "ASK"
@@ -22,7 +22,7 @@ export type PriceQuote = {
 };
 /** Any mix of the three sides; an absent one is left unset. */
 export type PriceSides = {
-    mid?: Decimal;
+    price?: Decimal;
     bid?: Decimal;
     ask?: Decimal;
 };
@@ -48,7 +48,7 @@ declare class Price {
      */
     static create(price: Decimal, security: Security | null | undefined, asOf: ZonedDateTime, priceType?: PriceTypeProto): Price;
     /**
-     * LM-508: a price from any mix of mid, bid and ask; an absent side is
+     * LM-508: a price from any mix of price, bid and ask; an absent side is
      * left unset. price_type is set only when `priceType` is given. Not
      * validated here: see price_rules.validate.
      */
@@ -69,18 +69,18 @@ declare class Price {
      */
     private ensureHydrated;
     /**
-     * The one number this price resolves to: mid if set; else the bid/ask
+     * The one number this price resolves to: price if set; else the bid/ask
      * midpoint when both are set; else the one side that is set. Throws a
-     * ModelValidationError on `mid` when none is set. For new code prefer
+     * ModelValidationError on `price` when none is set. For new code prefer
      * getPriceQuote(), which also says which kind it is.
      */
     getPrice(): Decimal;
-    /** The kind getPrice() returned (MID, DERIVED_MID, BID or ASK). */
+    /** The kind getPrice() returned (PRICE, DERIVED_MID, BID or ASK). */
     getPriceKind(): PriceKind;
-    /** The resolved value and its kind. Throws a ModelValidationError on `mid` when none is set. */
+    /** The resolved value and its kind. Throws a ModelValidationError on `price` when none is set. */
     getPriceQuote(): PriceQuote;
-    /** The raw mid, or undefined when unset. */
-    getMid(): Decimal | undefined;
+    /** The raw price (field 10), or undefined when unset. getPrice() resolves it with bid and ask. */
+    getRawPrice(): Decimal | undefined;
     /** The raw bid, or undefined when unset. */
     getBid(): Decimal | undefined;
     /** The raw ask, or undefined when unset. */
@@ -100,7 +100,7 @@ declare class Price {
 }
 /**
  * LM-508: the decimal a price resolves to, read from the proto as given (a
- * link is not hydrated): mid, bid or ask as is, or the exact bid/ask midpoint
+ * link is not hydrated): price, bid or ask as is, or the exact bid/ask midpoint
  * as a new decimal. Undefined when none is set. Same order as
  * Price.getPrice(); for pricer inputs and other proto-level readers.
  */

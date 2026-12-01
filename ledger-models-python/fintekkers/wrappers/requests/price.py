@@ -74,8 +74,8 @@ class CreatePriceRequest:
 
         Parameters:
             security: SecurityProto (or Security wrapper) for this price.
-            price: Decimal or int mid (a float raises TypeError); None leaves
-                the mid unset (LM-508: field 10 is now named mid).
+            price: Decimal or int price (a float raises TypeError); None leaves
+                the price unset.
             as_of_date: datetime for the price observation; defaults to now.
             price_uuid: deterministic UUID for idempotency; defaults to uuid4().
             bid, ask: optional Decimal or int bid and ask (LM-508).
@@ -95,7 +95,7 @@ class CreatePriceRequest:
                 uuid=UUIDProto(raw_uuid=price_uuid.bytes),
                 as_of=as_of_proto,
                 valid_from=as_of_proto,
-                mid=None if price is None else ProtoSerializationUtil.serialize(price),
+                price=None if price is None else ProtoSerializationUtil.serialize(price),
                 bid=None if bid is None else ProtoSerializationUtil.serialize(bid),
                 ask=None if ask is None else ProtoSerializationUtil.serialize(ask),
                 security=security_proto,

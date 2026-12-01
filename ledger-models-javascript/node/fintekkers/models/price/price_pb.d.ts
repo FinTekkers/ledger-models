@@ -45,10 +45,10 @@ export class PriceProto extends jspb.Message {
     getValidTo(): fintekkers_models_util_local_timestamp_pb.LocalTimestampProto | undefined;
     setValidTo(value?: fintekkers_models_util_local_timestamp_pb.LocalTimestampProto): PriceProto;
 
-    hasMid(): boolean;
-    clearMid(): void;
-    getMid(): fintekkers_models_util_decimal_value_pb.DecimalValueProto | undefined;
-    setMid(value?: fintekkers_models_util_decimal_value_pb.DecimalValueProto): PriceProto;
+    hasPrice(): boolean;
+    clearPrice(): void;
+    getPrice(): fintekkers_models_util_decimal_value_pb.DecimalValueProto | undefined;
+    setPrice(value?: fintekkers_models_util_decimal_value_pb.DecimalValueProto): PriceProto;
 
     hasSecurity(): boolean;
     clearSecurity(): void;
@@ -88,7 +88,7 @@ export namespace PriceProto {
         isLink: boolean,
         validFrom?: fintekkers_models_util_local_timestamp_pb.LocalTimestampProto.AsObject,
         validTo?: fintekkers_models_util_local_timestamp_pb.LocalTimestampProto.AsObject,
-        mid?: fintekkers_models_util_decimal_value_pb.DecimalValueProto.AsObject,
+        price?: fintekkers_models_util_decimal_value_pb.DecimalValueProto.AsObject,
         security?: fintekkers_models_security_security_pb.SecurityProto.AsObject,
         priceType: fintekkers_models_price_price_type_pb.PriceTypeProto,
         priceSource: fintekkers_models_price_price_source_pb.PriceSourceProto,

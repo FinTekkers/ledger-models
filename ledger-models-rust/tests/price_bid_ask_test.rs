@@ -1,4 +1,4 @@
-//! LM-508: PriceProto bid / ask / mid. Driven by
+//! LM-508: PriceProto bid / ask / price. Driven by
 //! test-fixtures/price/lm-508-cases.json, which the Java, Python and JS tests
 //! share. Values compare as canonical plain strings (`Decimal::to_string`
 //! keeps the scale), so a scale or precision drift fails.
@@ -52,7 +52,7 @@ fn side(c: &Value, key: &str) -> Option<Decimal> {
 
 fn kind(name: &str) -> PriceKind {
     match name {
-        "MID" => PriceKind::Mid,
+        "PRICE" => PriceKind::Price,
         "DERIVED_MID" => PriceKind::DerivedMid,
         "BID" => PriceKind::Bid,
         "ASK" => PriceKind::Ask,
@@ -60,11 +60,11 @@ fn kind(name: &str) -> PriceKind {
     }
 }
 
-/// A quote built with the builder: any mix of mid, bid and ask.
+/// A quote built with the builder: any mix of price, bid and ask.
 fn quote(c: &Value) -> PriceProto {
     let mut b = PriceProtoBuilder::new().price_type(PriceTypeProto::Percentage);
-    if let Some(v) = side(c, "mid") {
-        b = b.mid(DecimalWrapper::from(v));
+    if let Some(v) = side(c, "price") {
+        b = b.price(DecimalWrapper::from(v));
     }
     if let Some(v) = side(c, "bid") {
         b = b.bid(DecimalWrapper::from(v));
@@ -88,16 +88,16 @@ fn expected(c: &Value, key: &str) -> Option<String> {
 }
 
 #[test]
-fn legacy_bytes_read_as_mid() {
+fn legacy_bytes_read_as_price() {
     let (legacy, proto) = legacy();
 
-    assert_eq!(decode_decimal(proto.mid.as_ref().expect("mid")).expect("decode").to_canonical_string(), legacy["mid"]);
+    assert_eq!(decode_decimal(proto.price.as_ref().expect("price")).expect("decode").to_canonical_string(), legacy["price"]);
     assert!(proto.bid.is_none());
     assert!(proto.ask.is_none());
     let price = PriceWrapper::new(proto);
     assert_eq!(price.try_price().expect("price").to_string(), "99.5");
-    assert_eq!(price.try_price_kind().expect("kind"), PriceKind::Mid);
-    assert_eq!(plain(price.try_mid().expect("mid")), Some("99.5".to_string()));
+    assert_eq!(price.try_price_kind().expect("kind"), PriceKind::Price);
+    assert_eq!(plain(price.try_raw_price().expect("price")), Some("99.5".to_string()));
     assert_eq!(price.try_bid().expect("bid"), None);
     assert_eq!(price.try_ask().expect("ask"), None);
 }
@@ -117,6 +117,43 @@ fn one_number_helper_rebuilds_legacy_bytes_exactly() {
     rebuilt.valid_from = None;
 
     assert_eq!(hex(&rebuilt.encode_to_vec()), legacy["hex"].as_str().expect("hex"));
+}
+
+#[test]
+fn current_release_bytes_read_as_price() {
+    // LM-531: v1.1.73 wrote field 10 as mid; the same bytes read as price.
+    let current = cases()["current_release"].clone();
+    let proto = PriceProto::decode(unhex(current["hex"].as_str().expect("hex")).as_slice()).expect("decode");
+
+    assert_eq!(current["price"], "101.25");
+    assert_eq!(decode_decimal(proto.price.as_ref().expect("price")).expect("decode").to_canonical_string(), "101.25");
+    assert!(proto.bid.is_none());
+    assert!(proto.ask.is_none());
+    let price = PriceWrapper::new(proto);
+    assert_eq!(plain(price.try_raw_price().expect("price")), Some("101.25".to_string()));
+    assert_eq!(price.try_price().expect("price").to_string(), "101.25");
+    assert_eq!(price.try_price_kind().expect("kind"), PriceKind::Price);
+    assert_eq!(price.try_bid().expect("bid"), None);
+    assert_eq!(price.try_ask().expect("ask"), None);
+}
+
+#[test]
+fn price_setter_writes_current_release_bytes() {
+    // LM-531: written with the renamed field, the bytes equal v1.1.73's.
+    let current = cases()["current_release"].clone();
+    let old = PriceProto::decode(unhex(current["hex"].as_str().expect("hex")).as_slice()).expect("decode");
+    let mut rebuilt = PriceProtoBuilder::new()
+        .uuid(UUIDWrapper::new(uuid(current["uuid"].as_str().expect("uuid"))))
+        .as_of(LocalTimestampWrapper::new(old.as_of.clone().expect("as_of")))
+        .price(DecimalWrapper::from(Decimal::from_str(current["price"].as_str().expect("price")).expect("decimal")))
+        .security(SecurityProto { uuid: Some(uuid(current["security_uuid"].as_str().expect("uuid"))), ..Default::default() })
+        .price_type(PriceTypeProto::Percentage)
+        .build()
+        .expect("build");
+    // The builder also stamps valid_from with the clock; v1.1.73's price has none.
+    rebuilt.valid_from = None;
+
+    assert_eq!(hex(&rebuilt.encode_to_vec()), current["hex"].as_str().expect("hex"));
 }
 
 #[test]
@@ -141,7 +178,7 @@ fn stored_quote_reads_back_unchanged() {
         let bytes = quote(c).encode_to_vec();
         let read = PriceWrapper::new(PriceProto::decode(bytes.as_slice()).expect("decode"));
 
-        assert_eq!(plain(read.try_mid().expect("mid")), expected(c, "mid"), "{}", name(c));
+        assert_eq!(plain(read.try_raw_price().expect("price")), expected(c, "price"), "{}", name(c));
         assert_eq!(plain(read.try_bid().expect("bid")), expected(c, "bid"), "{}", name(c));
         assert_eq!(plain(read.try_ask().expect("ask")), expected(c, "ask"), "{}", name(c));
         assert_eq!(read.try_price().expect("price").to_string(), c["value"].as_str().expect("value"), "{}", name(c));
@@ -150,7 +187,7 @@ fn stored_quote_reads_back_unchanged() {
 }
 
 #[test]
-fn no_side_set_is_a_validation_error_on_mid() {
+fn no_side_set_is_a_validation_error_on_price() {
     let price = PriceWrapper::new(PriceProto::default());
     for err in [
         price.try_price().unwrap_err(),
@@ -158,13 +195,13 @@ fn no_side_set_is_a_validation_error_on_mid() {
         price.try_price_quote().unwrap_err(),
     ] {
         assert!(matches!(err, Error::Validation(_)), "{err:?}");
-        assert_eq!(err.violations()[0].field, "mid");
+        assert_eq!(err.violations()[0].field, "price");
     }
     assert_eq!(resolved_price_decimal(&PriceProto::default()).expect("resolve"), None);
 
     let err = PriceProtoBuilder::new().build().unwrap_err();
     assert!(matches!(err, Error::Validation(_)), "{err:?}");
-    assert_eq!(err.violations()[0].field, "mid");
+    assert_eq!(err.violations()[0].field, "price");
 }
 
 #[test]
@@ -176,7 +213,7 @@ fn validator_cases() {
             ..Default::default()
         };
         let set = |key: &str| c.get(key).map(|v| decimal(v.as_str().expect("decimal string")));
-        proto.mid = set("mid");
+        proto.price = set("price");
         proto.bid = set("bid");
         proto.ask = set("ask");
 

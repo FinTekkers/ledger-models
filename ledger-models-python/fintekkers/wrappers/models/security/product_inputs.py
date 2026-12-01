@@ -256,7 +256,7 @@ class MarketData:
 class PriceSide(Enum):
     """LM-518: which side of a price for_security sends as the valuation price.
     What the caller asks for, unlike PriceKind, which says what get_price()
-    resolved to. MID is the LM-508 resolution (mid, else the bid/ask midpoint,
+    resolved to. MID is the LM-508 resolution (price, else the bid/ask midpoint,
     else the one side set); BID and ASK send that raw side and never fall back.
     Wrapper only; re-exported from fintekkers.wrappers.models.price. See
     docs/adr/price_bid_ask_mid.md."""
@@ -267,7 +267,7 @@ class PriceSide(Enum):
 
 
 def _is_side_set(price: PriceProto, field: str) -> bool:
-    """Whether `field` ("mid", "bid" or "ask") is present and holds a decimal."""
+    """Whether `field` ("price", "bid" or "ask") is present and holds a decimal."""
     return price.HasField(field) and is_decimal_set(getattr(price, field))
 
 
@@ -283,9 +283,9 @@ def _side_price(price: PriceProto, side: PriceSide) -> DecimalValueProto:
 
 def _resolved_price(price: PriceProto) -> Optional[DecimalValueProto]:
     """LM-508: the resolved price decimal for for_security, or None when none is set."""
-    has = {f: _is_side_set(price, f) for f in ("mid", "bid", "ask")}
-    if has["mid"]:
-        return price.mid
+    has = {f: _is_side_set(price, f) for f in ("price", "bid", "ask")}
+    if has["price"]:
+        return price.price
     if has["bid"] and has["ask"]:
         return encode_decimal(midpoint(decode_decimal(price.bid), decode_decimal(price.ask)))
     if has["bid"]:
@@ -302,9 +302,9 @@ def for_security(security: SecurityProto, price: PriceProto,
 
     Sets the input type's security and puts the price's resolved value into
     clean_price (bond, tips, frn, mbs) or unit_price (equity, cash). LM-508:
-    the value is the PriceProto comment's order: mid if set; else the bid/ask
+    the value is the PriceProto comment's order: price if set; else the bid/ask
     midpoint when both are set; else the one side that is set, so a bid-only
-    quote is valued at its bid. Mid, bid or ask is copied as is; only the
+    quote is valued at its bid. Price, bid or ask is copied as is; only the
     midpoint is a new decimal. With none set the price field is left unset.
     LM-518: `price_side` BID or ASK sends that raw side instead, and raises
     MissingPriceSideError when the price lacks it (no fallback). `price` is

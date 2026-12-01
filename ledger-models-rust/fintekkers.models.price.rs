@@ -98,13 +98,16 @@ pub struct PriceProto {
     pub valid_from: ::core::option::Option<super::util::LocalTimestampProto>,
     #[prost(message, optional, tag = "9")]
     pub valid_to: ::core::option::Option<super::util::LocalTimestampProto>,
-    /// The mid. Field 10 was named `price` before LM-508; the wire is
-    /// unchanged, so a price written then reads as a mid. Optional.
+    /// The price. For a quote: the mid (bid/ask midpoint) when published.
+    /// For a trade (our own transaction, price_source TRADE, or a reported
+    /// market trade): the executed price. For a close or end-of-day value:
+    /// that value. Optional; in price_type units. Named `price` before
+    /// LM-508 and again from LM-531; the number and type never changed.
     #[prost(message, optional, tag = "10")]
-    pub mid: ::core::option::Option<super::util::DecimalValueProto>,
+    pub price: ::core::option::Option<super::util::DecimalValueProto>,
     #[prost(message, optional, tag = "11")]
     pub security: ::core::option::Option<super::security::SecurityProto>,
-    /// The unit of mid, bid and ask.
+    /// The unit of price, bid and ask.
     #[prost(enumeration = "PriceTypeProto", tag = "12")]
     pub price_type: i32,
     #[prost(enumeration = "PriceSourceProto", tag = "13")]

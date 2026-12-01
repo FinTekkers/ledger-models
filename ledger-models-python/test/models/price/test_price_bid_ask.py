@@ -1,4 +1,4 @@
-"""LM-508: PriceProto bid / ask / mid. Driven by
+"""LM-508: PriceProto bid / ask / price. Driven by
 test-fixtures/price/lm-508-cases.json, which the Java, JS and Rust tests share.
 Values compare as canonical plain strings (format(d, 'f')), so a scale or
 precision drift fails.
@@ -11,6 +11,7 @@ from typing import Optional
 from uuid import UUID
 
 import pytest
+from google.protobuf.json_format import MessageToJson
 from google.protobuf.timestamp_pb2 import Timestamp
 
 from fintekkers.models.position.position_status_pb2 import PositionStatusProto
@@ -29,6 +30,7 @@ from fintekkers.wrappers.models.util.decimal import decode_decimal, encode_decim
 REPO_ROOT = Path(__file__).resolve().parents[4]
 CASES = json.loads((REPO_ROOT / "test-fixtures" / "price" / "lm-508-cases.json").read_text())
 LEGACY = CASES["legacy"]
+CURRENT = CASES["current_release"]
 AS_OF = Timestamp(seconds=LEGACY["as_of_seconds"])
 
 
@@ -37,7 +39,7 @@ def _side(case: dict, key: str) -> Optional[Decimal]:
 
 
 def _quote(case: dict) -> Price:
-    return Price.create_quote(None, AS_OF, mid=_side(case, "mid"), bid=_side(case, "bid"), ask=_side(case, "ask"),
+    return Price.create_quote(None, AS_OF, price=_side(case, "price"), bid=_side(case, "bid"), ask=_side(case, "ask"),
                               price_type=PriceTypeProto.PERCENTAGE)
 
 
@@ -45,16 +47,16 @@ def _plain(value: Optional[Decimal]) -> Optional[str]:
     return None if value is None else format(value, "f")
 
 
-def test_legacy_bytes_read_as_mid():
+def test_legacy_bytes_read_as_price():
     proto = PriceProto.FromString(bytes.fromhex(LEGACY["hex"]))
 
-    assert format(decode_decimal(proto.mid), "f") == LEGACY["mid"]
+    assert format(decode_decimal(proto.price), "f") == LEGACY["price"]
     assert not proto.HasField("bid")
     assert not proto.HasField("ask")
     price = Price(proto)
     assert format(price.get_price(), "f") == "99.5"
-    assert price.get_price_kind() is PriceKind.MID
-    assert format(price.get_mid(), "f") == "99.5"
+    assert price.get_price_kind() is PriceKind.PRICE
+    assert format(price.get_raw_price(), "f") == "99.5"
     assert price.get_bid() is None
     assert price.get_ask() is None
 
@@ -66,6 +68,40 @@ def test_one_number_helper_rebuilds_legacy_bytes_exactly():
     proto.price_type = PriceTypeProto.PERCENTAGE
 
     assert proto.SerializeToString().hex() == LEGACY["hex"]
+
+
+def test_current_release_bytes_read_as_price():
+    # LM-531: v1.1.73 wrote field 10 as `mid`; the same bytes read as `price`.
+    proto = PriceProto.FromString(bytes.fromhex(CURRENT["hex"]))
+
+    assert proto.HasField("price")
+    assert format(decode_decimal(proto.price), "f") == CURRENT["price"] == "101.25"
+    assert not proto.HasField("bid")
+    assert not proto.HasField("ask")
+    price = Price(proto)
+    assert format(price.get_raw_price(), "f") == "101.25"
+    assert format(price.get_price(), "f") == "101.25"
+    assert price.get_price_kind() is PriceKind.PRICE
+    assert price.get_bid() is None
+    assert price.get_ask() is None
+
+
+def test_price_setter_writes_current_release_bytes():
+    # LM-531: written with the renamed field, the bytes equal v1.1.73's.
+    security = Security(SecurityProto(uuid=UUIDProto(raw_uuid=UUID(CURRENT["security_uuid"]).bytes)))
+    proto = Price.create_quote(security, Timestamp(seconds=CURRENT["as_of_seconds"]), price=Decimal(CURRENT["price"]),
+                               price_type=PriceTypeProto.PERCENTAGE).proto
+    proto.uuid.raw_uuid = UUID(CURRENT["uuid"]).bytes
+
+    assert proto.SerializeToString().hex() == CURRENT["hex"]
+
+
+def test_proto_json_names_field_10_price():
+    # LM-531: the JSON name follows the field name, so JSON readers rename too.
+    out = json.loads(MessageToJson(PriceProto.FromString(bytes.fromhex(CURRENT["hex"]))))
+
+    assert "price" in out
+    assert "mid" not in out
 
 
 @pytest.mark.parametrize("case", CASES["resolve"], ids=lambda c: c["name"])
@@ -84,20 +120,20 @@ def test_stored_quote_reads_back_unchanged(case):
     written = _quote(case)
     read = Price(PriceProto.FromString(written.proto.SerializeToString()))
 
-    assert _plain(read.get_mid()) == case.get("mid")
+    assert _plain(read.get_raw_price()) == case.get("price")
     assert _plain(read.get_bid()) == case.get("bid")
     assert _plain(read.get_ask()) == case.get("ask")
     assert format(read.get_price(), "f") == case["value"]
     assert read.get_price_kind() is PriceKind[case["kind"]]
 
 
-def test_no_side_set_raises_typed_error_on_mid():
+def test_no_side_set_raises_typed_error_on_price():
     price = Price.create_quote(None, AS_OF)
 
     for read in (price.get_price, price.get_price_kind, price.get_price_quote):
         with pytest.raises(ModelValidationError) as e:
             read()
-        assert e.value.field == "mid"
+        assert e.value.field == "price"
     assert "Price[N/A]" in str(price)
 
 
@@ -107,7 +143,7 @@ def test_validator(case):
         security=SecurityProto(uuid=UUIDProto(raw_uuid=UUID(LEGACY["security_uuid"]).bytes)),
         price_type=PriceTypeProto.PERCENTAGE,
     )
-    for field in ("mid", "bid", "ask"):
+    for field in ("price", "bid", "ask"):
         if field in case:
             getattr(proto, field).CopyFrom(encode_decimal(Decimal(case[field])))
 
@@ -120,7 +156,7 @@ def test_golden_cases(case):
     assert abs(_quote(case).get_price() - Decimal(case["value"])) <= tolerance
 
 
-def test_transaction_price_is_written_as_mid():
+def test_transaction_price_is_written_as_price():
     # transaction.py builds the nested PriceProto itself; Python has no compile
     # step, so a missed `price=` would only fail here, at run time.
     txn = Transaction.create_from(
@@ -130,7 +166,7 @@ def test_transaction_price_is_written_as_mid():
         price_type=PriceTypeProto.PERCENTAGE,
     )
 
-    assert txn.proto.price.HasField("mid")
-    assert format(decode_decimal(txn.proto.price.mid), "f") == "99.5"
+    assert txn.proto.price.HasField("price")
+    assert format(decode_decimal(txn.proto.price.price), "f") == "99.5"
     assert not txn.proto.price.HasField("bid")
     assert not txn.proto.price.HasField("ask")

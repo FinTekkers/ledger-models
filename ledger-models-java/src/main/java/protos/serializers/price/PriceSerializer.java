@@ -31,8 +31,8 @@ public class PriceSerializer implements IRawDataModelObjectSerializer<PriceProto
                 .setUuid(ProtoSerializationUtil.serializeUUID(price.getID()))
                 .setAsOf(ProtoSerializationUtil.serializeTimestamp(price.getAsOf()));
         //Biz fields. LM-508: an unset side stays absent, so bytes for a
-        //mid-only price are the ones written before bid and ask existed.
-        if (price.getMid() != null) builder.setMid(ProtoSerializationUtil.serializeBigDecimal(price.getMid()));
+        //price-only price are the ones written before bid and ask existed.
+        if (price.getRawPrice() != null) builder.setPrice(ProtoSerializationUtil.serializeBigDecimal(price.getRawPrice()));
         if (price.getBid() != null) builder.setBid(ProtoSerializationUtil.serializeBigDecimal(price.getBid()));
         if (price.getAsk() != null) builder.setAsk(ProtoSerializationUtil.serializeBigDecimal(price.getAsk()));
         // LM-449: an inline trade price may have no security; leave it absent.
@@ -54,7 +54,7 @@ public class PriceSerializer implements IRawDataModelObjectSerializer<PriceProto
     public Price deserialize(PriceProto proto) {
         return new Price(
                 ProtoSerializationUtil.deserializeUUID(proto.getUuid()),
-                optionalDecimal(proto.getMid()),
+                optionalDecimal(proto.getPrice()),
                 optionalDecimal(proto.getBid()),
                 optionalDecimal(proto.getAsk()),
                 // LM-449: no security on the proto is a null security, as in
@@ -69,7 +69,7 @@ public class PriceSerializer implements IRawDataModelObjectSerializer<PriceProto
     }
 
     /**
-     * LM-508: one side of a price (mid, bid or ask), or null when it is unset
+     * LM-508: one side of a price (price, bid or ask), or null when it is unset
      * (absent or an empty unscaled_value). A malformed value still throws.
      */
     private static BigDecimal optionalDecimal(DecimalValueProto value) {

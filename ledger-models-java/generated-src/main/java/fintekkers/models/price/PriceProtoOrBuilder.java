@@ -118,33 +118,42 @@ public interface PriceProtoOrBuilder extends
 
   /**
    * <pre>
-   * The mid. Field 10 was named `price` before LM-508; the wire is
-   * unchanged, so a price written then reads as a mid. Optional.
+   * The price. For a quote: the mid (bid/ask midpoint) when published.
+   * For a trade (our own transaction, price_source TRADE, or a reported
+   * market trade): the executed price. For a close or end-of-day value:
+   * that value. Optional; in price_type units. Named `price` before
+   * LM-508 and again from LM-531; the number and type never changed.
    * </pre>
    *
-   * <code>.fintekkers.models.util.DecimalValueProto mid = 10;</code>
-   * @return Whether the mid field is set.
+   * <code>.fintekkers.models.util.DecimalValueProto price = 10;</code>
+   * @return Whether the price field is set.
    */
-  boolean hasMid();
+  boolean hasPrice();
   /**
    * <pre>
-   * The mid. Field 10 was named `price` before LM-508; the wire is
-   * unchanged, so a price written then reads as a mid. Optional.
+   * The price. For a quote: the mid (bid/ask midpoint) when published.
+   * For a trade (our own transaction, price_source TRADE, or a reported
+   * market trade): the executed price. For a close or end-of-day value:
+   * that value. Optional; in price_type units. Named `price` before
+   * LM-508 and again from LM-531; the number and type never changed.
    * </pre>
    *
-   * <code>.fintekkers.models.util.DecimalValueProto mid = 10;</code>
-   * @return The mid.
+   * <code>.fintekkers.models.util.DecimalValueProto price = 10;</code>
+   * @return The price.
    */
-  fintekkers.models.util.DecimalValue.DecimalValueProto getMid();
+  fintekkers.models.util.DecimalValue.DecimalValueProto getPrice();
   /**
    * <pre>
-   * The mid. Field 10 was named `price` before LM-508; the wire is
-   * unchanged, so a price written then reads as a mid. Optional.
+   * The price. For a quote: the mid (bid/ask midpoint) when published.
+   * For a trade (our own transaction, price_source TRADE, or a reported
+   * market trade): the executed price. For a close or end-of-day value:
+   * that value. Optional; in price_type units. Named `price` before
+   * LM-508 and again from LM-531; the number and type never changed.
    * </pre>
    *
-   * <code>.fintekkers.models.util.DecimalValueProto mid = 10;</code>
+   * <code>.fintekkers.models.util.DecimalValueProto price = 10;</code>
    */
-  fintekkers.models.util.DecimalValue.DecimalValueProtoOrBuilder getMidOrBuilder();
+  fintekkers.models.util.DecimalValue.DecimalValueProtoOrBuilder getPriceOrBuilder();
 
   /**
    * <code>.fintekkers.models.security.SecurityProto security = 11;</code>
@@ -163,7 +172,7 @@ public interface PriceProtoOrBuilder extends
 
   /**
    * <pre>
-   * The unit of mid, bid and ask.
+   * The unit of price, bid and ask.
    * </pre>
    *
    * <code>.fintekkers.models.price.PriceTypeProto price_type = 12;</code>
@@ -172,7 +181,7 @@ public interface PriceProtoOrBuilder extends
   int getPriceTypeValue();
   /**
    * <pre>
-   * The unit of mid, bid and ask.
+   * The unit of price, bid and ask.
    * </pre>
    *
    * <code>.fintekkers.models.price.PriceTypeProto price_type = 12;</code>

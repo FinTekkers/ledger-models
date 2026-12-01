@@ -469,7 +469,7 @@ public final class TransactionSerializer implements IRawDataModelObjectSerialize
         }
         return new Price(
                 ProtoSerializationUtil.deserializeUUID(p.getUuid()),
-                optionalDecimal(p.getMid()),
+                optionalDecimal(p.getPrice()),
                 optionalDecimal(p.getBid()),
                 optionalDecimal(p.getAsk()),
                 security,
