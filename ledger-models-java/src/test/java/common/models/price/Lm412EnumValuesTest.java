@@ -32,8 +32,11 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 class Lm412EnumValuesTest {
 
     private static final Path FIELD_CHANGES = Path.of("..", "test-fixtures", "field-changes", "lm-412.json");
-    // Values later items added: LM-529's ProductTypeProto AGENCY = 11.
-    private static final Path LM529 = Path.of("..", "test-fixtures", "field-changes", "lm-529.json");
+    // Values later items added: LM-529's ProductTypeProto AGENCY = 11 and
+    // LM-536's FED_FUNDS_SERIES = 37.
+    private static final List<Path> LATER = List.of(
+            Path.of("..", "test-fixtures", "field-changes", "lm-529.json"),
+            Path.of("..", "test-fixtures", "field-changes", "lm-536.json"));
 
     private static final Map<String, EnumDescriptor> ENUMS = Map.of(
             ".fintekkers.models.price.PriceTypeProto", PriceTypeProto.getDescriptor(),
@@ -82,10 +85,12 @@ class Lm412EnumValuesTest {
     /** "number name" values later items added to {@code enumName}. */
     private static Set<String> addedLater(String enumName) throws IOException {
         Set<String> out = new TreeSet<>();
-        for (JsonElement el : JsonParser.parseString(Files.readString(LM529)).getAsJsonObject().getAsJsonArray("added_values")) {
-            JsonObject o = el.getAsJsonObject();
-            if (o.get("enum").getAsString().equals(enumName)) {
-                out.add(o.get("number").getAsInt() + " " + o.get("name").getAsString());
+        for (Path spec : LATER) {
+            for (JsonElement el : JsonParser.parseString(Files.readString(spec)).getAsJsonObject().getAsJsonArray("added_values")) {
+                JsonObject o = el.getAsJsonObject();
+                if (o.get("enum").getAsString().equals(enumName)) {
+                    out.add(o.get("number").getAsInt() + " " + o.get("name").getAsString());
+                }
             }
         }
         return out;

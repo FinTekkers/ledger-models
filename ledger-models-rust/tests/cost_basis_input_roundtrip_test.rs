@@ -6,6 +6,10 @@
 //!
 //! LM-378 — a TIPS ADJUSTED_COST_BASIS request: two lots plus the valuation
 //! date's m-3 and m-2 CPI readings round-trip unchanged.
+//!
+//! LM-536 — a BondInput (TBILL) with short_term_discount_accrual (13) set to
+//! CONSTANT_YIELD round-trips unchanged; elections without field 13 decode it
+//! as UNSPECIFIED_ACCRUAL_METHOD, which means RATABLE.
 
 mod common;
 use common::{decimal, Canonical};
@@ -17,7 +21,7 @@ use ledger_models::fintekkers::models::portfolio::{
 use ledger_models::fintekkers::models::position::TaxLotProto;
 use ledger_models::fintekkers::models::util::{LocalDateProto, LocalTimestampProto};
 use ledger_models::fintekkers::requests::valuation::{
-    inflation_index_input, product_input, CostBasisInput, InflationIndexInput, MonthlyIndexReading,
+    inflation_index_input, product_input, BondInput, CostBasisInput, InflationIndexInput, MonthlyIndexReading,
     MonthlyIndexReadings, ProductInput, TipsInput, ValuationRequestProto,
 };
 use prost::Message;
@@ -47,6 +51,7 @@ fn tips_input_cost_basis_round_trips_unchanged() {
                 bond_premium: PremiumAmortisationElectionProto::PremiumNotElected.into(),
                 market_discount_inclusion: MarketDiscountInclusionProto::IncludeCurrently.into(),
                 market_discount_accrual: MarketDiscountAccrualMethodProto::ConstantYield.into(),
+                ..Default::default()
             }),
             lots: vec![lot(date(2024, 1, 15), "10000", "98.25"), lot(date(2025, 6, 2), "5000", "101.50")],
         }),
@@ -170,4 +175,47 @@ fn tips_acb_request_with_cpi_readings_round_trips_unchanged() {
             (Some(date(2025, 6, 2)), "5000".to_string(), "101.50".to_string()),
         ]
     );
+}
+
+#[test]
+fn bond_input_short_term_discount_accrual_round_trips_unchanged() {
+    let bond = BondInput {
+        clean_price: Some(decimal("98.90")),
+        cost_basis: Some(CostBasisInput {
+            elections: Some(AmortisationElectionsProto {
+                short_term_discount_accrual: MarketDiscountAccrualMethodProto::ConstantYield.into(),
+                ..Default::default()
+            }),
+            lots: vec![lot(date(2026, 9, 1), "10000", "98.90")],
+        }),
+        ..Default::default()
+    };
+    let request = ValuationRequestProto {
+        product_input: Some(ProductInput {
+            input: Some(product_input::Input::Bond(bond.clone())),
+        }),
+        ..Default::default()
+    };
+
+    let decoded = ValuationRequestProto::decode(request.encode_to_vec().as_slice()).expect("decode");
+    let parsed = match decoded.product_input.and_then(|p| p.input) {
+        Some(product_input::Input::Bond(b)) => b,
+        other => panic!("Expected Bond, got {:?}", other),
+    };
+    assert_eq!(parsed, bond);
+    let e = parsed.cost_basis.and_then(|c| c.elections).expect("elections missing");
+    assert_eq!(e.short_term_discount_accrual(), MarketDiscountAccrualMethodProto::ConstantYield);
+    // Independent of the bond market-discount election (field 12).
+    assert_eq!(e.market_discount_accrual(), MarketDiscountAccrualMethodProto::UnspecifiedAccrualMethod);
+}
+
+#[test]
+fn elections_without_short_term_discount_accrual_decode_as_unspecified() {
+    let elections = AmortisationElectionsProto {
+        market_discount_accrual: MarketDiscountAccrualMethodProto::ConstantYield.into(),
+        ..Default::default()
+    };
+    let decoded = AmortisationElectionsProto::decode(elections.encode_to_vec().as_slice()).expect("decode");
+    assert_eq!(decoded.short_term_discount_accrual(), MarketDiscountAccrualMethodProto::UnspecifiedAccrualMethod);
+    assert_eq!(decoded.market_discount_accrual(), MarketDiscountAccrualMethodProto::ConstantYield);
 }

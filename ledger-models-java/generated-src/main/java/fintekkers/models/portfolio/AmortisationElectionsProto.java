@@ -13,6 +13,10 @@ package fintekkers.models.portfolio;
  * Fields 1 and 2 are not used. This is a value nested in PortfolioProto and
  * CostBasisInput, not a stamped message, so it has no object_type/version
  * (LM-318).
+ * Field 13 (LM-536) is the TBILL acquisition-discount method. It reuses
+ * MarketDiscountAccrualMethodProto for its RATABLE / CONSTANT_YIELD values;
+ * the enum's name is historical. It is a separate field from
+ * market_discount_accrual: a different statute, with no inclusion election.
  * </pre>
  *
  * Protobuf type {@code fintekkers.models.portfolio.AmortisationElectionsProto}
@@ -30,6 +34,7 @@ private static final long serialVersionUID = 0L;
     bondPremium_ = 0;
     marketDiscountInclusion_ = 0;
     marketDiscountAccrual_ = 0;
+    shortTermDiscountAccrual_ = 0;
   }
 
   @java.lang.Override
@@ -135,6 +140,32 @@ private static final long serialVersionUID = 0L;
     return result == null ? fintekkers.models.portfolio.MarketDiscountAccrualMethodProto.UNRECOGNIZED : result;
   }
 
+  public static final int SHORT_TERM_DISCOUNT_ACCRUAL_FIELD_NUMBER = 13;
+  private int shortTermDiscountAccrual_ = 0;
+  /**
+   * <pre>
+   * IRC §1283(b); unset (UNSPECIFIED) → RATABLE; CONSTANT_YIELD is the §1283(b)(2) election; TBILL only; independent of market_discount_inclusion
+   * </pre>
+   *
+   * <code>.fintekkers.models.portfolio.MarketDiscountAccrualMethodProto short_term_discount_accrual = 13;</code>
+   * @return The enum numeric value on the wire for shortTermDiscountAccrual.
+   */
+  @java.lang.Override public int getShortTermDiscountAccrualValue() {
+    return shortTermDiscountAccrual_;
+  }
+  /**
+   * <pre>
+   * IRC §1283(b); unset (UNSPECIFIED) → RATABLE; CONSTANT_YIELD is the §1283(b)(2) election; TBILL only; independent of market_discount_inclusion
+   * </pre>
+   *
+   * <code>.fintekkers.models.portfolio.MarketDiscountAccrualMethodProto short_term_discount_accrual = 13;</code>
+   * @return The shortTermDiscountAccrual.
+   */
+  @java.lang.Override public fintekkers.models.portfolio.MarketDiscountAccrualMethodProto getShortTermDiscountAccrual() {
+    fintekkers.models.portfolio.MarketDiscountAccrualMethodProto result = fintekkers.models.portfolio.MarketDiscountAccrualMethodProto.forNumber(shortTermDiscountAccrual_);
+    return result == null ? fintekkers.models.portfolio.MarketDiscountAccrualMethodProto.UNRECOGNIZED : result;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -158,6 +189,9 @@ private static final long serialVersionUID = 0L;
     if (marketDiscountAccrual_ != fintekkers.models.portfolio.MarketDiscountAccrualMethodProto.UNSPECIFIED_ACCRUAL_METHOD.getNumber()) {
       output.writeEnum(12, marketDiscountAccrual_);
     }
+    if (shortTermDiscountAccrual_ != fintekkers.models.portfolio.MarketDiscountAccrualMethodProto.UNSPECIFIED_ACCRUAL_METHOD.getNumber()) {
+      output.writeEnum(13, shortTermDiscountAccrual_);
+    }
     getUnknownFields().writeTo(output);
   }
 
@@ -179,6 +213,10 @@ private static final long serialVersionUID = 0L;
       size += com.google.protobuf.CodedOutputStream
         .computeEnumSize(12, marketDiscountAccrual_);
     }
+    if (shortTermDiscountAccrual_ != fintekkers.models.portfolio.MarketDiscountAccrualMethodProto.UNSPECIFIED_ACCRUAL_METHOD.getNumber()) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeEnumSize(13, shortTermDiscountAccrual_);
+    }
     size += getUnknownFields().getSerializedSize();
     memoizedSize = size;
     return size;
@@ -197,6 +235,7 @@ private static final long serialVersionUID = 0L;
     if (bondPremium_ != other.bondPremium_) return false;
     if (marketDiscountInclusion_ != other.marketDiscountInclusion_) return false;
     if (marketDiscountAccrual_ != other.marketDiscountAccrual_) return false;
+    if (shortTermDiscountAccrual_ != other.shortTermDiscountAccrual_) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -214,6 +253,8 @@ private static final long serialVersionUID = 0L;
     hash = (53 * hash) + marketDiscountInclusion_;
     hash = (37 * hash) + MARKET_DISCOUNT_ACCRUAL_FIELD_NUMBER;
     hash = (53 * hash) + marketDiscountAccrual_;
+    hash = (37 * hash) + SHORT_TERM_DISCOUNT_ACCRUAL_FIELD_NUMBER;
+    hash = (53 * hash) + shortTermDiscountAccrual_;
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -319,6 +360,10 @@ private static final long serialVersionUID = 0L;
    * Fields 1 and 2 are not used. This is a value nested in PortfolioProto and
    * CostBasisInput, not a stamped message, so it has no object_type/version
    * (LM-318).
+   * Field 13 (LM-536) is the TBILL acquisition-discount method. It reuses
+   * MarketDiscountAccrualMethodProto for its RATABLE / CONSTANT_YIELD values;
+   * the enum's name is historical. It is a separate field from
+   * market_discount_accrual: a different statute, with no inclusion election.
    * </pre>
    *
    * Protobuf type {@code fintekkers.models.portfolio.AmortisationElectionsProto}
@@ -357,6 +402,7 @@ private static final long serialVersionUID = 0L;
       bondPremium_ = 0;
       marketDiscountInclusion_ = 0;
       marketDiscountAccrual_ = 0;
+      shortTermDiscountAccrual_ = 0;
       return this;
     }
 
@@ -398,6 +444,9 @@ private static final long serialVersionUID = 0L;
       }
       if (((from_bitField0_ & 0x00000004) != 0)) {
         result.marketDiscountAccrual_ = marketDiscountAccrual_;
+      }
+      if (((from_bitField0_ & 0x00000008) != 0)) {
+        result.shortTermDiscountAccrual_ = shortTermDiscountAccrual_;
       }
     }
 
@@ -454,6 +503,9 @@ private static final long serialVersionUID = 0L;
       if (other.marketDiscountAccrual_ != 0) {
         setMarketDiscountAccrualValue(other.getMarketDiscountAccrualValue());
       }
+      if (other.shortTermDiscountAccrual_ != 0) {
+        setShortTermDiscountAccrualValue(other.getShortTermDiscountAccrualValue());
+      }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
       return this;
@@ -495,6 +547,11 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000004;
               break;
             } // case 96
+            case 104: {
+              shortTermDiscountAccrual_ = input.readEnum();
+              bitField0_ |= 0x00000008;
+              break;
+            } // case 104
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -727,6 +784,79 @@ private static final long serialVersionUID = 0L;
     public Builder clearMarketDiscountAccrual() {
       bitField0_ = (bitField0_ & ~0x00000004);
       marketDiscountAccrual_ = 0;
+      onChanged();
+      return this;
+    }
+
+    private int shortTermDiscountAccrual_ = 0;
+    /**
+     * <pre>
+     * IRC §1283(b); unset (UNSPECIFIED) → RATABLE; CONSTANT_YIELD is the §1283(b)(2) election; TBILL only; independent of market_discount_inclusion
+     * </pre>
+     *
+     * <code>.fintekkers.models.portfolio.MarketDiscountAccrualMethodProto short_term_discount_accrual = 13;</code>
+     * @return The enum numeric value on the wire for shortTermDiscountAccrual.
+     */
+    @java.lang.Override public int getShortTermDiscountAccrualValue() {
+      return shortTermDiscountAccrual_;
+    }
+    /**
+     * <pre>
+     * IRC §1283(b); unset (UNSPECIFIED) → RATABLE; CONSTANT_YIELD is the §1283(b)(2) election; TBILL only; independent of market_discount_inclusion
+     * </pre>
+     *
+     * <code>.fintekkers.models.portfolio.MarketDiscountAccrualMethodProto short_term_discount_accrual = 13;</code>
+     * @param value The enum numeric value on the wire for shortTermDiscountAccrual to set.
+     * @return This builder for chaining.
+     */
+    public Builder setShortTermDiscountAccrualValue(int value) {
+      shortTermDiscountAccrual_ = value;
+      bitField0_ |= 0x00000008;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * IRC §1283(b); unset (UNSPECIFIED) → RATABLE; CONSTANT_YIELD is the §1283(b)(2) election; TBILL only; independent of market_discount_inclusion
+     * </pre>
+     *
+     * <code>.fintekkers.models.portfolio.MarketDiscountAccrualMethodProto short_term_discount_accrual = 13;</code>
+     * @return The shortTermDiscountAccrual.
+     */
+    @java.lang.Override
+    public fintekkers.models.portfolio.MarketDiscountAccrualMethodProto getShortTermDiscountAccrual() {
+      fintekkers.models.portfolio.MarketDiscountAccrualMethodProto result = fintekkers.models.portfolio.MarketDiscountAccrualMethodProto.forNumber(shortTermDiscountAccrual_);
+      return result == null ? fintekkers.models.portfolio.MarketDiscountAccrualMethodProto.UNRECOGNIZED : result;
+    }
+    /**
+     * <pre>
+     * IRC §1283(b); unset (UNSPECIFIED) → RATABLE; CONSTANT_YIELD is the §1283(b)(2) election; TBILL only; independent of market_discount_inclusion
+     * </pre>
+     *
+     * <code>.fintekkers.models.portfolio.MarketDiscountAccrualMethodProto short_term_discount_accrual = 13;</code>
+     * @param value The shortTermDiscountAccrual to set.
+     * @return This builder for chaining.
+     */
+    public Builder setShortTermDiscountAccrual(fintekkers.models.portfolio.MarketDiscountAccrualMethodProto value) {
+      if (value == null) {
+        throw new NullPointerException();
+      }
+      bitField0_ |= 0x00000008;
+      shortTermDiscountAccrual_ = value.getNumber();
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * IRC §1283(b); unset (UNSPECIFIED) → RATABLE; CONSTANT_YIELD is the §1283(b)(2) election; TBILL only; independent of market_discount_inclusion
+     * </pre>
+     *
+     * <code>.fintekkers.models.portfolio.MarketDiscountAccrualMethodProto short_term_discount_accrual = 13;</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearShortTermDiscountAccrual() {
+      bitField0_ = (bitField0_ & ~0x00000008);
+      shortTermDiscountAccrual_ = 0;
       onChanged();
       return this;
     }

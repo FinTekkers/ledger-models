@@ -2,6 +2,9 @@
 //! in ledger-models-protos/fixtures/product_type_enum_frozen.json (the enum
 //! before LM-529) keeps its name and number, both ways. The Java, Python and
 //! JS enum tests read the same fixture.
+//!
+//! LM-536 adds FED_FUNDS_SERIES = 37; the fixture stays the pre-LM-529 enum,
+//! so the exact guard allows AGENCY and FED_FUNDS_SERIES only.
 
 use std::collections::BTreeMap;
 
@@ -28,6 +31,15 @@ fn agency_resolves_by_name_to_11() {
     assert_eq!(ProductTypeProto::Agency.as_str_name(), "AGENCY");
 }
 
+// LM-536 metric line 5: FED_FUNDS_SERIES resolves by name to 37 and back.
+#[test]
+fn fed_funds_series_resolves_by_name_to_37() {
+    assert_eq!(ProductTypeProto::from_str_name("FED_FUNDS_SERIES"), Some(ProductTypeProto::FedFundsSeries));
+    assert_eq!(ProductTypeProto::FedFundsSeries as i32, 37);
+    assert_eq!(ProductTypeProto::from_i32(37), Some(ProductTypeProto::FedFundsSeries));
+    assert_eq!(ProductTypeProto::FedFundsSeries.as_str_name(), "FED_FUNDS_SERIES");
+}
+
 // Metric line 5: every pre-LM-529 value keeps its name and number.
 #[test]
 fn frozen_values_keep_their_name_and_number() {
@@ -41,14 +53,16 @@ fn frozen_values_keep_their_name_and_number() {
     }
 }
 
-// Guardrail 1: AGENCY is the only value added.
+// Guardrail 1: AGENCY (LM-529) and FED_FUNDS_SERIES (LM-536) are the only values added.
 #[test]
-fn enum_is_exactly_the_frozen_values_plus_agency() {
+fn enum_is_exactly_the_frozen_values_plus_agency_and_fed_funds_series() {
     let frozen = frozen();
     assert!(!frozen.contains_key("AGENCY"));
-    assert!(!frozen.values().any(|n| *n == 11), "11 was used before LM-529");
+    assert!(!frozen.contains_key("FED_FUNDS_SERIES"));
+    assert!(!frozen.values().any(|n| *n == 11 || *n == 37), "11 or 37 was used before LM-529");
     let mut expected = frozen.clone();
     expected.insert("AGENCY".to_string(), 11);
+    expected.insert("FED_FUNDS_SERIES".to_string(), 37);
     // Every number prost knows, 0..=127 covers the whole enum (largest 61).
     let actual: BTreeMap<String, i32> = (0..=127)
         .filter_map(ProductTypeProto::from_i32)

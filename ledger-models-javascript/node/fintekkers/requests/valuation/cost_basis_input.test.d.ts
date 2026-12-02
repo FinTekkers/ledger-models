@@ -5,6 +5,10 @@
  * LM-378 — a TIPS ADJUSTED_COST_BASIS request: two lots plus the valuation
  * date's m-3 and m-2 CPI readings round-trip unchanged.
  *
+ * LM-536 — a BondInput (TBILL) with short_term_discount_accrual (13) set to
+ * CONSTANT_YIELD round-trips unchanged; elections without field 13 decode it
+ * as UNSPECIFIED_ACCRUAL_METHOD, which means RATABLE.
+ *
  * The enum values are all non-zero: value 0 is not written on the wire.
  */
 export {};

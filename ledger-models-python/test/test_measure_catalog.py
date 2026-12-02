@@ -231,6 +231,9 @@ def test_lm425_changes_per_input_type_are_only_the_listed_ones():
                 {"ADJUSTED_COST_BASIS"}),
         "tips": (set(), {"REFERENCE_CPI", "INDEX_RATIO", "ADJUSTED_COST_BASIS", "INFLATION_COMPENSATION"}),
         "bond": (set(), {"ADJUSTED_COST_BASIS"}),
+        # LM-536: equity ADJUSTED_COST_BASIS is UNADJUSTED_COST_BASIS; the
+        # STOCK leaves joined applies_to (awaits valuation-service).
+        "equity": (set(), {"ADJUSTED_COST_BASIS"}),
     }
     # What src/engine/frn.rs computes, ADJUSTED_COST_BASIS included (LM-429:
     # VS-123). PROFIT_LOSS_PERCENT is gone: frn.rs returns UNIMPLEMENTED for

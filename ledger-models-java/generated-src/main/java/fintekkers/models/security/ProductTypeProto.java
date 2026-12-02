@@ -138,6 +138,10 @@ public enum ProductTypeProto
    */
   T_BILL_13_WEEK_SERIES(36),
   /**
+   * <code>FED_FUNDS_SERIES = 37;</code>
+   */
+  FED_FUNDS_SERIES(37),
+  /**
    * <pre>
    * Cash and FX (40-49)
    * </pre>
@@ -290,6 +294,10 @@ public enum ProductTypeProto
    */
   public static final int T_BILL_13_WEEK_SERIES_VALUE = 36;
   /**
+   * <code>FED_FUNDS_SERIES = 37;</code>
+   */
+  public static final int FED_FUNDS_SERIES_VALUE = 37;
+  /**
    * <pre>
    * Cash and FX (40-49)
    * </pre>
@@ -378,6 +386,7 @@ public enum ProductTypeProto
       case 34: return CPI_SERIES;
       case 35: return SOFR_SERIES;
       case 36: return T_BILL_13_WEEK_SERIES;
+      case 37: return FED_FUNDS_SERIES;
       case 40: return CURRENCY;
       case 41: return FX_SPOT;
       case 42: return MONEY_MARKET_FUND;

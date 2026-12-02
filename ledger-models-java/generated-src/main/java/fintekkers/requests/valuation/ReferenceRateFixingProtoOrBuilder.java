@@ -32,6 +32,7 @@ public interface ReferenceRateFixingProtoOrBuilder extends
    * <pre>
    * The date the rate was fixed: the auction date for T_BILL_13_WEEK,
    * the business day the rate applies to for SOFR.
+   * FED_FUNDS: the business day the rate applies to, as for SOFR.
    * </pre>
    *
    * <code>.fintekkers.models.util.LocalDateProto fixing_date = 2;</code>
@@ -42,6 +43,7 @@ public interface ReferenceRateFixingProtoOrBuilder extends
    * <pre>
    * The date the rate was fixed: the auction date for T_BILL_13_WEEK,
    * the business day the rate applies to for SOFR.
+   * FED_FUNDS: the business day the rate applies to, as for SOFR.
    * </pre>
    *
    * <code>.fintekkers.models.util.LocalDateProto fixing_date = 2;</code>
@@ -52,6 +54,7 @@ public interface ReferenceRateFixingProtoOrBuilder extends
    * <pre>
    * The date the rate was fixed: the auction date for T_BILL_13_WEEK,
    * the business day the rate applies to for SOFR.
+   * FED_FUNDS: the business day the rate applies to, as for SOFR.
    * </pre>
    *
    * <code>.fintekkers.models.util.LocalDateProto fixing_date = 2;</code>
@@ -62,12 +65,16 @@ public interface ReferenceRateFixingProtoOrBuilder extends
    * <pre>
    * The index rate exactly as its source publishes it, in percent per annum.
    * SOFR: the rate as the New York Fed publishes it: 4.32 = 4.32%.
+   * FED_FUNDS: the effective rate in percent, as the New York Fed
+   * publishes it: 4.33 = 4.33%.
    * T_BILL_13_WEEK: the auction's high discount rate as Treasury
    * publishes it, in percent on a bank-discount basis: 4.215 = 4.215%.
    * Same value and unit as IssuanceProto.high_discount_rate.
    * Neither is a decimal fraction, nor yet the rate the FRN accrues on.
    * For T_BILL_13_WEEK valuation-service converts it to the money-market
    * yield using bill_maturity_date; for SOFR it converts it from percent.
+   * For FED_FUNDS it converts it from percent too, as for SOFR; it is not a
+   * decimal fraction either.
    * </pre>
    *
    * <code>.fintekkers.models.util.DecimalValueProto rate = 3;</code>
@@ -78,12 +85,16 @@ public interface ReferenceRateFixingProtoOrBuilder extends
    * <pre>
    * The index rate exactly as its source publishes it, in percent per annum.
    * SOFR: the rate as the New York Fed publishes it: 4.32 = 4.32%.
+   * FED_FUNDS: the effective rate in percent, as the New York Fed
+   * publishes it: 4.33 = 4.33%.
    * T_BILL_13_WEEK: the auction's high discount rate as Treasury
    * publishes it, in percent on a bank-discount basis: 4.215 = 4.215%.
    * Same value and unit as IssuanceProto.high_discount_rate.
    * Neither is a decimal fraction, nor yet the rate the FRN accrues on.
    * For T_BILL_13_WEEK valuation-service converts it to the money-market
    * yield using bill_maturity_date; for SOFR it converts it from percent.
+   * For FED_FUNDS it converts it from percent too, as for SOFR; it is not a
+   * decimal fraction either.
    * </pre>
    *
    * <code>.fintekkers.models.util.DecimalValueProto rate = 3;</code>
@@ -94,12 +105,16 @@ public interface ReferenceRateFixingProtoOrBuilder extends
    * <pre>
    * The index rate exactly as its source publishes it, in percent per annum.
    * SOFR: the rate as the New York Fed publishes it: 4.32 = 4.32%.
+   * FED_FUNDS: the effective rate in percent, as the New York Fed
+   * publishes it: 4.33 = 4.33%.
    * T_BILL_13_WEEK: the auction's high discount rate as Treasury
    * publishes it, in percent on a bank-discount basis: 4.215 = 4.215%.
    * Same value and unit as IssuanceProto.high_discount_rate.
    * Neither is a decimal fraction, nor yet the rate the FRN accrues on.
    * For T_BILL_13_WEEK valuation-service converts it to the money-market
    * yield using bill_maturity_date; for SOFR it converts it from percent.
+   * For FED_FUNDS it converts it from percent too, as for SOFR; it is not a
+   * decimal fraction either.
    * </pre>
    *
    * <code>.fintekkers.models.util.DecimalValueProto rate = 3;</code>
@@ -110,7 +125,7 @@ public interface ReferenceRateFixingProtoOrBuilder extends
    * <pre>
    * T_BILL_13_WEEK only: the maturity date of the bill whose auction set
    * this fixing. valuation-service uses it for the bill's actual days to
-   * maturity when it converts rate. Unset for SOFR.
+   * maturity when it converts rate. Unset for SOFR and FED_FUNDS.
    * </pre>
    *
    * <code>.fintekkers.models.util.LocalDateProto bill_maturity_date = 4;</code>
@@ -121,7 +136,7 @@ public interface ReferenceRateFixingProtoOrBuilder extends
    * <pre>
    * T_BILL_13_WEEK only: the maturity date of the bill whose auction set
    * this fixing. valuation-service uses it for the bill's actual days to
-   * maturity when it converts rate. Unset for SOFR.
+   * maturity when it converts rate. Unset for SOFR and FED_FUNDS.
    * </pre>
    *
    * <code>.fintekkers.models.util.LocalDateProto bill_maturity_date = 4;</code>
@@ -132,7 +147,7 @@ public interface ReferenceRateFixingProtoOrBuilder extends
    * <pre>
    * T_BILL_13_WEEK only: the maturity date of the bill whose auction set
    * this fixing. valuation-service uses it for the bill's actual days to
-   * maturity when it converts rate. Unset for SOFR.
+   * maturity when it converts rate. Unset for SOFR and FED_FUNDS.
    * </pre>
    *
    * <code>.fintekkers.models.util.LocalDateProto bill_maturity_date = 4;</code>
@@ -145,7 +160,7 @@ public interface ReferenceRateFixingProtoOrBuilder extends
    * fixing, copied from that issuance's IssuanceProto.auction_issue_date.
    * A reopened bill uses the reopening's own issue date, not the original
    * auction's. valuation-service counts the bill's days to maturity from
-   * here to bill_maturity_date. Unset for SOFR.
+   * here to bill_maturity_date. Unset for SOFR and FED_FUNDS.
    * </pre>
    *
    * <code>.fintekkers.models.util.LocalDateProto bill_issue_date = 5;</code>
@@ -158,7 +173,7 @@ public interface ReferenceRateFixingProtoOrBuilder extends
    * fixing, copied from that issuance's IssuanceProto.auction_issue_date.
    * A reopened bill uses the reopening's own issue date, not the original
    * auction's. valuation-service counts the bill's days to maturity from
-   * here to bill_maturity_date. Unset for SOFR.
+   * here to bill_maturity_date. Unset for SOFR and FED_FUNDS.
    * </pre>
    *
    * <code>.fintekkers.models.util.LocalDateProto bill_issue_date = 5;</code>
@@ -171,7 +186,7 @@ public interface ReferenceRateFixingProtoOrBuilder extends
    * fixing, copied from that issuance's IssuanceProto.auction_issue_date.
    * A reopened bill uses the reopening's own issue date, not the original
    * auction's. valuation-service counts the bill's days to maturity from
-   * here to bill_maturity_date. Unset for SOFR.
+   * here to bill_maturity_date. Unset for SOFR and FED_FUNDS.
    * </pre>
    *
    * <code>.fintekkers.models.util.LocalDateProto bill_issue_date = 5;</code>

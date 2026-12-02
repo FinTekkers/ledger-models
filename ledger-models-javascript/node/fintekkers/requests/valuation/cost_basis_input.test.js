@@ -6,6 +6,10 @@
  * LM-378 — a TIPS ADJUSTED_COST_BASIS request: two lots plus the valuation
  * date's m-3 and m-2 CPI readings round-trip unchanged.
  *
+ * LM-536 — a BondInput (TBILL) with short_term_discount_accrual (13) set to
+ * CONSTANT_YIELD round-trips unchanged; elections without field 13 decode it
+ * as UNSPECIFIED_ACCRUAL_METHOD, which means RATABLE.
+ *
  * The enum values are all non-zero: value 0 is not written on the wire.
  */
 Object.defineProperty(exports, "__esModule", { value: true });
@@ -119,6 +123,35 @@ describe('TipsInput cost_basis (20)', () => {
             [{ year: 2024, month: 1, day: 15 }, '10000', '98.25'],
             [{ year: 2025, month: 6, day: 2 }, '5000', '101.50'],
         ]);
+    });
+});
+describe('AmortisationElectionsProto short_term_discount_accrual (13)', () => {
+    test('CONSTANT_YIELD on a BondInput round-trips unchanged', () => {
+        const elections = new amortisation_elections_pb_1.AmortisationElectionsProto();
+        elections.setShortTermDiscountAccrual(amortisation_elections_pb_1.MarketDiscountAccrualMethodProto.CONSTANT_YIELD);
+        const costBasis = new product_inputs_pb_1.CostBasisInput();
+        costBasis.setElections(elections);
+        costBasis.addLots(lot(date(2026, 9, 1), '10000', '98.90'));
+        const bond = new product_inputs_pb_1.BondInput();
+        bond.setCleanPrice(decimal('98.90'));
+        bond.setCostBasis(costBasis);
+        const productInput = new product_inputs_pb_1.ProductInput();
+        productInput.setBond(bond);
+        const request = new valuation_request_pb_1.ValuationRequestProto();
+        request.setProductInput(productInput);
+        const decoded = valuation_request_pb_1.ValuationRequestProto.deserializeBinary(request.serializeBinary()).getProductInput().getBond();
+        expect(decoded.toObject()).toEqual(bond.toObject());
+        const e = decoded.getCostBasis().getElections();
+        expect(e.getShortTermDiscountAccrual()).toBe(amortisation_elections_pb_1.MarketDiscountAccrualMethodProto.CONSTANT_YIELD);
+        // Independent of the bond market-discount election (field 12).
+        expect(e.getMarketDiscountAccrual()).toBe(amortisation_elections_pb_1.MarketDiscountAccrualMethodProto.UNSPECIFIED_ACCRUAL_METHOD);
+    });
+    test('elections without field 13 decode it as UNSPECIFIED_ACCRUAL_METHOD', () => {
+        const elections = new amortisation_elections_pb_1.AmortisationElectionsProto();
+        elections.setMarketDiscountAccrual(amortisation_elections_pb_1.MarketDiscountAccrualMethodProto.CONSTANT_YIELD);
+        const decoded = amortisation_elections_pb_1.AmortisationElectionsProto.deserializeBinary(elections.serializeBinary());
+        expect(decoded.getShortTermDiscountAccrual()).toBe(amortisation_elections_pb_1.MarketDiscountAccrualMethodProto.UNSPECIFIED_ACCRUAL_METHOD);
+        expect(decoded.getMarketDiscountAccrual()).toBe(amortisation_elections_pb_1.MarketDiscountAccrualMethodProto.CONSTANT_YIELD);
     });
 });
 //# sourceMappingURL=cost_basis_input.test.js.map

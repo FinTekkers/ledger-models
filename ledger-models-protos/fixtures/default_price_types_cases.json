@@ -24,6 +24,7 @@
     "CPI_SERIES":            "INDEX_LEVEL",
     "SOFR_SERIES":           "RATE",
     "T_BILL_13_WEEK_SERIES": "RATE",
+    "FED_FUNDS_SERIES":      "RATE",
     "CURRENCY":              "ABSOLUTE",
     "FX_SPOT":               "raises",
     "MONEY_MARKET_FUND":     "ABSOLUTE",

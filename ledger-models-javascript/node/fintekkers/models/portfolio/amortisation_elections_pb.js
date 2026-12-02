@@ -80,7 +80,8 @@ proto.fintekkers.models.portfolio.AmortisationElectionsProto.toObject = function
   var f, obj = {
     bondPremium: jspb.Message.getFieldWithDefault(msg, 10, 0),
     marketDiscountInclusion: jspb.Message.getFieldWithDefault(msg, 11, 0),
-    marketDiscountAccrual: jspb.Message.getFieldWithDefault(msg, 12, 0)
+    marketDiscountAccrual: jspb.Message.getFieldWithDefault(msg, 12, 0),
+    shortTermDiscountAccrual: jspb.Message.getFieldWithDefault(msg, 13, 0)
   };
 
   if (includeInstance) {
@@ -129,6 +130,10 @@ proto.fintekkers.models.portfolio.AmortisationElectionsProto.deserializeBinaryFr
       var value = /** @type {!proto.fintekkers.models.portfolio.MarketDiscountAccrualMethodProto} */ (reader.readEnum());
       msg.setMarketDiscountAccrual(value);
       break;
+    case 13:
+      var value = /** @type {!proto.fintekkers.models.portfolio.MarketDiscountAccrualMethodProto} */ (reader.readEnum());
+      msg.setShortTermDiscountAccrual(value);
+      break;
     default:
       reader.skipField();
       break;
@@ -176,6 +181,13 @@ proto.fintekkers.models.portfolio.AmortisationElectionsProto.serializeBinaryToWr
   if (f !== 0.0) {
     writer.writeEnum(
       12,
+      f
+    );
+  }
+  f = message.getShortTermDiscountAccrual();
+  if (f !== 0.0) {
+    writer.writeEnum(
+      13,
       f
     );
   }
@@ -233,6 +245,24 @@ proto.fintekkers.models.portfolio.AmortisationElectionsProto.prototype.getMarket
  */
 proto.fintekkers.models.portfolio.AmortisationElectionsProto.prototype.setMarketDiscountAccrual = function(value) {
   return jspb.Message.setProto3EnumField(this, 12, value);
+};
+
+
+/**
+ * optional MarketDiscountAccrualMethodProto short_term_discount_accrual = 13;
+ * @return {!proto.fintekkers.models.portfolio.MarketDiscountAccrualMethodProto}
+ */
+proto.fintekkers.models.portfolio.AmortisationElectionsProto.prototype.getShortTermDiscountAccrual = function() {
+  return /** @type {!proto.fintekkers.models.portfolio.MarketDiscountAccrualMethodProto} */ (jspb.Message.getFieldWithDefault(this, 13, 0));
+};
+
+
+/**
+ * @param {!proto.fintekkers.models.portfolio.MarketDiscountAccrualMethodProto} value
+ * @return {!proto.fintekkers.models.portfolio.AmortisationElectionsProto} returns this
+ */
+proto.fintekkers.models.portfolio.AmortisationElectionsProto.prototype.setShortTermDiscountAccrual = function(value) {
+  return jspb.Message.setProto3EnumField(this, 13, value);
 };
 
 

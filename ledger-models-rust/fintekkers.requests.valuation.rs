@@ -539,21 +539,26 @@ pub struct ReferenceRateFixingProto {
     pub index: i32,
     /// The date the rate was fixed: the auction date for T_BILL_13_WEEK,
     /// the business day the rate applies to for SOFR.
+    /// FED_FUNDS: the business day the rate applies to, as for SOFR.
     #[prost(message, optional, tag = "2")]
     pub fixing_date: ::core::option::Option<super::super::models::util::LocalDateProto>,
     /// The index rate exactly as its source publishes it, in percent per annum.
     /// SOFR: the rate as the New York Fed publishes it: 4.32 = 4.32%.
+    /// FED_FUNDS: the effective rate in percent, as the New York Fed
+    /// publishes it: 4.33 = 4.33%.
     /// T_BILL_13_WEEK: the auction's high discount rate as Treasury
     /// publishes it, in percent on a bank-discount basis: 4.215 = 4.215%.
     /// Same value and unit as IssuanceProto.high_discount_rate.
     /// Neither is a decimal fraction, nor yet the rate the FRN accrues on.
     /// For T_BILL_13_WEEK valuation-service converts it to the money-market
     /// yield using bill_maturity_date; for SOFR it converts it from percent.
+    /// For FED_FUNDS it converts it from percent too, as for SOFR; it is not a
+    /// decimal fraction either.
     #[prost(message, optional, tag = "3")]
     pub rate: ::core::option::Option<super::super::models::util::DecimalValueProto>,
     /// T_BILL_13_WEEK only: the maturity date of the bill whose auction set
     /// this fixing. valuation-service uses it for the bill's actual days to
-    /// maturity when it converts rate. Unset for SOFR.
+    /// maturity when it converts rate. Unset for SOFR and FED_FUNDS.
     #[prost(message, optional, tag = "4")]
     pub bill_maturity_date: ::core::option::Option<
         super::super::models::util::LocalDateProto,
@@ -562,7 +567,7 @@ pub struct ReferenceRateFixingProto {
     /// fixing, copied from that issuance's IssuanceProto.auction_issue_date.
     /// A reopened bill uses the reopening's own issue date, not the original
     /// auction's. valuation-service counts the bill's days to maturity from
-    /// here to bill_maturity_date. Unset for SOFR.
+    /// here to bill_maturity_date. Unset for SOFR and FED_FUNDS.
     #[prost(message, optional, tag = "5")]
     pub bill_issue_date: ::core::option::Option<
         super::super::models::util::LocalDateProto,

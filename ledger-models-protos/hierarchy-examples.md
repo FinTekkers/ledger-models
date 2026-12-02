@@ -42,6 +42,7 @@ This file ships alongside [`hierarchy.json`](./hierarchy.json) as the canonical 
 | Overnight Treasury Repo *(planned)* | FINANCING › REPO | FIXED_INCOME › RATES | CASH |
 | Bloomberg US Treasury Index | INDEX › BOND_INDEX | FIXED_INCOME › RATES | REFERENCE_INDEX |
 | .SOFR (Secured Overnight Financing Rate) | INDEX › SOFR_SERIES | FIXED_INCOME › RATES | REFERENCE_INDEX |
+| Fed Funds effective rate (EFFR) | INDEX › FED_FUNDS_SERIES | FIXED_INCOME › RATES | REFERENCE_INDEX |
 | .CPI (CPI level series) | INDEX › CPI_SERIES | FIXED_INCOME › RATES | REFERENCE_INDEX |
 
 Single-name CDS and CDX index swaps share the `CDS` leaf today — the distinction will be carried by the index_type dimension when it lands. Until then, the reference name(s) live on the Security identity.

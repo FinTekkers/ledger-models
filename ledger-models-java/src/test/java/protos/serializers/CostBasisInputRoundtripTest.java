@@ -9,6 +9,7 @@ import fintekkers.models.position.TaxLotProto;
 import com.google.protobuf.Timestamp;
 import fintekkers.models.util.LocalDate.LocalDateProto;
 import fintekkers.models.util.LocalTimestamp.LocalTimestampProto;
+import fintekkers.requests.valuation.BondInput;
 import fintekkers.requests.valuation.CostBasisInput;
 import fintekkers.requests.valuation.InflationIndexInput;
 import fintekkers.requests.valuation.MonthlyIndexReading;
@@ -27,6 +28,10 @@ import static org.junit.jupiter.api.Assertions.*;
  *
  * LM-378 — a TIPS ADJUSTED_COST_BASIS request: two lots plus the valuation
  * date's m-3 and m-2 CPI readings round-trip unchanged.
+ *
+ * LM-536 — a BondInput (TBILL) with short_term_discount_accrual (13) set to
+ * CONSTANT_YIELD round-trips unchanged; elections without field 13 decode it
+ * as UNSPECIFIED_ACCRUAL_METHOD, which means RATABLE.
  *
  * The enum values are all non-zero: value 0 is not written on the wire.
  */
@@ -137,5 +142,36 @@ class CostBasisInputRoundtripTest {
         assertEquals(date(2025, 6, 2), second.getOpenDate());
         assertEquals(Decimals.decimal("5000"), second.getOpenQuantity());
         assertEquals(Decimals.decimal("101.50"), second.getPrice());
+    }
+
+    @Test
+    void bondInputShortTermDiscountAccrualRoundTripsUnchanged() throws InvalidProtocolBufferException {
+        BondInput bond = BondInput.newBuilder()
+                .setCleanPrice(Decimals.decimal("98.90"))
+                .setCostBasis(CostBasisInput.newBuilder()
+                        .setElections(AmortisationElectionsProto.newBuilder()
+                                .setShortTermDiscountAccrual(MarketDiscountAccrualMethodProto.CONSTANT_YIELD))
+                        .addLots(lot(date(2026, 9, 1), "10000", "98.90")))
+                .build();
+        ValuationRequestProto request = ValuationRequestProto.newBuilder()
+                .setProductInput(ProductInput.newBuilder().setBond(bond))
+                .build();
+
+        BondInput decoded = ValuationRequestProto.parseFrom(request.toByteArray()).getProductInput().getBond();
+        assertEquals(bond, decoded);
+        AmortisationElectionsProto e = decoded.getCostBasis().getElections();
+        assertEquals(MarketDiscountAccrualMethodProto.CONSTANT_YIELD, e.getShortTermDiscountAccrual());
+        // Independent of the bond market-discount election (field 12).
+        assertEquals(MarketDiscountAccrualMethodProto.UNSPECIFIED_ACCRUAL_METHOD, e.getMarketDiscountAccrual());
+    }
+
+    @Test
+    void electionsWithoutShortTermDiscountAccrualDecodeAsUnspecified() throws InvalidProtocolBufferException {
+        AmortisationElectionsProto elections = AmortisationElectionsProto.newBuilder()
+                .setMarketDiscountAccrual(MarketDiscountAccrualMethodProto.CONSTANT_YIELD)
+                .build();
+        AmortisationElectionsProto decoded = AmortisationElectionsProto.parseFrom(elections.toByteArray());
+        assertEquals(MarketDiscountAccrualMethodProto.UNSPECIFIED_ACCRUAL_METHOD, decoded.getShortTermDiscountAccrual());
+        assertEquals(MarketDiscountAccrualMethodProto.CONSTANT_YIELD, decoded.getMarketDiscountAccrual());
     }
 }

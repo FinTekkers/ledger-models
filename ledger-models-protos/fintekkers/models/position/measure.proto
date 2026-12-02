@@ -99,6 +99,9 @@ enum MeasureProto {
   // Inputs: cost_basis (CostBasisInput) on BondInput, TipsInput or FrnInput:
   //   lots, the holding's open TaxLotProto lots, and elections, the
   //   portfolio's AmortisationElectionsProto (unset = every default).
+  //   TBILL and STRIPS: BondInput.cost_basis.
+  //   Equities: UNADJUSTED_COST_BASIS from ValuationRequestProto.position_input
+  //   instead; see Equities below.
   //
   // Formula, for each open lot i:
   //   acb_i = the lot's amortised cost per 100 face at the valuation date:
@@ -169,14 +172,70 @@ enum MeasureProto {
   //       MMY = 360 * 0.04215 / (360 - 0.04215 * 91) = 0.042604 (rounded here only).
   //   Missing data: no fixing on or before a needed date (a lot's accrual
   //     start, or the issue date) makes the request invalid.
-  //   Other indices (e.g. SOFR): not defined yet.
+  // SOFR and FED_FUNDS FRNs (frn_extension.reference_rate_index SOFR or
+  //   FED_FUNDS, LM-536): a CORP_BOND or AGENCY with frn_extension.
+  //   Inputs: FrnInput.cost_basis (lots and elections) and FrnInput.fixings.
+  //   Per lot: as for the Treasury FRN above, with this coupon:
+  //       coupon_i = rate(fixing_i) / 100 + spread / 10000
+  //     on an actual/360 basis. No MMY conversion: rate is already the
+  //     published percent per annum (see ReferenceRateFixingProto.rate).
+  //     fixing_i: the daily fixing in effect at the lot's accrual start, i.e.
+  //       the FrnInput.fixings entry with the latest fixing_date on or before it.
+  //     spread: frn_extension.spread, in basis points.
+  //   OID, resets and missing data: as for the Treasury FRN above.
+  //   Model simplification: a real SOFR or Fed Funds note accrues on the
+  //     daily rates compounded (or averaged) in arrears over each period.
+  //     This measure uses the single fixing at the lot's accrual start instead.
+  // TBILL (IRC §§1281–1283, LM-536):
+  //   Inputs: BondInput.cost_basis (lots and elections).
+  //   Acquisition discount, per 100 face: 100 - price_i (§1283(a)).
+  //   Acquisition: the lot's open_date plus the settlement lag.
+  //   d_held_i: days from the lot's acquisition to the valuation date.
+  //   d_total_i: days from the lot's acquisition to maturity.
+  //   Ratable, the default (§1283(b)(1)), with short_term_discount_accrual
+  //   unset or RATABLE:
+  //     acb_i = price_i + (100 - price_i) * d_held_i / d_total_i
+  //   Constant yield, the §1283(b)(2) election, with
+  //   short_term_discount_accrual = CONSTANT_YIELD, compounding daily:
+  //     acb_i = price_i * (100 / price_i) ^ (d_held_i / d_total_i)
+  //   Not applied: the OID, premium, market-discount and de minimis rules
+  //     above. bond_premium, market_discount_inclusion and
+  //     market_discount_accrual are not read.
+  //   §1281 scope: only some holders (e.g. accrual-method taxpayers and
+  //     dealers) must include the discount currently; others may defer it to
+  //     disposition. This measure always reports the accrued basis.
+  //   Why a separate election: market_discount_accrual is the §1276(b)(2)
+  //     election for bond market discount, and takes effect only with
+  //     INCLUDE_CURRENTLY. §1283(b)(2) is a different statute that needs no
+  //     inclusion election. A shared field would let a bond election silently
+  //     change T-bill basis.
+  // STRIPS (IRC §1286, LM-536):
+  //   Inputs: BondInput.cost_basis (lots and elections).
+  //   Per lot: under §1286 the lot is an OID bond issued on its purchase date
+  //     at its purchase price. OID = 100 - price_i, accreted at constant
+  //     yield from price_i to 100 at maturity. The issue-price OID rule above
+  //     (IssuanceProto) is not used.
+  //   De minimis: the rule above applies (Treas. Reg. §1.1286-1(a)).
+  //   Not applied: the premium and market-discount elections.
+  // Equities (COMMON_STOCK, PREFERRED_STOCK, ADR, ETF; LM-536):
+  //   AdjustedCostBasis = UNADJUSTED_COST_BASIS, read from
+  //   ValuationRequestProto.position_input. EquityInput has no cost-basis field.
+  //   CostBasisInput and the elections are not read for equities.
+  //   UNADJUSTED_COST_BASIS absent: the measure is absent, with a warning,
+  //   never 0.
+  //   Owner ruling, 29 Oct 2026. Reviewed when corporate actions land
+  //   (splits, return of capital, spin-offs), which change equity basis.
   // No lots: the measure is absent, with a "no open lots" warning, never 0.
   //
   // Scope: tax basis only. Book (GAAP/IFRS) cost is out of scope.
   // Applicability: TREASURY_NOTE, TREASURY_BOND, SOVEREIGN_BOND, CORP_BOND,
-  //   AGENCY, MUNI_BOND, TIPS, TREASURY_FRN.
+  //   AGENCY, MUNI_BOND, TIPS, TREASURY_FRN, TBILL, STRIPS, COMMON_STOCK,
+  //   PREFERRED_STOCK, ADR, ETF. SOFR and FED_FUNDS FRNs are CORP_BOND or
+  //   AGENCY with frn_extension.
   // Units: Price per 100 face (% of par). TIPS: per 100 original face, in
   //   nominal dollars.
+  //   Equities: price per share in the security's currency, as
+  //   UNADJUSTED_COST_BASIS.
   ADJUSTED_COST_BASIS = 4;
 
   // Annual coupon income as a percentage of the current market price.

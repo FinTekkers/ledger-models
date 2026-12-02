@@ -105,11 +105,24 @@ def test_agency_parity_is_not_vacuous():
     assert measure_support(MeasureProto.ADJUSTED_COST_BASIS, ProductTypeProto.CORP_BOND) is MeasureSupport.SUPPORTED
 
 
+# LM-536 adds these leaves to ADJUSTED_COST_BASIS applies_to; every other
+# answer stays as it was before LM-529.
+LM536_ACB_LEAVES = ("TBILL", "STRIPS", "COMMON_STOCK", "PREFERRED_STOCK", "ADR", "ETF")
+
+
 def test_pre_lm529_answers_are_unchanged():
     snapshot = LM529_BEFORE["measure_support"]
     assert len(snapshot) == 28 and "AGENCY" not in snapshot
     for product, row in snapshot.items():
         assert set(row) == set(MeasureProto.keys()), product
         for name, expected in row.items():
+            if name == "ADJUSTED_COST_BASIS" and product in LM536_ACB_LEAVES:
+                continue
             actual = measure_support(MeasureProto.Value(name), ProductTypeProto.Value(product))
             assert actual.value == expected, (product, name)
+
+
+def test_lm536_leaves_now_support_adjusted_cost_basis():
+    for product in LM536_ACB_LEAVES:
+        actual = measure_support(MeasureProto.Value("ADJUSTED_COST_BASIS"), ProductTypeProto.Value(product))
+        assert actual == MeasureSupport.SUPPORTED, product

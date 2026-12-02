@@ -186,3 +186,21 @@ enum ProductTypeProto {
 - `scripts/checks/wire-diff.py` rule `lm412` allows exactly the two values, listed in `test-fixtures/field-changes/lm-412.json`. That file's `kept` list holds every existing value of both enums. The descriptor tests in Java, Python, Rust and JS read it and assert that `kept` plus `added_values` is the whole enum.
 - Each language's hierarchy tests assert that `T_BILL_13_WEEK_SERIES` has the same parent, asset class and instrument type as `SOFR_SERIES`.
 - `ledger-models-python/test/requests/test_lm412_sofr_rate_spec.py` checks the `rate` comment, this amendment and the unchanged `INDEX_LEVEL` and `PERCENTAGE` comments.
+
+## Amendment 2026-12-02 (LM-536): FED_FUNDS fixings; FED_FUNDS_SERIES
+
+### Status
+
+Accepted (LM-536). Additive only: `ProductTypeProto.FED_FUNDS_SERIES = 37`. No field changes. Every `T_BILL_13_WEEK` sentence on `ReferenceRateFixingProto` stays as it was.
+
+### Decision
+
+- **`FED_FUNDS` fixings use the published percent**, like SOFR. `rate` is the effective rate in percent, as the New York Fed publishes it: `4.33` = 4.33%. valuation-service converts it from percent. `fixing_date` is the business day the rate applies to.
+- **`bill_maturity_date` and `bill_issue_date` are unset for `SOFR` and `FED_FUNDS`.**
+- **`ProductTypeProto.FED_FUNDS_SERIES`** is the series product for the Fed Funds effective rate, the counterpart of `SOFR_SERIES`. In `hierarchy.json` its parent is `INDEX`, with asset class `RATES`, instrument type `REFERENCE_INDEX` and default price type `RATE`. `IndexTypeProto.FED_FUNDS = 12` already existed.
+- The `ADJUSTED_COST_BASIS` rule for SOFR and FED_FUNDS FRNs is in `adjusted_cost_basis_tbill_strips_equity.md`.
+
+### Checks
+
+- `scripts/checks/wire-diff.py` rule `lm536` allows exactly value 37 and `AmortisationElectionsProto` field 13.
+- `scripts/checks/lm536-proto-comments.sh` checks the `FED_FUNDS` `rate` sentence, `Unset for SOFR and FED_FUNDS` on both `bill_*` fields, and that every `T_BILL_13_WEEK` sentence is unchanged.

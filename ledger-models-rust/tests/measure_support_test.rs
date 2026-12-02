@@ -117,6 +117,18 @@ fn agency_parity_is_not_vacuous() {
     assert_eq!(measure_support(MeasureProto::AdjustedCostBasis, ProductTypeProto::CorpBond), Ok(MeasureSupport::Supported));
 }
 
+// LM-536 adds these leaves to ADJUSTED_COST_BASIS applies_to; every other
+// answer stays as it was before LM-529.
+const LM536_ACB_LEAVES: [&str; 6] = ["TBILL", "STRIPS", "COMMON_STOCK", "PREFERRED_STOCK", "ADR", "ETF"];
+
+#[test]
+fn lm536_leaves_now_support_adjusted_cost_basis() {
+    for product in LM536_ACB_LEAVES {
+        let product_type = ProductTypeProto::from_str_name(product).unwrap_or_else(|| panic!("{product}"));
+        assert_eq!(measure_support(MeasureProto::AdjustedCostBasis, product_type), Ok(MeasureSupport::Supported), "{product}");
+    }
+}
+
 // Guardrail 2: every pre-LM-529 product type x measure answer is unchanged.
 #[test]
 fn pre_lm529_answers_are_unchanged() {
@@ -129,6 +141,9 @@ fn pre_lm529_answers_are_unchanged() {
         let row = row.as_object().expect("row");
         assert_eq!(row.len(), all_measures().len(), "{product}");
         for (name, expected) in row {
+            if name == "ADJUSTED_COST_BASIS" && LM536_ACB_LEAVES.contains(&product.as_str()) {
+                continue;
+            }
             let measure = MeasureProto::from_str_name(name).unwrap_or_else(|| panic!("{name}"));
             let expected = match expected.as_str() {
                 Some("SUPPORTED") => MeasureSupport::Supported,

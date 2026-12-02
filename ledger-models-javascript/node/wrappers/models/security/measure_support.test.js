@@ -107,6 +107,16 @@ test('AGENCY parity is not vacuous', () => {
     expect(measureSupport(measure_pb_1.MeasureProto.ADJUSTED_COST_BASIS, product_type_pb_1.ProductTypeProto.AGENCY)).toBe(MeasureSupport.SUPPORTED);
     expect(measureSupport(measure_pb_1.MeasureProto.ADJUSTED_COST_BASIS, product_type_pb_1.ProductTypeProto.CORP_BOND)).toBe(MeasureSupport.SUPPORTED);
 });
+// LM-536 adds these leaves to ADJUSTED_COST_BASIS applies_to; every other
+// answer stays as it was before LM-529.
+const LM536_ACB_LEAVES = ['TBILL', 'STRIPS', 'COMMON_STOCK', 'PREFERRED_STOCK', 'ADR', 'ETF'];
+test('the LM-536 leaves now support ADJUSTED_COST_BASIS', () => {
+    const products = product_type_pb_1.ProductTypeProto;
+    for (const product of LM536_ACB_LEAVES) {
+        expect([product, measureSupport(measure_pb_1.MeasureProto.ADJUSTED_COST_BASIS, products[product])])
+            .toEqual([product, MeasureSupport.SUPPORTED]);
+    }
+});
 test('every pre-LM-529 product type x measure answer is unchanged', () => {
     const before = readJson('../test-fixtures/catalog/lm-529-before.json').measure_support;
     expect(Object.keys(before)).toHaveLength(28);
@@ -116,6 +126,8 @@ test('every pre-LM-529 product type x measure answer is unchanged', () => {
     for (const [product, row] of Object.entries(before)) {
         expect(Object.keys(row).sort()).toEqual(ALL_MEASURES.map(([n]) => n).sort());
         for (const [name, expected] of Object.entries(row)) {
+            if (name === 'ADJUSTED_COST_BASIS' && LM536_ACB_LEAVES.includes(product))
+                continue;
             expect([product, name, measureSupport(measures[name], products[product])]).toEqual([product, name, expected]);
         }
     }

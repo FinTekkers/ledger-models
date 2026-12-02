@@ -1,7 +1,9 @@
 """LM-529: ProductTypeProto gains AGENCY = 11 and nothing else. Every value in
 ledger-models-protos/fixtures/product_type_enum_frozen.json (the enum before
 LM-529) keeps its name and number, both ways. The Java, Rust and JS enum tests
-read the same fixture."""
+read the same fixture. LM-536 adds FED_FUNDS_SERIES = 37; the fixture stays
+the pre-LM-529 enum, so the exact guard below allows AGENCY and
+FED_FUNDS_SERIES only."""
 
 import json
 from pathlib import Path
@@ -29,6 +31,14 @@ def test_agency_resolves_by_name_to_11():
     assert ProductTypeProto.Name(11) == "AGENCY"
 
 
+# ---------- LM-536 metric 5: FED_FUNDS_SERIES resolves by name to 37 ----------
+
+def test_fed_funds_series_resolves_by_name_to_37():
+    assert ProductTypeProto.Value("FED_FUNDS_SERIES") == 37
+    assert ProductTypeProto.FED_FUNDS_SERIES == 37
+    assert ProductTypeProto.Name(37) == "FED_FUNDS_SERIES"
+
+
 # ---------- metric 5: every pre-LM-529 value is unchanged ----------
 
 def test_frozen_fixture_lists_the_29_pre_lm529_values():
@@ -43,12 +53,12 @@ def test_frozen_value_keeps_its_name_and_number(name, number):
     assert ProductTypeProto.Name(number) == name
 
 
-# ---------- guardrail 1: AGENCY is the only value added ----------
+# ---------- guardrail 1: AGENCY (LM-529) and FED_FUNDS_SERIES (LM-536) are the only values added ----------
 
-def test_enum_is_exactly_the_frozen_values_plus_agency():
-    assert 11 not in FROZEN.values()
-    assert "AGENCY" not in FROZEN
+def test_enum_is_exactly_the_frozen_values_plus_agency_and_fed_funds_series():
+    assert not {11, 37} & set(FROZEN.values())
+    assert not {"AGENCY", "FED_FUNDS_SERIES"} & set(FROZEN)
     actual = {v.name: v.number for v in ProductTypeProto.DESCRIPTOR.values}
-    assert actual == {**FROZEN, "AGENCY": 11}
+    assert actual == {**FROZEN, "AGENCY": 11, "FED_FUNDS_SERIES": 37}
     # No alias: each number has exactly one name.
     assert len(set(actual.values())) == len(actual)

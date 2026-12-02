@@ -87,6 +87,13 @@ if git show "$lm418_base:ledger-models-protos/hierarchy.json" | grep -q '"valuat
   ledger-models-python/.venv/bin/python scripts/checks/hierarchy-rename-only.py "$lm418_base"
 fi
 
+echo "== adjusted cost basis comments (LM-536)"
+# The ADJUSTED_COST_BASIS block cites §1283(b)(2) and §1286 and reads equity
+# basis from position_input; field 13 says unset means RATABLE; the FED_FUNDS
+# fixing units are stated and every T_BILL_13_WEEK sentence is unchanged.
+scripts/checks/lm536-proto-comments.sh
+scripts/checks/lm536-proto-comments.test.sh
+
 echo "== rust"
 (
   cd ledger-models-rust

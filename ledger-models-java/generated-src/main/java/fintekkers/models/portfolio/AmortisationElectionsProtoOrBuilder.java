@@ -63,4 +63,23 @@ public interface AmortisationElectionsProtoOrBuilder extends
    * @return The marketDiscountAccrual.
    */
   fintekkers.models.portfolio.MarketDiscountAccrualMethodProto getMarketDiscountAccrual();
+
+  /**
+   * <pre>
+   * IRC §1283(b); unset (UNSPECIFIED) → RATABLE; CONSTANT_YIELD is the §1283(b)(2) election; TBILL only; independent of market_discount_inclusion
+   * </pre>
+   *
+   * <code>.fintekkers.models.portfolio.MarketDiscountAccrualMethodProto short_term_discount_accrual = 13;</code>
+   * @return The enum numeric value on the wire for shortTermDiscountAccrual.
+   */
+  int getShortTermDiscountAccrualValue();
+  /**
+   * <pre>
+   * IRC §1283(b); unset (UNSPECIFIED) → RATABLE; CONSTANT_YIELD is the §1283(b)(2) election; TBILL only; independent of market_discount_inclusion
+   * </pre>
+   *
+   * <code>.fintekkers.models.portfolio.MarketDiscountAccrualMethodProto short_term_discount_accrual = 13;</code>
+   * @return The shortTermDiscountAccrual.
+   */
+  fintekkers.models.portfolio.MarketDiscountAccrualMethodProto getShortTermDiscountAccrual();
 }

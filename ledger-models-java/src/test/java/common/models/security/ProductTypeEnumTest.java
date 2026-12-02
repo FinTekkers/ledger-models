@@ -22,7 +22,9 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
  * LM-529: ProductTypeProto gains AGENCY = 11 and nothing else. Every value in
  * ledger-models-protos/fixtures/product_type_enum_frozen.json (the enum before
  * LM-529) keeps its name and number, both ways. The Python, Rust and JS enum
- * tests read the same fixture.
+ * tests read the same fixture. LM-536 adds FED_FUNDS_SERIES = 37; the fixture
+ * stays the pre-LM-529 enum, so the exact guard allows AGENCY and
+ * FED_FUNDS_SERIES only.
  */
 class ProductTypeEnumTest {
 
@@ -43,6 +45,15 @@ class ProductTypeEnumTest {
         assertEquals(11, ProductTypeProto.AGENCY_VALUE);
     }
 
+    /** LM-536 metric line 5: FED_FUNDS_SERIES resolves by name to 37 and back. */
+    @Test
+    void fedFundsSeriesResolvesByNameTo37() {
+        assertEquals(37, ProductTypeProto.valueOf("FED_FUNDS_SERIES").getNumber());
+        assertEquals(ProductTypeProto.FED_FUNDS_SERIES, ProductTypeProto.forNumber(37));
+        assertEquals("FED_FUNDS_SERIES", ProductTypeProto.forNumber(37).name());
+        assertEquals(37, ProductTypeProto.FED_FUNDS_SERIES_VALUE);
+    }
+
     /** Metric line 5: every pre-LM-529 value keeps its name and number. */
     @Test
     void frozenValuesKeepTheirNameAndNumber() throws IOException {
@@ -56,13 +67,16 @@ class ProductTypeEnumTest {
         }
     }
 
-    /** Guardrail 1: AGENCY is the only value added. */
+    /** Guardrail 1: AGENCY (LM-529) and FED_FUNDS_SERIES (LM-536) are the only values added. */
     @Test
-    void enumIsExactlyTheFrozenValuesPlusAgency() throws IOException {
+    void enumIsExactlyTheFrozenValuesPlusAgencyAndFedFundsSeries() throws IOException {
         Map<String, Integer> expected = new TreeMap<>(frozen());
         assertFalse(expected.containsKey("AGENCY"));
+        assertFalse(expected.containsKey("FED_FUNDS_SERIES"));
         assertFalse(expected.containsValue(11), "11 was used before LM-529");
+        assertFalse(expected.containsValue(37), "37 was used before LM-536");
         expected.put("AGENCY", 11);
+        expected.put("FED_FUNDS_SERIES", 37);
         Map<String, Integer> actual = new TreeMap<>();
         for (EnumValueDescriptor v : ProductTypeProto.getDescriptor().getValues()) actual.put(v.getName(), v.getNumber());
         assertEquals(expected, actual);

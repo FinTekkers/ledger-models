@@ -13,6 +13,8 @@ export class AmortisationElectionsProto extends jspb.Message {
     setMarketDiscountInclusion(value: MarketDiscountInclusionProto): AmortisationElectionsProto;
     getMarketDiscountAccrual(): MarketDiscountAccrualMethodProto;
     setMarketDiscountAccrual(value: MarketDiscountAccrualMethodProto): AmortisationElectionsProto;
+    getShortTermDiscountAccrual(): MarketDiscountAccrualMethodProto;
+    setShortTermDiscountAccrual(value: MarketDiscountAccrualMethodProto): AmortisationElectionsProto;
 
     serializeBinary(): Uint8Array;
     toObject(includeInstance?: boolean): AmortisationElectionsProto.AsObject;
@@ -29,6 +31,7 @@ export namespace AmortisationElectionsProto {
         bondPremium: PremiumAmortisationElectionProto,
         marketDiscountInclusion: MarketDiscountInclusionProto,
         marketDiscountAccrual: MarketDiscountAccrualMethodProto,
+        shortTermDiscountAccrual: MarketDiscountAccrualMethodProto,
     }
 }
 
