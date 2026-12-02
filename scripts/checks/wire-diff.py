@@ -550,9 +550,30 @@ def lm531(key: str, old, new, head: dict) -> bool:
     return key in LM531_RENAMED and (old, new) == LM531_RENAMED[key]
 
 
+LM532_SPEC = json.loads((REPO / "test-fixtures/field-changes/lm-532.json").read_text())
+LM532 = {
+    **{f"value {v['enum']} = {v['number']}": v["name"] for v in LM532_SPEC["added_values"]},
+    **{f"enum {e['enum']}": "enum" for e in LM532_SPEC["added_enums"]},
+    **{f"value {e['enum']} = {v['number']}": v["name"] for e in LM532_SPEC["added_enums"] for v in e["values"]},
+    **{f"message {m}": "message" for m in LM532_SPEC["added_messages"]},
+    **{f"field {f['message']} = {f['number']}": f"{f['type']} {f['name']}" for f in LM532_SPEC["added"]},
+}
+
+
+def lm532(key: str, old, new, head: dict) -> bool:
+    """LM-532 (owner, 1 Dec 2026): PriceSourceProto QUOTE = 3, TRADE_REPORT = 4
+    and EVALUATED = 5; enum PriceKindProto; message TradeSizeProto
+    (quantity = 1, is_capped = 2); PriceProto price_kind = 16, trade_size = 17
+    and trade_time = 18 (no trade_side: owner ruling, 1 Dec 2026); and
+    QueryPriceRequestProto price_sources = 28 and price_kinds = 29 added.
+    Additions of exactly these only; every existing field and value, including
+    PriceProto field 10, keeps its number, name and type."""
+    return old is None and key in LM532 and new == LM532[key]
+
+
 ALLOWED = [lm318, lm332, lm343, lm348, lm349, lm344, lm365, lm367, lm364, lm382, lm389, lm395, lm408, lm412, lm411,
            lm433, lm465, lm477, lm484, lm491, lm498, lm508, lm509, lm514,
-           lm522, lm529, lm531]
+           lm522, lm529, lm531, lm532]
 
 
 def main() -> int:

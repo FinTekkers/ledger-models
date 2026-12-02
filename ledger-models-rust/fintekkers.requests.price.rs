@@ -80,6 +80,31 @@ pub struct QueryPriceRequestProto {
     /// `page_token` get exactly today's results.
     #[prost(string, tag = "51")]
     pub page_token: ::prost::alloc::string::String,
+    /// LM-532: source filter. Empty = no filter on source, except that
+    /// TRADE_REPORT prices are excluded: with price_sources empty, TRADE_REPORT
+    /// prices are excluded. Readers get quotes and evaluated / market prices
+    /// unless they ask for trades by naming TRADE_REPORT here. When non-empty,
+    /// only prices with one of these sources match. UNKNOWN_PRICE_SOURCE and
+    /// MARKET match each other: an unset source reads as MARKET, so naming
+    /// either matches unset and MARKET prices alike.
+    /// Until PSR-60, servers ignore this field and the wrappers filter on the
+    /// client. See docs/adr/price_kind_and_trade_reports.md.
+    #[prost(
+        enumeration = "super::super::models::price::PriceSourceProto",
+        repeated,
+        tag = "28"
+    )]
+    pub price_sources: ::prost::alloc::vec::Vec<i32>,
+    /// LM-532: kind filter (open, close, intraday). Empty = no filter on kind.
+    /// When non-empty, only prices with one of these kinds match;
+    /// UNKNOWN_PRICE_KIND matches prices with no kind. Until PSR-60, servers
+    /// ignore this field.
+    #[prost(
+        enumeration = "super::super::models::price::PriceKindProto",
+        repeated,
+        tag = "29"
+    )]
+    pub price_kinds: ::prost::alloc::vec::Vec<i32>,
     /// `horizon` windows are defined on PriceHorizonProto.
     #[prost(oneof = "query_price_request_proto::TimeRange", tags = "25, 26")]
     pub time_range: ::core::option::Option<query_price_request_proto::TimeRange>,

@@ -4,6 +4,15 @@
 package fintekkers.models.price;
 
 /**
+ * <pre>
+ * Where a price came from. Independent of PriceProto.price_kind (open,
+ * close or intraday): see price_kind.proto. See docs/adr/price_source.md and
+ * docs/adr/price_kind_and_trade_reports.md.
+ * Readers exclude TRADE_REPORT by default: a price query or getPrice with no
+ * source filter never returns a TRADE_REPORT price unless the caller names
+ * TRADE_REPORT (QueryPriceRequestProto.price_sources).
+ * </pre>
+ *
  * Protobuf enum {@code fintekkers.models.price.PriceSourceProto}
  */
 public enum PriceSourceProto
@@ -18,7 +27,9 @@ public enum PriceSourceProto
   UNKNOWN_PRICE_SOURCE(0),
   /**
    * <pre>
-   * A published or observed market price (e.g. FedInvest end of day).
+   * An unspecified market price: a published or observed market price whose
+   * finer source (quote, trade report, evaluated) is not recorded. Prices
+   * stored before LM-532 read as this, so existing data is unchanged.
    * </pre>
    *
    * <code>MARKET = 1;</code>
@@ -26,12 +37,41 @@ public enum PriceSourceProto
   MARKET(1),
   /**
    * <pre>
-   * The price a transaction was executed at.
+   * The price our own ledger transaction executed at. Never a market print:
+   * a trade reported to a market or regulator is TRADE_REPORT.
    * </pre>
    *
    * <code>TRADE = 2;</code>
    */
   TRADE(2),
+  /**
+   * <pre>
+   * LM-532: an indicative or firm dealer quote, e.g. iFAST.
+   * </pre>
+   *
+   * <code>QUOTE = 3;</code>
+   */
+  QUOTE(3),
+  /**
+   * <pre>
+   * LM-532: a trade reported to a market or regulator, e.g. a FINRA TRACE
+   * print or an exchange trade. Only TRADE_REPORT prices carry
+   * PriceProto.trade_size and trade_time. Excluded by default
+   * from reads that name no source.
+   * </pre>
+   *
+   * <code>TRADE_REPORT = 4;</code>
+   */
+  TRADE_REPORT(4),
+  /**
+   * <pre>
+   * LM-532: an administrator's or vendor's end-of-day valuation, e.g.
+   * FedInvest.
+   * </pre>
+   *
+   * <code>EVALUATED = 5;</code>
+   */
+  EVALUATED(5),
   UNRECOGNIZED(-1),
   ;
 
@@ -45,7 +85,9 @@ public enum PriceSourceProto
   public static final int UNKNOWN_PRICE_SOURCE_VALUE = 0;
   /**
    * <pre>
-   * A published or observed market price (e.g. FedInvest end of day).
+   * An unspecified market price: a published or observed market price whose
+   * finer source (quote, trade report, evaluated) is not recorded. Prices
+   * stored before LM-532 read as this, so existing data is unchanged.
    * </pre>
    *
    * <code>MARKET = 1;</code>
@@ -53,12 +95,41 @@ public enum PriceSourceProto
   public static final int MARKET_VALUE = 1;
   /**
    * <pre>
-   * The price a transaction was executed at.
+   * The price our own ledger transaction executed at. Never a market print:
+   * a trade reported to a market or regulator is TRADE_REPORT.
    * </pre>
    *
    * <code>TRADE = 2;</code>
    */
   public static final int TRADE_VALUE = 2;
+  /**
+   * <pre>
+   * LM-532: an indicative or firm dealer quote, e.g. iFAST.
+   * </pre>
+   *
+   * <code>QUOTE = 3;</code>
+   */
+  public static final int QUOTE_VALUE = 3;
+  /**
+   * <pre>
+   * LM-532: a trade reported to a market or regulator, e.g. a FINRA TRACE
+   * print or an exchange trade. Only TRADE_REPORT prices carry
+   * PriceProto.trade_size and trade_time. Excluded by default
+   * from reads that name no source.
+   * </pre>
+   *
+   * <code>TRADE_REPORT = 4;</code>
+   */
+  public static final int TRADE_REPORT_VALUE = 4;
+  /**
+   * <pre>
+   * LM-532: an administrator's or vendor's end-of-day valuation, e.g.
+   * FedInvest.
+   * </pre>
+   *
+   * <code>EVALUATED = 5;</code>
+   */
+  public static final int EVALUATED_VALUE = 5;
 
 
   public final int getNumber() {
@@ -88,6 +159,9 @@ public enum PriceSourceProto
       case 0: return UNKNOWN_PRICE_SOURCE;
       case 1: return MARKET;
       case 2: return TRADE;
+      case 3: return QUOTE;
+      case 4: return TRADE_REPORT;
+      case 5: return EVALUATED;
       default: return null;
     }
   }

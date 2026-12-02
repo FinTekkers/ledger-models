@@ -3,6 +3,10 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 const price_pb_1 = require("../../../fintekkers/models/price/price_pb");
 const price_type_pb_1 = require("../../../fintekkers/models/price/price_type_pb");
+const price_source_pb_1 = require("../../../fintekkers/models/price/price_source_pb");
+const trade_size_pb_1 = require("../../../fintekkers/models/price/trade_size_pb");
+const local_timestamp_pb_1 = require("../../../fintekkers/models/util/local_timestamp_pb");
+const timestamp_pb_1 = require("google-protobuf/google/protobuf/timestamp_pb");
 const security_pb_1 = require("../../../fintekkers/models/security/security_pb");
 const decimal_value_pb_1 = require("../../../fintekkers/models/util/decimal_value_pb");
 const uuid_pb_1 = require("../../../fintekkers/models/util/uuid_pb");
@@ -80,6 +84,20 @@ describe('price_rules.validate', () => {
                 continue;
             expect(fields(valid().setPriceType(value))).toEqual([]);
         }
+    });
+    test('trade_size on a QUOTE price gives one violation on trade_size (LM-532)', () => {
+        const proto = valid().setPriceSource(price_source_pb_1.PriceSourceProto.QUOTE).setTradeSize(new trade_size_pb_1.TradeSizeProto().setQuantity(decimal('5')));
+        expect(fields(proto)).toEqual(['trade_size']);
+    });
+    test('trade_size and trade_time on a TRADE_REPORT price are valid (LM-532)', () => {
+        const proto = valid()
+            .setPriceSource(price_source_pb_1.PriceSourceProto.TRADE_REPORT)
+            .setTradeSize(new trade_size_pb_1.TradeSizeProto().setQuantity(decimal('1000000')).setIsCapped(true))
+            .setTradeTime(new local_timestamp_pb_1.LocalTimestampProto().setTimestamp(new timestamp_pb_1.Timestamp().setSeconds(1796144400)).setTimeZone('UTC'));
+        expect(fields(proto)).toEqual([]);
+        // The same two on an unset (MARKET) source give one violation each.
+        expect(fields(proto.setPriceSource(price_source_pb_1.PriceSourceProto.UNKNOWN_PRICE_SOURCE)))
+            .toEqual(['trade_size', 'trade_time']);
     });
     test('empty, null or undefined proto gives three violations without throwing', () => {
         const expected = ['security', 'price', 'price_type'];

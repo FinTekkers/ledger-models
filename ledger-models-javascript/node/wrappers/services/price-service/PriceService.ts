@@ -1,16 +1,18 @@
 import { promisify } from 'util';
+import * as grpc from '@grpc/grpc-js';
 
 import Price from '../../models/price/Price';
 import { PositionFilter } from '../../models/position/positionfilter';
 import { FieldProto } from '../../../fintekkers/models/position/field_pb';
-import type { LocalTimestampProto } from '../../../fintekkers/models/util/local_timestamp_pb';
+import { LocalTimestampProto } from '../../../fintekkers/models/util/local_timestamp_pb';
 import { DateRangeProto } from '../../../fintekkers/models/util/date_range_pb';
 import { Timestamp } from 'google-protobuf/google/protobuf/timestamp_pb';
 import type { PriceProto } from '../../../fintekkers/models/price/price_pb';
+import type { PriceSourceProto } from '../../../fintekkers/models/price/price_source_pb';
 import type { SummaryProto } from '../../../fintekkers/requests/util/errors/summary_pb';
 
 import { PriceClient } from '../../../fintekkers/services/price-service/price_service_grpc_pb';
-import { QueryPriceRequestProto } from '../../../fintekkers/requests/price/query_price_request_pb';
+import { PriceHorizonProto, QueryPriceRequestProto } from '../../../fintekkers/requests/price/query_price_request_pb';
 import type { QueryPriceResponseProto } from '../../../fintekkers/requests/price/query_price_response_pb';
 import { CreatePriceRequestProto } from '../../../fintekkers/requests/price/create_price_request_pb';
 import type { CreatePriceResponseProto } from '../../../fintekkers/requests/price/create_price_response_pb';
@@ -18,14 +20,21 @@ import type { CreatePriceResponseProto } from '../../../fintekkers/requests/pric
 import { UUID } from '../../models/utils/uuid';
 import * as dt from '../../models/utils/datetime';
 import EnvConfig from '../../models/utils/requestcontext';
-import { Service } from '../../util/serviceaddress';
+import { Service, target, type Endpoint } from '../../util/serviceaddress';
 import LinkResolver from '../../util/link-resolver';
 import * as LinkCacheModule from '../../util/link-cache';
 import { ObjectTypeProto } from '../../../fintekkers/models/util/object_type_pb';
 import { stamp } from '../../util/object-types';
+import { latest, matchesSources, selectClose, type ClosePrice } from '../../models/price/priceSelection';
 
 /** The largest `limit` searchRange sends on one request. */
 export const MAX_SEARCH_RESULTS = 10_000;
+
+/** The `limit` getPrice and getClosePrice send on each page request (LM-532). */
+const PAGE_LIMIT = 1_000;
+
+const WEEK_SECONDS = 7 * 24 * 60 * 60;
+const DAY_SECONDS = 24 * 60 * 60;
 
 export interface PriceSearchRangeOptions {
   /** First as_of in the range, inclusive. */
@@ -36,6 +45,11 @@ export interface PriceSearchRangeOptions {
   limit?: number;
   /** The request's as_of. Default: now, taken once for every window. */
   asOf?: LocalTimestampProto;
+  /**
+   * Sent as price_sources on every window, and applied to the rows (LM-532).
+   * Default: every source except TRADE_REPORT.
+   */
+  sources?: PriceSourceProto[];
 }
 
 export type PriceSearchErrorCode =
@@ -90,6 +104,26 @@ function fromNanos(nanos: bigint, like: LocalTimestampProto): LocalTimestampProt
   return like.cloneMessage().setTimestamp(timestamp);
 }
 
+function secondsOf(p: PriceProto): number | undefined {
+  return p.getAsOf()?.getTimestamp()?.getSeconds();
+}
+
+function utcTimestamp(seconds: number, nanos: number): LocalTimestampProto {
+  return new LocalTimestampProto()
+    .setTimestamp(new Timestamp().setSeconds(seconds).setNanos(nanos))
+    .setTimeZone('UTC');
+}
+
+/** Seconds since the epoch at 00:00:00Z of `date` (YYYY-MM-DD); throws on any other shape. */
+function utcDayStart(date: string): number {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+  const millis = match ? Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])) : NaN;
+  if (!match || new Date(millis).toISOString().slice(0, 10) !== date) {
+    throw new Error(`date must be a calendar date as YYYY-MM-DD, got '${date}'`);
+  }
+  return millis / 1000;
+}
+
 function messageText(detail: { getMessageForDeveloper(): string; getMessageForUser(): string } | undefined): string {
   return detail?.getMessageForDeveloper() || detail?.getMessageForUser() || 'no message';
 }
@@ -97,8 +131,16 @@ function messageText(detail: { getMessageForDeveloper(): string; getMessageForUs
 class PriceService {
   private client: PriceClient;
 
-  constructor(apiKey?: string) {
-    if (apiKey) {
+  /**
+   * `endpoint` (LM-532) targets that address instead of the one the
+   * environment gives, e.g. `resolve(Service.PRICE, env)`; plaintext when
+   * `endpoint.plaintext`, as EnvConfig treats loopback hosts.
+   */
+  constructor(apiKey?: string, endpoint?: Endpoint) {
+    if (endpoint) {
+      const credentials = endpoint.plaintext ? grpc.credentials.createInsecure() : grpc.credentials.createSsl();
+      this.client = new PriceClient(target(endpoint), credentials, { interceptors: apiKey ? [apiKeyInterceptor(apiKey)] : [] });
+    } else if (apiKey) {
       const { credentials, interceptors } = EnvConfig.getAuthenticatedClientOptions(apiKey, Service.PRICE);
       this.client = new PriceClient(EnvConfig.urlFor(Service.PRICE), credentials, { interceptors });
     } else {
@@ -150,12 +192,16 @@ class PriceService {
 
   /**
    * Search for prices matching the given filter, returning Price wrapper objects.
+   *
+   * `sources` (LM-532) is sent as price_sources and applied to the rows, as
+   * today's server ignores it. Default: every source except TRADE_REPORT.
    */
-  async search(asOf: LocalTimestampProto, positionFilter: PositionFilter): Promise<Price[]> {
+  async search(asOf: LocalTimestampProto, positionFilter: PositionFilter, sources: PriceSourceProto[] = []): Promise<Price[]> {
     const searchRequest = new QueryPriceRequestProto();
     stamp(searchRequest, ObjectTypeProto.OBJECT_TYPE_QUERY_PRICE_REQUEST);
     searchRequest.setAsOf(asOf);
     searchRequest.setSearchPriceInput(positionFilter.toProto());
+    searchRequest.setPriceSourcesList(sources);
 
     const tmpClient = this.client;
     const results: Price[] = [];
@@ -166,7 +212,7 @@ class PriceService {
       return new Promise<Price[]>((resolve, reject) => {
         stream.on('data', (response: QueryPriceResponseProto) => {
           response.getPriceResponseList().forEach((priceProto) => {
-            results.push(new Price(priceProto));
+            if (matchesSources(priceProto, sources)) results.push(new Price(priceProto));
           });
         });
 
@@ -204,6 +250,10 @@ class PriceService {
    *   that window, so the server is not honouring date_range.
    * A gRPC stream error rejects unchanged, as in search().
    *
+   * `options.sources` is sent on every window and applied to the rows only
+   * after all windows are read, so the splitting counts every row the server
+   * returned (LM-532).
+   *
    * Server requirement: a server that returns fewer rows than asked must
    * say so with `truncated`, `row_cap` or `next_page_token`. A server that
    * cuts rows with none of those signals cannot be detected here.
@@ -219,6 +269,7 @@ class PriceService {
       throw new PriceSearchError('INVALID_ARGUMENT', ['start is after end']);
     }
     const asOf = options.asOf ?? dt.ZonedDateTime.now().toProto();
+    const sources = options.sources ?? [];
     const filterProto = positionFilter.toProto();
 
     const kept: PriceProto[] = [];
@@ -232,6 +283,7 @@ class PriceService {
       request.setAsOf(asOf);
       request.setSearchPriceInput(filterProto);
       request.setLimit(limit);
+      request.setPriceSourcesList(sources);
       const dateRange = new DateRangeProto();
       stamp(dateRange, ObjectTypeProto.OBJECT_TYPE_DATE_RANGE);
       dateRange.setStart(fromNanos(s, options.start));
@@ -267,6 +319,7 @@ class PriceService {
     const seen = new Set<string>();
     const prices: Price[] = [];
     for (const priceProto of kept) {
+      if (!matchesSources(priceProto, sources)) continue;
       const uuid = priceProto.getUuid();
       if (uuid) {
         const key = UUID.fromU8Array(uuid.getRawUuid_asU8()).toString();
@@ -304,6 +357,96 @@ class PriceService {
         reject(err);
       });
     });
+  }
+
+  /**
+   * The latest price for the security with an as_of in [asOf - 7 days, asOf]
+   * (LM-532), or undefined when there is none. asOf defaults to now.
+   *
+   * `sources` is sent as price_sources and applied to the rows; empty means
+   * every source except TRADE_REPORT. UNKNOWN_PRICE_SOURCE and MARKET match
+   * each other. On an exact as_of tie the smallest price UUID wins. Every
+   * page is read. A gRPC error rejects; it is never "no price".
+   */
+  async getPrice(securityId: string, asOf?: LocalTimestampProto, sources: PriceSourceProto[] = []): Promise<Price | undefined> {
+    const effectiveAsOf = asOf ?? dt.ZonedDateTime.now().toProto();
+    const request = this.securityRequest(securityId, effectiveAsOf);
+    request.setHorizon(PriceHorizonProto.PRICE_HORIZON_1_WEEK);
+    request.setPriceSourcesList(sources);
+
+    const asOfTimestamp = effectiveAsOf.getTimestamp();
+    if (!asOfTimestamp) {
+      throw new Error('asOf needs a timestamp');
+    }
+    const end = BigInt(asOfTimestamp.getSeconds()) * NANOS_PER_SECOND + BigInt(asOfTimestamp.getNanos());
+    const start = end - BigInt(WEEK_SECONDS) * NANOS_PER_SECOND;
+    const rows = (await this.searchAllPages(request)).filter((p) => {
+      const at = p.getAsOf()?.getTimestamp();
+      if (!at) return false;
+      const nanos = BigInt(at.getSeconds()) * NANOS_PER_SECOND + BigInt(at.getNanos());
+      return nanos >= start && nanos <= end && matchesSources(p, sources);
+    });
+    const found = latest(rows);
+    return found ? new Price(found) : undefined;
+  }
+
+  /**
+   * The close for the security on `date` (YYYY-MM-DD), the UTC day (LM-532).
+   * The latest CLOSE price that day comes back with no warning; with none,
+   * the latest other price that day with a warning; else neither. A
+   * TRADE_REPORT price, or a price from another day, is never returned.
+   * Every page is read. A gRPC error rejects; it is never "no price".
+   */
+  async getClosePrice(securityId: string, date: string): Promise<ClosePrice> {
+    const dayStart = utcDayStart(date);
+    const request = this.securityRequest(securityId, dt.ZonedDateTime.now().toProto());
+    const dateRange = new DateRangeProto();
+    stamp(dateRange, ObjectTypeProto.OBJECT_TYPE_DATE_RANGE);
+    dateRange.setStart(utcTimestamp(dayStart, 0));
+    dateRange.setEnd(utcTimestamp(dayStart + DAY_SECONDS - 1, 999_999_999));
+    request.setDateRange(dateRange);
+
+    const rows = (await this.searchAllPages(request)).filter((p) => {
+      const seconds = secondsOf(p);
+      return seconds !== undefined && seconds >= dayStart && seconds < dayStart + DAY_SECONDS;
+    });
+    return selectClose(rows, date);
+  }
+
+  /** A page request for one security: SECURITY_ID filter, as_of and limit; no frequency. */
+  private securityRequest(securityId: string, asOf: LocalTimestampProto): QueryPriceRequestProto {
+    const filter = new PositionFilter()
+      .addEqualsFilter(FieldProto.SECURITY_ID, new UUID(UUID.fromString(securityId)));
+    const request = new QueryPriceRequestProto();
+    stamp(request, ObjectTypeProto.OBJECT_TYPE_QUERY_PRICE_REQUEST);
+    request.setSearchPriceInput(filter.toProto());
+    request.setAsOf(asOf);
+    request.setLimit(PAGE_LIMIT);
+    return request;
+  }
+
+  /**
+   * Every row for `request`, one Search per page: the request is sent again
+   * with page_token set to the last message's next_page_token until that is
+   * empty.
+   */
+  private async searchAllPages(request: QueryPriceRequestProto): Promise<PriceProto[]> {
+    const rows: PriceProto[] = [];
+    let pageToken = '';
+    do {
+      const page = request.cloneMessage().setPageToken(pageToken);
+      pageToken = await new Promise<string>((resolve, reject) => {
+        const stream = this.client.search(page);
+        let next = '';
+        stream.on('data', (response: QueryPriceResponseProto) => {
+          rows.push(...response.getPriceResponseList());
+          next = response.getNextPageToken();
+        });
+        stream.on('end', () => resolve(next));
+        stream.on('error', (err) => reject(err));
+      });
+    } while (pageToken !== '');
+    return rows;
   }
 
   /**
@@ -355,6 +498,16 @@ class PriceService {
     await resolver.resolveSecurities(prices);
     return prices;
   }
+}
+
+/** Sends `x-api-key` on every call; works on plaintext and TLS channels alike. */
+function apiKeyInterceptor(apiKey: string): grpc.Interceptor {
+  return (options, nextCall) => new grpc.InterceptingCall(nextCall(options), {
+    start(metadata, listener, next) {
+      metadata.add('x-api-key', apiKey);
+      next(metadata, listener);
+    },
+  });
 }
 
 export { PriceService };

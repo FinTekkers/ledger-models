@@ -24,10 +24,11 @@ public final class PriceSourceProtos {
   static {
     java.lang.String[] descriptorData = {
       "\n*fintekkers/models/price/price_source.p" +
-      "roto\022\027fintekkers.models.price*C\n\020PriceSo" +
+      "roto\022\027fintekkers.models.price*o\n\020PriceSo" +
       "urceProto\022\030\n\024UNKNOWN_PRICE_SOURCE\020\000\022\n\n\006M" +
-      "ARKET\020\001\022\t\n\005TRADE\020\002B\025B\021PriceSourceProtosP" +
-      "\001b\006proto3"
+      "ARKET\020\001\022\t\n\005TRADE\020\002\022\t\n\005QUOTE\020\003\022\020\n\014TRADE_R" +
+      "EPORT\020\004\022\r\n\tEVALUATED\020\005B\025B\021PriceSourcePro" +
+      "tosP\001b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,

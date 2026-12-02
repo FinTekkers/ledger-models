@@ -270,6 +270,8 @@ const BUILDERS = [
     B('PriceService.searchBySecurityId', T.OBJECT_TYPE_QUERY_PRICE_REQUEST, () => lastRequest(PriceService_1.PriceService, (s) => s.searchBySecurityId(uuid_1.UUID.random().toString(), asOf))),
     B('PriceService.searchWithSecurities', T.OBJECT_TYPE_QUERY_PRICE_REQUEST, () => lastRequest(PriceService_1.PriceService, (s) => s.searchWithSecurities(asOf, filter(), capturingResolver().resolver))),
     B('PriceService.searchRange', T.OBJECT_TYPE_QUERY_PRICE_REQUEST, () => lastRequest(PriceService_1.PriceService, (s) => s.searchRange(filter(), { start: asOf, end: asOf }))),
+    B('PriceService.getPrice', T.OBJECT_TYPE_QUERY_PRICE_REQUEST, () => lastRequest(PriceService_1.PriceService, (s) => s.getPrice(uuid_1.UUID.random().toString(), asOf))),
+    B('PriceService.getClosePrice', T.OBJECT_TYPE_QUERY_PRICE_REQUEST, () => lastRequest(PriceService_1.PriceService, (s) => s.getClosePrice(uuid_1.UUID.random().toString(), '2026-12-01'))),
     B('SecurityService.validateCreateSecurity', T.OBJECT_TYPE_CREATE_SECURITY_REQUEST, (c) => lastRequest(SecurityService_1.SecurityService, (s) => s.validateCreateSecurity(c(new security_pb_1.SecurityProto())))),
     B('SecurityService.createSecurity', T.OBJECT_TYPE_CREATE_SECURITY_REQUEST, (c) => lastRequest(SecurityService_1.SecurityService, (s) => s.createSecurity(c(new security_pb_1.SecurityProto())), () => new create_security_response_pb_1.CreateSecurityResponseProto())),
     B('SecurityService.searchSecurity', T.OBJECT_TYPE_QUERY_SECURITY_REQUEST, () => lastRequest(SecurityService_1.SecurityService, (s) => s.searchSecurity(asOf, filter()))),
@@ -576,7 +578,7 @@ const EXCLUSIONS = Object.assign(Object.assign(Object.assign(Object.assign(Objec
     'Security.getMetric', 'Security.sharesOutstanding', 'Security.navPerShare', 'Security.totalNetAssets',
 ].map((key) => [key, 'reads through SecurityMetricService.get (tested); builds nothing itself']))), Object.fromEntries([
     'Security.getMetricHistory', 'Security.sharesOutstandingHistory', 'Security.navPerShareHistory', 'Security.totalNetAssetsHistory',
-].map((key) => [key, 'reads through SecurityMetricService.getHistory (tested); builds nothing itself']))), { 'TreasuryFrnFixings.select': "builds a ReferenceRateFixingProto, which has no object_type; flagged only for reading the caller's issuances" }), Object.fromEntries([
+].map((key) => [key, 'reads through SecurityMetricService.getHistory (tested); builds nothing itself']))), { 'priceSelection.latest': "returns one of the caller's protos as is (LM-532); builds nothing", 'priceSelection.selectClose': "wraps one of the caller's protos in a Price (pass-through ruling, LM-532)", 'TreasuryFrnFixings.select': "builds a ReferenceRateFixingProto, which has no object_type; flagged only for reading the caller's issuances" }), Object.fromEntries([
     'BondSecurity.constructor', 'FloatingRateNote.constructor', 'Identifier.constructor', 'IndexSecurity.constructor',
     'Issuance.constructor', 'MortgageBackedSecurity.constructor', 'Portfolio.constructor', 'Position.constructor',
     'Price.constructor', 'Security.constructor', 'TIPSBond.constructor',

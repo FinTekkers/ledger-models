@@ -6,8 +6,30 @@ option java_multiple_files = true;
 
 option java_outer_classname = "PriceSourceProtos";
 
+// Where a price came from. Independent of PriceProto.price_kind (open,
+// close or intraday): see price_kind.proto. See docs/adr/price_source.md and
+// docs/adr/price_kind_and_trade_reports.md.
+//
+// Readers exclude TRADE_REPORT by default: a price query or getPrice with no
+// source filter never returns a TRADE_REPORT price unless the caller names
+// TRADE_REPORT (QueryPriceRequestProto.price_sources).
 enum PriceSourceProto {
   UNKNOWN_PRICE_SOURCE = 0; // Unset. Read as MARKET: prices stored before this field existed.
-  MARKET = 1;               // A published or observed market price (e.g. FedInvest end of day).
-  TRADE = 2;                // The price a transaction was executed at.
+  // An unspecified market price: a published or observed market price whose
+  // finer source (quote, trade report, evaluated) is not recorded. Prices
+  // stored before LM-532 read as this, so existing data is unchanged.
+  MARKET = 1;
+  // The price our own ledger transaction executed at. Never a market print:
+  // a trade reported to a market or regulator is TRADE_REPORT.
+  TRADE = 2;
+  // LM-532: an indicative or firm dealer quote, e.g. iFAST.
+  QUOTE = 3;
+  // LM-532: a trade reported to a market or regulator, e.g. a FINRA TRACE
+  // print or an exchange trade. Only TRADE_REPORT prices carry
+  // PriceProto.trade_size and trade_time. Excluded by default
+  // from reads that name no source.
+  TRADE_REPORT = 4;
+  // LM-532: an administrator's or vendor's end-of-day valuation, e.g.
+  // FedInvest.
+  EVALUATED = 5;
 }

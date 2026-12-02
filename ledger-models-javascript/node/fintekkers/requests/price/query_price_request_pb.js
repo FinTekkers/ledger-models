@@ -33,6 +33,10 @@ var fintekkers_models_util_object_type_pb = require('../../../fintekkers/models/
 goog.object.extend(proto, fintekkers_models_util_object_type_pb);
 var fintekkers_models_util_version_pb = require('../../../fintekkers/models/util/version_pb.js');
 goog.object.extend(proto, fintekkers_models_util_version_pb);
+var fintekkers_models_price_price_source_pb = require('../../../fintekkers/models/price/price_source_pb.js');
+goog.object.extend(proto, fintekkers_models_price_price_source_pb);
+var fintekkers_models_price_price_kind_pb = require('../../../fintekkers/models/price/price_kind_pb.js');
+goog.object.extend(proto, fintekkers_models_price_price_kind_pb);
 goog.exportSymbol('proto.fintekkers.requests.price.PriceFrequencyProto', null, global);
 goog.exportSymbol('proto.fintekkers.requests.price.PriceHorizonProto', null, global);
 goog.exportSymbol('proto.fintekkers.requests.price.QueryPriceRequestProto', null, global);
@@ -64,7 +68,7 @@ if (goog.DEBUG && !COMPILED) {
  * @private {!Array<number>}
  * @const
  */
-proto.fintekkers.requests.price.QueryPriceRequestProto.repeatedFields_ = [21];
+proto.fintekkers.requests.price.QueryPriceRequestProto.repeatedFields_ = [21,28,29];
 
 /**
  * Oneof group definitions for this message. Each group defines the field
@@ -133,7 +137,9 @@ proto.fintekkers.requests.price.QueryPriceRequestProto.toObject = function(inclu
     horizon: jspb.Message.getFieldWithDefault(msg, 25, 0),
     dateRange: (f = msg.getDateRange()) && fintekkers_models_util_date_range_pb.DateRangeProto.toObject(includeInstance, f),
     limit: jspb.Message.getFieldWithDefault(msg, 27, 0),
-    pageToken: jspb.Message.getFieldWithDefault(msg, 51, "")
+    pageToken: jspb.Message.getFieldWithDefault(msg, 51, ""),
+    priceSourcesList: (f = jspb.Message.getRepeatedField(msg, 28)) == null ? undefined : f,
+    priceKindsList: (f = jspb.Message.getRepeatedField(msg, 29)) == null ? undefined : f
   };
 
   if (includeInstance) {
@@ -214,6 +220,18 @@ proto.fintekkers.requests.price.QueryPriceRequestProto.deserializeBinaryFromRead
     case 51:
       var value = /** @type {string} */ (reader.readString());
       msg.setPageToken(value);
+      break;
+    case 28:
+      var values = /** @type {!Array<!proto.fintekkers.models.price.PriceSourceProto>} */ (reader.isDelimited() ? (function(){var arr=[];reader.readPackableEnumInto(arr);return arr;})() : [reader.readEnum()]);
+      for (var i = 0; i < values.length; i++) {
+        msg.addPriceSources(values[i]);
+      }
+      break;
+    case 29:
+      var values = /** @type {!Array<!proto.fintekkers.models.price.PriceKindProto>} */ (reader.isDelimited() ? (function(){var arr=[];reader.readPackableEnumInto(arr);return arr;})() : [reader.readEnum()]);
+      for (var i = 0; i < values.length; i++) {
+        msg.addPriceKinds(values[i]);
+      }
       break;
     default:
       reader.skipField();
@@ -316,6 +334,20 @@ proto.fintekkers.requests.price.QueryPriceRequestProto.serializeBinaryToWriter =
   if (f.length > 0) {
     writer.writeString(
       51,
+      f
+    );
+  }
+  f = message.getPriceSourcesList();
+  if (f.length > 0) {
+    writer.writePackedEnum(
+      28,
+      f
+    );
+  }
+  f = message.getPriceKindsList();
+  if (f.length > 0) {
+    writer.writePackedEnum(
+      29,
       f
     );
   }
@@ -613,6 +645,80 @@ proto.fintekkers.requests.price.QueryPriceRequestProto.prototype.getPageToken = 
  */
 proto.fintekkers.requests.price.QueryPriceRequestProto.prototype.setPageToken = function(value) {
   return jspb.Message.setProto3StringField(this, 51, value);
+};
+
+
+/**
+ * repeated fintekkers.models.price.PriceSourceProto price_sources = 28;
+ * @return {!Array<!proto.fintekkers.models.price.PriceSourceProto>}
+ */
+proto.fintekkers.requests.price.QueryPriceRequestProto.prototype.getPriceSourcesList = function() {
+  return /** @type {!Array<!proto.fintekkers.models.price.PriceSourceProto>} */ (jspb.Message.getRepeatedField(this, 28));
+};
+
+
+/**
+ * @param {!Array<!proto.fintekkers.models.price.PriceSourceProto>} value
+ * @return {!proto.fintekkers.requests.price.QueryPriceRequestProto} returns this
+ */
+proto.fintekkers.requests.price.QueryPriceRequestProto.prototype.setPriceSourcesList = function(value) {
+  return jspb.Message.setField(this, 28, value || []);
+};
+
+
+/**
+ * @param {!proto.fintekkers.models.price.PriceSourceProto} value
+ * @param {number=} opt_index
+ * @return {!proto.fintekkers.requests.price.QueryPriceRequestProto} returns this
+ */
+proto.fintekkers.requests.price.QueryPriceRequestProto.prototype.addPriceSources = function(value, opt_index) {
+  return jspb.Message.addToRepeatedField(this, 28, value, opt_index);
+};
+
+
+/**
+ * Clears the list making it empty but non-null.
+ * @return {!proto.fintekkers.requests.price.QueryPriceRequestProto} returns this
+ */
+proto.fintekkers.requests.price.QueryPriceRequestProto.prototype.clearPriceSourcesList = function() {
+  return this.setPriceSourcesList([]);
+};
+
+
+/**
+ * repeated fintekkers.models.price.PriceKindProto price_kinds = 29;
+ * @return {!Array<!proto.fintekkers.models.price.PriceKindProto>}
+ */
+proto.fintekkers.requests.price.QueryPriceRequestProto.prototype.getPriceKindsList = function() {
+  return /** @type {!Array<!proto.fintekkers.models.price.PriceKindProto>} */ (jspb.Message.getRepeatedField(this, 29));
+};
+
+
+/**
+ * @param {!Array<!proto.fintekkers.models.price.PriceKindProto>} value
+ * @return {!proto.fintekkers.requests.price.QueryPriceRequestProto} returns this
+ */
+proto.fintekkers.requests.price.QueryPriceRequestProto.prototype.setPriceKindsList = function(value) {
+  return jspb.Message.setField(this, 29, value || []);
+};
+
+
+/**
+ * @param {!proto.fintekkers.models.price.PriceKindProto} value
+ * @param {number=} opt_index
+ * @return {!proto.fintekkers.requests.price.QueryPriceRequestProto} returns this
+ */
+proto.fintekkers.requests.price.QueryPriceRequestProto.prototype.addPriceKinds = function(value, opt_index) {
+  return jspb.Message.addToRepeatedField(this, 29, value, opt_index);
+};
+
+
+/**
+ * Clears the list making it empty but non-null.
+ * @return {!proto.fintekkers.requests.price.QueryPriceRequestProto} returns this
+ */
+proto.fintekkers.requests.price.QueryPriceRequestProto.prototype.clearPriceKindsList = function() {
+  return this.setPriceKindsList([]);
 };
 
 

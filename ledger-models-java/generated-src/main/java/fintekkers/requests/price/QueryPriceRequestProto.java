@@ -20,6 +20,8 @@ private static final long serialVersionUID = 0L;
     uuIds_ = java.util.Collections.emptyList();
     frequency_ = 0;
     pageToken_ = "";
+    priceSources_ = java.util.Collections.emptyList();
+    priceKinds_ = java.util.Collections.emptyList();
   }
 
   @java.lang.Override
@@ -463,6 +465,217 @@ private static final long serialVersionUID = 0L;
     }
   }
 
+  public static final int PRICE_SOURCES_FIELD_NUMBER = 28;
+  @SuppressWarnings("serial")
+  private java.util.List<java.lang.Integer> priceSources_;
+  private static final com.google.protobuf.Internal.ListAdapter.Converter<
+      java.lang.Integer, fintekkers.models.price.PriceSourceProto> priceSources_converter_ =
+          new com.google.protobuf.Internal.ListAdapter.Converter<
+              java.lang.Integer, fintekkers.models.price.PriceSourceProto>() {
+            public fintekkers.models.price.PriceSourceProto convert(java.lang.Integer from) {
+              fintekkers.models.price.PriceSourceProto result = fintekkers.models.price.PriceSourceProto.forNumber(from);
+              return result == null ? fintekkers.models.price.PriceSourceProto.UNRECOGNIZED : result;
+            }
+          };
+  /**
+   * <pre>
+   * LM-532: source filter. Empty = no filter on source, except that
+   * TRADE_REPORT prices are excluded: with price_sources empty, TRADE_REPORT
+   * prices are excluded. Readers get quotes and evaluated / market prices
+   * unless they ask for trades by naming TRADE_REPORT here. When non-empty,
+   * only prices with one of these sources match. UNKNOWN_PRICE_SOURCE and
+   * MARKET match each other: an unset source reads as MARKET, so naming
+   * either matches unset and MARKET prices alike.
+   * Until PSR-60, servers ignore this field and the wrappers filter on the
+   * client. See docs/adr/price_kind_and_trade_reports.md.
+   * </pre>
+   *
+   * <code>repeated .fintekkers.models.price.PriceSourceProto price_sources = 28;</code>
+   * @return A list containing the priceSources.
+   */
+  @java.lang.Override
+  public java.util.List<fintekkers.models.price.PriceSourceProto> getPriceSourcesList() {
+    return new com.google.protobuf.Internal.ListAdapter<
+        java.lang.Integer, fintekkers.models.price.PriceSourceProto>(priceSources_, priceSources_converter_);
+  }
+  /**
+   * <pre>
+   * LM-532: source filter. Empty = no filter on source, except that
+   * TRADE_REPORT prices are excluded: with price_sources empty, TRADE_REPORT
+   * prices are excluded. Readers get quotes and evaluated / market prices
+   * unless they ask for trades by naming TRADE_REPORT here. When non-empty,
+   * only prices with one of these sources match. UNKNOWN_PRICE_SOURCE and
+   * MARKET match each other: an unset source reads as MARKET, so naming
+   * either matches unset and MARKET prices alike.
+   * Until PSR-60, servers ignore this field and the wrappers filter on the
+   * client. See docs/adr/price_kind_and_trade_reports.md.
+   * </pre>
+   *
+   * <code>repeated .fintekkers.models.price.PriceSourceProto price_sources = 28;</code>
+   * @return The count of priceSources.
+   */
+  @java.lang.Override
+  public int getPriceSourcesCount() {
+    return priceSources_.size();
+  }
+  /**
+   * <pre>
+   * LM-532: source filter. Empty = no filter on source, except that
+   * TRADE_REPORT prices are excluded: with price_sources empty, TRADE_REPORT
+   * prices are excluded. Readers get quotes and evaluated / market prices
+   * unless they ask for trades by naming TRADE_REPORT here. When non-empty,
+   * only prices with one of these sources match. UNKNOWN_PRICE_SOURCE and
+   * MARKET match each other: an unset source reads as MARKET, so naming
+   * either matches unset and MARKET prices alike.
+   * Until PSR-60, servers ignore this field and the wrappers filter on the
+   * client. See docs/adr/price_kind_and_trade_reports.md.
+   * </pre>
+   *
+   * <code>repeated .fintekkers.models.price.PriceSourceProto price_sources = 28;</code>
+   * @param index The index of the element to return.
+   * @return The priceSources at the given index.
+   */
+  @java.lang.Override
+  public fintekkers.models.price.PriceSourceProto getPriceSources(int index) {
+    return priceSources_converter_.convert(priceSources_.get(index));
+  }
+  /**
+   * <pre>
+   * LM-532: source filter. Empty = no filter on source, except that
+   * TRADE_REPORT prices are excluded: with price_sources empty, TRADE_REPORT
+   * prices are excluded. Readers get quotes and evaluated / market prices
+   * unless they ask for trades by naming TRADE_REPORT here. When non-empty,
+   * only prices with one of these sources match. UNKNOWN_PRICE_SOURCE and
+   * MARKET match each other: an unset source reads as MARKET, so naming
+   * either matches unset and MARKET prices alike.
+   * Until PSR-60, servers ignore this field and the wrappers filter on the
+   * client. See docs/adr/price_kind_and_trade_reports.md.
+   * </pre>
+   *
+   * <code>repeated .fintekkers.models.price.PriceSourceProto price_sources = 28;</code>
+   * @return A list containing the enum numeric values on the wire for priceSources.
+   */
+  @java.lang.Override
+  public java.util.List<java.lang.Integer>
+  getPriceSourcesValueList() {
+    return priceSources_;
+  }
+  /**
+   * <pre>
+   * LM-532: source filter. Empty = no filter on source, except that
+   * TRADE_REPORT prices are excluded: with price_sources empty, TRADE_REPORT
+   * prices are excluded. Readers get quotes and evaluated / market prices
+   * unless they ask for trades by naming TRADE_REPORT here. When non-empty,
+   * only prices with one of these sources match. UNKNOWN_PRICE_SOURCE and
+   * MARKET match each other: an unset source reads as MARKET, so naming
+   * either matches unset and MARKET prices alike.
+   * Until PSR-60, servers ignore this field and the wrappers filter on the
+   * client. See docs/adr/price_kind_and_trade_reports.md.
+   * </pre>
+   *
+   * <code>repeated .fintekkers.models.price.PriceSourceProto price_sources = 28;</code>
+   * @param index The index of the value to return.
+   * @return The enum numeric value on the wire of priceSources at the given index.
+   */
+  @java.lang.Override
+  public int getPriceSourcesValue(int index) {
+    return priceSources_.get(index);
+  }
+  private int priceSourcesMemoizedSerializedSize;
+
+  public static final int PRICE_KINDS_FIELD_NUMBER = 29;
+  @SuppressWarnings("serial")
+  private java.util.List<java.lang.Integer> priceKinds_;
+  private static final com.google.protobuf.Internal.ListAdapter.Converter<
+      java.lang.Integer, fintekkers.models.price.PriceKindProto> priceKinds_converter_ =
+          new com.google.protobuf.Internal.ListAdapter.Converter<
+              java.lang.Integer, fintekkers.models.price.PriceKindProto>() {
+            public fintekkers.models.price.PriceKindProto convert(java.lang.Integer from) {
+              fintekkers.models.price.PriceKindProto result = fintekkers.models.price.PriceKindProto.forNumber(from);
+              return result == null ? fintekkers.models.price.PriceKindProto.UNRECOGNIZED : result;
+            }
+          };
+  /**
+   * <pre>
+   * LM-532: kind filter (open, close, intraday). Empty = no filter on kind.
+   * When non-empty, only prices with one of these kinds match;
+   * UNKNOWN_PRICE_KIND matches prices with no kind. Until PSR-60, servers
+   * ignore this field.
+   * </pre>
+   *
+   * <code>repeated .fintekkers.models.price.PriceKindProto price_kinds = 29;</code>
+   * @return A list containing the priceKinds.
+   */
+  @java.lang.Override
+  public java.util.List<fintekkers.models.price.PriceKindProto> getPriceKindsList() {
+    return new com.google.protobuf.Internal.ListAdapter<
+        java.lang.Integer, fintekkers.models.price.PriceKindProto>(priceKinds_, priceKinds_converter_);
+  }
+  /**
+   * <pre>
+   * LM-532: kind filter (open, close, intraday). Empty = no filter on kind.
+   * When non-empty, only prices with one of these kinds match;
+   * UNKNOWN_PRICE_KIND matches prices with no kind. Until PSR-60, servers
+   * ignore this field.
+   * </pre>
+   *
+   * <code>repeated .fintekkers.models.price.PriceKindProto price_kinds = 29;</code>
+   * @return The count of priceKinds.
+   */
+  @java.lang.Override
+  public int getPriceKindsCount() {
+    return priceKinds_.size();
+  }
+  /**
+   * <pre>
+   * LM-532: kind filter (open, close, intraday). Empty = no filter on kind.
+   * When non-empty, only prices with one of these kinds match;
+   * UNKNOWN_PRICE_KIND matches prices with no kind. Until PSR-60, servers
+   * ignore this field.
+   * </pre>
+   *
+   * <code>repeated .fintekkers.models.price.PriceKindProto price_kinds = 29;</code>
+   * @param index The index of the element to return.
+   * @return The priceKinds at the given index.
+   */
+  @java.lang.Override
+  public fintekkers.models.price.PriceKindProto getPriceKinds(int index) {
+    return priceKinds_converter_.convert(priceKinds_.get(index));
+  }
+  /**
+   * <pre>
+   * LM-532: kind filter (open, close, intraday). Empty = no filter on kind.
+   * When non-empty, only prices with one of these kinds match;
+   * UNKNOWN_PRICE_KIND matches prices with no kind. Until PSR-60, servers
+   * ignore this field.
+   * </pre>
+   *
+   * <code>repeated .fintekkers.models.price.PriceKindProto price_kinds = 29;</code>
+   * @return A list containing the enum numeric values on the wire for priceKinds.
+   */
+  @java.lang.Override
+  public java.util.List<java.lang.Integer>
+  getPriceKindsValueList() {
+    return priceKinds_;
+  }
+  /**
+   * <pre>
+   * LM-532: kind filter (open, close, intraday). Empty = no filter on kind.
+   * When non-empty, only prices with one of these kinds match;
+   * UNKNOWN_PRICE_KIND matches prices with no kind. Until PSR-60, servers
+   * ignore this field.
+   * </pre>
+   *
+   * <code>repeated .fintekkers.models.price.PriceKindProto price_kinds = 29;</code>
+   * @param index The index of the value to return.
+   * @return The enum numeric value on the wire of priceKinds at the given index.
+   */
+  @java.lang.Override
+  public int getPriceKindsValue(int index) {
+    return priceKinds_.get(index);
+  }
+  private int priceKindsMemoizedSerializedSize;
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -477,6 +690,7 @@ private static final long serialVersionUID = 0L;
   @java.lang.Override
   public void writeTo(com.google.protobuf.CodedOutputStream output)
                       throws java.io.IOException {
+    getSerializedSize();
     if (objectType_ != fintekkers.models.util.ObjectTypeProto.OBJECT_TYPE_UNKNOWN.getNumber()) {
       output.writeEnum(1, objectType_);
     }
@@ -503,6 +717,20 @@ private static final long serialVersionUID = 0L;
     }
     if (limit_ != 0) {
       output.writeInt32(27, limit_);
+    }
+    if (getPriceSourcesList().size() > 0) {
+      output.writeUInt32NoTag(226);
+      output.writeUInt32NoTag(priceSourcesMemoizedSerializedSize);
+    }
+    for (int i = 0; i < priceSources_.size(); i++) {
+      output.writeEnumNoTag(priceSources_.get(i));
+    }
+    if (getPriceKindsList().size() > 0) {
+      output.writeUInt32NoTag(234);
+      output.writeUInt32NoTag(priceKindsMemoizedSerializedSize);
+    }
+    for (int i = 0; i < priceKinds_.size(); i++) {
+      output.writeEnumNoTag(priceKinds_.get(i));
     }
     if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(pageToken_)) {
       com.google.protobuf.GeneratedMessageV3.writeString(output, 51, pageToken_);
@@ -552,6 +780,30 @@ private static final long serialVersionUID = 0L;
       size += com.google.protobuf.CodedOutputStream
         .computeInt32Size(27, limit_);
     }
+    {
+      int dataSize = 0;
+      for (int i = 0; i < priceSources_.size(); i++) {
+        dataSize += com.google.protobuf.CodedOutputStream
+          .computeEnumSizeNoTag(priceSources_.get(i));
+      }
+      size += dataSize;
+      if (!getPriceSourcesList().isEmpty()) {  size += 2;
+        size += com.google.protobuf.CodedOutputStream
+          .computeUInt32SizeNoTag(dataSize);
+      }priceSourcesMemoizedSerializedSize = dataSize;
+    }
+    {
+      int dataSize = 0;
+      for (int i = 0; i < priceKinds_.size(); i++) {
+        dataSize += com.google.protobuf.CodedOutputStream
+          .computeEnumSizeNoTag(priceKinds_.get(i));
+      }
+      size += dataSize;
+      if (!getPriceKindsList().isEmpty()) {  size += 2;
+        size += com.google.protobuf.CodedOutputStream
+          .computeUInt32SizeNoTag(dataSize);
+      }priceKindsMemoizedSerializedSize = dataSize;
+    }
     if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(pageToken_)) {
       size += com.google.protobuf.GeneratedMessageV3.computeStringSize(51, pageToken_);
     }
@@ -593,6 +845,8 @@ private static final long serialVersionUID = 0L;
         != other.getLimit()) return false;
     if (!getPageToken()
         .equals(other.getPageToken())) return false;
+    if (!priceSources_.equals(other.priceSources_)) return false;
+    if (!priceKinds_.equals(other.priceKinds_)) return false;
     if (!getTimeRangeCase().equals(other.getTimeRangeCase())) return false;
     switch (timeRangeCase_) {
       case 25:
@@ -641,6 +895,14 @@ private static final long serialVersionUID = 0L;
     hash = (53 * hash) + getLimit();
     hash = (37 * hash) + PAGE_TOKEN_FIELD_NUMBER;
     hash = (53 * hash) + getPageToken().hashCode();
+    if (getPriceSourcesCount() > 0) {
+      hash = (37 * hash) + PRICE_SOURCES_FIELD_NUMBER;
+      hash = (53 * hash) + priceSources_.hashCode();
+    }
+    if (getPriceKindsCount() > 0) {
+      hash = (37 * hash) + PRICE_KINDS_FIELD_NUMBER;
+      hash = (53 * hash) + priceKinds_.hashCode();
+    }
     switch (timeRangeCase_) {
       case 25:
         hash = (37 * hash) + HORIZON_FIELD_NUMBER;
@@ -811,6 +1073,10 @@ private static final long serialVersionUID = 0L;
       }
       limit_ = 0;
       pageToken_ = "";
+      priceSources_ = java.util.Collections.emptyList();
+      bitField0_ = (bitField0_ & ~0x00000400);
+      priceKinds_ = java.util.Collections.emptyList();
+      bitField0_ = (bitField0_ & ~0x00000800);
       timeRangeCase_ = 0;
       timeRange_ = null;
       return this;
@@ -856,6 +1122,16 @@ private static final long serialVersionUID = 0L;
       } else {
         result.uuIds_ = uuIdsBuilder_.build();
       }
+      if (((bitField0_ & 0x00000400) != 0)) {
+        priceSources_ = java.util.Collections.unmodifiableList(priceSources_);
+        bitField0_ = (bitField0_ & ~0x00000400);
+      }
+      result.priceSources_ = priceSources_;
+      if (((bitField0_ & 0x00000800) != 0)) {
+        priceKinds_ = java.util.Collections.unmodifiableList(priceKinds_);
+        bitField0_ = (bitField0_ & ~0x00000800);
+      }
+      result.priceKinds_ = priceKinds_;
     }
 
     private void buildPartial0(fintekkers.requests.price.QueryPriceRequestProto result) {
@@ -991,6 +1267,26 @@ private static final long serialVersionUID = 0L;
         bitField0_ |= 0x00000200;
         onChanged();
       }
+      if (!other.priceSources_.isEmpty()) {
+        if (priceSources_.isEmpty()) {
+          priceSources_ = other.priceSources_;
+          bitField0_ = (bitField0_ & ~0x00000400);
+        } else {
+          ensurePriceSourcesIsMutable();
+          priceSources_.addAll(other.priceSources_);
+        }
+        onChanged();
+      }
+      if (!other.priceKinds_.isEmpty()) {
+        if (priceKinds_.isEmpty()) {
+          priceKinds_ = other.priceKinds_;
+          bitField0_ = (bitField0_ & ~0x00000800);
+        } else {
+          ensurePriceKindsIsMutable();
+          priceKinds_.addAll(other.priceKinds_);
+        }
+        onChanged();
+      }
       switch (other.getTimeRangeCase()) {
         case HORIZON: {
           setHorizonValue(other.getHorizonValue());
@@ -1092,6 +1388,40 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000100;
               break;
             } // case 216
+            case 224: {
+              int tmpRaw = input.readEnum();
+              ensurePriceSourcesIsMutable();
+              priceSources_.add(tmpRaw);
+              break;
+            } // case 224
+            case 226: {
+              int length = input.readRawVarint32();
+              int oldLimit = input.pushLimit(length);
+              while(input.getBytesUntilLimit() > 0) {
+                int tmpRaw = input.readEnum();
+                ensurePriceSourcesIsMutable();
+                priceSources_.add(tmpRaw);
+              }
+              input.popLimit(oldLimit);
+              break;
+            } // case 226
+            case 232: {
+              int tmpRaw = input.readEnum();
+              ensurePriceKindsIsMutable();
+              priceKinds_.add(tmpRaw);
+              break;
+            } // case 232
+            case 234: {
+              int length = input.readRawVarint32();
+              int oldLimit = input.pushLimit(length);
+              while(input.getBytesUntilLimit() > 0) {
+                int tmpRaw = input.readEnum();
+                ensurePriceKindsIsMutable();
+                priceKinds_.add(tmpRaw);
+              }
+              input.popLimit(oldLimit);
+              break;
+            } // case 234
             case 410: {
               pageToken_ = input.readStringRequireUtf8();
               bitField0_ |= 0x00000200;
@@ -2476,6 +2806,514 @@ private static final long serialVersionUID = 0L;
       checkByteStringIsUtf8(value);
       pageToken_ = value;
       bitField0_ |= 0x00000200;
+      onChanged();
+      return this;
+    }
+
+    private java.util.List<java.lang.Integer> priceSources_ =
+      java.util.Collections.emptyList();
+    private void ensurePriceSourcesIsMutable() {
+      if (!((bitField0_ & 0x00000400) != 0)) {
+        priceSources_ = new java.util.ArrayList<java.lang.Integer>(priceSources_);
+        bitField0_ |= 0x00000400;
+      }
+    }
+    /**
+     * <pre>
+     * LM-532: source filter. Empty = no filter on source, except that
+     * TRADE_REPORT prices are excluded: with price_sources empty, TRADE_REPORT
+     * prices are excluded. Readers get quotes and evaluated / market prices
+     * unless they ask for trades by naming TRADE_REPORT here. When non-empty,
+     * only prices with one of these sources match. UNKNOWN_PRICE_SOURCE and
+     * MARKET match each other: an unset source reads as MARKET, so naming
+     * either matches unset and MARKET prices alike.
+     * Until PSR-60, servers ignore this field and the wrappers filter on the
+     * client. See docs/adr/price_kind_and_trade_reports.md.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.price.PriceSourceProto price_sources = 28;</code>
+     * @return A list containing the priceSources.
+     */
+    public java.util.List<fintekkers.models.price.PriceSourceProto> getPriceSourcesList() {
+      return new com.google.protobuf.Internal.ListAdapter<
+          java.lang.Integer, fintekkers.models.price.PriceSourceProto>(priceSources_, priceSources_converter_);
+    }
+    /**
+     * <pre>
+     * LM-532: source filter. Empty = no filter on source, except that
+     * TRADE_REPORT prices are excluded: with price_sources empty, TRADE_REPORT
+     * prices are excluded. Readers get quotes and evaluated / market prices
+     * unless they ask for trades by naming TRADE_REPORT here. When non-empty,
+     * only prices with one of these sources match. UNKNOWN_PRICE_SOURCE and
+     * MARKET match each other: an unset source reads as MARKET, so naming
+     * either matches unset and MARKET prices alike.
+     * Until PSR-60, servers ignore this field and the wrappers filter on the
+     * client. See docs/adr/price_kind_and_trade_reports.md.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.price.PriceSourceProto price_sources = 28;</code>
+     * @return The count of priceSources.
+     */
+    public int getPriceSourcesCount() {
+      return priceSources_.size();
+    }
+    /**
+     * <pre>
+     * LM-532: source filter. Empty = no filter on source, except that
+     * TRADE_REPORT prices are excluded: with price_sources empty, TRADE_REPORT
+     * prices are excluded. Readers get quotes and evaluated / market prices
+     * unless they ask for trades by naming TRADE_REPORT here. When non-empty,
+     * only prices with one of these sources match. UNKNOWN_PRICE_SOURCE and
+     * MARKET match each other: an unset source reads as MARKET, so naming
+     * either matches unset and MARKET prices alike.
+     * Until PSR-60, servers ignore this field and the wrappers filter on the
+     * client. See docs/adr/price_kind_and_trade_reports.md.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.price.PriceSourceProto price_sources = 28;</code>
+     * @param index The index of the element to return.
+     * @return The priceSources at the given index.
+     */
+    public fintekkers.models.price.PriceSourceProto getPriceSources(int index) {
+      return priceSources_converter_.convert(priceSources_.get(index));
+    }
+    /**
+     * <pre>
+     * LM-532: source filter. Empty = no filter on source, except that
+     * TRADE_REPORT prices are excluded: with price_sources empty, TRADE_REPORT
+     * prices are excluded. Readers get quotes and evaluated / market prices
+     * unless they ask for trades by naming TRADE_REPORT here. When non-empty,
+     * only prices with one of these sources match. UNKNOWN_PRICE_SOURCE and
+     * MARKET match each other: an unset source reads as MARKET, so naming
+     * either matches unset and MARKET prices alike.
+     * Until PSR-60, servers ignore this field and the wrappers filter on the
+     * client. See docs/adr/price_kind_and_trade_reports.md.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.price.PriceSourceProto price_sources = 28;</code>
+     * @param index The index to set the value at.
+     * @param value The priceSources to set.
+     * @return This builder for chaining.
+     */
+    public Builder setPriceSources(
+        int index, fintekkers.models.price.PriceSourceProto value) {
+      if (value == null) {
+        throw new NullPointerException();
+      }
+      ensurePriceSourcesIsMutable();
+      priceSources_.set(index, value.getNumber());
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * LM-532: source filter. Empty = no filter on source, except that
+     * TRADE_REPORT prices are excluded: with price_sources empty, TRADE_REPORT
+     * prices are excluded. Readers get quotes and evaluated / market prices
+     * unless they ask for trades by naming TRADE_REPORT here. When non-empty,
+     * only prices with one of these sources match. UNKNOWN_PRICE_SOURCE and
+     * MARKET match each other: an unset source reads as MARKET, so naming
+     * either matches unset and MARKET prices alike.
+     * Until PSR-60, servers ignore this field and the wrappers filter on the
+     * client. See docs/adr/price_kind_and_trade_reports.md.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.price.PriceSourceProto price_sources = 28;</code>
+     * @param value The priceSources to add.
+     * @return This builder for chaining.
+     */
+    public Builder addPriceSources(fintekkers.models.price.PriceSourceProto value) {
+      if (value == null) {
+        throw new NullPointerException();
+      }
+      ensurePriceSourcesIsMutable();
+      priceSources_.add(value.getNumber());
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * LM-532: source filter. Empty = no filter on source, except that
+     * TRADE_REPORT prices are excluded: with price_sources empty, TRADE_REPORT
+     * prices are excluded. Readers get quotes and evaluated / market prices
+     * unless they ask for trades by naming TRADE_REPORT here. When non-empty,
+     * only prices with one of these sources match. UNKNOWN_PRICE_SOURCE and
+     * MARKET match each other: an unset source reads as MARKET, so naming
+     * either matches unset and MARKET prices alike.
+     * Until PSR-60, servers ignore this field and the wrappers filter on the
+     * client. See docs/adr/price_kind_and_trade_reports.md.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.price.PriceSourceProto price_sources = 28;</code>
+     * @param values The priceSources to add.
+     * @return This builder for chaining.
+     */
+    public Builder addAllPriceSources(
+        java.lang.Iterable<? extends fintekkers.models.price.PriceSourceProto> values) {
+      ensurePriceSourcesIsMutable();
+      for (fintekkers.models.price.PriceSourceProto value : values) {
+        priceSources_.add(value.getNumber());
+      }
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * LM-532: source filter. Empty = no filter on source, except that
+     * TRADE_REPORT prices are excluded: with price_sources empty, TRADE_REPORT
+     * prices are excluded. Readers get quotes and evaluated / market prices
+     * unless they ask for trades by naming TRADE_REPORT here. When non-empty,
+     * only prices with one of these sources match. UNKNOWN_PRICE_SOURCE and
+     * MARKET match each other: an unset source reads as MARKET, so naming
+     * either matches unset and MARKET prices alike.
+     * Until PSR-60, servers ignore this field and the wrappers filter on the
+     * client. See docs/adr/price_kind_and_trade_reports.md.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.price.PriceSourceProto price_sources = 28;</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearPriceSources() {
+      priceSources_ = java.util.Collections.emptyList();
+      bitField0_ = (bitField0_ & ~0x00000400);
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * LM-532: source filter. Empty = no filter on source, except that
+     * TRADE_REPORT prices are excluded: with price_sources empty, TRADE_REPORT
+     * prices are excluded. Readers get quotes and evaluated / market prices
+     * unless they ask for trades by naming TRADE_REPORT here. When non-empty,
+     * only prices with one of these sources match. UNKNOWN_PRICE_SOURCE and
+     * MARKET match each other: an unset source reads as MARKET, so naming
+     * either matches unset and MARKET prices alike.
+     * Until PSR-60, servers ignore this field and the wrappers filter on the
+     * client. See docs/adr/price_kind_and_trade_reports.md.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.price.PriceSourceProto price_sources = 28;</code>
+     * @return A list containing the enum numeric values on the wire for priceSources.
+     */
+    public java.util.List<java.lang.Integer>
+    getPriceSourcesValueList() {
+      return java.util.Collections.unmodifiableList(priceSources_);
+    }
+    /**
+     * <pre>
+     * LM-532: source filter. Empty = no filter on source, except that
+     * TRADE_REPORT prices are excluded: with price_sources empty, TRADE_REPORT
+     * prices are excluded. Readers get quotes and evaluated / market prices
+     * unless they ask for trades by naming TRADE_REPORT here. When non-empty,
+     * only prices with one of these sources match. UNKNOWN_PRICE_SOURCE and
+     * MARKET match each other: an unset source reads as MARKET, so naming
+     * either matches unset and MARKET prices alike.
+     * Until PSR-60, servers ignore this field and the wrappers filter on the
+     * client. See docs/adr/price_kind_and_trade_reports.md.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.price.PriceSourceProto price_sources = 28;</code>
+     * @param index The index of the value to return.
+     * @return The enum numeric value on the wire of priceSources at the given index.
+     */
+    public int getPriceSourcesValue(int index) {
+      return priceSources_.get(index);
+    }
+    /**
+     * <pre>
+     * LM-532: source filter. Empty = no filter on source, except that
+     * TRADE_REPORT prices are excluded: with price_sources empty, TRADE_REPORT
+     * prices are excluded. Readers get quotes and evaluated / market prices
+     * unless they ask for trades by naming TRADE_REPORT here. When non-empty,
+     * only prices with one of these sources match. UNKNOWN_PRICE_SOURCE and
+     * MARKET match each other: an unset source reads as MARKET, so naming
+     * either matches unset and MARKET prices alike.
+     * Until PSR-60, servers ignore this field and the wrappers filter on the
+     * client. See docs/adr/price_kind_and_trade_reports.md.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.price.PriceSourceProto price_sources = 28;</code>
+     * @param index The index to set the value at.
+     * @param value The enum numeric value on the wire for priceSources to set.
+     * @return This builder for chaining.
+     */
+    public Builder setPriceSourcesValue(
+        int index, int value) {
+      ensurePriceSourcesIsMutable();
+      priceSources_.set(index, value);
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * LM-532: source filter. Empty = no filter on source, except that
+     * TRADE_REPORT prices are excluded: with price_sources empty, TRADE_REPORT
+     * prices are excluded. Readers get quotes and evaluated / market prices
+     * unless they ask for trades by naming TRADE_REPORT here. When non-empty,
+     * only prices with one of these sources match. UNKNOWN_PRICE_SOURCE and
+     * MARKET match each other: an unset source reads as MARKET, so naming
+     * either matches unset and MARKET prices alike.
+     * Until PSR-60, servers ignore this field and the wrappers filter on the
+     * client. See docs/adr/price_kind_and_trade_reports.md.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.price.PriceSourceProto price_sources = 28;</code>
+     * @param value The enum numeric value on the wire for priceSources to add.
+     * @return This builder for chaining.
+     */
+    public Builder addPriceSourcesValue(int value) {
+      ensurePriceSourcesIsMutable();
+      priceSources_.add(value);
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * LM-532: source filter. Empty = no filter on source, except that
+     * TRADE_REPORT prices are excluded: with price_sources empty, TRADE_REPORT
+     * prices are excluded. Readers get quotes and evaluated / market prices
+     * unless they ask for trades by naming TRADE_REPORT here. When non-empty,
+     * only prices with one of these sources match. UNKNOWN_PRICE_SOURCE and
+     * MARKET match each other: an unset source reads as MARKET, so naming
+     * either matches unset and MARKET prices alike.
+     * Until PSR-60, servers ignore this field and the wrappers filter on the
+     * client. See docs/adr/price_kind_and_trade_reports.md.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.price.PriceSourceProto price_sources = 28;</code>
+     * @param values The enum numeric values on the wire for priceSources to add.
+     * @return This builder for chaining.
+     */
+    public Builder addAllPriceSourcesValue(
+        java.lang.Iterable<java.lang.Integer> values) {
+      ensurePriceSourcesIsMutable();
+      for (int value : values) {
+        priceSources_.add(value);
+      }
+      onChanged();
+      return this;
+    }
+
+    private java.util.List<java.lang.Integer> priceKinds_ =
+      java.util.Collections.emptyList();
+    private void ensurePriceKindsIsMutable() {
+      if (!((bitField0_ & 0x00000800) != 0)) {
+        priceKinds_ = new java.util.ArrayList<java.lang.Integer>(priceKinds_);
+        bitField0_ |= 0x00000800;
+      }
+    }
+    /**
+     * <pre>
+     * LM-532: kind filter (open, close, intraday). Empty = no filter on kind.
+     * When non-empty, only prices with one of these kinds match;
+     * UNKNOWN_PRICE_KIND matches prices with no kind. Until PSR-60, servers
+     * ignore this field.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.price.PriceKindProto price_kinds = 29;</code>
+     * @return A list containing the priceKinds.
+     */
+    public java.util.List<fintekkers.models.price.PriceKindProto> getPriceKindsList() {
+      return new com.google.protobuf.Internal.ListAdapter<
+          java.lang.Integer, fintekkers.models.price.PriceKindProto>(priceKinds_, priceKinds_converter_);
+    }
+    /**
+     * <pre>
+     * LM-532: kind filter (open, close, intraday). Empty = no filter on kind.
+     * When non-empty, only prices with one of these kinds match;
+     * UNKNOWN_PRICE_KIND matches prices with no kind. Until PSR-60, servers
+     * ignore this field.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.price.PriceKindProto price_kinds = 29;</code>
+     * @return The count of priceKinds.
+     */
+    public int getPriceKindsCount() {
+      return priceKinds_.size();
+    }
+    /**
+     * <pre>
+     * LM-532: kind filter (open, close, intraday). Empty = no filter on kind.
+     * When non-empty, only prices with one of these kinds match;
+     * UNKNOWN_PRICE_KIND matches prices with no kind. Until PSR-60, servers
+     * ignore this field.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.price.PriceKindProto price_kinds = 29;</code>
+     * @param index The index of the element to return.
+     * @return The priceKinds at the given index.
+     */
+    public fintekkers.models.price.PriceKindProto getPriceKinds(int index) {
+      return priceKinds_converter_.convert(priceKinds_.get(index));
+    }
+    /**
+     * <pre>
+     * LM-532: kind filter (open, close, intraday). Empty = no filter on kind.
+     * When non-empty, only prices with one of these kinds match;
+     * UNKNOWN_PRICE_KIND matches prices with no kind. Until PSR-60, servers
+     * ignore this field.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.price.PriceKindProto price_kinds = 29;</code>
+     * @param index The index to set the value at.
+     * @param value The priceKinds to set.
+     * @return This builder for chaining.
+     */
+    public Builder setPriceKinds(
+        int index, fintekkers.models.price.PriceKindProto value) {
+      if (value == null) {
+        throw new NullPointerException();
+      }
+      ensurePriceKindsIsMutable();
+      priceKinds_.set(index, value.getNumber());
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * LM-532: kind filter (open, close, intraday). Empty = no filter on kind.
+     * When non-empty, only prices with one of these kinds match;
+     * UNKNOWN_PRICE_KIND matches prices with no kind. Until PSR-60, servers
+     * ignore this field.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.price.PriceKindProto price_kinds = 29;</code>
+     * @param value The priceKinds to add.
+     * @return This builder for chaining.
+     */
+    public Builder addPriceKinds(fintekkers.models.price.PriceKindProto value) {
+      if (value == null) {
+        throw new NullPointerException();
+      }
+      ensurePriceKindsIsMutable();
+      priceKinds_.add(value.getNumber());
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * LM-532: kind filter (open, close, intraday). Empty = no filter on kind.
+     * When non-empty, only prices with one of these kinds match;
+     * UNKNOWN_PRICE_KIND matches prices with no kind. Until PSR-60, servers
+     * ignore this field.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.price.PriceKindProto price_kinds = 29;</code>
+     * @param values The priceKinds to add.
+     * @return This builder for chaining.
+     */
+    public Builder addAllPriceKinds(
+        java.lang.Iterable<? extends fintekkers.models.price.PriceKindProto> values) {
+      ensurePriceKindsIsMutable();
+      for (fintekkers.models.price.PriceKindProto value : values) {
+        priceKinds_.add(value.getNumber());
+      }
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * LM-532: kind filter (open, close, intraday). Empty = no filter on kind.
+     * When non-empty, only prices with one of these kinds match;
+     * UNKNOWN_PRICE_KIND matches prices with no kind. Until PSR-60, servers
+     * ignore this field.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.price.PriceKindProto price_kinds = 29;</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearPriceKinds() {
+      priceKinds_ = java.util.Collections.emptyList();
+      bitField0_ = (bitField0_ & ~0x00000800);
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * LM-532: kind filter (open, close, intraday). Empty = no filter on kind.
+     * When non-empty, only prices with one of these kinds match;
+     * UNKNOWN_PRICE_KIND matches prices with no kind. Until PSR-60, servers
+     * ignore this field.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.price.PriceKindProto price_kinds = 29;</code>
+     * @return A list containing the enum numeric values on the wire for priceKinds.
+     */
+    public java.util.List<java.lang.Integer>
+    getPriceKindsValueList() {
+      return java.util.Collections.unmodifiableList(priceKinds_);
+    }
+    /**
+     * <pre>
+     * LM-532: kind filter (open, close, intraday). Empty = no filter on kind.
+     * When non-empty, only prices with one of these kinds match;
+     * UNKNOWN_PRICE_KIND matches prices with no kind. Until PSR-60, servers
+     * ignore this field.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.price.PriceKindProto price_kinds = 29;</code>
+     * @param index The index of the value to return.
+     * @return The enum numeric value on the wire of priceKinds at the given index.
+     */
+    public int getPriceKindsValue(int index) {
+      return priceKinds_.get(index);
+    }
+    /**
+     * <pre>
+     * LM-532: kind filter (open, close, intraday). Empty = no filter on kind.
+     * When non-empty, only prices with one of these kinds match;
+     * UNKNOWN_PRICE_KIND matches prices with no kind. Until PSR-60, servers
+     * ignore this field.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.price.PriceKindProto price_kinds = 29;</code>
+     * @param index The index to set the value at.
+     * @param value The enum numeric value on the wire for priceKinds to set.
+     * @return This builder for chaining.
+     */
+    public Builder setPriceKindsValue(
+        int index, int value) {
+      ensurePriceKindsIsMutable();
+      priceKinds_.set(index, value);
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * LM-532: kind filter (open, close, intraday). Empty = no filter on kind.
+     * When non-empty, only prices with one of these kinds match;
+     * UNKNOWN_PRICE_KIND matches prices with no kind. Until PSR-60, servers
+     * ignore this field.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.price.PriceKindProto price_kinds = 29;</code>
+     * @param value The enum numeric value on the wire for priceKinds to add.
+     * @return This builder for chaining.
+     */
+    public Builder addPriceKindsValue(int value) {
+      ensurePriceKindsIsMutable();
+      priceKinds_.add(value);
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * LM-532: kind filter (open, close, intraday). Empty = no filter on kind.
+     * When non-empty, only prices with one of these kinds match;
+     * UNKNOWN_PRICE_KIND matches prices with no kind. Until PSR-60, servers
+     * ignore this field.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.price.PriceKindProto price_kinds = 29;</code>
+     * @param values The enum numeric values on the wire for priceKinds to add.
+     * @return This builder for chaining.
+     */
+    public Builder addAllPriceKindsValue(
+        java.lang.Iterable<java.lang.Integer> values) {
+      ensurePriceKindsIsMutable();
+      for (int value : values) {
+        priceKinds_.add(value);
+      }
       onChanged();
       return this;
     }

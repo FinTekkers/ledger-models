@@ -4,8 +4,10 @@
 Rules, checked in this order: `security` has a non-empty UUID; at least one
 of price, bid and ask has a non-empty unscaled_value (zero is valid, see the
 PriceProto comment), else a violation on `price`; when bid and ask are both
-set, ask >= bid, else a violation on `ask` (LM-508); and `price_type` is not
-UNKNOWN_PRICE_TYPE. Only bid and ask are parsed, for the comparison; an
+set, ask >= bid, else a violation on `ask` (LM-508); `price_type` is not
+UNKNOWN_PRICE_TYPE; and, unless price_source is TRADE_REPORT, neither
+trade_size nor trade_time is set, else one violation per field set
+(LM-532). Only bid and ask are parsed, for the comparison; an
 unreadable one skips it. Never raises on bad or unset input; None is checked as an empty
 PriceProto. Unlike security_rules, a link price is not skipped: hydrate it
 first. The Price wrapper does not call these rules.
@@ -28,6 +30,9 @@ PRICE = "price"
 BID = "bid"
 ASK = "ask"
 PRICE_TYPE = "price_type"
+# LM-532: set only on a TRADE_REPORT price.
+TRADE_SIZE = "trade_size"
+TRADE_TIME = "trade_time"
 
 
 def validate(proto: Optional[PriceProto]) -> list[FieldViolationProto]:
@@ -45,6 +50,10 @@ def validate(proto: Optional[PriceProto]) -> list[FieldViolationProto]:
         out.append(violation(ASK, object_id, "ask must not be less than bid"))
     if p.price_type == PriceTypeProto.UNKNOWN_PRICE_TYPE:
         out.append(violation(PRICE_TYPE, object_id, "price_type must not be UNKNOWN_PRICE_TYPE"))
+    if p.price_source != PriceSourceProto.TRADE_REPORT:
+        for field in (TRADE_SIZE, TRADE_TIME):
+            if p.HasField(field):
+                out.append(violation(field, object_id, f"{field} is set only when price_source is TRADE_REPORT"))
     return out
 
 

@@ -28,7 +28,10 @@ goog.exportSymbol('proto.fintekkers.models.price.PriceSourceProto', null, global
 proto.fintekkers.models.price.PriceSourceProto = {
   UNKNOWN_PRICE_SOURCE: 0,
   MARKET: 1,
-  TRADE: 2
+  TRADE: 2,
+  QUOTE: 3,
+  TRADE_REPORT: 4,
+  EVALUATED: 5
 };
 
 goog.object.extend(exports, proto.fintekkers.models.price);
