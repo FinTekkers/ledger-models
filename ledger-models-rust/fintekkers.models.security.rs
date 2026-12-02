@@ -115,6 +115,7 @@ pub enum ProductTypeProto {
     CpiSeries = 34,
     SofrSeries = 35,
     TBill13WeekSeries = 36,
+    FedFundsSeries = 37,
     /// Cash and FX (40-49)
     Currency = 40,
     FxSpot = 41,
@@ -156,6 +157,7 @@ impl ProductTypeProto {
             ProductTypeProto::CpiSeries => "CPI_SERIES",
             ProductTypeProto::SofrSeries => "SOFR_SERIES",
             ProductTypeProto::TBill13WeekSeries => "T_BILL_13_WEEK_SERIES",
+            ProductTypeProto::FedFundsSeries => "FED_FUNDS_SERIES",
             ProductTypeProto::Currency => "CURRENCY",
             ProductTypeProto::FxSpot => "FX_SPOT",
             ProductTypeProto::MoneyMarketFund => "MONEY_MARKET_FUND",
@@ -191,6 +193,7 @@ impl ProductTypeProto {
             "CPI_SERIES" => Some(Self::CpiSeries),
             "SOFR_SERIES" => Some(Self::SofrSeries),
             "T_BILL_13_WEEK_SERIES" => Some(Self::TBill13WeekSeries),
+            "FED_FUNDS_SERIES" => Some(Self::FedFundsSeries),
             "CURRENCY" => Some(Self::Currency),
             "FX_SPOT" => Some(Self::FxSpot),
             "MONEY_MARKET_FUND" => Some(Self::MoneyMarketFund),

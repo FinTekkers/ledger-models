@@ -8,6 +8,7 @@ import json
 from pathlib import Path
 
 import lm529_undo
+import lm536_undo
 import pytest
 
 from fintekkers.models.price.price_type_pb2 import PriceTypeProto
@@ -44,9 +45,9 @@ def test_value_has_its_number_and_name(value):
 @pytest.mark.parametrize("enum", sorted(ENUMS))
 def test_kept_plus_added_is_the_whole_enum(enum):
     listed = {(v["number"], v["name"]) for v in SPEC["kept"] + SPEC["added_values"] if v["enum"] == enum}
-    # Values later items added (LM-529: ProductTypeProto AGENCY = 11) are taken
-    # back off first (lm529_undo).
-    later = lm529_undo.added_values(enum)
+    # Values later items added (LM-529: ProductTypeProto AGENCY = 11; LM-536:
+    # FED_FUNDS_SERIES = 37) are taken back off first.
+    later = lm529_undo.added_values(enum) | lm536_undo.added_values(enum)
     actual = {(v.number, v.name) for v in ENUMS[enum].values} - later
     assert len(listed) == len(ENUMS[enum].values) - len(later)
     assert listed == actual

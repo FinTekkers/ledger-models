@@ -7,6 +7,11 @@
 /// Fields 1 and 2 are not used. This is a value nested in PortfolioProto and
 /// CostBasisInput, not a stamped message, so it has no object_type/version
 /// (LM-318).
+///
+/// Field 13 (LM-536) is the TBILL acquisition-discount method. It reuses
+/// MarketDiscountAccrualMethodProto for its RATABLE / CONSTANT_YIELD values;
+/// the enum's name is historical. It is a separate field from
+/// market_discount_accrual: a different statute, with no inclusion election.
 #[allow(clippy::derive_partial_eq_without_eq)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct AmortisationElectionsProto {
@@ -19,6 +24,9 @@ pub struct AmortisationElectionsProto {
     /// IRC §1276(b)(2); UNSPECIFIED → RATABLE; only with INCLUDE_CURRENTLY
     #[prost(enumeration = "MarketDiscountAccrualMethodProto", tag = "12")]
     pub market_discount_accrual: i32,
+    /// IRC §1283(b); unset (UNSPECIFIED) → RATABLE; CONSTANT_YIELD is the §1283(b)(2) election; TBILL only; independent of market_discount_inclusion
+    #[prost(enumeration = "MarketDiscountAccrualMethodProto", tag = "13")]
+    pub short_term_discount_accrual: i32,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]

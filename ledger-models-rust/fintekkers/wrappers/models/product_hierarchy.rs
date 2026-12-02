@@ -422,8 +422,9 @@ mod test {
     fn registry_loads_and_active_count_matches_spec() {
         let active = active_product_types();
         // M1 locked 26 active leaves; #274 Phase 2 promotes MORTGAGE_BACKED → 27;
-        // LM-412 adds T_BILL_13_WEEK_SERIES → 28; LM-529 adds AGENCY → 29.
-        assert_eq!(active.len(), 29, "expected 29 active leaves, got {}: {active:?}", active.len());
+        // LM-412 adds T_BILL_13_WEEK_SERIES → 28; LM-529 adds AGENCY → 29;
+        // LM-536 adds FED_FUNDS_SERIES → 30.
+        assert_eq!(active.len(), 30, "expected 30 active leaves, got {}: {active:?}", active.len());
     }
 
     #[test]

@@ -1,0 +1,59 @@
+{
+  "item": "LM-536",
+  "note": "Snapshot from main (41ca58d8) before LM-536. measure_proto_block is main's ADJUSTED_COST_BASIS comment and enum line in measure.proto; catalog_entry is main's ADJUSTED_COST_BASIS entry in catalog/measures.json; election_field_lines are main's AmortisationElectionsProto lines for fields 10-12, comments included. lm536_undo swaps the LM-536 text back to these, and must give main's measure.proto and catalogs byte for byte (guardrail 4; the hashes are of main's measure.proto, raw bytes, and of main's catalog, json.dumps(sort_keys=True, ensure_ascii=False) of the parsed file); election fields 10-12 must keep these lines exactly (guardrail 1). Never edit an entry.",
+  "main_measure_proto_sha256": "bd0022dba3614443bd2bbbbe9ab23deebcfaeec463a5489805817096dc61f7d5",
+  "main_catalog_canonical_sha256": "f275abf0636ddae5760528ebe647bf773dec5a8818edc41f195f2f4cab77946f",
+  "measure_proto_block": "  // Tax amortised cost, per 100 face, quantity-weighted over the open lots\n  // (LM-364; implemented under VS-110). See docs/adr/amortisation_elections.md.\n  //\n  // Inputs: cost_basis (CostBasisInput) on BondInput, TipsInput or FrnInput:\n  //   lots, the holding's open TaxLotProto lots, and elections, the\n  //   portfolio's AmortisationElectionsProto (unset = every default).\n  //\n  // Formula, for each open lot i:\n  //   acb_i = the lot's amortised cost per 100 face at the valuation date:\n  //           price_i, adjusted by the OID, premium and market-discount rules below.\n  //   AdjustedCostBasis = sum(open_quantity_i * acb_i) / sum(open_quantity_i)\n  //\n  // OID: always accreted (mandatory, whatever the elections) at constant yield\n  //   from the issue price (IssuanceProto.price_for_single_price_auction,\n  //   MDI-82), reduced by any acquisition premium.\n  // Premium (IRC §171): amortised at constant yield if elected\n  //   (bond_premium; the default is PREMIUM_ELECTED).\n  // Market discount: accreted only with INCLUDE_CURRENTLY, ratably or at\n  //   constant yield per market_discount_accrual (the default is RATABLE);\n  //   otherwise (AT_DISPOSITION, the default) left until disposition.\n  // De minimis: OID and market discount below 0.25% × complete years to\n  //   maturity are treated as zero.\n  // Accrual start: from each lot's open_date plus the product's settlement lag\n  //   (e.g. T+1 for Treasuries).\n  // TIPS: amortise in real terms, then multiply by the index ratio\n  //   (INDEX_RATIO) at the valuation date, giving a figure per 100 original\n  //   face in nominal dollars:\n  //     AdjustedCostBasis = sum(open_quantity_i * real_acb_i) / sum(open_quantity_i)\n  //                         * IndexRatio(valuation date)\n  //   real_acb_i: lot i's amortised cost per 100 real face. It starts from the\n  //     lot's real purchase price (TaxLotProto.price) and accrues at constant\n  //     yield on real principal.\n  //   open_quantity_i: the lot's original (unadjusted) face.\n  //   Accrual start: as above, on real principal. valuation-service owns the\n  //     settlement lag; lots carry no settlement field.\n  //   Elections: premium and market discount accrue or not per the elections,\n  //     as in the fixed-rate rules above.\n  //   IndexRatio(valuation date): INDEX_RATIO for the UTC date of\n  //     ValuationRequestProto.asof_datetime. It uses only the m-3 and m-2\n  //     readings in TipsInput.cpi. Extra lot months there serve PROFIT_LOSS\n  //     and are ignored here.\n  //     When ValuationRequestProto.settlement_convention is set, the valuation\n  //     date is the date it derives instead (LM-509).\n  //   Rounding: the index ratio is INDEX_RATIO, rounded to 5 decimals per\n  //     31 CFR 356 Appendix B. real_acb_i, the weighted average and the\n  //     result are not rounded further.\n  //   Deflation floor: not applied. It applies only to final principal\n  //     (INFLATION_ADJUSTED_PRINCIPAL), never to the basis.\n  //   Example: lots of 10000 at real_acb 99.00 and 5000 at 101.50, index\n  //     ratio 1.2 -> (10000*99.00 + 5000*101.50) / 15000 * 1.2 = 119.80.\n  // FRN: use the equivalent fixed rate from the fixing at settlement.\n  // Treasury FRN (frn_extension.reference_rate_index T_BILL_13_WEEK, LM-383):\n  //   Inputs: FrnInput.cost_basis (lots and elections) and FrnInput.fixings.\n  //   Per lot: amortise each lot as the equivalent fixed-rate instrument,\n  //     using the same constant-yield, elections and de minimis rules as the\n  //     fixed-rate bonds above.\n  //   Coupon: the lot's equivalent fixed coupon, as a decimal fraction, is\n  //       coupon_i = MMY(fixing_i) + spread / 10000\n  //     fixing_i: the fixing in effect at the lot's accrual start, i.e. the\n  //       FrnInput.fixings entry with the latest fixing_date on or before it.\n  //     spread: frn_extension.spread, in basis points.\n  //   OID: the fixing in effect on bond_details.issue_date (the latest\n  //     fixing_date on or before it) sets the issue-date OID schedule.\n  //   Resets: later coupon resets do not change a lot's schedule.\n  //   Conversion: fixings.rate is the published high discount rate in\n  //     percent (see ReferenceRateFixingProto.rate). valuation-service\n  //     converts it to the money-market yield, on a 360-day basis:\n  //       MMY = 360 * d / (360 - d * t)\n  //     d = rate / 100.\n  //     t = bill_maturity_date - bill_issue_date, in days, both from the same\n  //       fixing. bill_issue_date is the chosen auction's own issue date, so\n  //       a reopened bill counts from the reopening.\n  //     Example: rate 4.215, t 91 -> d = 0.04215,\n  //       MMY = 360 * 0.04215 / (360 - 0.04215 * 91) = 0.042604 (rounded here only).\n  //   Missing data: no fixing on or before a needed date (a lot's accrual\n  //     start, or the issue date) makes the request invalid.\n  //   Other indices (e.g. SOFR): not defined yet.\n  // No lots: the measure is absent, with a \"no open lots\" warning, never 0.\n  //\n  // Scope: tax basis only. Book (GAAP/IFRS) cost is out of scope.\n  // Applicability: TREASURY_NOTE, TREASURY_BOND, SOVEREIGN_BOND, CORP_BOND,\n  //   AGENCY, MUNI_BOND, TIPS, TREASURY_FRN.\n  // Units: Price per 100 face (% of par). TIPS: per 100 original face, in\n  //   nominal dollars.\n  ADJUSTED_COST_BASIS = 4;\n",
+  "catalog_entry": {
+    "name": "ADJUSTED_COST_BASIS",
+    "enum_value": 4,
+    "display_name": "Adjusted Cost Basis",
+    "description": "Tax amortised cost, per 100 face, quantity-weighted over the open lots. Tax basis only; book (GAAP/IFRS) cost is out of scope. Inputs: cost_basis (CostBasisInput) on BondInput, TipsInput or FrnInput.",
+    "formula": "AdjustedCostBasis = sum(open_quantity_i * acb_i) / sum(open_quantity_i) over CostBasisInput.lots, where acb_i is lot i's amortised cost per 100 face at the valuation date. OID: always accreted (mandatory, whatever the elections) at constant yield from the issue price (IssuanceProto.price_for_single_price_auction, MDI-82), reduced by any acquisition premium. Premium (IRC §171): amortised at constant yield if elected. Market discount: accreted only with INCLUDE_CURRENTLY, ratably or at constant yield per market_discount_accrual; otherwise left until disposition. De minimis: OID and market discount below 0.25% × complete years to maturity are treated as zero. TIPS: AdjustedCostBasis = sum(open_quantity_i * real_acb_i) / sum(open_quantity_i) * IndexRatio(valuation date), where real_acb_i is lot i's amortised cost per 100 real face: it starts from the lot's real purchase price (TaxLotProto.price) and accrues at constant yield on real principal; open_quantity_i is the lot's original (unadjusted) face; and IndexRatio(valuation date) is INDEX_RATIO for the UTC date of ValuationRequestProto.asof_datetime. Example: lots of 10000 at real_acb 99.00 and 5000 at 101.50, index ratio 1.2 -> (10000*99.00 + 5000*101.50) / 15000 * 1.2 = 119.80.",
+    "units": "Price per 100 face (% of par). TIPS: per 100 original face, in nominal dollars",
+    "category": "cost",
+    "applies_to": [
+      "TREASURY_NOTE",
+      "TREASURY_BOND",
+      "SOVEREIGN_BOND",
+      "CORP_BOND",
+      "AGENCY",
+      "MUNI_BOND",
+      "TIPS",
+      "TREASURY_FRN"
+    ],
+    "model_assumptions": [
+      "Accrual start: from each lot's open_date plus the product's settlement lag (e.g. T+1 for Treasuries)",
+      "Elections: CostBasisInput.elections, copied from PortfolioProto.amortisation_elections; unset fields use the defaults (PREMIUM_ELECTED, AT_DISPOSITION, RATABLE)",
+      "TIPS: amortise in real terms, then multiply by the index ratio at the valuation date, giving a figure per 100 original face in nominal dollars",
+      "TIPS accrual start: from each lot's open_date plus the product's settlement lag, on real principal; valuation-service owns the settlement lag and lots carry no settlement field",
+      "TIPS elections: premium and market discount accrue or not per the elections, as in the fixed-rate rules",
+      "TIPS CPI: only the m-3 and m-2 readings for the valuation date in TipsInput.cpi; extra lot months there serve PROFIT_LOSS and are ignored here",
+      "TIPS rounding: the index ratio is INDEX_RATIO, rounded to 5 decimals per 31 CFR 356 Appendix B. real_acb_i, the weighted average and the result are not rounded further",
+      "TIPS deflation floor: not applied. It applies only to final principal (INFLATION_ADJUSTED_PRINCIPAL), never to the basis",
+      "FRN: use the equivalent fixed rate from the fixing at settlement",
+      "Treasury FRN (frn_extension.reference_rate_index T_BILL_13_WEEK, LM-383): inputs are FrnInput.cost_basis (lots and elections) and FrnInput.fixings",
+      "Treasury FRN per lot: amortise each lot as the equivalent fixed-rate instrument, using the same constant-yield, elections and de minimis rules as the fixed-rate bonds",
+      "Treasury FRN coupon: the lot's equivalent fixed coupon, as a decimal fraction, is coupon_i = MMY(fixing_i) + spread / 10000. fixing_i is the fixing in effect at the lot's accrual start, i.e. the FrnInput.fixings entry with the latest fixing_date on or before it; spread is frn_extension.spread, in basis points",
+      "Treasury FRN OID: the fixing in effect on bond_details.issue_date (the latest fixing_date on or before it) sets the issue-date OID schedule",
+      "Treasury FRN resets: later coupon resets do not change a lot's schedule",
+      "Treasury FRN conversion: fixings.rate is the published high discount rate in percent (see ReferenceRateFixingProto.rate). valuation-service converts it to the money-market yield, on a 360-day basis: MMY = 360 * d / (360 - d * t), where d = rate / 100 and t = bill_maturity_date - bill_issue_date, in days, both from the same fixing. bill_issue_date is the chosen auction's own issue date, so a reopened bill counts from the reopening. Example: rate 4.215, t 91 -> d = 0.04215, MMY = 360 * 0.04215 / (360 - 0.04215 * 91) = 0.042604 (rounded here only)",
+      "Treasury FRN missing data: no fixing on or before a needed date (a lot's accrual start, or the issue date) makes the request invalid",
+      "Treasury FRN other indices (e.g. SOFR): not defined yet",
+      "No lots: the measure is absent, with a \"no open lots\" warning, never 0"
+    ],
+    "implemented": true,
+    "computed_by": "valuation-service",
+    "depends_on": [
+      "TAX_LOTS",
+      "SECURITY_TERMS",
+      "REFERENCE_CPI",
+      "BILL_FIXINGS"
+    ]
+  },
+  "election_field_lines": {
+    "10": "  PremiumAmortisationElectionProto bond_premium = 10;             // IRC §171; UNSPECIFIED → PREMIUM_ELECTED\n",
+    "11": "  MarketDiscountInclusionProto market_discount_inclusion = 11;    // IRC §1278(b); UNSPECIFIED → AT_DISPOSITION\n",
+    "12": "  MarketDiscountAccrualMethodProto market_discount_accrual = 12;  // IRC §1276(b)(2); UNSPECIFIED → RATABLE; only with INCLUDE_CURRENTLY\n"
+  }
+}

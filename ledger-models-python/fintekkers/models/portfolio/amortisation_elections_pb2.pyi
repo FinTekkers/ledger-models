@@ -33,11 +33,13 @@ RATABLE: MarketDiscountAccrualMethodProto
 CONSTANT_YIELD: MarketDiscountAccrualMethodProto
 
 class AmortisationElectionsProto(_message.Message):
-    __slots__ = ("bond_premium", "market_discount_inclusion", "market_discount_accrual")
+    __slots__ = ("bond_premium", "market_discount_inclusion", "market_discount_accrual", "short_term_discount_accrual")
     BOND_PREMIUM_FIELD_NUMBER: _ClassVar[int]
     MARKET_DISCOUNT_INCLUSION_FIELD_NUMBER: _ClassVar[int]
     MARKET_DISCOUNT_ACCRUAL_FIELD_NUMBER: _ClassVar[int]
+    SHORT_TERM_DISCOUNT_ACCRUAL_FIELD_NUMBER: _ClassVar[int]
     bond_premium: PremiumAmortisationElectionProto
     market_discount_inclusion: MarketDiscountInclusionProto
     market_discount_accrual: MarketDiscountAccrualMethodProto
-    def __init__(self, bond_premium: _Optional[_Union[PremiumAmortisationElectionProto, str]] = ..., market_discount_inclusion: _Optional[_Union[MarketDiscountInclusionProto, str]] = ..., market_discount_accrual: _Optional[_Union[MarketDiscountAccrualMethodProto, str]] = ...) -> None: ...
+    short_term_discount_accrual: MarketDiscountAccrualMethodProto
+    def __init__(self, bond_premium: _Optional[_Union[PremiumAmortisationElectionProto, str]] = ..., market_discount_inclusion: _Optional[_Union[MarketDiscountInclusionProto, str]] = ..., market_discount_accrual: _Optional[_Union[MarketDiscountAccrualMethodProto, str]] = ..., short_term_discount_accrual: _Optional[_Union[MarketDiscountAccrualMethodProto, str]] = ...) -> None: ...

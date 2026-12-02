@@ -118,7 +118,22 @@ class MeasureSupportTest {
         assertEquals(MeasureSupport.SUPPORTED, MeasureSupport.of(MeasureProto.ADJUSTED_COST_BASIS, ProductTypeProto.CORP_BOND));
     }
 
-    /** Guardrail 2: every pre-LM-529 product type x measure answer is unchanged. */
+    /** LM-536 adds these leaves to ADJUSTED_COST_BASIS applies_to. */
+    private static final Set<String> LM536_ACB_LEAVES =
+            Set.of("TBILL", "STRIPS", "COMMON_STOCK", "PREFERRED_STOCK", "ADR", "ETF");
+
+    @Test
+    void lm536LeavesNowSupportAdjustedCostBasis() {
+        for (String product : LM536_ACB_LEAVES) {
+            assertEquals(MeasureSupport.SUPPORTED,
+                    MeasureSupport.of(MeasureProto.ADJUSTED_COST_BASIS, ProductTypeProto.valueOf(product)), product);
+        }
+    }
+
+    /**
+     * Guardrail 2: every pre-LM-529 product type x measure answer is unchanged,
+     * except ADJUSTED_COST_BASIS for the LM-536 leaves.
+     */
     @Test
     void preLm529AnswersAreUnchanged() throws IOException {
         JsonObject before = readJson(Path.of("..", "test-fixtures", "catalog", "lm-529-before.json"))
@@ -129,6 +144,7 @@ class MeasureSupportTest {
             JsonObject row = product.getValue().getAsJsonObject();
             assertEquals(allMeasures().count(), row.size(), product.getKey());
             for (Map.Entry<String, JsonElement> m : row.entrySet()) {
+                if (m.getKey().equals("ADJUSTED_COST_BASIS") && LM536_ACB_LEAVES.contains(product.getKey())) continue;
                 assertEquals(MeasureSupport.valueOf(m.getValue().getAsString()),
                         MeasureSupport.of(MeasureProto.valueOf(m.getKey()), ProductTypeProto.valueOf(product.getKey())),
                         product.getKey() + " " + m.getKey());

@@ -1,0 +1,9 @@
+{
+  "item": "LM-536",
+  "added_values": [
+    {"enum": ".fintekkers.models.security.ProductTypeProto", "number": 37, "name": "FED_FUNDS_SERIES"}
+  ],
+  "added": [
+    {"message": ".fintekkers.models.portfolio.AmortisationElectionsProto", "number": 13, "name": "short_term_discount_accrual", "type": ".fintekkers.models.portfolio.MarketDiscountAccrualMethodProto"}
+  ]
+}

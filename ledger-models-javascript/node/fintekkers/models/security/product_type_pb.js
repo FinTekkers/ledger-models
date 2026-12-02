@@ -49,6 +49,7 @@ proto.fintekkers.models.security.ProductTypeProto = {
   CPI_SERIES: 34,
   SOFR_SERIES: 35,
   T_BILL_13_WEEK_SERIES: 36,
+  FED_FUNDS_SERIES: 37,
   CURRENCY: 40,
   FX_SPOT: 41,
   MONEY_MARKET_FUND: 42,

@@ -571,9 +571,25 @@ def lm532(key: str, old, new, head: dict) -> bool:
     return old is None and key in LM532 and new == LM532[key]
 
 
+LM536_SPEC = json.loads((REPO / "test-fixtures/field-changes/lm-536.json").read_text())
+LM536 = {
+    **{f"value {v['enum']} = {v['number']}": v["name"] for v in LM536_SPEC["added_values"]},
+    **{f"field {f['message']} = {f['number']}": f"{f['type']} {f['name']}" for f in LM536_SPEC["added"]},
+}
+
+
+def lm536(key: str, old, new, head: dict) -> bool:
+    """LM-536: ProductTypeProto.FED_FUNDS_SERIES = 37 and
+    AmortisationElectionsProto.short_term_discount_accrual = 13
+    (MarketDiscountAccrualMethodProto) added. Additions of exactly these only;
+    every existing field and value, including election fields 10-12 and every
+    EquityInput field, keeps its number, name and type."""
+    return old is None and key in LM536 and new == LM536[key]
+
+
 ALLOWED = [lm318, lm332, lm343, lm348, lm349, lm344, lm365, lm367, lm364, lm382, lm389, lm395, lm408, lm412, lm411,
            lm433, lm465, lm477, lm484, lm491, lm498, lm508, lm509, lm514,
-           lm522, lm529, lm531, lm532]
+           lm522, lm529, lm531, lm532, lm536]
 
 
 def main() -> int:

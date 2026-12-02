@@ -77,10 +77,13 @@ def _prose(text: str) -> str:
 
 
 def _entry() -> dict:
-    return next(m for m in json.loads(CATALOG.read_text())["measures"] if m["name"] == "ADJUSTED_COST_BASIS")
+    # LM-536 rewrote this entry; swapped back (lm529_undo applies lm536_undo).
+    catalog = lm529_undo.undo_catalog(json.loads(CATALOG.read_text()))
+    return next(m for m in catalog["measures"] if m["name"] == "ADJUSTED_COST_BASIS")
 
 
-# LM-529 added AGENCY to the applicability line; swapped back (lm529_undo).
+# LM-529 added AGENCY to the applicability line, and LM-536 the TBILL, STRIPS,
+# SOFR / FED_FUNDS FRN and equity rules; both swapped back (lm529_undo).
 BLOCK = lm529_undo.undo_proto(_block(MEASURE, "ADJUSTED_COST_BASIS"))
 ENTRY = _entry()
 TEXTS = {

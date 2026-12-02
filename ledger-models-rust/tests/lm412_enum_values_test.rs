@@ -27,14 +27,20 @@ fn entries(section: &str) -> Vec<Value> {
 }
 
 /// (number, name) values later items added to `name`: LM-529's
-/// ProductTypeProto AGENCY = 11 (test-fixtures/field-changes/lm-529.json).
+/// ProductTypeProto AGENCY = 11 and LM-536's FED_FUNDS_SERIES = 37
+/// (test-fixtures/field-changes/lm-529.json and lm-536.json).
 fn added_later(name: &str) -> BTreeSet<(i64, String)> {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../test-fixtures/field-changes/lm-529.json");
-    let lm529: Value = serde_json::from_str(&std::fs::read_to_string(path).expect("read fixture")).expect("parse fixture");
-    lm529["added_values"]
-        .as_array()
-        .unwrap()
+    let paths = [
+        concat!(env!("CARGO_MANIFEST_DIR"), "/../test-fixtures/field-changes/lm-529.json"),
+        concat!(env!("CARGO_MANIFEST_DIR"), "/../test-fixtures/field-changes/lm-536.json"),
+    ];
+    paths
         .iter()
+        .flat_map(|path| {
+            let spec: Value =
+                serde_json::from_str(&std::fs::read_to_string(path).expect("read fixture")).expect("parse fixture");
+            spec["added_values"].as_array().unwrap().clone()
+        })
         .filter(|v| v["enum"].as_str() == Some(name))
         .map(|v| (v["number"].as_i64().unwrap(), v["name"].as_str().unwrap().to_string()))
         .collect()

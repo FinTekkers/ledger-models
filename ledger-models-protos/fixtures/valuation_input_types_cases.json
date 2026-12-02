@@ -7,6 +7,7 @@
     { "product_type": "AGENCY",           "coupon_type": "FIXED",               "input_type": "bond", "requires": [] },
     { "product_type": "AGENCY",           "coupon_type": "ZERO",                "input_type": "bond", "requires": [] },
     { "product_type": "TREASURY_NOTE",    "coupon_type": "FLOAT",               "input_type": "frn",  "requires": ["FRN_FIXINGS"], "_note": "the BOND coupon_types entry overrides the BOND node entry" },
+    { "product_type": "FED_FUNDS_SERIES", "coupon_type": "UNKNOWN_COUPON_TYPE", "error": "UnmappedProductTypeError", "_note": "LM-536: a fixing series under INDEX, which is unpriced" },
     { "product_type": "FX_SPOT",          "coupon_type": "UNKNOWN_COUPON_TYPE", "error": "UnmappedProductTypeError" },
     { "product_type": "CMBS",             "coupon_type": "FIXED",               "error": "UnmappedProductTypeError", "_note": "a deeper unpriced node beats the BOND node entry; CMBS does not inherit mbs" },
     { "product_type": "CONVERTIBLE_BOND", "coupon_type": "FLOAT",               "error": "UnmappedProductTypeError", "_note": "a deeper unpriced node beats the BOND coupon_types entry" }

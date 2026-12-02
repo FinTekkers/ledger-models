@@ -60,6 +60,15 @@ The `ADJUSTED_COST_BASIS` comment and catalog entry state the Treasury FRN rule 
 - **The conversion is valuation-service's job** (owner ruling, 24 Oct, option (a)): `MMY = 360 * d / (360 - d * t)`, a 360-day basis, with `d = rate / 100` and `t = bill_maturity_date - bill_issue_date` in days. `bill_issue_date` (LM-389) is the chosen auction's own issue date, so a reopened bill counts from the reopening.
 - **No fixing on or before a needed date makes the request invalid.** Other indices (SOFR) are not defined yet.
 
+## TBILL acquisition discount: `short_term_discount_accrual` (LM-536)
+
+`AmortisationElectionsProto` gains `MarketDiscountAccrualMethodProto short_term_discount_accrual = 13`: IRC §1283(b). Unset (`UNSPECIFIED_ACCRUAL_METHOD`) means `RATABLE` (§1283(b)(1)). `CONSTANT_YIELD` is the §1283(b)(2) election. It is read for `TBILL` only. Fields 10–12 are unchanged.
+
+- **A separate field.** `market_discount_accrual` (12) is the §1276(b)(2) election for market discount on bonds, and it only takes effect with `INCLUDE_CURRENTLY`. §1283(b)(2) is a different statute, and it needs no inclusion election. A shared field would let a bond election silently change T-bill basis.
+- **The enum is reused, and its name is historical.** Enum values share the package scope. A new enum with `RATABLE` / `CONSTANT_YIELD` would collide with `MarketDiscountAccrualMethodProto` and fail `protoc`. The enum is never renamed.
+
+The TBILL, STRIPS, SOFR / FED_FUNDS FRN and equity rules are in `adjusted_cost_basis_tbill_strips_equity.md`. They supersede the "Other indices (SOFR) are not defined yet" line above.
+
 ## Who maps TaxLotSummary to TaxLotProto
 
 `TaxLotSummary` is in the models jar, so the `TaxLotSummary` → `TaxLotProto` serializer belongs in ledger-models too (Models first, rule 5), not in ledger-service. That serializer owns the unit conversion, once, for every service.

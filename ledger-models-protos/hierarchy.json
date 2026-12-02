@@ -41,6 +41,7 @@
     "CPI_SERIES":      { "parent": "INDEX", "asset_class": "RATES",      "instrument_type": "REFERENCE_INDEX", "label": "CPI Series",       "status": "active" },
     "SOFR_SERIES":     { "parent": "INDEX", "asset_class": "RATES",      "instrument_type": "REFERENCE_INDEX", "label": "SOFR Series",      "status": "active" },
     "T_BILL_13_WEEK_SERIES": { "parent": "INDEX", "asset_class": "RATES", "instrument_type": "REFERENCE_INDEX", "label": "13-Week T-Bill Series", "status": "active" },
+    "FED_FUNDS_SERIES": { "parent": "INDEX", "asset_class": "RATES", "instrument_type": "REFERENCE_INDEX", "label": "Fed Funds Series", "status": "active" },
 
     "CASH_INSTRUMENT": { "parent": null, "abstract": true, "label": "Cash Instrument" },
     "CURRENCY":          { "parent": "CASH_INSTRUMENT", "asset_class": "CASH", "instrument_type": "CASH", "label": "Currency",          "status": "active" },
@@ -183,7 +184,8 @@
     "MONEY_MARKET_FUND":     "ABSOLUTE",
     "INDEX":                 "INDEX_LEVEL",
     "T_BILL_13_WEEK_SERIES": "RATE",
-    "SOFR_SERIES":           "RATE"
+    "SOFR_SERIES":           "RATE",
+    "FED_FUNDS_SERIES":      "RATE"
   },
 
   "default_day_count": {

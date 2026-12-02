@@ -45,9 +45,9 @@ def test_active_product_types_match_m1_spec_count():
     M1 of #257 locked in 26 active leaves; #274 Phase 2 promotes
     MORTGAGE_BACKED to active, taking the count to 27; LM-412 adds
     T_BILL_13_WEEK_SERIES, taking it to 28; LM-529 adds AGENCY, taking it
-    to 29."""
+    to 29; LM-536 adds FED_FUNDS_SERIES, taking it to 30."""
     active = PH.active_product_types()
-    assert len(active) == 29, f"expected 29 active leaves, got {len(active)}: {active}"
+    assert len(active) == 30, f"expected 30 active leaves, got {len(active)}: {active}"
 
 
 def test_active_product_types_include_known_m1_leaves():
@@ -112,11 +112,15 @@ def test_instrument_types_are_three_known_values():
 def test_lm529_adds_agency_and_changes_no_existing_entry():
     """LM-529 guardrail 2: every hierarchy.json product_types entry and
     default_day_count mapping from main before LM-529 is unchanged; AGENCY is
-    the only addition to each."""
+    the only addition to each (and LM-536's FED_FUNDS_SERIES the only later
+    product type)."""
     root = next(p for p in Path(__file__).resolve().parents if (p / "ledger-models-protos" / "hierarchy.json").exists())
     before = json.loads((root / "test-fixtures" / "catalog" / "lm-529-before.json").read_text())
     after = json.loads((root / "ledger-models-protos" / "hierarchy.json").read_text())
     agency = {"parent": "CREDIT_BOND", "asset_class": "CREDIT", "instrument_type": "CASH",
               "label": "Agency Debenture", "status": "active"}
-    assert after["product_types"] == {**before["hierarchy_product_types"], "AGENCY": agency}
+    fed_funds = {"parent": "INDEX", "asset_class": "RATES", "instrument_type": "REFERENCE_INDEX",
+                 "label": "Fed Funds Series", "status": "active"}
+    assert after["product_types"] == {**before["hierarchy_product_types"], "AGENCY": agency,
+                                      "FED_FUNDS_SERIES": fed_funds}
     assert after["default_day_count"] == {**before["default_day_count"], "AGENCY": "THIRTY_360_US"}

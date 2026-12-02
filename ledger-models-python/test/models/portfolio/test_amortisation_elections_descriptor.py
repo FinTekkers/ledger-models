@@ -2,7 +2,9 @@
 LM-364 (VS-110), value 0 of each enum means "use the default", and the
 elections ride on PortfolioProto.amortisation_elections = 11. One message of
 enums: no bools, no key/value bag, no effective date, no book elections, and
-no object_type/version, since it is a nested value (LM-318).
+no object_type/version, since it is a nested value (LM-318). LM-536 adds
+short_term_discount_accrual = 13, the TBILL acquisition-discount method; it
+reuses MarketDiscountAccrualMethodProto and adds no enum.
 """
 from google.protobuf import descriptor_pb2
 from google.protobuf.descriptor import FieldDescriptor
@@ -18,6 +20,8 @@ RULED_FIELDS = {
     10: ("bond_premium", "fintekkers.models.portfolio.PremiumAmortisationElectionProto"),
     11: ("market_discount_inclusion", "fintekkers.models.portfolio.MarketDiscountInclusionProto"),
     12: ("market_discount_accrual", "fintekkers.models.portfolio.MarketDiscountAccrualMethodProto"),
+    # LM-536: IRC §1283(b); unset means RATABLE.
+    13: ("short_term_discount_accrual", "fintekkers.models.portfolio.MarketDiscountAccrualMethodProto"),
 }
 
 # The ruled enums: name -> [(value name, number)]. Value 0 is "use the default".
@@ -79,6 +83,15 @@ def test_unset_elections_read_back_every_default():
     decoded = ELECTIONS.FromString(ELECTIONS().SerializeToString())
     assert decoded.bond_premium == amortisation_elections_pb2.UNSPECIFIED_PREMIUM_ELECTION
     assert decoded.market_discount_inclusion == amortisation_elections_pb2.UNSPECIFIED_MARKET_DISCOUNT_INCLUSION
+    assert decoded.market_discount_accrual == amortisation_elections_pb2.UNSPECIFIED_ACCRUAL_METHOD
+    assert decoded.short_term_discount_accrual == amortisation_elections_pb2.UNSPECIFIED_ACCRUAL_METHOD
+
+
+def test_short_term_discount_accrual_round_trips_on_its_own():
+    # LM-536: field 13 is independent of market_discount_accrual (12).
+    decoded = ELECTIONS.FromString(
+        ELECTIONS(short_term_discount_accrual=amortisation_elections_pb2.CONSTANT_YIELD).SerializeToString())
+    assert decoded.short_term_discount_accrual == amortisation_elections_pb2.CONSTANT_YIELD
     assert decoded.market_discount_accrual == amortisation_elections_pb2.UNSPECIFIED_ACCRUAL_METHOD
 
 

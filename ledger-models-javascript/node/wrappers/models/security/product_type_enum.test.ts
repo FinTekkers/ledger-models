@@ -3,7 +3,9 @@
  * ledger-models-protos/fixtures/product_type_enum_frozen.json (the enum before
  * LM-529) keeps its name and number. The Java, Python and Rust enum tests read
  * the same fixture. google-protobuf has no runtime descriptors, so this checks
- * the generated enum object.
+ * the generated enum object. LM-536 adds FED_FUNDS_SERIES = 37; the fixture
+ * stays the pre-LM-529 enum, so the exact guard allows AGENCY and
+ * FED_FUNDS_SERIES only.
  */
 import * as fs from 'fs';
 import * as path from 'path';
@@ -20,6 +22,13 @@ test('AGENCY resolves by name to 11', () => {
   expect(VALUES['AGENCY']).toBe(11);
 });
 
+// LM-536 metric line 5: FED_FUNDS_SERIES resolves by name to 37 and back.
+test('FED_FUNDS_SERIES resolves by name to 37', () => {
+  expect(ProductTypeProto.FED_FUNDS_SERIES).toBe(37);
+  expect(VALUES['FED_FUNDS_SERIES']).toBe(37);
+  expect(Object.entries(VALUES).filter(([, n]) => n === 37).map(([name]) => name)).toEqual(['FED_FUNDS_SERIES']);
+});
+
 // Metric line 5: every pre-LM-529 value keeps its name and number.
 test('the frozen fixture lists the 29 pre-LM-529 values', () => {
   expect(Object.keys(FROZEN)).toHaveLength(29);
@@ -30,11 +39,14 @@ test.each(Object.entries(FROZEN))('%s keeps number %d', (name, number) => {
   expect(VALUES[name]).toBe(number);
 });
 
-// Guardrail 1: AGENCY is the only value added, and no number has two names.
-test('the enum is exactly the frozen values plus AGENCY', () => {
+// Guardrail 1: AGENCY (LM-529) and FED_FUNDS_SERIES (LM-536) are the only
+// values added, and no number has two names.
+test('the enum is exactly the frozen values plus AGENCY and FED_FUNDS_SERIES', () => {
   expect(Object.keys(FROZEN)).not.toContain('AGENCY');
+  expect(Object.keys(FROZEN)).not.toContain('FED_FUNDS_SERIES');
   expect(Object.values(FROZEN)).not.toContain(11);
-  expect({ ...VALUES }).toEqual({ ...FROZEN, AGENCY: 11 });
+  expect(Object.values(FROZEN)).not.toContain(37);
+  expect({ ...VALUES }).toEqual({ ...FROZEN, AGENCY: 11, FED_FUNDS_SERIES: 37 });
   const numbers = Object.values(VALUES);
   expect(new Set(numbers).size).toBe(numbers.length);
 });
