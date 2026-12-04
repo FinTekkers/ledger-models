@@ -106,7 +106,46 @@ public enum Measure {
 
     INFLATION_COMPENSATION("TIPS dollar inflation accrual on original face at the as-of date. " +
             "See MeasureProto.INFLATION_COMPENSATION for the spec; computed by valuation-service. " +
-            "TIPS-specific; absent otherwise.");
+            "TIPS-specific; absent otherwise."),
+
+    REAL_YIELD("TIPS yield in real (inflation-adjusted) terms. " +
+            "See MeasureProto.REAL_YIELD for the spec; computed by valuation-service. " +
+            "TIPS only; for nominal bonds it returns the same value as YIELD_TO_MATURITY."),
+
+    INFLATION_ADJUSTED_PRINCIPAL("TIPS principal adjusted for cumulative CPI change since issuance, " +
+            "with the deflation floor. " +
+            "See MeasureProto.INFLATION_ADJUSTED_PRINCIPAL for the spec; computed by valuation-service. " +
+            "TIPS only."),
+
+    PRESENT_VALUE_CASHFLOWS("Request flag, not a decimal value: when requested, valuation-service fills " +
+            "the cashflows field of the ValuationResponseProto with the future cashflow schedule. " +
+            "See MeasureProto.PRESENT_VALUE_CASHFLOWS for the spec. Bond, TIPS, FRN."),
+
+    DISCOUNT_MARGIN("FRN spread over the reference rate at which projected cashflows are discounted " +
+            "to the current price; the FRN analogue of YIELD_TO_MATURITY. " +
+            "See MeasureProto.DISCOUNT_MARGIN for the spec; computed by valuation-service. FRN only."),
+
+    SPREAD_DURATION("FRN price sensitivity to a change in the discount margin, in years. " +
+            "See MeasureProto.SPREAD_DURATION for the spec; computed by valuation-service. FRN only."),
+
+    PAR_YIELD("Curve point, not a per-position value: the par yield at a maturity on a curve " +
+            "built from a CurveRequestProto. " +
+            "See MeasureProto.PAR_YIELD for the spec; computed by valuation-service."),
+
+    SPOT_YIELD("Curve point, not a per-position value: the zero-coupon yield at a maturity, " +
+            "bootstrapped from the par curve. " +
+            "See MeasureProto.SPOT_YIELD for the spec; computed by valuation-service."),
+
+    FORWARD_YIELD("Curve point, not a per-position value: the forward yield between adjacent tenors, " +
+            "implied by the spot curve. " +
+            "See MeasureProto.FORWARD_YIELD for the spec; computed by valuation-service."),
+
+    DV01("Dollar change in value for a 1bp yield increase. " +
+            "See MeasureProto.DV01 for the spec; computed by valuation-service. " +
+            "Bond, TIPS, FRN; unimplemented for Equity and Cash."),
+
+    TAX_PROFIT_LOSS("Unrealised gain or loss for tax against the adjusted cost basis. " +
+            "See MeasureProto.TAX_PROFIT_LOSS for the spec; computed by valuation-service.");
 
     static {
         Set<String> measureNames = Arrays.stream(Measure.values())
