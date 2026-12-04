@@ -19,12 +19,9 @@ You can run transpilation via pressing Ctrl+Shift+B to open a list of tasks in V
 
 # Publishing
 
-Please see the .github/workflows/npm-publish.yml for the workflow file that deploys the package to a private GitHub repository manager.
+`.github/workflows/npmjs-publish.yml` publishes `@fintekkers/ledger-models` to npmjs.org on every `vX.Y.Z` tag.
 
-The workflow file creates a .npmrc file within the build step and injects the publish token into it. Currently this is coming from dado0583's account (need to migrate to org secrets). The ephemeral .npmrc file will look like this:
-
-@USERNAME:registry=https://npm.pkg.github.com
-//npm.pkg.github.com/:_authToken=TOKEN
+Consumers install it from the public registry. No `.npmrc` is needed.
 
 # Security metrics (LM-485)
 

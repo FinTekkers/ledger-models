@@ -1,4 +1,2 @@
-# Auth token goes in ~/.npmrc, never in repo.
-# To configure locally, run:
-#   echo "//npm.pkg.github.com/:_authToken=YOUR_TOKEN" >> ~/.npmrc
-@fintekkers:registry=https://npm.pkg.github.com
+# @fintekkers/ledger-models is public on npmjs.org: no registry or token
+# setup is needed to install it, so no .npmrc is required.
