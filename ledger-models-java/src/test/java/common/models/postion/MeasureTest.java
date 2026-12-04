@@ -1,0 +1,81 @@
+package common.models.postion;
+
+import fintekkers.models.position.MeasureProto;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * Parity between {@link MeasureProto} and the Java wrapper enum {@link Measure} (LM-544).
+ */
+class MeasureTest {
+
+    @Test
+    void everyMeasureProtoHasAMeasureConstant() {
+        Set<String> measureNames = Arrays.stream(Measure.values())
+                .map(Enum::name)
+                .collect(Collectors.toSet());
+
+        List<String> missing = new ArrayList<>();
+        for (MeasureProto proto : MeasureProto.values()) {
+            if (proto == MeasureProto.UNKNOWN_MEASURE || proto == MeasureProto.UNRECOGNIZED) continue;
+            if (!measureNames.contains(proto.name())) {
+                missing.add(proto.name());
+            }
+        }
+
+        assertEquals(List.of(), missing, "MeasureProto values with no Measure constant");
+    }
+
+    @Test
+    void taxProfitLossResolvesFromProto() {
+        assertEquals(Measure.TAX_PROFIT_LOSS, Measure.valueOf(MeasureProto.TAX_PROFIT_LOSS.name()));
+    }
+
+    @Test
+    void existingConstantsKeepTheirNamesAndOrder() {
+        List<String> existing = List.of(
+                "DIRECTED_QUANTITY",
+                "MARKET_VALUE",
+                "UNADJUSTED_COST_BASIS",
+                "ADJUSTED_COST_BASIS",
+                "CURRENT_YIELD",
+                "YIELD_TO_MATURITY",
+                "MACAULAY_DURATION",
+                "PRESENT_VALUE",
+                "PROFIT_LOSS",
+                "PROFIT_LOSS_PERCENT",
+                "ACCRUED_INTEREST",
+                "DIRTY_PRICE",
+                "CLEAN_PRICE",
+                "CONVEXITY",
+                "MODIFIED_DURATION",
+                "DISCOUNT_YIELD",
+                "BOND_EQUIVALENT_YIELD",
+                "REFERENCE_CPI",
+                "INDEX_RATIO",
+                "INFLATION_COMPENSATION");
+
+        List<String> actual = Arrays.stream(Measure.values())
+                .limit(existing.size())
+                .map(Enum::name)
+                .collect(Collectors.toList());
+
+        assertEquals(existing, actual);
+    }
+
+    @Test
+    void taxProfitLossDescriptionPointsToProto() {
+        String description = Measure.TAX_PROFIT_LOSS.getDescription();
+        assertTrue(description.contains("See MeasureProto.TAX_PROFIT_LOSS"), description);
+        assertFalse(description.contains("ADJUSTED_COST_BASIS"), description);
+    }
+}
