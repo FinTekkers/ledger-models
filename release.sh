@@ -18,7 +18,6 @@ MAVEN_CENTRAL_TIMEOUT=300   # 5 min — Maven Central indexing lags; exit OK if 
 WORKFLOWS=(
     "cargo-publish.yml"
     "pypi-publish.yml"
-    "npm-publish.yml"
     "npmjs-publish.yml"
     "maven-publish.yml"
     "maven-central.yml"
@@ -60,9 +59,6 @@ registry_config() {
             # Maven Central has no per-version REST endpoint; use the search API and
             # filter the response for our exact version to avoid "latest" drift.
             echo "curl|Maven Central|https://search.maven.org/solrsearch/select?q=g:io.github.fintekkers+AND+a:ledger-models+AND+v:SEMVER&rows=1&wt=json|.response.docs[0].v"
-            ;;
-        "npm-publish.yml")
-            echo "ghpkg|GitHub Packages (npm)|npm|ledger-models"
             ;;
         "maven-publish.yml")
             # This workflow only publishes to a local staging-deploy dir (for jReleaser).

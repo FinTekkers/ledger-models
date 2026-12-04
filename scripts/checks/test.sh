@@ -73,6 +73,12 @@ echo "== no mid field (LM-531)"
 # release notes, field-change specs and their tests (allowlisted).
 scripts/checks/no-mid-field.sh
 scripts/checks/no-mid-field.test.sh
+echo "== CI workflows: no PR runs, no GitHub npm publish (LM-542)"
+# tests and compile.sh gate run on push to main only (Horizon tests every
+# PR before merge); the JS package publishes to npmjs.org only.
+scripts/checks/ci-workflows.sh
+scripts/checks/ci-workflows.test.sh
+bash -n release.sh
 echo "== price source and kind comments (LM-532)"
 # The proto comments state the TRADE_REPORT default exclusion, kind/source
 # independence with its examples, and the TRADE and MARKET meanings.

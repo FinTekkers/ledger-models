@@ -104,7 +104,7 @@ Why mirrors are still needed at all: cargo publish / npm publish / pip wheel eac
 
 - **`./sync-hierarchy-mirrors.sh`** — materializes all three mirrors from the canonical. Idempotent. Called automatically:
   - At the top of `compile.sh` (every local build).
-  - In each of the four publish workflows (`cargo-publish.yml`, `pypi-publish.yml`, `npmjs-publish.yml`, `npm-publish.yml`) right after `actions/checkout`, before the language-specific publish step reads its package manifest's bundled-assets list.
+  - In each of the three publish workflows (`cargo-publish.yml`, `pypi-publish.yml`, `npmjs-publish.yml`) right after `actions/checkout`, before the language-specific publish step reads its package manifest's bundled-assets list.
 - **`./check-hierarchy-mirrors.sh`** — defensive guard. Diffs each mirror against the canonical and exits non-zero if any is missing or has drifted. Useful for CI workflows that want pre-publish enforcement.
 
 Net effect: one file in git, three transient mirrors at build/publish time, zero opportunity for committed drift.

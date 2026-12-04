@@ -1,6 +1,6 @@
 name: compile.sh gate
 
-# Runs ./compile.sh --skip-integration on every PR and fails if either:
+# Runs ./compile.sh --skip-integration on every push to main and fails if either:
 #   1. the script exits non-zero, OR
 #   2. `git status --porcelain` is non-empty after the run (i.e. the committed
 #      generated bindings drifted from the .proto sources, or new tsc artifacts
@@ -11,8 +11,6 @@ name: compile.sh gate
 # regenerated outputs across all four language targets.
 
 on:
-  pull_request:
-    branches: [main]
   push:
     branches: [main]
 
