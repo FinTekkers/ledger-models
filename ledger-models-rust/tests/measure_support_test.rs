@@ -139,7 +139,7 @@ fn pre_lm529_answers_are_unchanged() {
     for (product, row) in before {
         let product_type = ProductTypeProto::from_str_name(product).unwrap_or_else(|| panic!("{product}"));
         let row = row.as_object().expect("row");
-        // LM-540 adds TAX_PROFIT_LOSS after the snapshot; see tax_profit_loss_is_never_supported.
+        // LM-540 adds TAX_PROFIT_LOSS after the snapshot; see tax_profit_loss_matches_adjusted_cost_basis.
         let measures = all_measures().into_iter().filter(|m| *m != MeasureProto::TaxProfitLoss).count();
         assert_eq!(row.len(), measures, "{product}");
         for (name, expected) in row {
@@ -158,47 +158,95 @@ fn pre_lm529_answers_are_unchanged() {
     }
 }
 
-// ---------- LM-540: TAX_PROFIT_LOSS is never Supported ----------
+// ---------- LM-540 / LM-543: TAX_PROFIT_LOSS follows ADJUSTED_COST_BASIS ----------
 
 #[test]
 fn tax_profit_loss_is_measure_proto_32() {
     assert_eq!(MeasureProto::TaxProfitLoss as i32, 32);
 }
 
-/// NotImplemented on every leaf ADJUSTED_COST_BASIS applies to, NotApplicable
-/// on every other leaf, Supported on none (applies_to is checked before
-/// implemented).
-#[test]
-fn tax_profit_loss_is_never_supported() {
+/// LM-543: the outcome's product types, written out (never read from
+/// ADJUSTED_COST_BASIS applies_to): fixed coupon bonds, TIPS, TREASURY_FRN,
+/// TBILL, STRIPS and equities. SOFR and FED_FUNDS FRNs are CORP_BOND or AGENCY.
+const TAX_PROFIT_LOSS_LEAVES: [&str; 14] = [
+    "TREASURY_NOTE", "TREASURY_BOND", "SOVEREIGN_BOND", "CORP_BOND", "AGENCY", "MUNI_BOND", "TIPS",
+    "TREASURY_FRN", "TBILL", "STRIPS", "COMMON_STOCK", "PREFERRED_STOCK", "ADR", "ETF",
+];
+
+/// Every ProductTypeProto value prost knows (0..=255 covers it).
+fn all_product_types() -> Vec<ProductTypeProto> {
+    (0..=255).filter_map(ProductTypeProto::from_i32).collect()
+}
+
+/// Names of the hierarchy.json leaves that are ProductTypeProto values.
+fn leaves() -> HashSet<String> {
     let types = read_json("../ledger-models-protos/hierarchy.json")["product_types"].clone();
     let types = types.as_object().expect("product_types");
     let parents: HashSet<&str> = types.values().filter_map(|t| t["parent"].as_str()).collect();
-    let leaves: Vec<ProductTypeProto> = (0..=255)
-        .filter_map(ProductTypeProto::from_i32)
-        .filter(|p| types.contains_key(p.as_str_name()) && !parents.contains(p.as_str_name()))
-        .collect();
-    let mut looped = 0;
-    let mut not_implemented = HashSet::new();
-    for product in &leaves {
+    all_product_types()
+        .into_iter()
+        .map(|p| p.as_str_name().to_string())
+        .filter(|n| types.contains_key(n) && !parents.contains(n.as_str()))
+        .collect()
+}
+
+fn assert_product_type_error(actual: Result<MeasureSupport, ProductInputError>, name: &str) {
+    match actual {
+        Err(ProductInputError::Validation(v)) => {
+            assert_eq!(v.iter().map(|x| x.field.as_str()).collect::<Vec<_>>(), ["product_type"], "{name}");
+        }
+        other => panic!("{name}: expected Validation, got {other:?}"),
+    }
+}
+
+/// LM-543 metric 1: over every ProductTypeProto, TAX_PROFIT_LOSS is Supported
+/// exactly where ADJUSTED_COST_BASIS is; a non-leaf gives the same
+/// product_type error for both.
+#[test]
+fn tax_profit_loss_matches_adjusted_cost_basis() {
+    let leaves = leaves();
+    let products = all_product_types();
+    let mut supported = HashSet::new();
+    for product in &products {
         let name = product.as_str_name();
         let acb = measure_support(MeasureProto::AdjustedCostBasis, *product);
         let actual = measure_support(MeasureProto::TaxProfitLoss, *product);
-        assert_ne!(actual, Ok(MeasureSupport::Supported), "{name}");
-        if acb == Ok(MeasureSupport::NotApplicable) {
-            assert_eq!(actual, Ok(MeasureSupport::NotApplicable), "{name}");
+        if leaves.contains(name) {
+            let actual = actual.unwrap_or_else(|e| panic!("{name}: {e:?}"));
+            let acb = acb.unwrap_or_else(|e| panic!("{name}: {e:?}"));
+            assert_eq!(actual == MeasureSupport::Supported, acb == MeasureSupport::Supported, "{name}");
+            if actual == MeasureSupport::Supported {
+                supported.insert(name);
+            }
         } else {
-            assert_eq!(actual, Ok(MeasureSupport::NotImplemented), "{name}");
-            not_implemented.insert(name);
+            assert_product_type_error(acb, name);
+            assert_product_type_error(actual, name);
         }
-        looped += 1;
     }
-    assert!(looped > 0);
-    assert_eq!(looped, leaves.len());
-    let expected: HashSet<&str> = [
-        "TREASURY_NOTE", "TREASURY_BOND", "SOVEREIGN_BOND", "CORP_BOND", "AGENCY", "MUNI_BOND", "TIPS",
-        "TREASURY_FRN", "TBILL", "STRIPS", "COMMON_STOCK", "PREFERRED_STOCK", "ADR", "ETF",
-    ]
-    .into_iter()
-    .collect();
-    assert_eq!(not_implemented, expected);
+    assert!(products.len() > leaves.len() && !leaves.is_empty());
+    assert!(!supported.is_empty());
+}
+
+/// LM-543 metric 2: Supported on exactly the listed leaves, NotApplicable on
+/// every other leaf, a product_type error on every non-leaf.
+#[test]
+fn tax_profit_loss_supported_on_listed_types_only() {
+    let leaves = leaves();
+    for name in TAX_PROFIT_LOSS_LEAVES {
+        assert!(leaves.contains(name), "{name} is not a leaf");
+    }
+    let mut supported = HashSet::new();
+    for product in all_product_types() {
+        let name = product.as_str_name();
+        let actual = measure_support(MeasureProto::TaxProfitLoss, product);
+        if !leaves.contains(name) {
+            assert_product_type_error(actual, name);
+        } else if TAX_PROFIT_LOSS_LEAVES.contains(&name) {
+            assert_eq!(actual, Ok(MeasureSupport::Supported), "{name}");
+            supported.insert(name);
+        } else {
+            assert_eq!(actual, Ok(MeasureSupport::NotApplicable), "{name}");
+        }
+    }
+    assert_eq!(supported, TAX_PROFIT_LOSS_LEAVES.into_iter().collect::<HashSet<_>>());
 }

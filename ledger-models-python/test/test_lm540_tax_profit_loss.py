@@ -1,8 +1,8 @@
 """LM-540: MeasureProto.TAX_PROFIT_LOSS = 32, tax P&L against the adjusted
-basis. Every catalog copy carries one identical entry, implemented false, with
-ADJUSTED_COST_BASIS's applies_to; the PROFIT_LOSS and TAX_PROFIT_LOSS comments
-name each other and state their accrued-interest treatment; both carry the
-90 / 95 / 93 worked example. wire-diff.py allows exactly value 32, and undoing
+basis. Every catalog copy carries one identical entry, implemented true since
+LM-543, with ADJUSTED_COST_BASIS's applies_to; the PROFIT_LOSS and
+TAX_PROFIT_LOSS comments name each other and state their accrued-interest
+treatment; both carry the 90 / 95 / 93 worked example. wire-diff.py allows exactly value 32, and undoing
 LM-540 (lm540_undo) gives back main's measure.proto and catalogs byte for byte.
 
 Comment checks are block-scoped: only the `//` lines directly above the enum
@@ -71,10 +71,11 @@ def test_every_catalog_copy_has_the_identical_entry():
 
 
 @pytest.mark.parametrize("path", CATALOGS, ids=CATALOG_IDS)
-def test_entry_is_32_not_implemented_with_acb_applies_to(path):
+def test_entry_is_32_with_acb_applies_to(path):
     entry = _entry(path)
     assert entry["enum_value"] == 32
-    assert entry["implemented"] is False
+    # LM-543 flipped this from False.
+    assert entry["implemented"] is True
     assert entry["computed_by"] == "valuation-service"
     assert entry["applies_to"] == _entry(path, "ADJUSTED_COST_BASIS")["applies_to"]
     assert entry["applies_to"], "empty applies_to"

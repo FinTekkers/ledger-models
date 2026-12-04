@@ -225,15 +225,18 @@ def test_lm425_changes_per_input_type_are_only_the_listed_ones():
         for input_type in before
         if before[input_type] != after[input_type]
     }
+    # LM-543: TAX_PROFIT_LOSS is implemented wherever ADJUSTED_COST_BASIS is
+    # (valuation-service computes it from VS-195).
     assert changes == {
         "frn": ({"YIELD_TO_MATURITY", "MACAULAY_DURATION", "PRESENT_VALUE",
                  "CONVEXITY", "MODIFIED_DURATION", "DV01", "PROFIT_LOSS_PERCENT"},
-                {"ADJUSTED_COST_BASIS"}),
-        "tips": (set(), {"REFERENCE_CPI", "INDEX_RATIO", "ADJUSTED_COST_BASIS", "INFLATION_COMPENSATION"}),
-        "bond": (set(), {"ADJUSTED_COST_BASIS"}),
+                {"ADJUSTED_COST_BASIS", "TAX_PROFIT_LOSS"}),
+        "tips": (set(), {"REFERENCE_CPI", "INDEX_RATIO", "ADJUSTED_COST_BASIS", "INFLATION_COMPENSATION",
+                         "TAX_PROFIT_LOSS"}),
+        "bond": (set(), {"ADJUSTED_COST_BASIS", "TAX_PROFIT_LOSS"}),
         # LM-536: equity ADJUSTED_COST_BASIS is UNADJUSTED_COST_BASIS; the
         # STOCK leaves joined applies_to (awaits valuation-service).
-        "equity": (set(), {"ADJUSTED_COST_BASIS"}),
+        "equity": (set(), {"ADJUSTED_COST_BASIS", "TAX_PROFIT_LOSS"}),
     }
     # What src/engine/frn.rs computes, ADJUSTED_COST_BASIS included (LM-429:
     # VS-123). PROFIT_LOSS_PERCENT is gone: frn.rs returns UNIMPLEMENTED for
@@ -241,7 +244,7 @@ def test_lm425_changes_per_input_type_are_only_the_listed_ones():
     assert after["frn"] == {
         "MARKET_VALUE", "CURRENT_YIELD", "PRESENT_VALUE_CASHFLOWS", "DISCOUNT_MARGIN",
         "SPREAD_DURATION", "PROFIT_LOSS", "ACCRUED_INTEREST", "DIRTY_PRICE",
-        "ADJUSTED_COST_BASIS",
+        "ADJUSTED_COST_BASIS", "TAX_PROFIT_LOSS",
     }
 
 

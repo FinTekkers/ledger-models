@@ -1,29 +1,29 @@
 {
   "item": "LM-434",
-  "note": "Written by hand, never generated: the measures valuation-service computes for each ProductInput input type, which ProductInputs.measuresForInputType must return in Java, Python, JS and Rust (any order, no duplicates). frn has no PROFIT_LOSS_PERCENT (owner ruling, 31 Oct: src/engine/frn.rs returns UNIMPLEMENTED for it). unknown_input_type has no input type and must raise UnmappedProductTypeError. LM-429: bond, tips and frn gain ADJUSTED_COST_BASIS (valuation-service VS-121, VS-122, VS-123; found by VS-150's catalog test). LM-434: tips gains INFLATION_COMPENSATION (valuation-service VS-155). LM-536: equity gains ADJUSTED_COST_BASIS because the catalog's applies_to now lists the STOCK leaves; the measure is specified (equal to UNADJUSTED_COST_BASIS) but awaits valuation-service, which may return UNIMPLEMENTED until the follow-ups ship (VS-186, VS-187, VS-188; ledger-service LS-245, LS-246).",
+  "note": "Written by hand, never generated: the measures valuation-service computes for each ProductInput input type, which ProductInputs.measuresForInputType must return in Java, Python, JS and Rust (any order, no duplicates). frn has no PROFIT_LOSS_PERCENT (owner ruling, 31 Oct: src/engine/frn.rs returns UNIMPLEMENTED for it). unknown_input_type has no input type and must raise UnmappedProductTypeError. LM-429: bond, tips and frn gain ADJUSTED_COST_BASIS (valuation-service VS-121, VS-122, VS-123; found by VS-150's catalog test). LM-434: tips gains INFLATION_COMPENSATION (valuation-service VS-155). LM-536: equity gains ADJUSTED_COST_BASIS because the catalog's applies_to now lists the STOCK leaves; the measure is specified (equal to UNADJUSTED_COST_BASIS) but awaits valuation-service, which may return UNIMPLEMENTED until the follow-ups ship (VS-186, VS-187, VS-188; ledger-service LS-245, LS-246). LM-543: bond, tips, frn and equity gain TAX_PROFIT_LOSS, implemented wherever ADJUSTED_COST_BASIS is (valuation-service VS-195).",
   "input_types": {
     "bond": [
       "MARKET_VALUE", "CURRENT_YIELD", "YIELD_TO_MATURITY", "MACAULAY_DURATION", "PRESENT_VALUE",
       "PRESENT_VALUE_CASHFLOWS", "PROFIT_LOSS", "PROFIT_LOSS_PERCENT", "ACCRUED_INTEREST", "CONVEXITY",
       "DIRTY_PRICE", "MODIFIED_DURATION", "DV01", "DISCOUNT_YIELD", "BOND_EQUIVALENT_YIELD",
-      "ADJUSTED_COST_BASIS"
+      "ADJUSTED_COST_BASIS", "TAX_PROFIT_LOSS"
     ],
     "tips": [
       "MARKET_VALUE", "CURRENT_YIELD", "YIELD_TO_MATURITY", "MACAULAY_DURATION", "PRESENT_VALUE",
       "REAL_YIELD", "INFLATION_ADJUSTED_PRINCIPAL", "PRESENT_VALUE_CASHFLOWS", "PROFIT_LOSS",
       "PROFIT_LOSS_PERCENT", "ACCRUED_INTEREST", "CONVEXITY", "DIRTY_PRICE", "MODIFIED_DURATION", "DV01",
-      "REFERENCE_CPI", "INDEX_RATIO", "ADJUSTED_COST_BASIS", "INFLATION_COMPENSATION"
+      "REFERENCE_CPI", "INDEX_RATIO", "ADJUSTED_COST_BASIS", "INFLATION_COMPENSATION", "TAX_PROFIT_LOSS"
     ],
     "frn": [
       "MARKET_VALUE", "CURRENT_YIELD", "PRESENT_VALUE_CASHFLOWS", "DISCOUNT_MARGIN", "SPREAD_DURATION",
-      "PROFIT_LOSS", "ACCRUED_INTEREST", "DIRTY_PRICE", "ADJUSTED_COST_BASIS"
+      "PROFIT_LOSS", "ACCRUED_INTEREST", "DIRTY_PRICE", "ADJUSTED_COST_BASIS", "TAX_PROFIT_LOSS"
     ],
     "mbs": [
       "MARKET_VALUE", "CURRENT_YIELD", "YIELD_TO_MATURITY", "MACAULAY_DURATION", "PRESENT_VALUE",
       "PRESENT_VALUE_CASHFLOWS", "PROFIT_LOSS", "PROFIT_LOSS_PERCENT", "ACCRUED_INTEREST", "CONVEXITY",
       "DIRTY_PRICE", "MODIFIED_DURATION", "DV01"
     ],
-    "equity": ["MARKET_VALUE", "PROFIT_LOSS", "PROFIT_LOSS_PERCENT", "ADJUSTED_COST_BASIS"],
+    "equity": ["MARKET_VALUE", "PROFIT_LOSS", "PROFIT_LOSS_PERCENT", "ADJUSTED_COST_BASIS", "TAX_PROFIT_LOSS"],
     "cash": ["MARKET_VALUE", "PROFIT_LOSS", "PROFIT_LOSS_PERCENT"]
   },
   "unknown_input_type": "swap"

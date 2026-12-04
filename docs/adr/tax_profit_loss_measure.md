@@ -47,3 +47,7 @@ The catalog ran ahead of valuation-service before (3 Dec): a measure marked impl
 
 - Consumers can request `TAX_PROFIT_LOSS` once they raise their ledger-models minimum; until VS-195 it is not implemented.
 - After release, 32 is never deleted or reused. A withdrawal follows LM-514: remove the value and reserve both its number and name.
+
+## Addendum (2026-12-04): LM-543 sets implemented: true
+
+LM-543 flips `TAX_PROFIT_LOSS` to `"implemented": true` so valuation-service (VS-195) computes it. `measure_support` now answers `SUPPORTED` on exactly the 14 leaves where `ADJUSTED_COST_BASIS` is supported, `NOT_APPLICABLE` on every other leaf. The flag is the only change: the formula, absent rules, `applies_to` and proto comment stay as above. The model assumption "Not computed yet: valuation-service computes it from VS-195" is kept as LM-540 wrote it; a follow-up item can reword it.

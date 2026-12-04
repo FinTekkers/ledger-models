@@ -142,7 +142,7 @@ class MeasureSupportTest {
         assertTrue(!before.has("AGENCY"));
         for (Map.Entry<String, JsonElement> product : before.entrySet()) {
             JsonObject row = product.getValue().getAsJsonObject();
-            // LM-540 adds TAX_PROFIT_LOSS after the snapshot; see taxProfitLossIsNeverSupported.
+            // LM-540 adds TAX_PROFIT_LOSS after the snapshot; see taxProfitLossMatchesAdjustedCostBasis.
             assertEquals(allMeasures().filter(m -> m != MeasureProto.TAX_PROFIT_LOSS).count(), row.size(),
                     product.getKey());
             for (Map.Entry<String, JsonElement> m : row.entrySet()) {
@@ -154,7 +154,7 @@ class MeasureSupportTest {
         }
     }
 
-    // ---------- LM-540: TAX_PROFIT_LOSS is never SUPPORTED ----------
+    // ---------- LM-540 / LM-543: TAX_PROFIT_LOSS follows ADJUSTED_COST_BASIS ----------
 
     @Test
     void taxProfitLossIsMeasureProto32() {
@@ -162,12 +162,21 @@ class MeasureSupportTest {
     }
 
     /**
-     * NOT_IMPLEMENTED on every leaf ADJUSTED_COST_BASIS applies to,
-     * NOT_APPLICABLE on every other leaf, SUPPORTED on none (applies_to is
-     * checked before implemented).
+     * LM-543: the outcome's product types, written out (never read from
+     * ADJUSTED_COST_BASIS applies_to): fixed coupon bonds, TIPS, TREASURY_FRN,
+     * TBILL, STRIPS and equities. SOFR and FED_FUNDS FRNs are CORP_BOND or AGENCY.
      */
-    @Test
-    void taxProfitLossIsNeverSupported() throws IOException {
+    private static final Set<String> TAX_PROFIT_LOSS_LEAVES = Set.of(
+            "TREASURY_NOTE", "TREASURY_BOND", "SOVEREIGN_BOND", "CORP_BOND", "AGENCY", "MUNI_BOND", "TIPS",
+            "TREASURY_FRN", "TBILL", "STRIPS", "COMMON_STOCK", "PREFERRED_STOCK", "ADR", "ETF");
+
+    /** Every ProductTypeProto value from the generated enum. */
+    private static Stream<ProductTypeProto> allProductTypes() {
+        return Stream.of(ProductTypeProto.values()).filter(p -> p != ProductTypeProto.UNRECOGNIZED);
+    }
+
+    /** Names of the hierarchy.json leaves that are ProductTypeProto values. */
+    private static Set<String> leaves() throws IOException {
         JsonObject types = readJson(PROTOS.resolve("hierarchy.json")).getAsJsonObject("product_types");
         Set<String> parents = new HashSet<>();
         for (Map.Entry<String, JsonElement> t : types.entrySet()) {
@@ -175,27 +184,66 @@ class MeasureSupportTest {
             if (parent != null && !parent.isJsonNull()) parents.add(parent.getAsString());
         }
         Set<String> leaves = new HashSet<>();
-        for (ProductTypeProto p : ProductTypeProto.values()) {
-            if (p != ProductTypeProto.UNRECOGNIZED && types.has(p.name()) && !parents.contains(p.name())) leaves.add(p.name());
-        }
+        allProductTypes().forEach(p -> {
+            if (types.has(p.name()) && !parents.contains(p.name())) leaves.add(p.name());
+        });
+        return leaves;
+    }
+
+    private static void assertProductTypeError(MeasureProto measure, ProductTypeProto product) {
+        ModelValidationException e = assertThrows(ModelValidationException.class,
+                () -> MeasureSupport.of(measure, product), measure + " " + product);
+        assertEquals(1, e.getViolations().size(), product.name());
+        assertEquals("product_type", e.getViolations().get(0).getField(), product.name());
+    }
+
+    /**
+     * LM-543 metric 1: over every ProductTypeProto, TAX_PROFIT_LOSS is
+     * SUPPORTED exactly where ADJUSTED_COST_BASIS is; a non-leaf gives the
+     * same product_type error for both.
+     */
+    @Test
+    void taxProfitLossMatchesAdjustedCostBasis() throws IOException {
+        Set<String> leaves = leaves();
         int looped = 0;
-        Set<String> notImplemented = new HashSet<>();
-        for (String name : leaves) {
-            ProductTypeProto product = ProductTypeProto.valueOf(name);
-            MeasureSupport acb = MeasureSupport.of(MeasureProto.ADJUSTED_COST_BASIS, product);
-            MeasureSupport actual = MeasureSupport.of(MeasureProto.TAX_PROFIT_LOSS, product);
-            assertTrue(actual != MeasureSupport.SUPPORTED, name);
-            if (acb == MeasureSupport.NOT_APPLICABLE) {
-                assertEquals(MeasureSupport.NOT_APPLICABLE, actual, name);
+        Set<String> supported = new HashSet<>();
+        for (ProductTypeProto product : allProductTypes().toArray(ProductTypeProto[]::new)) {
+            String name = product.name();
+            if (leaves.contains(name)) {
+                MeasureSupport acb = MeasureSupport.of(MeasureProto.ADJUSTED_COST_BASIS, product);
+                MeasureSupport actual = MeasureSupport.of(MeasureProto.TAX_PROFIT_LOSS, product);
+                assertEquals(acb == MeasureSupport.SUPPORTED, actual == MeasureSupport.SUPPORTED, name);
+                if (actual == MeasureSupport.SUPPORTED) supported.add(name);
             } else {
-                assertEquals(MeasureSupport.NOT_IMPLEMENTED, actual, name);
-                notImplemented.add(name);
+                assertProductTypeError(MeasureProto.ADJUSTED_COST_BASIS, product);
+                assertProductTypeError(MeasureProto.TAX_PROFIT_LOSS, product);
             }
             looped++;
         }
-        assertTrue(looped > 0);
-        assertEquals(leaves.size(), looped);
-        assertEquals(Set.of("TREASURY_NOTE", "TREASURY_BOND", "SOVEREIGN_BOND", "CORP_BOND", "AGENCY", "MUNI_BOND",
-                "TIPS", "TREASURY_FRN", "TBILL", "STRIPS", "COMMON_STOCK", "PREFERRED_STOCK", "ADR", "ETF"), notImplemented);
+        assertTrue(looped > leaves.size() && !leaves.isEmpty());
+        assertTrue(!supported.isEmpty(), "no product type is SUPPORTED");
+    }
+
+    /**
+     * LM-543 metric 2: SUPPORTED on exactly the listed leaves, NOT_APPLICABLE
+     * on every other leaf, a product_type error on every non-leaf.
+     */
+    @Test
+    void taxProfitLossSupportedOnListedTypesOnly() throws IOException {
+        Set<String> leaves = leaves();
+        assertTrue(leaves.containsAll(TAX_PROFIT_LOSS_LEAVES));
+        Set<String> supported = new HashSet<>();
+        for (ProductTypeProto product : allProductTypes().toArray(ProductTypeProto[]::new)) {
+            String name = product.name();
+            if (!leaves.contains(name)) {
+                assertProductTypeError(MeasureProto.TAX_PROFIT_LOSS, product);
+            } else if (TAX_PROFIT_LOSS_LEAVES.contains(name)) {
+                assertEquals(MeasureSupport.SUPPORTED, MeasureSupport.of(MeasureProto.TAX_PROFIT_LOSS, product), name);
+                supported.add(name);
+            } else {
+                assertEquals(MeasureSupport.NOT_APPLICABLE, MeasureSupport.of(MeasureProto.TAX_PROFIT_LOSS, product), name);
+            }
+        }
+        assertEquals(TAX_PROFIT_LOSS_LEAVES, supported);
     }
 }
