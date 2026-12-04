@@ -92,6 +92,7 @@ describe('Measure.getAllTypeNames', () => {
         //   INDEX_RATIO = 29;             (LM-343)
         //   INFLATION_COMPENSATION = 30;  (LM-433 — TIPS inflation accrual)
         //   31 reserved                   (LM-509 added it; LM-514 removed it)
+        //   TAX_PROFIT_LOSS = 32;         (LM-540 — tax P&L against the adjusted basis)
         expect(Measure.getAllTypeNames()).toEqual([
             'DIRECTED_QUANTITY',
             'MARKET_VALUE',
@@ -122,6 +123,7 @@ describe('Measure.getAllTypeNames', () => {
             'REFERENCE_CPI',
             'INDEX_RATIO',
             'INFLATION_COMPENSATION',
+            'TAX_PROFIT_LOSS',
         ]);
     });
 

@@ -569,6 +569,8 @@ public enum MeasureProto
   /**
    * <pre>
    * The profit or loss on a position relative to its cost basis.
+   * Basic P&amp;L against what was paid. Tax P&amp;L against the adjusted basis is
+   *   TAX_PROFIT_LOSS. Accrued interest is included on both sides.
    * Rule (LM-519): PROFIT_LOSS = full market value − full cost. Full cost
    *   includes the accrued interest paid at purchase. Coupon income is booked
    *   as child cash (LM-493 decision 5) and is never part of PROFIT_LOSS.
@@ -1030,6 +1032,50 @@ public enum MeasureProto
    * <code>INFLATION_COMPENSATION = 30;</code>
    */
   INFLATION_COMPENSATION(30),
+  /**
+   * <pre>
+   * Tax P&amp;L against the adjusted basis: the unrealised gain or loss for tax
+   * if the position were sold at the valuation date (LM-540). For basic P&amp;L
+   * against what was paid, see PROFIT_LOSS. See
+   * docs/adr/tax_profit_loss_measure.md.
+   * Formula, over the open lots i:
+   *   MarketSide    = sum_i (clean_price / d * face_i [* IndexRatio for TIPS])
+   *   CostSide      = sum_i (acb_i / d * face_i)
+   *   TaxProfitLoss = MarketSide - CostSide
+   *   clean_price: the market clean price (TipsInput.clean_price is real).
+   *   face_i: the open lot's remaining quantity (TaxLotProto.open_quantity);
+   *     TIPS: original (unadjusted) face.
+   *   acb_i: the lot's adjusted basis, the per-lot term that
+   *     ADJUSTED_COST_BASIS quantity-weights (TIPS: nominal, already at
+   *     IndexRatio for the valuation date). Equities: UNADJUSTED_COST_BASIS.
+   *   IndexRatio: INDEX_RATIO for the valuation date.
+   *   d = 100 for bonds (prices per 100 face), 1 for equities (per share).
+   * Accrued interest is excluded on both sides: both are clean values.
+   *   Purchased accrued offsets the first coupon as income, not basis.
+   * Equities: equal to PROFIT_LOSS, because their ADJUSTED_COST_BASIS equals
+   *   UNADJUSTED_COST_BASIS.
+   * Inputs, absent cases and applicability: exactly those of
+   *   ADJUSTED_COST_BASIS (the lots in CostBasisInput and the portfolio's
+   *   amortisation elections, CPI-U months for TIPS, fixings for FRNs, the
+   *   security terms), plus the market clean price. Wherever
+   *   ADJUSTED_COST_BASIS is absent (e.g. no lots, a missing CPI-U month or
+   *   fixing) this measure is absent with an issue, never 0.
+   * Rounding (project rule, as PROFIT_LOSS): each side is rounded to cents
+   *   after the sum over lots, and TaxProfitLoss is the difference of the
+   *   rounded sides. TIPS uses INDEX_RATIO as rounded to 5 decimals (31 CFR
+   *   356 Appendix B).
+   * Example: a discount bond bought at 90, now 95 clean, ACB 93.
+   *   PROFIT_LOSS reflects 95 - 90 (plus the accrued effect: full values).
+   *   TAX_PROFIT_LOSS = 95 - 93 = +2 per 100; on 100,000 face,
+   *   95,000.00 - 93,000.00 = +2,000.00.
+   * Scope: unrealised only. Realised gains on actual sales are out of scope.
+   * Applicability: as ADJUSTED_COST_BASIS.
+   * Units: Dollars (or settlement currency), signed like PROFIT_LOSS.
+   * </pre>
+   *
+   * <code>TAX_PROFIT_LOSS = 32;</code>
+   */
+  TAX_PROFIT_LOSS(32),
   UNRECOGNIZED(-1),
   ;
 
@@ -1583,6 +1629,8 @@ public enum MeasureProto
   /**
    * <pre>
    * The profit or loss on a position relative to its cost basis.
+   * Basic P&amp;L against what was paid. Tax P&amp;L against the adjusted basis is
+   *   TAX_PROFIT_LOSS. Accrued interest is included on both sides.
    * Rule (LM-519): PROFIT_LOSS = full market value − full cost. Full cost
    *   includes the accrued interest paid at purchase. Coupon income is booked
    *   as child cash (LM-493 decision 5) and is never part of PROFIT_LOSS.
@@ -2044,6 +2092,50 @@ public enum MeasureProto
    * <code>INFLATION_COMPENSATION = 30;</code>
    */
   public static final int INFLATION_COMPENSATION_VALUE = 30;
+  /**
+   * <pre>
+   * Tax P&amp;L against the adjusted basis: the unrealised gain or loss for tax
+   * if the position were sold at the valuation date (LM-540). For basic P&amp;L
+   * against what was paid, see PROFIT_LOSS. See
+   * docs/adr/tax_profit_loss_measure.md.
+   * Formula, over the open lots i:
+   *   MarketSide    = sum_i (clean_price / d * face_i [* IndexRatio for TIPS])
+   *   CostSide      = sum_i (acb_i / d * face_i)
+   *   TaxProfitLoss = MarketSide - CostSide
+   *   clean_price: the market clean price (TipsInput.clean_price is real).
+   *   face_i: the open lot's remaining quantity (TaxLotProto.open_quantity);
+   *     TIPS: original (unadjusted) face.
+   *   acb_i: the lot's adjusted basis, the per-lot term that
+   *     ADJUSTED_COST_BASIS quantity-weights (TIPS: nominal, already at
+   *     IndexRatio for the valuation date). Equities: UNADJUSTED_COST_BASIS.
+   *   IndexRatio: INDEX_RATIO for the valuation date.
+   *   d = 100 for bonds (prices per 100 face), 1 for equities (per share).
+   * Accrued interest is excluded on both sides: both are clean values.
+   *   Purchased accrued offsets the first coupon as income, not basis.
+   * Equities: equal to PROFIT_LOSS, because their ADJUSTED_COST_BASIS equals
+   *   UNADJUSTED_COST_BASIS.
+   * Inputs, absent cases and applicability: exactly those of
+   *   ADJUSTED_COST_BASIS (the lots in CostBasisInput and the portfolio's
+   *   amortisation elections, CPI-U months for TIPS, fixings for FRNs, the
+   *   security terms), plus the market clean price. Wherever
+   *   ADJUSTED_COST_BASIS is absent (e.g. no lots, a missing CPI-U month or
+   *   fixing) this measure is absent with an issue, never 0.
+   * Rounding (project rule, as PROFIT_LOSS): each side is rounded to cents
+   *   after the sum over lots, and TaxProfitLoss is the difference of the
+   *   rounded sides. TIPS uses INDEX_RATIO as rounded to 5 decimals (31 CFR
+   *   356 Appendix B).
+   * Example: a discount bond bought at 90, now 95 clean, ACB 93.
+   *   PROFIT_LOSS reflects 95 - 90 (plus the accrued effect: full values).
+   *   TAX_PROFIT_LOSS = 95 - 93 = +2 per 100; on 100,000 face,
+   *   95,000.00 - 93,000.00 = +2,000.00.
+   * Scope: unrealised only. Realised gains on actual sales are out of scope.
+   * Applicability: as ADJUSTED_COST_BASIS.
+   * Units: Dollars (or settlement currency), signed like PROFIT_LOSS.
+   * </pre>
+   *
+   * <code>TAX_PROFIT_LOSS = 32;</code>
+   */
+  public static final int TAX_PROFIT_LOSS_VALUE = 32;
 
 
   public final int getNumber() {
@@ -2100,6 +2192,7 @@ public enum MeasureProto
       case 28: return REFERENCE_CPI;
       case 29: return INDEX_RATIO;
       case 30: return INFLATION_COMPENSATION;
+      case 32: return TAX_PROFIT_LOSS;
       default: return null;
     }
   }

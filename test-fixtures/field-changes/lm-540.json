@@ -1,0 +1,6 @@
+{
+  "item": "LM-540",
+  "added_values": [
+    {"enum": ".fintekkers.models.position.MeasureProto", "number": 32, "name": "TAX_PROFIT_LOSS"}
+  ]
+}
