@@ -562,6 +562,28 @@
       "implemented": true,
       "computed_by": "valuation-service",
       "depends_on": ["DIRECTED_QUANTITY", "INDEX_RATIO"]
+    },
+    {
+      "name": "TAX_PROFIT_LOSS",
+      "enum_value": 32,
+      "display_name": "Tax Profit / Loss",
+      "description": "Tax P&L against the adjusted basis: the unrealised gain or loss for tax if the position were sold at the valuation date, clean market value minus ADJUSTED_COST_BASIS, summed over the open lots. For basic P&L against what was paid, see PROFIT_LOSS. Inputs, as ADJUSTED_COST_BASIS: the lots (CostBasisInput) and the portfolio's amortisation elections; CPI-U months for TIPS and fixings for FRNs; the security terms and the market clean price.",
+      "formula": "TaxProfitLoss = MarketSide - CostSide, where MarketSide = sum over the open lots i of (clean_price / d * face_i, * IndexRatio(valuation date) for TIPS) and CostSide = sum over the open lots i of (acb_i / d * face_i); face_i is the lot's open_quantity (TIPS: original face); acb_i is the lot's adjusted basis, the per-lot term ADJUSTED_COST_BASIS quantity-weights (TIPS: nominal; equities: UNADJUSTED_COST_BASIS); d = 100 for bonds (per 100 face), 1 for equities (per share). See MeasureProto.TAX_PROFIT_LOSS in measure.proto (the spec).",
+      "units": "Dollars (or settlement currency), signed like PROFIT_LOSS",
+      "category": "valuation",
+      "applies_to": ["TREASURY_NOTE", "TREASURY_BOND", "SOVEREIGN_BOND", "CORP_BOND", "AGENCY", "MUNI_BOND", "TIPS", "TREASURY_FRN", "TBILL", "STRIPS", "COMMON_STOCK", "PREFERRED_STOCK", "ADR", "ETF"],
+      "model_assumptions": [
+        "Accrued interest is excluded on both sides: both are clean values. Purchased accrued offsets the first coupon as income, not basis",
+        "Equities: equal to PROFIT_LOSS, because their ADJUSTED_COST_BASIS equals UNADJUSTED_COST_BASIS",
+        "Inputs, absent cases and applicability: exactly those of ADJUSTED_COST_BASIS, plus the market clean price. Wherever ADJUSTED_COST_BASIS is absent (e.g. no lots, a missing CPI-U month or fixing) the measure is absent with an issue, never 0",
+        "Rounding (project rule, as PROFIT_LOSS): each side is rounded to cents after the sum over lots, and the result is the difference of the rounded sides. TIPS uses INDEX_RATIO as rounded to 5 decimals (31 CFR 356 Appendix B)",
+        "Example: a discount bond bought at 90, now 95 clean, ACB 93. PROFIT_LOSS reflects 95 - 90 (plus the accrued effect: full values). TAX_PROFIT_LOSS = 95 - 93 = +2 per 100; on 100,000 face, 95,000.00 - 93,000.00 = +2,000.00",
+        "Scope: unrealised only. Realised gains on actual sales are out of scope",
+        "Not computed yet: valuation-service computes it from VS-195"
+      ],
+      "implemented": false,
+      "computed_by": "valuation-service",
+      "depends_on": ["ADJUSTED_COST_BASIS", "CLEAN_PRICE", "TAX_LOTS", "SECURITY_TERMS", "REFERENCE_CPI", "BILL_FIXINGS"]
     }
   ]
 }

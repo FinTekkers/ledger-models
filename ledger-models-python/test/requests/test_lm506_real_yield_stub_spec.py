@@ -13,6 +13,8 @@ import json
 import re
 from pathlib import Path
 
+import lm540_undo
+
 from fintekkers.models.position import measure_pb2
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -98,7 +100,8 @@ def test_clean_price_stays_the_input():
 
 
 def test_proto_code_outside_comments_unchanged():
-    code = [line.split("//")[0].rstrip() for line in MEASURE_PROTO.read_text().splitlines()]
+    # LM-540 adds TAX_PROFIT_LOSS = 32; undone so the rest is checked unchanged.
+    code = [line.split("//")[0].rstrip() for line in lm540_undo.undo_proto(MEASURE_PROTO.read_text()).splitlines()]
     # LM-514 adds exactly the two reserved lines; the rest of the code is unchanged.
     stripped = "\n".join(line for line in code if line.strip() and not LM514_RESERVED.match(line.strip()))
     assert hashlib.sha256(stripped.encode()).hexdigest() == PROTO_CODE_SHA256

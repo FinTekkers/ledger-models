@@ -139,7 +139,9 @@ fn pre_lm529_answers_are_unchanged() {
     for (product, row) in before {
         let product_type = ProductTypeProto::from_str_name(product).unwrap_or_else(|| panic!("{product}"));
         let row = row.as_object().expect("row");
-        assert_eq!(row.len(), all_measures().len(), "{product}");
+        // LM-540 adds TAX_PROFIT_LOSS after the snapshot; see tax_profit_loss_is_never_supported.
+        let measures = all_measures().into_iter().filter(|m| *m != MeasureProto::TaxProfitLoss).count();
+        assert_eq!(row.len(), measures, "{product}");
         for (name, expected) in row {
             if name == "ADJUSTED_COST_BASIS" && LM536_ACB_LEAVES.contains(&product.as_str()) {
                 continue;
@@ -154,4 +156,49 @@ fn pre_lm529_answers_are_unchanged() {
             assert_eq!(measure_support(measure, product_type), Ok(expected), "{product} {name}");
         }
     }
+}
+
+// ---------- LM-540: TAX_PROFIT_LOSS is never Supported ----------
+
+#[test]
+fn tax_profit_loss_is_measure_proto_32() {
+    assert_eq!(MeasureProto::TaxProfitLoss as i32, 32);
+}
+
+/// NotImplemented on every leaf ADJUSTED_COST_BASIS applies to, NotApplicable
+/// on every other leaf, Supported on none (applies_to is checked before
+/// implemented).
+#[test]
+fn tax_profit_loss_is_never_supported() {
+    let types = read_json("../ledger-models-protos/hierarchy.json")["product_types"].clone();
+    let types = types.as_object().expect("product_types");
+    let parents: HashSet<&str> = types.values().filter_map(|t| t["parent"].as_str()).collect();
+    let leaves: Vec<ProductTypeProto> = (0..=255)
+        .filter_map(ProductTypeProto::from_i32)
+        .filter(|p| types.contains_key(p.as_str_name()) && !parents.contains(p.as_str_name()))
+        .collect();
+    let mut looped = 0;
+    let mut not_implemented = HashSet::new();
+    for product in &leaves {
+        let name = product.as_str_name();
+        let acb = measure_support(MeasureProto::AdjustedCostBasis, *product);
+        let actual = measure_support(MeasureProto::TaxProfitLoss, *product);
+        assert_ne!(actual, Ok(MeasureSupport::Supported), "{name}");
+        if acb == Ok(MeasureSupport::NotApplicable) {
+            assert_eq!(actual, Ok(MeasureSupport::NotApplicable), "{name}");
+        } else {
+            assert_eq!(actual, Ok(MeasureSupport::NotImplemented), "{name}");
+            not_implemented.insert(name);
+        }
+        looped += 1;
+    }
+    assert!(looped > 0);
+    assert_eq!(looped, leaves.len());
+    let expected: HashSet<&str> = [
+        "TREASURY_NOTE", "TREASURY_BOND", "SOVEREIGN_BOND", "CORP_BOND", "AGENCY", "MUNI_BOND", "TIPS",
+        "TREASURY_FRN", "TBILL", "STRIPS", "COMMON_STOCK", "PREFERRED_STOCK", "ADR", "ETF",
+    ]
+    .into_iter()
+    .collect();
+    assert_eq!(not_implemented, expected);
 }

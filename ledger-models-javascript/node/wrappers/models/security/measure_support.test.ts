@@ -114,10 +114,48 @@ test('every pre-LM-529 product type x measure answer is unchanged', () => {
   const products = ProductTypeProto as unknown as Record<string, ProductTypeProto>;
   const measures = MeasureProto as unknown as Record<string, MeasureProto>;
   for (const [product, row] of Object.entries(before)) {
-    expect(Object.keys(row).sort()).toEqual(ALL_MEASURES.map(([n]) => n).sort());
+    // LM-540 adds TAX_PROFIT_LOSS after the snapshot; tested below.
+    expect(Object.keys(row).sort()).toEqual(ALL_MEASURES.map(([n]) => n).filter((n) => n !== 'TAX_PROFIT_LOSS').sort());
     for (const [name, expected] of Object.entries(row)) {
       if (name === 'ADJUSTED_COST_BASIS' && LM536_ACB_LEAVES.includes(product)) continue;
       expect([product, name, measureSupport(measures[name], products[product])]).toEqual([product, name, expected]);
     }
   }
+});
+
+// ---------- LM-540: TAX_PROFIT_LOSS is never SUPPORTED ----------
+
+test('TAX_PROFIT_LOSS is MeasureProto 32', () => {
+  expect(MeasureProto.TAX_PROFIT_LOSS).toBe(32);
+});
+
+// NOT_IMPLEMENTED on every leaf ADJUSTED_COST_BASIS applies to, NOT_APPLICABLE
+// on every other leaf, SUPPORTED on none (applies_to is checked before
+// implemented).
+test('TAX_PROFIT_LOSS is never SUPPORTED on any leaf product type', () => {
+  const types: Record<string, { parent?: string | null }> = readJson('hierarchy.json').product_types;
+  const parents = new Set(Object.values(types).map((t) => t.parent).filter((p) => p));
+  const leaves = Object.entries(ProductTypeProto as unknown as Record<string, ProductTypeProto>).filter(
+    ([name]) => Object.prototype.hasOwnProperty.call(types, name) && !parents.has(name),
+  );
+  let looped = 0;
+  const notImplemented = new Set<string>();
+  for (const [name, product] of leaves) {
+    const acb = measureSupport(MeasureProto.ADJUSTED_COST_BASIS, product);
+    const actual = measureSupport(MeasureProto.TAX_PROFIT_LOSS, product);
+    expect([name, actual]).not.toEqual([name, MeasureSupport.SUPPORTED]);
+    if (acb === MeasureSupport.NOT_APPLICABLE) {
+      expect([name, actual]).toEqual([name, MeasureSupport.NOT_APPLICABLE]);
+    } else {
+      expect([name, actual]).toEqual([name, MeasureSupport.NOT_IMPLEMENTED]);
+      notImplemented.add(name);
+    }
+    looped += 1;
+  }
+  expect(looped).toBeGreaterThan(0);
+  expect(looped).toBe(leaves.length);
+  expect([...notImplemented].sort()).toEqual([
+    'TREASURY_NOTE', 'TREASURY_BOND', 'SOVEREIGN_BOND', 'CORP_BOND', 'AGENCY', 'MUNI_BOND', 'TIPS',
+    'TREASURY_FRN', 'TBILL', 'STRIPS', 'COMMON_STOCK', 'PREFERRED_STOCK', 'ADR', 'ETF',
+  ].sort());
 });

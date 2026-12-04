@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 from typing import Set
 
+import lm540_undo
 import pytest
 
 from fintekkers.models.position.measure_pb2 import MeasureProto
@@ -108,13 +109,15 @@ def test_agency_parity_is_not_vacuous():
 # LM-536 adds these leaves to ADJUSTED_COST_BASIS applies_to; every other
 # answer stays as it was before LM-529.
 LM536_ACB_LEAVES = ("TBILL", "STRIPS", "COMMON_STOCK", "PREFERRED_STOCK", "ADR", "ETF")
+LM540_ADDED = {name for _, name in lm540_undo.added_values(".fintekkers.models.position.MeasureProto")}
 
 
 def test_pre_lm529_answers_are_unchanged():
     snapshot = LM529_BEFORE["measure_support"]
     assert len(snapshot) == 28 and "AGENCY" not in snapshot
     for product, row in snapshot.items():
-        assert set(row) == set(MeasureProto.keys()), product
+        # LM-540 adds TAX_PROFIT_LOSS after the snapshot; tested below.
+        assert set(row) == set(MeasureProto.keys()) - LM540_ADDED, product
         for name, expected in row.items():
             if name == "ADJUSTED_COST_BASIS" and product in LM536_ACB_LEAVES:
                 continue
@@ -126,3 +129,37 @@ def test_lm536_leaves_now_support_adjusted_cost_basis():
     for product in LM536_ACB_LEAVES:
         actual = measure_support(MeasureProto.Value("ADJUSTED_COST_BASIS"), ProductTypeProto.Value(product))
         assert actual == MeasureSupport.SUPPORTED, product
+
+
+# ---------- LM-540: TAX_PROFIT_LOSS is never SUPPORTED ----------
+
+def test_tax_profit_loss_is_measure_proto_32():
+    assert MeasureProto.TAX_PROFIT_LOSS == 32
+
+
+def test_tax_profit_loss_never_supported():
+    """NOT_IMPLEMENTED on every leaf ADJUSTED_COST_BASIS applies to,
+    NOT_APPLICABLE on every other leaf, SUPPORTED on none (owner reading of
+    metric 4: applies_to is checked before implemented)."""
+    types = _read("hierarchy.json")["product_types"]
+    parents = {t.get("parent") for t in types.values()}
+    leaves = {name for name in types if name not in parents and name in ProductTypeProto.keys()}
+    looped = 0
+    not_implemented = set()
+    for name in ProductTypeProto.keys():
+        if name not in leaves:
+            continue
+        product = ProductTypeProto.Value(name)
+        acb = measure_support(MeasureProto.ADJUSTED_COST_BASIS, product)
+        actual = measure_support(MeasureProto.TAX_PROFIT_LOSS, product)
+        assert actual is not MeasureSupport.SUPPORTED, name
+        if acb is MeasureSupport.NOT_APPLICABLE:
+            assert actual is MeasureSupport.NOT_APPLICABLE, name
+        else:
+            assert actual is MeasureSupport.NOT_IMPLEMENTED, name
+            not_implemented.add(name)
+        looped += 1
+    assert looped == len(leaves) > 0
+    assert not_implemented == {
+        "TREASURY_NOTE", "TREASURY_BOND", "SOVEREIGN_BOND", "CORP_BOND", "AGENCY", "MUNI_BOND", "TIPS",
+        "TREASURY_FRN", "TBILL", "STRIPS", "COMMON_STOCK", "PREFERRED_STOCK", "ADR", "ETF"}

@@ -587,9 +587,21 @@ def lm536(key: str, old, new, head: dict) -> bool:
     return old is None and key in LM536 and new == LM536[key]
 
 
+LM540 = {
+    f"value {v['enum']} = {v['number']}": v["name"]
+    for v in json.loads((REPO / "test-fixtures/field-changes/lm-540.json").read_text())["added_values"]
+}
+
+
+def lm540(key: str, old, new, head: dict) -> bool:
+    """LM-540: MeasureProto.TAX_PROFIT_LOSS = 32 added. That addition only;
+    every existing value keeps its number and name, and 31 stays reserved."""
+    return old is None and key in LM540 and new == LM540[key]
+
+
 ALLOWED = [lm318, lm332, lm343, lm348, lm349, lm344, lm365, lm367, lm364, lm382, lm389, lm395, lm408, lm412, lm411,
            lm433, lm465, lm477, lm484, lm491, lm498, lm508, lm509, lm514,
-           lm522, lm529, lm531, lm532, lm536]
+           lm522, lm529, lm531, lm532, lm536, lm540]
 
 
 def main() -> int:

@@ -37,4 +37,5 @@ export enum MeasureProto {
     REFERENCE_CPI = 28,
     INDEX_RATIO = 29,
     INFLATION_COMPENSATION = 30,
+    TAX_PROFIT_LOSS = 32,
 }

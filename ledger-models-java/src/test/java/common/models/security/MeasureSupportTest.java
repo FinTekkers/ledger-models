@@ -142,7 +142,9 @@ class MeasureSupportTest {
         assertTrue(!before.has("AGENCY"));
         for (Map.Entry<String, JsonElement> product : before.entrySet()) {
             JsonObject row = product.getValue().getAsJsonObject();
-            assertEquals(allMeasures().count(), row.size(), product.getKey());
+            // LM-540 adds TAX_PROFIT_LOSS after the snapshot; see taxProfitLossIsNeverSupported.
+            assertEquals(allMeasures().filter(m -> m != MeasureProto.TAX_PROFIT_LOSS).count(), row.size(),
+                    product.getKey());
             for (Map.Entry<String, JsonElement> m : row.entrySet()) {
                 if (m.getKey().equals("ADJUSTED_COST_BASIS") && LM536_ACB_LEAVES.contains(product.getKey())) continue;
                 assertEquals(MeasureSupport.valueOf(m.getValue().getAsString()),
@@ -150,5 +152,50 @@ class MeasureSupportTest {
                         product.getKey() + " " + m.getKey());
             }
         }
+    }
+
+    // ---------- LM-540: TAX_PROFIT_LOSS is never SUPPORTED ----------
+
+    @Test
+    void taxProfitLossIsMeasureProto32() {
+        assertEquals(32, MeasureProto.TAX_PROFIT_LOSS.getNumber());
+    }
+
+    /**
+     * NOT_IMPLEMENTED on every leaf ADJUSTED_COST_BASIS applies to,
+     * NOT_APPLICABLE on every other leaf, SUPPORTED on none (applies_to is
+     * checked before implemented).
+     */
+    @Test
+    void taxProfitLossIsNeverSupported() throws IOException {
+        JsonObject types = readJson(PROTOS.resolve("hierarchy.json")).getAsJsonObject("product_types");
+        Set<String> parents = new HashSet<>();
+        for (Map.Entry<String, JsonElement> t : types.entrySet()) {
+            JsonElement parent = t.getValue().getAsJsonObject().get("parent");
+            if (parent != null && !parent.isJsonNull()) parents.add(parent.getAsString());
+        }
+        Set<String> leaves = new HashSet<>();
+        for (ProductTypeProto p : ProductTypeProto.values()) {
+            if (p != ProductTypeProto.UNRECOGNIZED && types.has(p.name()) && !parents.contains(p.name())) leaves.add(p.name());
+        }
+        int looped = 0;
+        Set<String> notImplemented = new HashSet<>();
+        for (String name : leaves) {
+            ProductTypeProto product = ProductTypeProto.valueOf(name);
+            MeasureSupport acb = MeasureSupport.of(MeasureProto.ADJUSTED_COST_BASIS, product);
+            MeasureSupport actual = MeasureSupport.of(MeasureProto.TAX_PROFIT_LOSS, product);
+            assertTrue(actual != MeasureSupport.SUPPORTED, name);
+            if (acb == MeasureSupport.NOT_APPLICABLE) {
+                assertEquals(MeasureSupport.NOT_APPLICABLE, actual, name);
+            } else {
+                assertEquals(MeasureSupport.NOT_IMPLEMENTED, actual, name);
+                notImplemented.add(name);
+            }
+            looped++;
+        }
+        assertTrue(looped > 0);
+        assertEquals(leaves.size(), looped);
+        assertEquals(Set.of("TREASURY_NOTE", "TREASURY_BOND", "SOVEREIGN_BOND", "CORP_BOND", "AGENCY", "MUNI_BOND",
+                "TIPS", "TREASURY_FRN", "TBILL", "STRIPS", "COMMON_STOCK", "PREFERRED_STOCK", "ADR", "ETF"), notImplemented);
     }
 }

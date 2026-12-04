@@ -15,6 +15,7 @@ import re
 from decimal import Decimal
 from pathlib import Path
 
+import lm540_undo
 import pytest
 
 from fintekkers.models.position import measure_pb2
@@ -193,7 +194,8 @@ def test_tips_and_frn_lines_are_unchanged(name):
 
 
 def test_proto_code_outside_comments_is_unchanged():
-    code = [line.split("//")[0].rstrip() for line in MEASURE_PROTO.read_text().splitlines()]
+    # LM-540 adds TAX_PROFIT_LOSS = 32; undone so the rest is checked unchanged.
+    code = [line.split("//")[0].rstrip() for line in lm540_undo.undo_proto(MEASURE_PROTO.read_text()).splitlines()]
     # LM-514 adds exactly the two reserved lines; the rest of the code is unchanged.
     stripped = "\n".join(line for line in code if line.strip() and not LM514_RESERVED.match(line.strip()))
     assert hashlib.sha256(stripped.encode()).hexdigest() == PROTO_CODE_SHA256
