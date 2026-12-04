@@ -131,35 +131,70 @@ def test_lm536_leaves_now_support_adjusted_cost_basis():
         assert actual == MeasureSupport.SUPPORTED, product
 
 
-# ---------- LM-540: TAX_PROFIT_LOSS is never SUPPORTED ----------
+# ---------- LM-540 / LM-543: TAX_PROFIT_LOSS follows ADJUSTED_COST_BASIS ----------
 
 def test_tax_profit_loss_is_measure_proto_32():
     assert MeasureProto.TAX_PROFIT_LOSS == 32
 
 
-def test_tax_profit_loss_never_supported():
-    """NOT_IMPLEMENTED on every leaf ADJUSTED_COST_BASIS applies to,
-    NOT_APPLICABLE on every other leaf, SUPPORTED on none (owner reading of
-    metric 4: applies_to is checked before implemented)."""
+# LM-543: the outcome's product types, written out (never read from
+# ADJUSTED_COST_BASIS applies_to): fixed coupon bonds, TIPS, TREASURY_FRN,
+# TBILL, STRIPS and equities. SOFR and FED_FUNDS FRNs are CORP_BOND or AGENCY.
+TAX_PROFIT_LOSS_LEAVES = {
+    "TREASURY_NOTE", "TREASURY_BOND", "SOVEREIGN_BOND", "CORP_BOND", "AGENCY", "MUNI_BOND", "TIPS",
+    "TREASURY_FRN", "TBILL", "STRIPS", "COMMON_STOCK", "PREFERRED_STOCK", "ADR", "ETF"}
+
+
+def _leaves() -> Set[str]:
     types = _read("hierarchy.json")["product_types"]
     parents = {t.get("parent") for t in types.values()}
-    leaves = {name for name in types if name not in parents and name in ProductTypeProto.keys()}
+    return {name for name in types if name not in parents and name in ProductTypeProto.keys()}
+
+
+def _status(measure: int, product: int):
+    """The MeasureSupport, or the violated fields of the ModelValidationError."""
+    try:
+        return measure_support(measure, product)
+    except ModelValidationError as e:
+        return [v.field for v in e.violations]
+
+
+def test_tax_profit_loss_matches_adjusted_cost_basis():
+    """LM-543 metric 1: over every ProductTypeProto, TAX_PROFIT_LOSS is
+    SUPPORTED exactly where ADJUSTED_COST_BASIS is; a non-leaf gives the same
+    product_type error for both."""
+    leaves = _leaves()
     looped = 0
-    not_implemented = set()
+    supported = set()
     for name in ProductTypeProto.keys():
-        if name not in leaves:
-            continue
         product = ProductTypeProto.Value(name)
-        acb = measure_support(MeasureProto.ADJUSTED_COST_BASIS, product)
-        actual = measure_support(MeasureProto.TAX_PROFIT_LOSS, product)
-        assert actual is not MeasureSupport.SUPPORTED, name
-        if acb is MeasureSupport.NOT_APPLICABLE:
-            assert actual is MeasureSupport.NOT_APPLICABLE, name
+        acb = _status(MeasureProto.ADJUSTED_COST_BASIS, product)
+        actual = _status(MeasureProto.TAX_PROFIT_LOSS, product)
+        if name in leaves:
+            assert isinstance(actual, MeasureSupport), name
+            assert (actual is MeasureSupport.SUPPORTED) == (acb is MeasureSupport.SUPPORTED), name
+            if actual is MeasureSupport.SUPPORTED:
+                supported.add(name)
         else:
-            assert actual is MeasureSupport.NOT_IMPLEMENTED, name
-            not_implemented.add(name)
+            assert actual == acb == ["product_type"], name
         looped += 1
-    assert looped == len(leaves) > 0
-    assert not_implemented == {
-        "TREASURY_NOTE", "TREASURY_BOND", "SOVEREIGN_BOND", "CORP_BOND", "AGENCY", "MUNI_BOND", "TIPS",
-        "TREASURY_FRN", "TBILL", "STRIPS", "COMMON_STOCK", "PREFERRED_STOCK", "ADR", "ETF"}
+    assert looped == len(ProductTypeProto.keys()) > len(leaves) > 0
+    assert supported
+
+
+def test_tax_profit_loss_supported_on_listed_types_only():
+    """LM-543 metric 2: SUPPORTED on exactly the listed leaves, NOT_APPLICABLE
+    on every other leaf, a product_type error on every non-leaf."""
+    leaves = _leaves()
+    assert TAX_PROFIT_LOSS_LEAVES <= leaves
+    supported = set()
+    for name in ProductTypeProto.keys():
+        actual = _status(MeasureProto.TAX_PROFIT_LOSS, ProductTypeProto.Value(name))
+        if name not in leaves:
+            assert actual == ["product_type"], name
+        elif name in TAX_PROFIT_LOSS_LEAVES:
+            assert actual is MeasureSupport.SUPPORTED, name
+            supported.add(name)
+        else:
+            assert actual is MeasureSupport.NOT_APPLICABLE, name
+    assert supported == TAX_PROFIT_LOSS_LEAVES

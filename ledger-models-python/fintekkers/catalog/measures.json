@@ -581,7 +581,7 @@
         "Scope: unrealised only. Realised gains on actual sales are out of scope",
         "Not computed yet: valuation-service computes it from VS-195"
       ],
-      "implemented": false,
+      "implemented": true,
       "computed_by": "valuation-service",
       "depends_on": ["ADJUSTED_COST_BASIS", "CLEAN_PRICE", "TAX_LOTS", "SECURITY_TERMS", "REFERENCE_CPI", "BILL_FIXINGS"]
     }

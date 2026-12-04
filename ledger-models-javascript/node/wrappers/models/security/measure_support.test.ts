@@ -123,39 +123,81 @@ test('every pre-LM-529 product type x measure answer is unchanged', () => {
   }
 });
 
-// ---------- LM-540: TAX_PROFIT_LOSS is never SUPPORTED ----------
+// ---------- LM-540 / LM-543: TAX_PROFIT_LOSS follows ADJUSTED_COST_BASIS ----------
 
 test('TAX_PROFIT_LOSS is MeasureProto 32', () => {
   expect(MeasureProto.TAX_PROFIT_LOSS).toBe(32);
 });
 
-// NOT_IMPLEMENTED on every leaf ADJUSTED_COST_BASIS applies to, NOT_APPLICABLE
-// on every other leaf, SUPPORTED on none (applies_to is checked before
-// implemented).
-test('TAX_PROFIT_LOSS is never SUPPORTED on any leaf product type', () => {
+// LM-543: the outcome's product types, written out (never read from
+// ADJUSTED_COST_BASIS applies_to): fixed coupon bonds, TIPS, TREASURY_FRN,
+// TBILL, STRIPS and equities. SOFR and FED_FUNDS FRNs are CORP_BOND or AGENCY.
+const TAX_PROFIT_LOSS_LEAVES = [
+  'TREASURY_NOTE', 'TREASURY_BOND', 'SOVEREIGN_BOND', 'CORP_BOND', 'AGENCY', 'MUNI_BOND', 'TIPS',
+  'TREASURY_FRN', 'TBILL', 'STRIPS', 'COMMON_STOCK', 'PREFERRED_STOCK', 'ADR', 'ETF',
+];
+
+// Every ProductTypeProto value from the generated enum.
+const ALL_PRODUCT_TYPES = Object.entries(ProductTypeProto as unknown as Record<string, ProductTypeProto>);
+
+/** Names of the hierarchy.json leaves that are ProductTypeProto values. */
+function leaves(): Set<string> {
   const types: Record<string, { parent?: string | null }> = readJson('hierarchy.json').product_types;
   const parents = new Set(Object.values(types).map((t) => t.parent).filter((p) => p));
-  const leaves = Object.entries(ProductTypeProto as unknown as Record<string, ProductTypeProto>).filter(
-    ([name]) => Object.prototype.hasOwnProperty.call(types, name) && !parents.has(name),
-  );
-  let looped = 0;
-  const notImplemented = new Set<string>();
-  for (const [name, product] of leaves) {
-    const acb = measureSupport(MeasureProto.ADJUSTED_COST_BASIS, product);
-    const actual = measureSupport(MeasureProto.TAX_PROFIT_LOSS, product);
-    expect([name, actual]).not.toEqual([name, MeasureSupport.SUPPORTED]);
-    if (acb === MeasureSupport.NOT_APPLICABLE) {
-      expect([name, actual]).toEqual([name, MeasureSupport.NOT_APPLICABLE]);
-    } else {
-      expect([name, actual]).toEqual([name, MeasureSupport.NOT_IMPLEMENTED]);
-      notImplemented.add(name);
-    }
-    looped += 1;
+  return new Set(ALL_PRODUCT_TYPES.map(([name]) => name).filter(
+    (name) => Object.prototype.hasOwnProperty.call(types, name) && !parents.has(name),
+  ));
+}
+
+/** The MeasureSupport, or the violated fields of the ModelValidationError. */
+function status(measure: MeasureProto, product: ProductTypeProto): MeasureSupport | string[] {
+  try {
+    return measureSupport(measure, product);
+  } catch (e) {
+    if (!(e instanceof ModelValidationError)) throw e;
+    return e.violations.map((v) => v.getField());
   }
-  expect(looped).toBeGreaterThan(0);
-  expect(looped).toBe(leaves.length);
-  expect([...notImplemented].sort()).toEqual([
-    'TREASURY_NOTE', 'TREASURY_BOND', 'SOVEREIGN_BOND', 'CORP_BOND', 'AGENCY', 'MUNI_BOND', 'TIPS',
-    'TREASURY_FRN', 'TBILL', 'STRIPS', 'COMMON_STOCK', 'PREFERRED_STOCK', 'ADR', 'ETF',
-  ].sort());
+}
+
+// LM-543 metric 1: over every ProductTypeProto, TAX_PROFIT_LOSS is SUPPORTED
+// exactly where ADJUSTED_COST_BASIS is; a non-leaf gives the same
+// product_type error for both.
+test('TAX_PROFIT_LOSS is SUPPORTED exactly where ADJUSTED_COST_BASIS is', () => {
+  const leafNames = leaves();
+  const supported = new Set<string>();
+  for (const [name, product] of ALL_PRODUCT_TYPES) {
+    const acb = status(MeasureProto.ADJUSTED_COST_BASIS, product);
+    const actual = status(MeasureProto.TAX_PROFIT_LOSS, product);
+    if (leafNames.has(name)) {
+      expect([name, typeof actual]).toEqual([name, 'string']);
+      expect([name, actual === MeasureSupport.SUPPORTED]).toEqual([name, acb === MeasureSupport.SUPPORTED]);
+      if (actual === MeasureSupport.SUPPORTED) supported.add(name);
+    } else {
+      expect([name, acb]).toEqual([name, ['product_type']]);
+      expect([name, actual]).toEqual([name, ['product_type']]);
+    }
+  }
+  expect(leafNames.size).toBeGreaterThan(0);
+  expect(ALL_PRODUCT_TYPES.length).toBeGreaterThan(leafNames.size);
+  expect(supported.size).toBeGreaterThan(0);
+});
+
+// LM-543 metric 2: SUPPORTED on exactly the listed leaves, NOT_APPLICABLE on
+// every other leaf, a product_type error on every non-leaf.
+test('TAX_PROFIT_LOSS is SUPPORTED on the listed product types only', () => {
+  const leafNames = leaves();
+  for (const name of TAX_PROFIT_LOSS_LEAVES) expect([name, leafNames.has(name)]).toEqual([name, true]);
+  const supported: string[] = [];
+  for (const [name, product] of ALL_PRODUCT_TYPES) {
+    const actual = status(MeasureProto.TAX_PROFIT_LOSS, product);
+    if (!leafNames.has(name)) {
+      expect([name, actual]).toEqual([name, ['product_type']]);
+    } else if (TAX_PROFIT_LOSS_LEAVES.includes(name)) {
+      expect([name, actual]).toEqual([name, MeasureSupport.SUPPORTED]);
+      supported.push(name);
+    } else {
+      expect([name, actual]).toEqual([name, MeasureSupport.NOT_APPLICABLE]);
+    }
+  }
+  expect(supported.sort()).toEqual([...TAX_PROFIT_LOSS_LEAVES].sort());
 });
