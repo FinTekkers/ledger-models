@@ -182,6 +182,7 @@
     "STOCK":                 "ABSOLUTE",
     "CURRENCY":              "ABSOLUTE",
     "MONEY_MARKET_FUND":     "ABSOLUTE",
+    "CRYPTOCURRENCY":        "ABSOLUTE",
     "INDEX":                 "INDEX_LEVEL",
     "T_BILL_13_WEEK_SERIES": "RATE",
     "SOFR_SERIES":           "RATE",

@@ -15,6 +15,7 @@ from fintekkers.models.security.product_type_pb2 import ProductTypeProto
 from fintekkers.models.security.security_pb2 import SecurityProto
 from fintekkers.wrappers.models.errors import InvalidRegistryError, NoDefaultPriceTypeError
 from fintekkers.wrappers.models.security import default_price_types as DPT
+from fintekkers.wrappers.models.security import product_hierarchy
 
 
 def _repo_root() -> Path:
@@ -30,6 +31,11 @@ PROTOS = _repo_root() / "ledger-models-protos"
 def _fixture_cases() -> dict:
     with (PROTOS / "fixtures" / "default_price_types_cases.json").open(encoding="utf-8") as f:
         return json.load(f)["cases"]
+
+
+def _fixture_golden_cases() -> list:
+    with (PROTOS / "fixtures" / "default_price_types_cases.json").open(encoding="utf-8") as f:
+        return json.load(f)["golden_cases"]
 
 
 def _source_section() -> dict:
@@ -61,6 +67,23 @@ def test_every_product_resolves_as_the_fixture_says(product_type, expected):
         resolved = DPT.resolve_trade_price_type(security)
         assert resolved == PriceTypeProto.Value(expected)
         assert resolved != PriceTypeProto.UNKNOWN_PRICE_TYPE
+
+
+# ---------- LM-548: golden securities resolve with no explicit price_type ----------
+
+def test_golden_cases_include_btc_usd():
+    golden = _fixture_golden_cases()
+    assert golden
+    assert any(c["id"] == "BTC-USD" for c in golden)
+
+
+@pytest.mark.parametrize("case", _fixture_golden_cases(), ids=lambda c: c["id"])
+def test_golden_cases_resolve_with_no_price_type(case):
+    assert "price_type" in case and case["price_type"] is None
+    assert product_hierarchy.parent_of(case["product_type"]) == case["asset_class"]
+    assert product_hierarchy.asset_class_of(case["product_type"]) == case["asset_class"]
+    security = SecurityProto(product_type=ProductTypeProto.Value(case["product_type"]))
+    assert DPT.resolve_trade_price_type(security, None) == PriceTypeProto.Value(case["expected_price_type"])
 
 
 def test_each_table_key_resolves_to_its_own_entry():

@@ -14,6 +14,7 @@ import {
   resolveTradePriceType,
   shippedDefaultPriceTypes,
 } from './default_price_types';
+import { assetClassOf, parentOf } from './product_hierarchy';
 import { NoDefaultPriceTypeError } from '../errors';
 import { PriceTypeProto } from '../../../fintekkers/models/price/price_type_pb';
 import { ProductTypeProto } from '../../../fintekkers/models/security/product_type_pb';
@@ -21,9 +22,19 @@ import { SecurityProto } from '../../../fintekkers/models/security/security_pb';
 
 const PROTOS = path.resolve(__dirname, '../../../../../ledger-models-protos');
 
-const CASES: Record<string, string> = JSON.parse(
+interface GoldenCase {
+  id: string;
+  asset_class: string;
+  product_type: string;
+  price_type: string | null;
+  expected_price_type: string;
+}
+
+const FIXTURE = JSON.parse(
   fs.readFileSync(path.join(PROTOS, 'fixtures/default_price_types_cases.json'), 'utf-8'),
-).cases;
+);
+const CASES: Record<string, string> = FIXTURE.cases;
+const GOLDEN_CASES: GoldenCase[] = FIXTURE.golden_cases;
 
 function sourceSection(): Record<string, string> {
   return JSON.parse(fs.readFileSync(path.join(PROTOS, 'hierarchy.json'), 'utf-8')).default_price_types;
@@ -54,6 +65,21 @@ test.each(Object.entries(CASES))('%s resolves as the fixture says (%s)', (produc
     expect(resolved).toBe(PRICE_TYPES[expected]);
     expect(resolved).not.toBe(PriceTypeProto.UNKNOWN_PRICE_TYPE);
   }
+});
+
+// ---------- LM-548: golden securities resolve with no explicit price_type ----------
+
+test('the golden cases include BTC-USD', () => {
+  expect(GOLDEN_CASES.length).toBeGreaterThan(0);
+  expect(GOLDEN_CASES.map((c) => c.id)).toContain('BTC-USD');
+});
+
+test.each(GOLDEN_CASES.map((c) => [c.id, c] as const))('golden %s resolves with no price_type', (_id, c) => {
+  expect(c).toHaveProperty('price_type', null);
+  expect(parentOf(c.product_type)).toBe(c.asset_class);
+  expect(assetClassOf(c.product_type)).toBe(c.asset_class);
+  const security = new SecurityProto().setProductType(PRODUCT_TYPES[c.product_type]);
+  expect(resolveTradePriceType(security, undefined)).toBe(PRICE_TYPES[c.expected_price_type]);
 });
 
 test('each table key resolves to its own entry', () => {

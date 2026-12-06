@@ -20,6 +20,7 @@ What a price is quoted in depends on the product: a bond is quoted as a percenta
   "STOCK": "ABSOLUTE",
   "CURRENCY": "ABSOLUTE",
   "MONEY_MARKET_FUND": "ABSOLUTE",
+  "CRYPTOCURRENCY": "ABSOLUTE",
   "INDEX": "INDEX_LEVEL",
   "T_BILL_13_WEEK_SERIES": "RATE",
   "SOFR_SERIES": "RATE"
@@ -27,8 +28,10 @@ What a price is quoted in depends on the product: a bond is quoted as a percenta
 ```
 
 - A key is any `product_types` node, abstract or leaf. A value is a `PriceTypeProto` name.
-- There is no `unpriced` list. A product with no entry anywhere on its parent chain has no default: `FX_SPOT`, crypto, metals, futures, options, swaps, forwards, financing, `FUND_LP`, `PRODUCT_TYPE_UNKNOWN`.
+- There is no `unpriced` list. A product with no entry anywhere on its parent chain has no default: `FX_SPOT`, `STABLECOIN`, metals, futures, options, swaps, forwards, financing, `FUND_LP`, `PRODUCT_TYPE_UNKNOWN`.
 - There is no mapping table in any binding. `ledger-models-protos/fixtures/default_price_types_cases.json` lists every `ProductTypeProto` value with its expected default (or `raises`), and every binding's tests check the resolver against it and check the fixture's keys equal the enum's names. A new product fails all four suites until someone classifies it.
+
+`CRYPTOCURRENCY -> ABSOLUTE` (LM-548): a coin such as `BTC-USD` is quoted in currency per unit. The key is the leaf, not the abstract `CRYPTO` node, so its sibling `STABLECOIN` still has no default. The fixture's `golden_cases` holds `BTC-USD` as `CRYPTO › CRYPTOCURRENCY`, which every binding resolves with no explicit `price_type`.
 
 `INDEX -> INDEX_LEVEL` sits beside `INDEX` in `valuation_input_types.unpriced`. They are different questions: what a trade in the product is quoted in, versus whether valuation-service values it. Do not "fix" one to match the other.
 
