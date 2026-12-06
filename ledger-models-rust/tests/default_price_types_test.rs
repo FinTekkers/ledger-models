@@ -14,6 +14,7 @@ use ledger_models::fintekkers::wrappers::models::default_price_types::{
     default_price_type_for, default_price_types_from_hierarchy, parse_default_price_types,
     resolve_trade_price_type, shipped_default_price_types,
 };
+use ledger_models::fintekkers::wrappers::models::product_hierarchy;
 use ledger_models::fintekkers::wrappers::models::product_inputs::ProductInputError;
 use prost::Message;
 use prost_types::FileDescriptorSet;
@@ -29,6 +30,13 @@ fn fixture_cases() -> serde_json::Map<String, Value> {
     read_json("../ledger-models-protos/fixtures/default_price_types_cases.json")["cases"]
         .as_object()
         .expect("cases object")
+        .clone()
+}
+
+fn fixture_golden_cases() -> Vec<Value> {
+    read_json("../ledger-models-protos/fixtures/default_price_types_cases.json")["golden_cases"]
+        .as_array()
+        .expect("golden_cases array")
         .clone()
 }
 
@@ -87,6 +95,26 @@ fn every_product_resolves_as_the_fixture_says() {
             assert_eq!(resolved, PriceTypeProto::from_str_name(expected).expect("type name"), "{product_type}");
             assert_ne!(resolved, PriceTypeProto::UnknownPriceType, "{product_type}");
         }
+    }
+}
+
+// ---------- LM-548: golden securities resolve with no explicit price_type ----------
+
+#[test]
+fn golden_cases_resolve_with_no_price_type() {
+    let golden = fixture_golden_cases();
+    assert!(!golden.is_empty(), "golden_cases is empty");
+    assert!(golden.iter().any(|c| c["id"] == "BTC-USD"), "golden_cases has no BTC-USD");
+    for case in golden {
+        let id = case["id"].as_str().expect("id");
+        let product_type = case["product_type"].as_str().expect("product_type");
+        let asset_class = case["asset_class"].as_str().expect("asset_class");
+        assert!(case.get("price_type").is_some_and(Value::is_null), "{id}: price_type must be null");
+        assert_eq!(product_hierarchy::parent_of(product_type).as_deref(), Some(asset_class), "{id}");
+        assert_eq!(product_hierarchy::asset_class_of(product_type).as_deref(), Some(asset_class), "{id}");
+        let s = security(ProductTypeProto::from_str_name(product_type).expect("enum name"));
+        let expected = PriceTypeProto::from_str_name(case["expected_price_type"].as_str().expect("string")).expect("type name");
+        assert_eq!(resolve_trade_price_type(Some(&s), None).unwrap(), expected, "{id}");
     }
 }
 

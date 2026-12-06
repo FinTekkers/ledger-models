@@ -52,6 +52,10 @@ class DefaultPriceTypesTest {
         return readJson(PROTOS.resolve("fixtures").resolve("default_price_types_cases.json")).getAsJsonObject("cases");
     }
 
+    private static JsonArray fixtureGoldenCases() throws IOException {
+        return readJson(PROTOS.resolve("fixtures").resolve("default_price_types_cases.json")).getAsJsonArray("golden_cases");
+    }
+
     private static JsonObject hierarchy() throws IOException {
         return readJson(PROTOS.resolve("hierarchy.json"));
     }
@@ -93,6 +97,29 @@ class DefaultPriceTypesTest {
                 assertNotEquals(PriceTypeProto.UNKNOWN_PRICE_TYPE, resolved, productType);
             }
         }
+    }
+
+    // ---------- LM-548: golden securities resolve with no explicit price_type ----------
+
+    @Test
+    void goldenCasesResolveWithNoPriceType() throws IOException {
+        JsonArray golden = fixtureGoldenCases();
+        assertTrue(golden != null && golden.size() > 0, "golden_cases is empty");
+        boolean sawBtc = false;
+        for (JsonElement el : golden) {
+            JsonObject c = el.getAsJsonObject();
+            String id = c.get("id").getAsString();
+            String productType = c.get("product_type").getAsString();
+            sawBtc |= id.equals("BTC-USD");
+            assertTrue(c.has("price_type") && c.get("price_type").isJsonNull(), id + ": price_type must be null");
+            assertEquals(c.get("asset_class").getAsString(), ProductHierarchy.parentOf(productType), id);
+            assertEquals(c.get("asset_class").getAsString(), ProductHierarchy.assetClassOf(productType), id);
+            SecurityProto security = SecurityProto.newBuilder()
+                    .setProductType(ProductTypeProto.valueOf(productType)).build();
+            assertEquals(PriceTypeProto.valueOf(c.get("expected_price_type").getAsString()),
+                    DefaultPriceTypes.resolve(security, null), id);
+        }
+        assertTrue(sawBtc, "golden_cases has no BTC-USD");
     }
 
     @Test

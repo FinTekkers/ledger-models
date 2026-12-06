@@ -1,5 +1,5 @@
 {
-  "_doc": "Shared fixture for the default trade-price type (DefaultPriceTypes.defaultFor / default_price_type_for). Read by the Java, JS, Python and Rust tests; all four must agree on every case. Lists every ProductTypeProto value exactly once: each test also checks the case keys equal the generated enum's names, so a new product fails all four suites until it is classified here. price_type is a PriceTypeProto name, or \"raises\" when the product has no default (the create wrapper raises unless the caller passes price_type). Expected values come from this file only. See docs/adr/default_price_types.md.",
+  "_doc": "Shared fixture for the default trade-price type (DefaultPriceTypes.defaultFor / default_price_type_for). Read by the Java, JS, Python and Rust tests; all four must agree on every case. Lists every ProductTypeProto value exactly once: each test also checks the case keys equal the generated enum's names, so a new product fails all four suites until it is classified here. price_type is a PriceTypeProto name, or \"raises\" when the product has no default (the create wrapper raises unless the caller passes price_type). Expected values come from this file only. golden_cases are named securities (id, asset_class, product_type, price_type, expected_price_type) each binding resolves with no explicit price_type; price_type must be null. See docs/adr/default_price_types.md.",
   "cases": {
     "PRODUCT_TYPE_UNKNOWN":  "raises",
     "TBILL":                 "PERCENTAGE",
@@ -28,9 +28,12 @@
     "CURRENCY":              "ABSOLUTE",
     "FX_SPOT":               "raises",
     "MONEY_MARKET_FUND":     "ABSOLUTE",
-    "CRYPTOCURRENCY":        "raises",
+    "CRYPTOCURRENCY":        "ABSOLUTE",
     "STABLECOIN":            "raises",
     "GOLD":                  "raises",
     "SILVER":                "raises"
-  }
+  },
+  "golden_cases": [
+    { "id": "BTC-USD", "asset_class": "CRYPTO", "product_type": "CRYPTOCURRENCY", "price_type": null, "expected_price_type": "ABSOLUTE" }
+  ]
 }
