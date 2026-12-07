@@ -541,6 +541,7 @@ NOT_BUILDERS = {
     "models.price_selection.as_of_instant": "reads a received proto's as_of; builds none",
     "models.security.security_rules.validate": "validator; its FieldViolationProtos come from errors.violation (a builder)",
     "models.security.security_rules.require_valid": "validator; raises or returns None",
+    "models.security.security_rules.call_schedule_field": "returns a field path string, not a proto",
     "models.transaction_rules.validate": "validator; its FieldViolationProtos come from errors.violation (a builder) or copy security_rules'",
     "models.transaction_rules.require_valid": "validator; raises or returns None",
     "models.security.security_identifier.validate_identifier_proto": "validator; raises or returns None",
