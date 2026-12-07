@@ -2,7 +2,9 @@
 #![allow(dead_code)]
 
 use ledger_models::fintekkers::models::util::DecimalValueProto;
-use ledger_models::fintekkers::wrappers::models::utils::decimal::{decode_decimal, encode_decimal, parse_decimal_str};
+use ledger_models::fintekkers::wrappers::models::utils::decimal::{
+    decode_decimal, encode_decimal, parse_decimal_str,
+};
 
 /// The `DecimalValueProto` for a decimal string such as `1.50`.
 pub fn decimal(value: &str) -> DecimalValueProto {
@@ -16,6 +18,8 @@ pub trait Canonical {
 
 impl Canonical for DecimalValueProto {
     fn canonical(&self) -> String {
-        decode_decimal(self).unwrap_or_else(|e| panic!("{self:?}: {e}")).to_canonical_string()
+        decode_decimal(self)
+            .unwrap_or_else(|e| panic!("{self:?}: {e}"))
+            .to_canonical_string()
     }
 }

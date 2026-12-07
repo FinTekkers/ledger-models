@@ -858,6 +858,38 @@ pub struct SettlementConventionProto {
     #[prost(string, tag = "3")]
     pub calendar_id: ::prost::alloc::string::String,
 }
+/// One redemption candidate of a callable bond and its yield (LM-551):
+/// an entry of ValuationResponseProto.call_yields. See
+/// docs/adr/call_yields_response.md. Wrappers only carry the entries;
+/// valuation-service (VS-199) selects the candidates and solves the yields.
+#[allow(clippy::derive_partial_eq_without_eq)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct CallYieldProto {
+    /// The call candidate's date, or the bond's maturity_date on the last entry.
+    #[prost(message, optional, tag = "1")]
+    pub redemption_date: ::core::option::Option<
+        super::super::models::util::LocalDateProto,
+    >,
+    /// Clean redemption price per 100 face: 103.5 = 103.5% of face. 100 on the
+    /// maturity entry.
+    #[prost(message, optional, tag = "2")]
+    pub price: ::core::option::Option<super::super::models::util::DecimalValueProto>,
+    /// The call entry's type (bond/call_schedule.proto). UNKNOWN_CALL_TYPE on
+    /// the maturity entry. Never MAKE_WHOLE: make-whole calls are not
+    /// candidates.
+    #[prost(
+        enumeration = "super::super::models::security::bond::CallTypeProto",
+        tag = "3"
+    )]
+    pub call_type: i32,
+    /// The yield to redemption_date at price: YIELD_TO_MATURITY's formula and
+    /// units (decimal, 0-1 scale; 0.0553459 = 5.53459%). Named redemption_yield
+    /// because yield is a keyword in Python and Rust.
+    #[prost(message, optional, tag = "4")]
+    pub redemption_yield: ::core::option::Option<
+        super::super::models::util::DecimalValueProto,
+    >,
+}
 #[allow(clippy::derive_partial_eq_without_eq)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ValuationResponseProto {
@@ -893,6 +925,21 @@ pub struct ValuationResponseProto {
     /// Unset when the request has no convention.
     #[prost(message, optional, tag = "61")]
     pub measure_asof_date: ::core::option::Option<
+        super::super::models::util::LocalDateProto,
+    >,
+    /// Every redemption candidate of a callable bond (LM-551), in ascending
+    /// redemption_date order: each non-make-whole call candidate on or after
+    /// settlement, then maturity. Maturity is always the last entry. Filled when
+    /// YIELD_TO_WORST or YIELD_TO_NEXT_CALL is requested; empty otherwise, and
+    /// empty on a CALLABLE_WITHOUT_SCHEDULE error. When no call is left after
+    /// settlement it holds only the maturity entry (NO_CALL_AFTER_SETTLEMENT).
+    #[prost(message, repeated, tag = "70")]
+    pub call_yields: ::prost::alloc::vec::Vec<CallYieldProto>,
+    /// The redemption_date of the call_yields entry with the lowest
+    /// redemption_yield: the date YIELD_TO_WORST is computed to (LM-551).
+    /// Ties: the earliest date. Unset when call_yields is empty.
+    #[prost(message, optional, tag = "71")]
+    pub yield_to_worst_date: ::core::option::Option<
         super::super::models::util::LocalDateProto,
     >,
 }

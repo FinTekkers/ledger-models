@@ -38,4 +38,6 @@ export enum MeasureProto {
     INDEX_RATIO = 29,
     INFLATION_COMPENSATION = 30,
     TAX_PROFIT_LOSS = 32,
+    YIELD_TO_WORST = 33,
+    YIELD_TO_NEXT_CALL = 34,
 }

@@ -68,4 +68,6 @@ export namespace WarningProto {
 export enum ErrorCode {
     UNKNOWN_ERROR = 0,
     WARNING = 1,
+    CALLABLE_WITHOUT_SCHEDULE = 2,
+    NO_CALL_AFTER_SETTLEMENT = 3,
 }

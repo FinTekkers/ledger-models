@@ -497,7 +497,9 @@ proto.fintekkers.requests.util.errors.WarningProto.prototype.hasDetail = functio
  */
 proto.fintekkers.requests.util.errors.ErrorCode = {
   UNKNOWN_ERROR: 0,
-  WARNING: 1
+  WARNING: 1,
+  CALLABLE_WITHOUT_SCHEDULE: 2,
+  NO_CALL_AFTER_SETTLEMENT: 3
 };
 
 goog.object.extend(exports, proto.fintekkers.requests.util.errors);

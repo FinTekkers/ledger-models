@@ -58,6 +58,20 @@ describe('INFLATION_COMPENSATION (LM-433)', () => {
     });
 });
 
+describe('YIELD_TO_WORST and YIELD_TO_NEXT_CALL (LM-551)', () => {
+    test('31 stays reserved, 32 stays TAX_PROFIT_LOSS, the new measures are 33 and 34', () => {
+        const proto = fs.readFileSync(MEASURE_PROTO, 'utf8');
+        expect(proto).toMatch(/^\s*reserved 31;$/m);
+        const values = MeasureProto as unknown as Record<string, number>;
+        expect(Object.values(values)).not.toContain(31);
+        expect(values['TAX_PROFIT_LOSS']).toBe(32);
+        expect(Measure.fromName('YIELD_TO_WORST')).toBe(33);
+        expect(Measure.fromName('YIELD_TO_NEXT_CALL')).toBe(34);
+        expect(proto).toMatch(/^\s*YIELD_TO_WORST = 33;$/m);
+        expect(proto).toMatch(/^\s*YIELD_TO_NEXT_CALL = 34;$/m);
+    });
+});
+
 describe('Measure.getAllTypeNames', () => {
     test('returns the expected set in proto-declaration order, excluding UNKNOWN_MEASURE', () => {
         // Proto-declared order in measure.proto (post-PR #192 additions):
@@ -93,6 +107,8 @@ describe('Measure.getAllTypeNames', () => {
         //   INFLATION_COMPENSATION = 30;  (LM-433 — TIPS inflation accrual)
         //   31 reserved                   (LM-509 added it; LM-514 removed it)
         //   TAX_PROFIT_LOSS = 32;         (LM-540 — tax P&L against the adjusted basis)
+        //   YIELD_TO_WORST = 33;          (LM-551 — callable bonds)
+        //   YIELD_TO_NEXT_CALL = 34;      (LM-551)
         expect(Measure.getAllTypeNames()).toEqual([
             'DIRECTED_QUANTITY',
             'MARKET_VALUE',
@@ -124,6 +140,8 @@ describe('Measure.getAllTypeNames', () => {
             'INDEX_RATIO',
             'INFLATION_COMPENSATION',
             'TAX_PROFIT_LOSS',
+            'YIELD_TO_WORST',
+            'YIELD_TO_NEXT_CALL',
         ]);
     });
 

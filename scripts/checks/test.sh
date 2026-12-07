@@ -108,6 +108,14 @@ echo "== call schedule comments (LM-550)"
 scripts/checks/lm550-proto-comments.sh
 scripts/checks/lm550-proto-comments.test.sh
 
+echo "== call yields comments and no yield logic (LM-551)"
+# YIELD_TO_NEXT_CALL is the first non-make-whole call after settlement, both
+# measures say what is returned with no call left, CALLABLE_WITHOUT_SCHEDULE
+# covers an empty and a make-whole-only schedule, the ADR covers fields 70
+# and 71, and no wrapper names the new measures or fields (VS-199 owns them).
+scripts/checks/lm551-proto-comments.sh
+scripts/checks/lm551-proto-comments.test.sh
+
 echo "== rust"
 (
   cd ledger-models-rust

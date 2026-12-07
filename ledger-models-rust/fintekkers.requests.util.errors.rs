@@ -77,8 +77,19 @@ pub struct WarningProto {
 #[repr(i32)]
 pub enum ErrorCode {
     UnknownError = 0,
-    /// TO THINK ABOUT
     Warning = 1,
+    /// On ErrorProto (LM-551): the bond has callable = true but no usable call
+    /// schedule. Covers an empty call_schedule and a schedule with only
+    /// MAKE_WHOLE entries (make-whole calls are not yield-to-worst candidates).
+    /// YIELD_TO_WORST and YIELD_TO_NEXT_CALL are absent and call_yields is
+    /// empty: never a silent yield to maturity.
+    CallableWithoutSchedule = 2,
+    /// On WarningProto (LM-551): every non-make-whole call is before settlement.
+    /// YIELD_TO_WORST and YIELD_TO_NEXT_CALL equal YIELD_TO_MATURITY and
+    /// call_yields holds only the maturity entry.
+    ///
+    /// TO THINK ABOUT
+    NoCallAfterSettlement = 3,
 }
 impl ErrorCode {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -89,6 +100,8 @@ impl ErrorCode {
         match self {
             ErrorCode::UnknownError => "UNKNOWN_ERROR",
             ErrorCode::Warning => "WARNING",
+            ErrorCode::CallableWithoutSchedule => "CALLABLE_WITHOUT_SCHEDULE",
+            ErrorCode::NoCallAfterSettlement => "NO_CALL_AFTER_SETTLEMENT",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -96,6 +109,8 @@ impl ErrorCode {
         match value {
             "UNKNOWN_ERROR" => Some(Self::UnknownError),
             "WARNING" => Some(Self::Warning),
+            "CALLABLE_WITHOUT_SCHEDULE" => Some(Self::CallableWithoutSchedule),
+            "NO_CALL_AFTER_SETTLEMENT" => Some(Self::NoCallAfterSettlement),
             _ => None,
         }
     }

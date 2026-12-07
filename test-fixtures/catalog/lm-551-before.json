@@ -1,0 +1,8 @@
+{
+  "item": "LM-551",
+  "note": "Snapshot from main (1372b22d) before LM-551. lm551_undo drops the YIELD_TO_WORST and YIELD_TO_NEXT_CALL blocks and catalog entries, and must give main's measure.proto and catalogs byte for byte (guardrail 2: YIELD_TO_MATURITY's comment and every existing catalog entry unchanged; the hashes are of main's measure.proto, raw bytes, and of main's catalog, json.dumps(sort_keys=True, ensure_ascii=False) of the parsed file). call_schedule.proto and security.proto (BondDetailsProto) are owned by LM-550 and LM-552 and must stay byte-identical, comments included (guardrail 3). Never edit an entry.",
+  "main_measure_proto_sha256": "e26065ab897297de404a4159e5a570a20c8014d6128b6173e31533a18def8453",
+  "main_catalog_canonical_sha256": "624cf2d043f2b8db9cb8928bfa808dea36ed6c8a7017884225f6a9869323992b",
+  "call_schedule_proto_sha256": "3989d66414f3a7c180dc041c63e034d65de3518f6976b46324acc27b87f86a15",
+  "security_proto_sha256": "85e678a8f610a2bdad8422e1c0732c667e150616afcadb569cb30253b1f4edf4"
+}

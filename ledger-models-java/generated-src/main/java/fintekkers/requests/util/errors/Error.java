@@ -30,13 +30,31 @@ public final class Error {
      */
     UNKNOWN_ERROR(0),
     /**
-     * <pre>
-     *TO THINK ABOUT
-     * </pre>
-     *
      * <code>WARNING = 1;</code>
      */
     WARNING(1),
+    /**
+     * <pre>
+     * On ErrorProto (LM-551): the bond has callable = true but no usable call
+     * schedule. Covers an empty call_schedule and a schedule with only
+     * MAKE_WHOLE entries (make-whole calls are not yield-to-worst candidates).
+     * YIELD_TO_WORST and YIELD_TO_NEXT_CALL are absent and call_yields is
+     * empty: never a silent yield to maturity.
+     * </pre>
+     *
+     * <code>CALLABLE_WITHOUT_SCHEDULE = 2;</code>
+     */
+    CALLABLE_WITHOUT_SCHEDULE(2),
+    /**
+     * <pre>
+     * On WarningProto (LM-551): every non-make-whole call is before settlement.
+     * YIELD_TO_WORST and YIELD_TO_NEXT_CALL equal YIELD_TO_MATURITY and
+     * call_yields holds only the maturity entry.
+     * </pre>
+     *
+     * <code>NO_CALL_AFTER_SETTLEMENT = 3;</code>
+     */
+    NO_CALL_AFTER_SETTLEMENT(3),
     UNRECOGNIZED(-1),
     ;
 
@@ -45,13 +63,31 @@ public final class Error {
      */
     public static final int UNKNOWN_ERROR_VALUE = 0;
     /**
-     * <pre>
-     *TO THINK ABOUT
-     * </pre>
-     *
      * <code>WARNING = 1;</code>
      */
     public static final int WARNING_VALUE = 1;
+    /**
+     * <pre>
+     * On ErrorProto (LM-551): the bond has callable = true but no usable call
+     * schedule. Covers an empty call_schedule and a schedule with only
+     * MAKE_WHOLE entries (make-whole calls are not yield-to-worst candidates).
+     * YIELD_TO_WORST and YIELD_TO_NEXT_CALL are absent and call_yields is
+     * empty: never a silent yield to maturity.
+     * </pre>
+     *
+     * <code>CALLABLE_WITHOUT_SCHEDULE = 2;</code>
+     */
+    public static final int CALLABLE_WITHOUT_SCHEDULE_VALUE = 2;
+    /**
+     * <pre>
+     * On WarningProto (LM-551): every non-make-whole call is before settlement.
+     * YIELD_TO_WORST and YIELD_TO_NEXT_CALL equal YIELD_TO_MATURITY and
+     * call_yields holds only the maturity entry.
+     * </pre>
+     *
+     * <code>NO_CALL_AFTER_SETTLEMENT = 3;</code>
+     */
+    public static final int NO_CALL_AFTER_SETTLEMENT_VALUE = 3;
 
 
     public final int getNumber() {
@@ -80,6 +116,8 @@ public final class Error {
       switch (value) {
         case 0: return UNKNOWN_ERROR;
         case 1: return WARNING;
+        case 2: return CALLABLE_WITHOUT_SCHEDULE;
+        case 3: return NO_CALL_AFTER_SETTLEMENT;
         default: return null;
       }
     }
@@ -2151,9 +2189,10 @@ public final class Error {
       "rrors.FieldViolationProto\"\202\001\n\014WarningPro" +
       "to\0228\n\004code\030\001 \001(\0162*.fintekkers.requests.u" +
       "til.errors.ErrorCode\0228\n\006detail\030\002 \001(\0132(.f" +
-      "intekkers.requests.util.errors.Message*+" +
+      "intekkers.requests.util.errors.Message*h" +
       "\n\tErrorCode\022\021\n\rUNKNOWN_ERROR\020\000\022\013\n\007WARNIN" +
-      "G\020\001b\006proto3"
+      "G\020\001\022\035\n\031CALLABLE_WITHOUT_SCHEDULE\020\002\022\034\n\030NO" +
+      "_CALL_AFTER_SETTLEMENT\020\003b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,

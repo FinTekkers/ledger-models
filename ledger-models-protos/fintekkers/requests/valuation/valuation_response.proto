@@ -3,6 +3,8 @@ syntax = "proto3";
 package fintekkers.requests.valuation;
 
 import "fintekkers/models/position/position_util.proto";
+import "fintekkers/models/security/bond/call_schedule.proto";
+import "fintekkers/models/util/decimal_value.proto";
 import "fintekkers/models/util/local_date.proto";
 import "fintekkers/models/valuation/cashflow.proto";
 import "fintekkers/requests/valuation/valuation_request.proto";
@@ -13,6 +15,26 @@ import "fintekkers/models/util/version.proto";
 option java_multiple_files = true;
 
 option java_outer_classname = "ValuationResponseProtos";
+
+// One redemption candidate of a callable bond and its yield (LM-551):
+// an entry of ValuationResponseProto.call_yields. See
+// docs/adr/call_yields_response.md. Wrappers only carry the entries;
+// valuation-service (VS-199) selects the candidates and solves the yields.
+message CallYieldProto {
+  // The call candidate's date, or the bond's maturity_date on the last entry.
+  fintekkers.models.util.LocalDateProto redemption_date = 1;
+  // Clean redemption price per 100 face: 103.5 = 103.5% of face. 100 on the
+  // maturity entry.
+  fintekkers.models.util.DecimalValueProto price = 2;
+  // The call entry's type (bond/call_schedule.proto). UNKNOWN_CALL_TYPE on
+  // the maturity entry. Never MAKE_WHOLE: make-whole calls are not
+  // candidates.
+  fintekkers.models.security.bond.CallTypeProto call_type = 3;
+  // The yield to redemption_date at price: YIELD_TO_MATURITY's formula and
+  // units (decimal, 0-1 scale; 0.0553459 = 5.53459%). Named redemption_yield
+  // because yield is a keyword in Python and Rust.
+  fintekkers.models.util.DecimalValueProto redemption_yield = 4;
+}
 
 message ValuationResponseProto {
   fintekkers.models.util.ObjectTypeProto object_type = 1;
@@ -39,6 +61,19 @@ message ValuationResponseProto {
   // valuation, where the two may differ.
   // Unset when the request has no convention.
   fintekkers.models.util.LocalDateProto measure_asof_date = 61;
+
+  // Every redemption candidate of a callable bond (LM-551), in ascending
+  // redemption_date order: each non-make-whole call candidate on or after
+  // settlement, then maturity. Maturity is always the last entry. Filled when
+  // YIELD_TO_WORST or YIELD_TO_NEXT_CALL is requested; empty otherwise, and
+  // empty on a CALLABLE_WITHOUT_SCHEDULE error. When no call is left after
+  // settlement it holds only the maturity entry (NO_CALL_AFTER_SETTLEMENT).
+  repeated CallYieldProto call_yields = 70;
+
+  // The redemption_date of the call_yields entry with the lowest
+  // redemption_yield: the date YIELD_TO_WORST is computed to (LM-551).
+  // Ties: the earliest date. Unset when call_yields is empty.
+  fintekkers.models.util.LocalDateProto yield_to_worst_date = 71;
 }
 
 

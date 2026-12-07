@@ -73,6 +73,25 @@ class MeasureTest {
     }
 
     @Test
+    void lm551NumbersLeave31ReservedAnd32TaxProfitLoss() {
+        // LM-551: 31 stays reserved (LM-514), 32 stays TAX_PROFIT_LOSS (LM-540).
+        assertEquals(null, MeasureProto.forNumber(31));
+        assertEquals(MeasureProto.TAX_PROFIT_LOSS, MeasureProto.forNumber(32));
+        assertEquals(MeasureProto.YIELD_TO_WORST, MeasureProto.forNumber(33));
+        assertEquals(MeasureProto.YIELD_TO_NEXT_CALL, MeasureProto.forNumber(34));
+        assertEquals(null, MeasureProto.forNumber(35));
+        assertTrue(MeasureProto.getDescriptor().isReservedNumber(31));
+    }
+
+    @Test
+    void callYieldMeasuresResolveFromProtoAndPointToTheSpec() {
+        assertEquals(Measure.YIELD_TO_WORST, Measure.valueOf(MeasureProto.YIELD_TO_WORST.name()));
+        assertEquals(Measure.YIELD_TO_NEXT_CALL, Measure.valueOf(MeasureProto.YIELD_TO_NEXT_CALL.name()));
+        assertTrue(Measure.YIELD_TO_WORST.getDescription().contains("See MeasureProto.YIELD_TO_WORST"));
+        assertTrue(Measure.YIELD_TO_NEXT_CALL.getDescription().contains("See MeasureProto.YIELD_TO_NEXT_CALL"));
+    }
+
+    @Test
     void taxProfitLossDescriptionPointsToProto() {
         String description = Measure.TAX_PROFIT_LOSS.getDescription();
         assertTrue(description.contains("See MeasureProto.TAX_PROFIT_LOSS"), description);

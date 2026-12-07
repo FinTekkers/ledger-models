@@ -1,4 +1,6 @@
 from fintekkers.models.position import position_util_pb2 as _position_util_pb2
+from fintekkers.models.security.bond import call_schedule_pb2 as _call_schedule_pb2
+from fintekkers.models.util import decimal_value_pb2 as _decimal_value_pb2
 from fintekkers.models.util import local_date_pb2 as _local_date_pb2
 from fintekkers.models.valuation import cashflow_pb2 as _cashflow_pb2
 from fintekkers.requests.valuation import valuation_request_pb2 as _valuation_request_pb2
@@ -13,8 +15,20 @@ from typing import ClassVar as _ClassVar, Optional as _Optional, Union as _Union
 
 DESCRIPTOR: _descriptor.FileDescriptor
 
+class CallYieldProto(_message.Message):
+    __slots__ = ("redemption_date", "price", "call_type", "redemption_yield")
+    REDEMPTION_DATE_FIELD_NUMBER: _ClassVar[int]
+    PRICE_FIELD_NUMBER: _ClassVar[int]
+    CALL_TYPE_FIELD_NUMBER: _ClassVar[int]
+    REDEMPTION_YIELD_FIELD_NUMBER: _ClassVar[int]
+    redemption_date: _local_date_pb2.LocalDateProto
+    price: _decimal_value_pb2.DecimalValueProto
+    call_type: _call_schedule_pb2.CallTypeProto
+    redemption_yield: _decimal_value_pb2.DecimalValueProto
+    def __init__(self, redemption_date: _Optional[_Union[_local_date_pb2.LocalDateProto, _Mapping]] = ..., price: _Optional[_Union[_decimal_value_pb2.DecimalValueProto, _Mapping]] = ..., call_type: _Optional[_Union[_call_schedule_pb2.CallTypeProto, str]] = ..., redemption_yield: _Optional[_Union[_decimal_value_pb2.DecimalValueProto, _Mapping]] = ...) -> None: ...
+
 class ValuationResponseProto(_message.Message):
-    __slots__ = ("object_type", "version", "valuation_request", "measure_results", "summary", "cashflows", "settlement_date", "measure_asof_date")
+    __slots__ = ("object_type", "version", "valuation_request", "measure_results", "summary", "cashflows", "settlement_date", "measure_asof_date", "call_yields", "yield_to_worst_date")
     OBJECT_TYPE_FIELD_NUMBER: _ClassVar[int]
     VERSION_FIELD_NUMBER: _ClassVar[int]
     VALUATION_REQUEST_FIELD_NUMBER: _ClassVar[int]
@@ -23,6 +37,8 @@ class ValuationResponseProto(_message.Message):
     CASHFLOWS_FIELD_NUMBER: _ClassVar[int]
     SETTLEMENT_DATE_FIELD_NUMBER: _ClassVar[int]
     MEASURE_ASOF_DATE_FIELD_NUMBER: _ClassVar[int]
+    CALL_YIELDS_FIELD_NUMBER: _ClassVar[int]
+    YIELD_TO_WORST_DATE_FIELD_NUMBER: _ClassVar[int]
     object_type: _object_type_pb2.ObjectTypeProto
     version: _version_pb2.VersionProto
     valuation_request: _valuation_request_pb2.ValuationRequestProto
@@ -31,4 +47,6 @@ class ValuationResponseProto(_message.Message):
     cashflows: _containers.RepeatedCompositeFieldContainer[_cashflow_pb2.CashflowProto]
     settlement_date: _local_date_pb2.LocalDateProto
     measure_asof_date: _local_date_pb2.LocalDateProto
-    def __init__(self, object_type: _Optional[_Union[_object_type_pb2.ObjectTypeProto, str]] = ..., version: _Optional[_Union[_version_pb2.VersionProto, _Mapping]] = ..., valuation_request: _Optional[_Union[_valuation_request_pb2.ValuationRequestProto, _Mapping]] = ..., measure_results: _Optional[_Iterable[_Union[_position_util_pb2.MeasureMapEntry, _Mapping]]] = ..., summary: _Optional[_Union[_summary_pb2.SummaryProto, _Mapping]] = ..., cashflows: _Optional[_Iterable[_Union[_cashflow_pb2.CashflowProto, _Mapping]]] = ..., settlement_date: _Optional[_Union[_local_date_pb2.LocalDateProto, _Mapping]] = ..., measure_asof_date: _Optional[_Union[_local_date_pb2.LocalDateProto, _Mapping]] = ...) -> None: ...
+    call_yields: _containers.RepeatedCompositeFieldContainer[CallYieldProto]
+    yield_to_worst_date: _local_date_pb2.LocalDateProto
+    def __init__(self, object_type: _Optional[_Union[_object_type_pb2.ObjectTypeProto, str]] = ..., version: _Optional[_Union[_version_pb2.VersionProto, _Mapping]] = ..., valuation_request: _Optional[_Union[_valuation_request_pb2.ValuationRequestProto, _Mapping]] = ..., measure_results: _Optional[_Iterable[_Union[_position_util_pb2.MeasureMapEntry, _Mapping]]] = ..., summary: _Optional[_Union[_summary_pb2.SummaryProto, _Mapping]] = ..., cashflows: _Optional[_Iterable[_Union[_cashflow_pb2.CashflowProto, _Mapping]]] = ..., settlement_date: _Optional[_Union[_local_date_pb2.LocalDateProto, _Mapping]] = ..., measure_asof_date: _Optional[_Union[_local_date_pb2.LocalDateProto, _Mapping]] = ..., call_yields: _Optional[_Iterable[_Union[CallYieldProto, _Mapping]]] = ..., yield_to_worst_date: _Optional[_Union[_local_date_pb2.LocalDateProto, _Mapping]] = ...) -> None: ...

@@ -140,7 +140,9 @@ fn pre_lm529_answers_are_unchanged() {
         let product_type = ProductTypeProto::from_str_name(product).unwrap_or_else(|| panic!("{product}"));
         let row = row.as_object().expect("row");
         // LM-540 adds TAX_PROFIT_LOSS after the snapshot; see tax_profit_loss_matches_adjusted_cost_basis.
-        let measures = all_measures().into_iter().filter(|m| *m != MeasureProto::TaxProfitLoss).count();
+        // LM-551 adds YIELD_TO_WORST and YIELD_TO_NEXT_CALL; see call_yield_measures_supported_for_credit_bond.
+        let added = [MeasureProto::TaxProfitLoss, MeasureProto::YieldToWorst, MeasureProto::YieldToNextCall];
+        let measures = all_measures().into_iter().filter(|m| !added.contains(m)).count();
         assert_eq!(row.len(), measures, "{product}");
         for (name, expected) in row {
             if name == "ADJUSTED_COST_BASIS" && LM536_ACB_LEAVES.contains(&product.as_str()) {
@@ -249,4 +251,38 @@ fn tax_profit_loss_supported_on_listed_types_only() {
         }
     }
     assert_eq!(supported, TAX_PROFIT_LOSS_LEAVES.into_iter().collect::<HashSet<_>>());
+}
+
+// ---------- LM-551: YIELD_TO_WORST (33) and YIELD_TO_NEXT_CALL (34) ----------
+
+const CREDIT_BOND_LEAVES: [&str; 3] = ["CORP_BOND", "MUNI_BOND", "AGENCY"];
+
+/// LM-551 metric 1: the catalog lists both measures for CREDIT_BOND,
+/// implemented; measure_support answers Supported on every CREDIT_BOND leaf and
+/// NotApplicable on every other leaf.
+#[test]
+fn call_yield_measures_supported_for_credit_bond() {
+    assert_eq!(MeasureProto::YieldToWorst as i32, 33);
+    assert_eq!(MeasureProto::YieldToNextCall as i32, 34);
+    let catalog = read_json("../ledger-models-protos/catalog/measures.json");
+    for measure in [MeasureProto::YieldToWorst, MeasureProto::YieldToNextCall] {
+        let name = measure.as_str_name();
+        let entries: Vec<&Value> =
+            catalog["measures"].as_array().expect("measures").iter().filter(|m| m["name"] == name).collect();
+        assert_eq!(entries.len(), 1, "{name}");
+        assert_eq!(entries[0]["enum_value"], measure as i32, "{name}");
+        assert_eq!(entries[0]["applies_to"], serde_json::json!(["CREDIT_BOND"]), "{name}");
+        assert_eq!(entries[0]["implemented"], true, "{name}");
+    }
+    let leaves = leaves();
+    let credit: HashSet<String> = leaves.iter().filter(|l| lineage(l).contains("CREDIT_BOND")).cloned().collect();
+    assert_eq!(credit, CREDIT_BOND_LEAVES.iter().map(|s| s.to_string()).collect::<HashSet<_>>());
+    for measure in [MeasureProto::YieldToWorst, MeasureProto::YieldToNextCall] {
+        for leaf in &leaves {
+            let product = ProductTypeProto::from_str_name(leaf).unwrap_or_else(|| panic!("{leaf}"));
+            let expected =
+                if credit.contains(leaf) { MeasureSupport::Supported } else { MeasureSupport::NotApplicable };
+            assert_eq!(measure_support(measure, product), Ok(expected), "{} {leaf}", measure.as_str_name());
+        }
+    }
 }
