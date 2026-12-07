@@ -35,6 +35,8 @@ var fintekkers_models_security_bond_agency_pb = require('../../../fintekkers/mod
 goog.object.extend(proto, fintekkers_models_security_bond_agency_pb);
 var fintekkers_models_security_bond_issuance_pb = require('../../../fintekkers/models/security/bond/issuance_pb.js');
 goog.object.extend(proto, fintekkers_models_security_bond_issuance_pb);
+var fintekkers_models_security_bond_call_schedule_pb = require('../../../fintekkers/models/security/bond/call_schedule_pb.js');
+goog.object.extend(proto, fintekkers_models_security_bond_call_schedule_pb);
 var fintekkers_models_security_product_type_pb = require('../../../fintekkers/models/security/product_type_pb.js');
 goog.object.extend(proto, fintekkers_models_security_product_type_pb);
 var fintekkers_models_security_instrument_type_pb = require('../../../fintekkers/models/security/instrument_type_pb.js');
@@ -1453,7 +1455,7 @@ proto.fintekkers.models.security.SecurityProto.prototype.hasMbsExtension = funct
  * @private {!Array<number>}
  * @const
  */
-proto.fintekkers.models.security.BondDetailsProto.repeatedFields_ = [8];
+proto.fintekkers.models.security.BondDetailsProto.repeatedFields_ = [8,12];
 
 
 
@@ -1497,7 +1499,9 @@ proto.fintekkers.models.security.BondDetailsProto.toObject = function(includeIns
     fintekkers_models_security_bond_issuance_pb.IssuanceProto.toObject, includeInstance),
     callable: jspb.Message.getBooleanFieldWithDefault(msg, 9, false),
     callDate: (f = msg.getCallDate()) && fintekkers_models_util_local_date_pb.LocalDateProto.toObject(includeInstance, f),
-    dayCount: jspb.Message.getFieldWithDefault(msg, 11, 0)
+    dayCount: jspb.Message.getFieldWithDefault(msg, 11, 0),
+    callScheduleList: jspb.Message.toObjectList(msg.getCallScheduleList(),
+    fintekkers_models_security_bond_call_schedule_pb.CallScheduleEntryProto.toObject, includeInstance)
   };
 
   if (includeInstance) {
@@ -1584,6 +1588,11 @@ proto.fintekkers.models.security.BondDetailsProto.deserializeBinaryFromReader = 
     case 11:
       var value = /** @type {!proto.fintekkers.models.security.DayCountConventionProto} */ (reader.readEnum());
       msg.setDayCount(value);
+      break;
+    case 12:
+      var value = new fintekkers_models_security_bond_call_schedule_pb.CallScheduleEntryProto;
+      reader.readMessage(value,fintekkers_models_security_bond_call_schedule_pb.CallScheduleEntryProto.deserializeBinaryFromReader);
+      msg.addCallSchedule(value);
       break;
     default:
       reader.skipField();
@@ -1696,6 +1705,14 @@ proto.fintekkers.models.security.BondDetailsProto.serializeBinaryToWriter = func
     writer.writeEnum(
       11,
       f
+    );
+  }
+  f = message.getCallScheduleList();
+  if (f.length > 0) {
+    writer.writeRepeatedMessage(
+      12,
+      f,
+      fintekkers_models_security_bond_call_schedule_pb.CallScheduleEntryProto.serializeBinaryToWriter
     );
   }
 };
@@ -2048,6 +2065,44 @@ proto.fintekkers.models.security.BondDetailsProto.prototype.clearDayCount = func
  */
 proto.fintekkers.models.security.BondDetailsProto.prototype.hasDayCount = function() {
   return jspb.Message.getField(this, 11) != null;
+};
+
+
+/**
+ * repeated bond.CallScheduleEntryProto call_schedule = 12;
+ * @return {!Array<!proto.fintekkers.models.security.bond.CallScheduleEntryProto>}
+ */
+proto.fintekkers.models.security.BondDetailsProto.prototype.getCallScheduleList = function() {
+  return /** @type{!Array<!proto.fintekkers.models.security.bond.CallScheduleEntryProto>} */ (
+    jspb.Message.getRepeatedWrapperField(this, fintekkers_models_security_bond_call_schedule_pb.CallScheduleEntryProto, 12));
+};
+
+
+/**
+ * @param {!Array<!proto.fintekkers.models.security.bond.CallScheduleEntryProto>} value
+ * @return {!proto.fintekkers.models.security.BondDetailsProto} returns this
+*/
+proto.fintekkers.models.security.BondDetailsProto.prototype.setCallScheduleList = function(value) {
+  return jspb.Message.setRepeatedWrapperField(this, 12, value);
+};
+
+
+/**
+ * @param {!proto.fintekkers.models.security.bond.CallScheduleEntryProto=} opt_value
+ * @param {number=} opt_index
+ * @return {!proto.fintekkers.models.security.bond.CallScheduleEntryProto}
+ */
+proto.fintekkers.models.security.BondDetailsProto.prototype.addCallSchedule = function(opt_value, opt_index) {
+  return jspb.Message.addToRepeatedWrapperField(this, 12, opt_value, proto.fintekkers.models.security.bond.CallScheduleEntryProto, opt_index);
+};
+
+
+/**
+ * Clears the list making it empty but non-null.
+ * @return {!proto.fintekkers.models.security.BondDetailsProto} returns this
+ */
+proto.fintekkers.models.security.BondDetailsProto.prototype.clearCallScheduleList = function() {
+  return this.setCallScheduleList([]);
 };
 
 

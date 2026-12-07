@@ -1,19 +1,27 @@
 """LM-465: a bond carries callable and its first call_date. The call date is
 never the maturity date: maturity_date and get_field(MATURITY_DATE) stay the
-legal final maturity."""
+legal final maturity.
+
+LM-550: call_schedule carries every call provision; call_date is deprecated
+but still stored and read unchanged."""
 
 from datetime import date
+from decimal import Decimal
+from uuid import uuid4
 
 import pytest
 
 from fintekkers.models.position.field_pb2 import FieldProto
+from fintekkers.models.security.bond.call_schedule_pb2 import CallTypeProto
 from fintekkers.models.security.identifier.identifier_pb2 import IdentifierProto
 from fintekkers.models.security.identifier.identifier_type_pb2 import IdentifierTypeProto
 from fintekkers.models.security.product_type_pb2 import ProductTypeProto
 from fintekkers.models.security.security_pb2 import SecurityProto
 from fintekkers.models.util.local_date_pb2 import LocalDateProto
 
+from fintekkers.wrappers.models.errors import ModelValidationError
 from fintekkers.wrappers.models.security.bond_security import BondSecurity
+from fintekkers.wrappers.models.security.call_schedule import CallScheduleEntry
 from fintekkers.wrappers.models.security.index_security import IndexSecurity
 from fintekkers.wrappers.models.security.security import Security
 
@@ -91,3 +99,88 @@ def test_non_bond_security_is_not_callable_and_has_no_call_date(cls, product_typ
     security = cls(SecurityProto.FromString(SecurityProto(product_type=product_type).SerializeToString()))
     assert security.is_callable() is False
     assert security.get_call_date() is None
+
+
+# ---- LM-550: call_schedule --------------------------------------------------
+
+def _coreweave_schedule() -> list[CallScheduleEntry]:
+    """CoreWeave 9.25% notes due 2030: make-whole at T+50, then 104.625,
+    102.313 and par."""
+    return [
+        CallScheduleEntry(date(2025, 5, 27), Decimal("100"), CallTypeProto.MAKE_WHOLE, Decimal("50")),
+        CallScheduleEntry(date(2027, 6, 1), Decimal("104.625"), CallTypeProto.FROM_DATE),
+        CallScheduleEntry(date(2028, 6, 1), Decimal("102.313"), CallTypeProto.FROM_DATE),
+        CallScheduleEntry(date(2029, 6, 1), Decimal("100"), CallTypeProto.PAR_CALL),
+    ]
+
+
+def test_call_schedule_round_trip():
+    bond = BondSecurity(_bond(False))
+    bond.set_call_schedule(_coreweave_schedule())
+
+    decoded = _rewrap(bond)
+    read = decoded.get_call_schedule()
+    expected = [
+        (date(2025, 5, 27), "100", CallTypeProto.MAKE_WHOLE, "50"),
+        (date(2027, 6, 1), "104.625", CallTypeProto.FROM_DATE, None),
+        (date(2028, 6, 1), "102.313", CallTypeProto.FROM_DATE, None),
+        (date(2029, 6, 1), "100", CallTypeProto.PAR_CALL, None),
+    ]
+    assert len(read) == 4
+    for i, (start, price, call_type, spread) in enumerate(expected):
+        assert read[i].start_date == start
+        # Exact decimal, scale kept.
+        assert str(read[i].price) == price
+        assert read[i].type == call_type
+        if spread is None:
+            # Unset stays None, never 0.
+            assert read[i].make_whole_spread_bps is None
+            assert not decoded.proto.bond_details.call_schedule[i].HasField("make_whole_spread_bps")
+        else:
+            assert read[i].make_whole_spread_bps == Decimal(spread)
+    assert read == _coreweave_schedule()
+
+
+def test_call_schedule_entry_with_no_start_date_or_price_round_trips_unset():
+    bond = BondSecurity(_bond(False))
+    bond.set_call_schedule([CallScheduleEntry(None, None, CallTypeProto.ONE_TIME)])
+
+    decoded = _rewrap(bond)
+    raw = decoded.proto.bond_details.call_schedule[0]
+    assert not raw.HasField("start_date")
+    assert not raw.HasField("price")
+    assert not raw.HasField("make_whole_spread_bps")
+    assert decoded.get_call_schedule() == [CallScheduleEntry(None, None, CallTypeProto.ONE_TIME, None)]
+
+
+def test_set_call_schedule_on_unhydrated_link_is_a_typed_input_error():
+    link = Security(Security.link_of_latest(uuid4()))
+    with pytest.raises(ModelValidationError) as err:
+        link.set_call_schedule(_coreweave_schedule())
+    assert err.value.field == "bond_details.call_schedule"
+    # Nothing was written to the link.
+    assert not link.proto.HasField("bond_details")
+
+
+def test_legacy_call_date_only():
+    original = _bond(True).SerializeToString()
+
+    bond = BondSecurity(SecurityProto.FromString(original))
+    assert bond.get_call_date() == _CALL_DATE
+    assert bond.get_call_schedule() == []
+    # Stored bonds read back unchanged: the getters write nothing.
+    assert bond.proto.SerializeToString() == original
+
+
+def test_call_date_and_call_schedule_never_derive_from_each_other():
+    proto = _bond(True)
+    proto.bond_details.call_date.CopyFrom(_local_date(date(2027, 1, 1)))
+    bond = BondSecurity(proto)
+    bond.set_call_schedule([CallScheduleEntry(date(2028, 6, 1), Decimal("100"), CallTypeProto.PAR_CALL)])
+
+    decoded = _rewrap(bond)
+    assert decoded.get_call_date() == date(2027, 1, 1)
+    schedule = decoded.get_call_schedule()
+    assert len(schedule) == 1
+    assert schedule[0].type == CallTypeProto.PAR_CALL
+    assert schedule[0].start_date == date(2028, 6, 1)

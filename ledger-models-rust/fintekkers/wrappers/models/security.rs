@@ -1,6 +1,7 @@
 use crate::fintekkers::models::security::{
     DayCountConventionProto, IdentifierProto, IdentifierTypeProto, SecurityProto, ProductTypeProto,
 };
+use crate::fintekkers::wrappers::models::call_schedule::CallScheduleEntry;
 use crate::fintekkers::wrappers::models::day_count::resolve_day_count;
 use crate::fintekkers::wrappers::models::product_inputs::ProductInputError;
 use crate::fintekkers::models::util::{LocalTimestampProto, ObjectTypeProto, UuidProto};
@@ -356,6 +357,9 @@ impl SecurityWrapper {
     /// `bond_details.call_date`, the first date the issuer may redeem the
     /// bond at par. `None` when unset or invalid. It is not the maturity
     /// date: [`Self::maturity_date`] stays the legal final maturity (LM-465).
+    /// The field is deprecated by LM-550 (use [`Self::call_schedule`]); this
+    /// getter stays pass-through and never reads the schedule.
+    #[allow(deprecated)]
     pub fn call_date(&self) -> Option<NaiveDate> {
         self.ensure_hydrated();
         self.active()
@@ -363,6 +367,41 @@ impl SecurityWrapper {
             .as_ref()
             .and_then(|bd| bd.call_date.clone())
             .and_then(|p| local_date_proto_to_naive(p).ok())
+    }
+
+    /// `bond_details.call_schedule` (LM-550), in stored order. Empty when
+    /// there are no bond details or no entries. Never derived from
+    /// `call_date`.
+    pub fn call_schedule(&self) -> Vec<CallScheduleEntry> {
+        self.ensure_hydrated();
+        self.active()
+            .bond_details
+            .as_ref()
+            .map(|bd| bd.call_schedule.iter().map(CallScheduleEntry::from).collect())
+            .unwrap_or_default()
+    }
+
+    /// Replaces `bond_details.call_schedule` with `entries`, in the given
+    /// order; an empty slice clears it. Creates `bond_details` if missing.
+    /// Does not sort, validate or touch `call_date`. On a link wrapper it
+    /// returns `Error::Validation` naming `bond_details.call_schedule`: the
+    /// accessors read the resolved proto, so a write to the link would be
+    /// lost.
+    pub fn set_call_schedule(&mut self, entries: &[CallScheduleEntry]) -> Result<(), Error> {
+        if self.proto.is_link {
+            return Err(Error::Validation(vec![FieldViolationProto {
+                field: "bond_details.call_schedule".to_string(),
+                object_id: object_id_of(self.proto.uuid.as_ref()),
+                message: "cannot set the call schedule on a link-mode security; \
+                          set it on the full security"
+                    .to_string(),
+            }]));
+        }
+        self.proto
+            .bond_details
+            .get_or_insert_with(Default::default)
+            .call_schedule = entries.iter().map(CallScheduleEntry::to_proto).collect();
+        Ok(())
     }
 
     /// The bond's day-count convention: `bond_details.day_count` when set
@@ -893,8 +932,10 @@ mod test {
                 maturity_date: date(2030, 1, 15),
                 issuance_info: vec![],
                 callable: false,
+                #[allow(deprecated)] // LM-550: call_date is deprecated; still listed so the literal stays exhaustive.
                 call_date: None,
                 day_count: None,
+                call_schedule: Vec::new(),
             }),
             ..Default::default()
         };
@@ -925,8 +966,10 @@ mod test {
                 maturity_date: date(2030, 1, 15),
                 issuance_info: vec![],
                 callable: false,
+                #[allow(deprecated)] // LM-550: call_date is deprecated; still listed so the literal stays exhaustive.
                 call_date: None,
                 day_count: None,
+                call_schedule: Vec::new(),
             }),
             tips_extension: Some(TipsExtensionProto {
                 base_cpi: decimal("256.394"),
@@ -959,8 +1002,10 @@ mod test {
                 maturity_date: date(2028, 1, 15),
                 issuance_info: vec![],
                 callable: false,
+                #[allow(deprecated)] // LM-550: call_date is deprecated; still listed so the literal stays exhaustive.
                 call_date: None,
                 day_count: None,
+                call_schedule: Vec::new(),
             }),
             frn_extension: Some(FrnExtensionProto {
                 spread: decimal("50"),

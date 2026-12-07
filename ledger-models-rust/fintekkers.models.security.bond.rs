@@ -181,3 +181,92 @@ pub struct IssuanceProto {
     #[prost(message, optional, tag = "29")]
     pub auction_date: ::core::option::Option<super::super::util::LocalDateProto>,
 }
+#[allow(clippy::derive_partial_eq_without_eq)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct CallScheduleEntryProto {
+    /// First date the call can be exercised. For ONE_TIME, the only date.
+    #[prost(message, optional, tag = "1")]
+    pub start_date: ::core::option::Option<super::super::util::LocalDateProto>,
+    /// Clean call price per 100 face: 104.625 = 104.625% of face. On a
+    /// MAKE_WHOLE entry, price is the floor of the make-whole price, usually
+    /// 100: the call price is max(price, make-whole PV).
+    #[prost(message, optional, tag = "2")]
+    pub price: ::core::option::Option<super::super::util::DecimalValueProto>,
+    #[prost(enumeration = "CallTypeProto", tag = "3")]
+    pub r#type: i32,
+    /// MAKE_WHOLE only: the spread over the reference Treasury, in basis
+    /// points: 50 = T+50 bps. Unset on every other type.
+    #[prost(message, optional, tag = "4")]
+    pub make_whole_spread_bps: ::core::option::Option<
+        super::super::util::DecimalValueProto,
+    >,
+}
+/// A bond's call schedule (LM-550): BondDetailsProto.call_schedule, one entry
+/// per call provision. These comments are the spec for every reader that
+/// prices a call (yield to call and yield to worst: VS-199, MDI-189). Readers
+/// must match them; wrappers only store and return the entries.
+///
+/// Street convention:
+/// - A call is priced as a bullet: the bond redeems at the entry's price on
+///    the call date, with no coupons after that date.
+/// - ONE_TIME is callable on start_date only. A ONE_TIME entry whose
+///    start_date is before settlement is ignored.
+/// - FROM_DATE and PAR_CALL open a window: callable on any date from
+///    start_date up to the next entry's start_date, or up to the bond's
+///    maturity_date for the last entry. A window whose end is on or before
+///    settlement is ignored.
+/// - Open window at settlement: when settlement falls inside an open FROM_DATE
+///    or PAR_CALL window, the candidate call date is the settlement date, at
+///    that entry's price. Notice periods are not modelled.
+/// - MAKE_WHOLE is excluded from worst: readers never use a MAKE_WHOLE entry
+///    as a yield-to-worst candidate.
+/// - Writers list entries in ascending start_date order. Wrappers do not sort,
+///    validate or derive anything from the entries, and nothing derives
+///    BondDetailsProto.call_date from call_schedule, or the reverse.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum CallTypeProto {
+    /// Unset. proto3 needs a zero value; no reader treats it as a call type.
+    UnknownCallType = 0,
+    /// Callable on start_date only, at price.
+    OneTime = 1,
+    /// Callable on any date from start_date until the next entry's start_date
+    /// (or maturity_date for the last entry), at price. Step-down schedules are
+    /// one FROM_DATE entry per step, e.g. 104.625, then 102.313, then 100.
+    FromDate = 2,
+    /// A FROM_DATE window whose price is par. By convention price = 100;
+    /// wrappers do not enforce it.
+    ParCall = 3,
+    /// Callable from start_date at the make-whole price: the present value of
+    /// the remaining coupons and principal, discounted at the reference
+    /// Treasury yield + make_whole_spread_bps. The remaining flows run to the
+    /// first PAR_CALL entry's start_date, or to maturity_date if there is no
+    /// PAR_CALL entry. Excluded from worst.
+    MakeWhole = 4,
+}
+impl CallTypeProto {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            CallTypeProto::UnknownCallType => "UNKNOWN_CALL_TYPE",
+            CallTypeProto::OneTime => "ONE_TIME",
+            CallTypeProto::FromDate => "FROM_DATE",
+            CallTypeProto::ParCall => "PAR_CALL",
+            CallTypeProto::MakeWhole => "MAKE_WHOLE",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "UNKNOWN_CALL_TYPE" => Some(Self::UnknownCallType),
+            "ONE_TIME" => Some(Self::OneTime),
+            "FROM_DATE" => Some(Self::FromDate),
+            "PAR_CALL" => Some(Self::ParCall),
+            "MAKE_WHOLE" => Some(Self::MakeWhole),
+            _ => None,
+        }
+    }
+}

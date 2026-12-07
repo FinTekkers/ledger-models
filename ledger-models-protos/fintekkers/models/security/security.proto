@@ -10,6 +10,7 @@ import "fintekkers/models/util/uuid.proto";
 import "fintekkers/models/security/identifier/identifier.proto";
 import "fintekkers/models/security/bond/agency.proto";
 import "fintekkers/models/security/bond/issuance.proto";
+import "fintekkers/models/security/bond/call_schedule.proto";
 import "fintekkers/models/security/product_type.proto";
 import "fintekkers/models/security/instrument_type.proto";
 import "fintekkers/models/security/security_quantity_type.proto";
@@ -143,14 +144,17 @@ message BondDetailsProto {
   // Default false. Example: Treasury bonds issued 1979-84, such as 912810CK2
   // (10 3/8% Bonds of 2004-2009).
   bool callable = 9;
-  // call_date: the first date the issuer may redeem the bond at par. It is
-  // NOT the maturity date and does not change maturity_date, which stays the
-  // legal final maturity (912810CK2: call_date 2004-11-15, maturity_date
-  // 2009-11-15). Set only when callable is true; unset otherwise, with no
-  // placeholder date (LM-441). An exercised call is booked as transactions
-  // (a SELL to zero on the call date), not by editing this security.
-  // See docs/adr/callable_bonds.md.
-  fintekkers.models.util.LocalDateProto call_date = 10;
+  // call_date: deprecated by LM-550; use call_schedule. It means the first
+  // PAR_CALL date. Bonds stored before LM-550 keep the old meaning: the first
+  // date the issuer may redeem the bond at par. It is NOT the maturity date
+  // and does not change maturity_date, which stays the legal final maturity
+  // (912810CK2: call_date 2004-11-15, maturity_date 2009-11-15). Set only
+  // when callable is true; unset otherwise, with no placeholder date
+  // (LM-441). Nothing derives call_date from call_schedule, or the reverse:
+  // readers must not assume the two agree. An exercised call is booked as
+  // transactions (a SELL to zero on the call date), not by editing this
+  // security. See docs/adr/callable_bonds.md.
+  fintekkers.models.util.LocalDateProto call_date = 10 [deprecated = true];
   // day_count: how this bond counts days and year fractions for accrued
   // interest and coupon-period fractions (DayCountConventionProto defines
   // each convention). Unset means the product default: the entry for the
@@ -163,6 +167,14 @@ message BondDetailsProto {
   // Security.get_day_count, JS getDayCount, Rust SecurityWrapper::day_count)
   // apply this rule. See docs/adr/day_count_convention.md.
   optional DayCountConventionProto day_count = 11;
+  // call_schedule: every call provision, in ascending start_date order
+  // (LM-550). Empty for a bond that is not callable and for bonds stored
+  // before LM-550. Each entry is a start date, a clean price per 100 face, a
+  // CallTypeProto and, for MAKE_WHOLE, a spread. A call is priced as a bullet
+  // at the call price; MAKE_WHOLE is excluded from worst. The full street
+  // convention, including the open-window rule at settlement, is on
+  // CallTypeProto in bond/call_schedule.proto. Not derived from call_date.
+  repeated fintekkers.models.security.bond.CallScheduleEntryProto call_schedule = 12;
 }
 
 // TIPS (Treasury Inflation-Protected Securities) extras.

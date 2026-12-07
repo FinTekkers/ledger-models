@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.closeWarning = exports.selectClose = exports.latest = exports.matchesSources = exports.measureSupportReason = exports.measureSupport = exports.REASON_NOT_APPLICABLE = exports.REASON_NOT_IMPLEMENTED = exports.MeasureSupport = exports.icmaYearFraction = exports.icmaPeriodFraction = exports.yearFraction = exports.dayCount = exports.resolveDayCount = exports.defaultDayCountFor = exports.shippedDefaultDayCounts = exports.parseDefaultDayCount = exports.DefaultDayCounts = exports.DayCountConventionProto = exports.ServiceUnavailable = exports.SecurityMetricServiceError = exports.InvalidMetricPoints = exports.UnknownMetric = exports.MissingSecurityId = exports.SecurityMetricInputError = exports.RECORD_CHUNK_SIZE = exports.MetricPoint = exports.MetricSeries = exports.MetricResult = exports.getSecurityMetricService = exports.setSecurityMetricFetcher = exports.SecurityMetricService = void 0;
+exports.closeWarning = exports.selectClose = exports.latest = exports.matchesSources = exports.measureSupportReason = exports.measureSupport = exports.REASON_NOT_APPLICABLE = exports.REASON_NOT_IMPLEMENTED = exports.MeasureSupport = exports.CallScheduleEntry = exports.CallScheduleEntryProto = exports.CallTypeProto = exports.icmaYearFraction = exports.icmaPeriodFraction = exports.yearFraction = exports.dayCount = exports.resolveDayCount = exports.defaultDayCountFor = exports.shippedDefaultDayCounts = exports.parseDefaultDayCount = exports.DefaultDayCounts = exports.DayCountConventionProto = exports.ServiceUnavailable = exports.SecurityMetricServiceError = exports.InvalidMetricPoints = exports.UnknownMetric = exports.MissingSecurityId = exports.SecurityMetricInputError = exports.RECORD_CHUNK_SIZE = exports.MetricPoint = exports.MetricSeries = exports.MetricResult = exports.getSecurityMetricService = exports.setSecurityMetricFetcher = exports.SecurityMetricService = void 0;
 console.log('Done');
 // Security metrics (LM-485).
 var SecurityMetricService_1 = require("./node/wrappers/services/security-metric-service/SecurityMetricService");
@@ -31,6 +31,12 @@ Object.defineProperty(exports, "dayCount", { enumerable: true, get: function () 
 Object.defineProperty(exports, "yearFraction", { enumerable: true, get: function () { return day_count_1.yearFraction; } });
 Object.defineProperty(exports, "icmaPeriodFraction", { enumerable: true, get: function () { return day_count_1.icmaPeriodFraction; } });
 Object.defineProperty(exports, "icmaYearFraction", { enumerable: true, get: function () { return day_count_1.icmaYearFraction; } });
+// Bond call schedules (LM-550).
+var call_schedule_pb_1 = require("./node/fintekkers/models/security/bond/call_schedule_pb");
+Object.defineProperty(exports, "CallTypeProto", { enumerable: true, get: function () { return call_schedule_pb_1.CallTypeProto; } });
+Object.defineProperty(exports, "CallScheduleEntryProto", { enumerable: true, get: function () { return call_schedule_pb_1.CallScheduleEntryProto; } });
+var call_schedule_1 = require("./node/wrappers/models/security/call_schedule");
+Object.defineProperty(exports, "CallScheduleEntry", { enumerable: true, get: function () { return call_schedule_1.CallScheduleEntry; } });
 // Measure support by product type, from catalog/measures.json (LM-521).
 var measure_support_1 = require("./node/wrappers/models/security/measure_support");
 Object.defineProperty(exports, "MeasureSupport", { enumerable: true, get: function () { return measure_support_1.MeasureSupport; } });

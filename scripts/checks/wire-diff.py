@@ -599,9 +599,30 @@ def lm540(key: str, old, new, head: dict) -> bool:
     return old is None and key in LM540 and new == LM540[key]
 
 
+LM520_SPEC = json.loads((REPO / "test-fixtures/field-changes/lm-520.json").read_text())
+LM520 = {
+    **{f"message {m}": "message" for m in LM520_SPEC["added_messages"]},
+    **{f"field {f['message']} = {f['number']}": f"{'repeated ' if f.get('repeated') else ''}{f['type']} {f['name']}"
+       for f in LM520_SPEC["added"]},
+    **{f"enum {e['enum']}": "enum" for e in LM520_SPEC["added_enums"]},
+    **{f"value {e['enum']} = {v['number']}": v["name"] for e in LM520_SPEC["added_enums"] for v in e["values"]},
+}
+
+
+def lm520(key: str, old, new, head: dict) -> bool:
+    """LM-520 (implemented by LM-550): message CallScheduleEntryProto
+    (start_date = 1, price = 2, type = 3, make_whole_spread_bps = 4), enum
+    CallTypeProto (UNKNOWN_CALL_TYPE, ONE_TIME, FROM_DATE, PAR_CALL,
+    MAKE_WHOLE) and BondDetailsProto.call_schedule = 12 (repeated) added.
+    Additions of exactly these only; call_date keeps number 10 and its type
+    (deprecated is an option, not wire shape), and every other
+    BondDetailsProto field keeps its number, name and type."""
+    return old is None and key in LM520 and new == LM520[key]
+
+
 ALLOWED = [lm318, lm332, lm343, lm348, lm349, lm344, lm365, lm367, lm364, lm382, lm389, lm395, lm408, lm412, lm411,
            lm433, lm465, lm477, lm484, lm491, lm498, lm508, lm509, lm514,
-           lm522, lm529, lm531, lm532, lm536, lm540]
+           lm522, lm529, lm531, lm532, lm536, lm540, lm520]
 
 
 def main() -> int:

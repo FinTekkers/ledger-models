@@ -12,6 +12,7 @@ import * as fintekkers_models_util_uuid_pb from "../../../fintekkers/models/util
 import * as fintekkers_models_security_identifier_identifier_pb from "../../../fintekkers/models/security/identifier/identifier_pb";
 import * as fintekkers_models_security_bond_agency_pb from "../../../fintekkers/models/security/bond/agency_pb";
 import * as fintekkers_models_security_bond_issuance_pb from "../../../fintekkers/models/security/bond/issuance_pb";
+import * as fintekkers_models_security_bond_call_schedule_pb from "../../../fintekkers/models/security/bond/call_schedule_pb";
 import * as fintekkers_models_security_product_type_pb from "../../../fintekkers/models/security/product_type_pb";
 import * as fintekkers_models_security_instrument_type_pb from "../../../fintekkers/models/security/instrument_type_pb";
 import * as fintekkers_models_security_security_quantity_type_pb from "../../../fintekkers/models/security/security_quantity_type_pb";
@@ -214,6 +215,10 @@ export class BondDetailsProto extends jspb.Message {
     clearDayCount(): void;
     getDayCount(): fintekkers_models_security_day_count_convention_pb.DayCountConventionProto | undefined;
     setDayCount(value: fintekkers_models_security_day_count_convention_pb.DayCountConventionProto): BondDetailsProto;
+    clearCallScheduleList(): void;
+    getCallScheduleList(): Array<fintekkers_models_security_bond_call_schedule_pb.CallScheduleEntryProto>;
+    setCallScheduleList(value: Array<fintekkers_models_security_bond_call_schedule_pb.CallScheduleEntryProto>): BondDetailsProto;
+    addCallSchedule(value?: fintekkers_models_security_bond_call_schedule_pb.CallScheduleEntryProto, index?: number): fintekkers_models_security_bond_call_schedule_pb.CallScheduleEntryProto;
 
     serializeBinary(): Uint8Array;
     toObject(includeInstance?: boolean): BondDetailsProto.AsObject;
@@ -238,6 +243,7 @@ export namespace BondDetailsProto {
         callable: boolean,
         callDate?: fintekkers_models_util_local_date_pb.LocalDateProto.AsObject,
         dayCount?: fintekkers_models_security_day_count_convention_pb.DayCountConventionProto,
+        callScheduleList: Array<fintekkers_models_security_bond_call_schedule_pb.CallScheduleEntryProto.AsObject>,
     }
 }
 

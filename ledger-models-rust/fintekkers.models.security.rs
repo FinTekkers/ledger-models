@@ -581,13 +581,17 @@ pub struct BondDetailsProto {
     /// (10 3/8% Bonds of 2004-2009).
     #[prost(bool, tag = "9")]
     pub callable: bool,
-    /// call_date: the first date the issuer may redeem the bond at par. It is
-    /// NOT the maturity date and does not change maturity_date, which stays the
-    /// legal final maturity (912810CK2: call_date 2004-11-15, maturity_date
-    /// 2009-11-15). Set only when callable is true; unset otherwise, with no
-    /// placeholder date (LM-441). An exercised call is booked as transactions
-    /// (a SELL to zero on the call date), not by editing this security.
-    /// See docs/adr/callable_bonds.md.
+    /// call_date: deprecated by LM-550; use call_schedule. It means the first
+    /// PAR_CALL date. Bonds stored before LM-550 keep the old meaning: the first
+    /// date the issuer may redeem the bond at par. It is NOT the maturity date
+    /// and does not change maturity_date, which stays the legal final maturity
+    /// (912810CK2: call_date 2004-11-15, maturity_date 2009-11-15). Set only
+    /// when callable is true; unset otherwise, with no placeholder date
+    /// (LM-441). Nothing derives call_date from call_schedule, or the reverse:
+    /// readers must not assume the two agree. An exercised call is booked as
+    /// transactions (a SELL to zero on the call date), not by editing this
+    /// security. See docs/adr/callable_bonds.md.
+    #[deprecated]
     #[prost(message, optional, tag = "10")]
     pub call_date: ::core::option::Option<super::util::LocalDateProto>,
     /// day_count: how this bond counts days and year fractions for accrued
@@ -603,6 +607,15 @@ pub struct BondDetailsProto {
     /// apply this rule. See docs/adr/day_count_convention.md.
     #[prost(enumeration = "DayCountConventionProto", optional, tag = "11")]
     pub day_count: ::core::option::Option<i32>,
+    /// call_schedule: every call provision, in ascending start_date order
+    /// (LM-550). Empty for a bond that is not callable and for bonds stored
+    /// before LM-550. Each entry is a start date, a clean price per 100 face, a
+    /// CallTypeProto and, for MAKE_WHOLE, a spread. A call is priced as a bullet
+    /// at the call price; MAKE_WHOLE is excluded from worst. The full street
+    /// convention, including the open-window rule at settlement, is on
+    /// CallTypeProto in bond/call_schedule.proto. Not derived from call_date.
+    #[prost(message, repeated, tag = "12")]
+    pub call_schedule: ::prost::alloc::vec::Vec<bond::CallScheduleEntryProto>,
 }
 /// TIPS (Treasury Inflation-Protected Securities) extras.
 /// Carries ONLY the TIPS-specific fields; shared bond fields live in

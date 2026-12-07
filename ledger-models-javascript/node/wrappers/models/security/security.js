@@ -49,6 +49,8 @@ const link_resolver_1 = __importDefault(require("../../util/link-resolver"));
 const object_types_1 = require("../../util/object-types");
 const security_metric_type_pb_1 = require("../../../fintekkers/models/security/security_metric_type_pb");
 const SecurityMetricService_1 = require("../../services/security-metric-service/SecurityMetricService");
+const call_schedule_1 = require("./call_schedule");
+const errors_1 = require("../errors");
 const security_metric_1 = require("./security_metric");
 class Security {
     constructor(proto) {
@@ -431,11 +433,48 @@ class Security {
      * Returns bond_details.call_date, the first date the issuer may redeem the
      * bond at par, or null when unset. It is not the maturity date:
      * getMaturityDate() stays the legal final maturity (LM-465).
+     * The field is deprecated by LM-550 (use getCallSchedule()); this getter
+     * stays pass-through and never reads the schedule.
      */
     getCallDate() {
         this.ensureHydrated();
         const bond = this.getBondLikeDetails();
         return bond && bond.hasCallDate() ? (0, date_1.localDateProtoToDate)(bond.getCallDate()) : null;
+    }
+    /**
+     * Returns bond_details.call_schedule (LM-550), in stored order. Empty when
+     * there are no bond details or no entries. Never derived from call_date.
+     */
+    getCallSchedule() {
+        this.ensureHydrated();
+        const bond = this.getBondLikeDetails();
+        if (!bond)
+            return [];
+        return bond.getCallScheduleList().map((p) => call_schedule_1.CallScheduleEntry.fromProto(p));
+    }
+    /**
+     * Replaces bond_details.call_schedule with `entries`, in the given order;
+     * an empty array clears it. Creates bond_details if missing. Does not sort,
+     * validate or touch call_date.
+     *
+     * Throws ModelValidationError naming bond_details.call_schedule on a link
+     * that is not hydrated: hydration replaces the proto, so the write would be
+     * lost, and a sync setter cannot hydrate first.
+     */
+    setCallSchedule(entries) {
+        var _a;
+        if (this.proto.getIsLink()) {
+            const raw = (_a = this.proto.getUuid()) === null || _a === void 0 ? void 0 : _a.getRawUuid_asU8();
+            const id = raw && raw.length === 16 ? uuid_1.UUID.fromU8Array(raw) : undefined;
+            throw new errors_1.ModelValidationError([(0, errors_1.violation)('bond_details.call_schedule', id, 'cannot set the call schedule on a link-mode security; set it on the full security')]);
+        }
+        const protos = entries.map((e) => e.toProto());
+        let bond = this.proto.getBondDetails();
+        if (!bond) {
+            bond = new security_pb_1.BondDetailsProto();
+            this.proto.setBondDetails(bond);
+        }
+        bond.setCallScheduleList(protos);
     }
     /**
      * Returns the bond's day-count convention: bond_details.day_count when set
