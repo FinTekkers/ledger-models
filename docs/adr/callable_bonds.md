@@ -46,7 +46,7 @@ fintekkers.models.util.LocalDateProto call_date = 10;
 
 ## Consequences
 
-- `callable` and `call_date` can disagree (false with a date). Nothing enforces the rule in the proto comment yet; a validator is a possible follow-up.
+- `callable` and `call_date` can disagree (false with a date). Nothing enforces the rule in the proto comment yet; a validator is a possible follow-up. LM-552 added call-term rules ([call_schedule_validation.md](call_schedule_validation.md)); a callable bond with only `call_date` stays valid.
 - No call price, notice period or list of call dates. A bond with a call schedule beyond the first call date carries only that first date.
 - No valuation, cash-flow, yield or validation code reads either field.
 - The SOMA loader books an exercised call as a SELL to zero on `call_date`; that is a separate consumer item after this releases.
@@ -93,7 +93,7 @@ The comments on `CallTypeProto` and `CallScheduleEntryProto` are the spec. VS-19
 - **Open window at settlement:** when settlement falls inside an open `FROM_DATE` or `PAR_CALL` window, the candidate date is the settlement date, at that entry's price. Notice periods are not modelled.
 - `PAR_CALL` has `price` = 100 by convention; wrappers do not enforce it.
 - `MAKE_WHOLE` is excluded from worst. Its `price` is the floor, usually 100: the call price is max(price, make-whole PV). The PV discounts the remaining flows at the reference Treasury + `make_whole_spread_bps` (50 = T+50 bps), up to the first `PAR_CALL` date, or to maturity if there is none.
-- Writers list entries in ascending `start_date` order. Wrappers do not sort or validate; validation is a follow-up (LM-552).
+- Writers list entries in ascending `start_date` order. Wrappers do not sort or validate; the security validators check the call terms (LM-552, [call_schedule_validation.md](call_schedule_validation.md)).
 
 ### Wrappers: store and expose only
 

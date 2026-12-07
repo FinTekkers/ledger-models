@@ -4,7 +4,8 @@ use crate::fintekkers::models::security::{
 use crate::fintekkers::wrappers::models::call_schedule::CallScheduleEntry;
 use crate::fintekkers::wrappers::models::day_count::resolve_day_count;
 use crate::fintekkers::wrappers::models::product_inputs::ProductInputError;
-use crate::fintekkers::models::util::{LocalTimestampProto, ObjectTypeProto, UuidProto};
+use crate::fintekkers::models::security::bond::CallTypeProto;
+use crate::fintekkers::models::util::{LocalDateProto, LocalTimestampProto, ObjectTypeProto, UuidProto};
 use crate::fintekkers::requests::util::errors::FieldViolationProto;
 use crate::fintekkers::wrappers::models::utils::datetime::LocalTimestampWrapper;
 use crate::fintekkers::wrappers::models::utils::decimal;
@@ -652,19 +653,33 @@ pub fn link_of_latest(uuid: Uuid) -> SecurityProto {
 
 /// Field path of the TBILL coupon rule's violation.
 pub const COUPON_RATE: &str = "bond_details.coupon_rate";
+/// Field paths of the call-term rules' violations (LM-552).
+pub const CALLABLE: &str = "bond_details.callable";
+pub const CALL_DATE: &str = "bond_details.call_date";
+pub const CALL_SCHEDULE: &str = "bond_details.call_schedule";
+
+/// The path of one call schedule entry's field, e.g.
+/// `bond_details.call_schedule[1].start_date`.
+pub fn call_schedule_field(index: usize, leaf: &str) -> String {
+    format!("{CALL_SCHEDULE}[{index}].{leaf}")
+}
 
 /// Security input rules: Rust counterpart of Java's `SecurityRules.validate`
 /// (docs/adr/typed-input-errors.md). Returns every field-level violation, or
 /// an empty Vec when valid. A link security returns an empty Vec: hydrate it
-/// first. Holds the TBILL coupon rule (LM-258); LM-255d adds the bond rules
-/// Java already has. `SecurityWrapper::new` does not call this, so stored
+/// first. Holds the TBILL coupon rule (LM-258) and the call-term rules
+/// (LM-552, docs/adr/call_schedule_validation.md); LM-255d adds the bond
+/// rules Java already has. `SecurityWrapper::new` does not call this, so stored
 /// rows that break a rule still load; writers call it before saving.
 pub fn validate_security(proto: &SecurityProto) -> Vec<FieldViolationProto> {
     if proto.is_link {
         return Vec::new();
     }
     let id = object_id_of(proto.uuid.as_ref());
-    tbill_coupon_violation(proto, id.as_ref()).into_iter().collect()
+    tbill_coupon_violation(proto, id.as_ref())
+        .into_iter()
+        .chain(call_term_violations(proto, id.as_ref()))
+        .collect()
 }
 
 /// `Err(Error::Validation(..))` carrying every violation if
@@ -696,6 +711,86 @@ fn tbill_coupon_violation(proto: &SecurityProto, id: Option<&UuidProto>) -> Opti
         object_id: id.cloned(),
         message: format!("coupon_rate must be null or 0 for a TBILL: coupon_rate={}", coupon),
     })
+}
+
+/// LM-552 call-term rules, the same in all four languages. Unset or invalid
+/// dates are skipped. A callable bond with no schedule, or with only
+/// call_date, is valid.
+fn call_term_violations(proto: &SecurityProto, id: Option<&UuidProto>) -> Vec<FieldViolationProto> {
+    let mut out = Vec::new();
+    let Some(bond) = proto.bond_details.as_ref() else {
+        return out;
+    };
+    let violation = |field: String, message: String| FieldViolationProto {
+        field,
+        object_id: id.cloned(),
+        message,
+    };
+
+    // R1: a schedule needs callable.
+    if !bond.call_schedule.is_empty() && !bond.callable {
+        out.push(violation(CALLABLE.to_string(), "callable must be true when call_schedule is set".to_string()));
+    }
+
+    let maturity = bond.maturity_date.as_ref().and_then(rule_date);
+    let mut previous: Option<NaiveDate> = None;
+    let mut first_par_call: Option<NaiveDate> = None;
+    for (i, entry) in bond.call_schedule.iter().enumerate() {
+        let start = entry.start_date.as_ref().and_then(rule_date);
+        if let Some(start) = start {
+            // R2: entries sorted, strictly ascending start_date.
+            if let Some(previous) = previous.filter(|p| start <= *p) {
+                out.push(violation(
+                    call_schedule_field(i, "start_date"),
+                    format!("start_date must be after the previous entry's: start_date={start}, previous={previous}"),
+                ));
+            }
+            // R3: every entry falls before maturity_date.
+            if let Some(maturity) = maturity.filter(|m| start >= *m) {
+                out.push(violation(
+                    call_schedule_field(i, "start_date"),
+                    format!("start_date must be before maturity_date: start_date={start}, maturity={maturity}"),
+                ));
+            }
+        }
+        // R4: a MAKE_WHOLE entry has a spread (zero counts as set).
+        if entry.r#type == CallTypeProto::MakeWhole as i32
+            && entry.make_whole_spread_bps.as_ref().is_none_or(decimal::is_unset_decimal)
+        {
+            out.push(violation(
+                call_schedule_field(i, "make_whole_spread_bps"),
+                "make_whole_spread_bps is required for a MAKE_WHOLE entry".to_string(),
+            ));
+        }
+        if entry.r#type == CallTypeProto::ParCall as i32 {
+            if let Some(start) = start.filter(|s| first_par_call.is_none_or(|f| s < &f)) {
+                first_par_call = Some(start);
+            }
+        }
+        previous = start;
+    }
+
+    // R5: call_date equals the earliest PAR_CALL start_date, when both are set.
+    #[allow(deprecated)] // LM-550: call_date is deprecated; R5 checks it against the schedule.
+    let call_date = bond.call_date.as_ref().and_then(rule_date);
+    if let (Some(call_date), Some(first)) = (call_date, first_par_call) {
+        if call_date != first {
+            out.push(violation(
+                CALL_DATE.to_string(),
+                format!("call_date must equal the first PAR_CALL start_date: call_date={call_date}, first PAR_CALL={first}"),
+            ));
+        }
+    }
+    out
+}
+
+/// The date, or `None` when it is unset or invalid: month 13, or a year
+/// outside 1-9999 (Python's date range, so all four languages agree).
+fn rule_date(d: &LocalDateProto) -> Option<NaiveDate> {
+    if !(1..=9999).contains(&d.year) {
+        return None;
+    }
+    NaiveDate::from_ymd_opt(d.year as i32, d.month, d.day)
 }
 
 raw_data_model_object_trait!(SecurityWrapper);

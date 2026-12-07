@@ -1,0 +1,227 @@
+{
+  "_doc": "Shared fixture for the call-term security rules (LM-552, docs/adr/call_schedule_validation.md): Java SecurityRules.validate, Python security_rules.validate, JS security_rules.validate and Rust validate_security. Read by the Java, JS, Python and Rust tests; all four must return exactly `expected` for every case, compared as sorted lists with duplicates kept. Each case's bond is base_bond plus the case's bond keys (the case wins); base_bond keeps Java's face_value / issue_date bond rules quiet. product_type defaults to CORP_BOND and is_link to false. Dates are YYYY-MM-DD, decimals are decimal strings, type and product_type are enum names. Loaders reject unknown keys and enum names. rule is the rule a case pins (R1-R5) or null for a no-violation case.",
+  "base_bond": {
+    "face_value": "1000",
+    "issue_date": "2020-11-15",
+    "maturity_date": "2035-11-15"
+  },
+  "cases": [
+    {
+      "name": "r1_schedule_without_callable_fails",
+      "rule": "R1",
+      "bond": {
+        "callable": false,
+        "call_schedule": [{"type": "PAR_CALL", "start_date": "2030-11-15", "price": "100"}]
+      },
+      "expected": ["bond_details.callable"]
+    },
+    {
+      "name": "r1_schedule_with_callable_passes",
+      "rule": "R1",
+      "bond": {
+        "callable": true,
+        "call_schedule": [{"type": "PAR_CALL", "start_date": "2030-11-15", "price": "100"}]
+      },
+      "expected": []
+    },
+    {
+      "name": "r2_unsorted_fails",
+      "rule": "R2",
+      "bond": {
+        "callable": true,
+        "call_schedule": [
+          {"type": "PAR_CALL", "start_date": "2031-11-15", "price": "100"},
+          {"type": "PAR_CALL", "start_date": "2030-11-15", "price": "100"}
+        ]
+      },
+      "expected": ["bond_details.call_schedule[1].start_date"]
+    },
+    {
+      "name": "r2_equal_dates_fails",
+      "rule": "R2",
+      "bond": {
+        "callable": true,
+        "call_schedule": [
+          {"type": "FROM_DATE", "start_date": "2030-11-15", "price": "101"},
+          {"type": "PAR_CALL", "start_date": "2030-11-15", "price": "100"}
+        ]
+      },
+      "expected": ["bond_details.call_schedule[1].start_date"]
+    },
+    {
+      "name": "r2_sorted_passes",
+      "rule": "R2",
+      "bond": {
+        "callable": true,
+        "call_schedule": [
+          {"type": "FROM_DATE", "start_date": "2028-11-15", "price": "102"},
+          {"type": "FROM_DATE", "start_date": "2029-11-15", "price": "101"},
+          {"type": "PAR_CALL", "start_date": "2030-11-15", "price": "100"}
+        ]
+      },
+      "expected": []
+    },
+    {
+      "name": "r3_after_maturity_fails",
+      "rule": "R3",
+      "bond": {
+        "callable": true,
+        "call_schedule": [{"type": "PAR_CALL", "start_date": "2036-11-15", "price": "100"}]
+      },
+      "expected": ["bond_details.call_schedule[0].start_date"]
+    },
+    {
+      "name": "r3_on_maturity_fails",
+      "rule": "R3",
+      "bond": {
+        "callable": true,
+        "call_schedule": [{"type": "PAR_CALL", "start_date": "2035-11-15", "price": "100"}]
+      },
+      "expected": ["bond_details.call_schedule[0].start_date"]
+    },
+    {
+      "name": "r3_before_maturity_passes",
+      "rule": "R3",
+      "bond": {
+        "callable": true,
+        "call_schedule": [{"type": "PAR_CALL", "start_date": "2035-11-14", "price": "100"}]
+      },
+      "expected": []
+    },
+    {
+      "name": "r2_r3_same_entry_fails",
+      "rule": "R3",
+      "bond": {
+        "callable": true,
+        "call_schedule": [
+          {"type": "FROM_DATE", "start_date": "2037-11-15", "price": "101"},
+          {"type": "PAR_CALL", "start_date": "2036-11-15", "price": "100"}
+        ]
+      },
+      "expected": [
+        "bond_details.call_schedule[0].start_date",
+        "bond_details.call_schedule[1].start_date",
+        "bond_details.call_schedule[1].start_date"
+      ]
+    },
+    {
+      "name": "r4_make_whole_without_spread_fails",
+      "rule": "R4",
+      "bond": {
+        "callable": true,
+        "call_schedule": [
+          {"type": "MAKE_WHOLE", "start_date": "2025-11-15", "price": "100"},
+          {"type": "PAR_CALL", "start_date": "2030-11-15", "price": "100"}
+        ]
+      },
+      "expected": ["bond_details.call_schedule[0].make_whole_spread_bps"]
+    },
+    {
+      "name": "r4_make_whole_with_spread_passes",
+      "rule": "R4",
+      "bond": {
+        "callable": true,
+        "call_schedule": [
+          {"type": "MAKE_WHOLE", "start_date": "2025-11-15", "price": "100", "make_whole_spread_bps": "50"},
+          {"type": "PAR_CALL", "start_date": "2030-11-15", "price": "100"}
+        ]
+      },
+      "expected": []
+    },
+    {
+      "name": "r4_make_whole_zero_spread_passes",
+      "rule": "R4",
+      "bond": {
+        "callable": true,
+        "call_schedule": [
+          {"type": "MAKE_WHOLE", "start_date": "2025-11-15", "price": "100", "make_whole_spread_bps": "0"}
+        ]
+      },
+      "expected": []
+    },
+    {
+      "name": "r5_call_date_differs_fails",
+      "rule": "R5",
+      "bond": {
+        "callable": true,
+        "call_date": "2031-11-15",
+        "call_schedule": [
+          {"type": "MAKE_WHOLE", "start_date": "2025-11-15", "price": "100", "make_whole_spread_bps": "50"},
+          {"type": "PAR_CALL", "start_date": "2030-11-15", "price": "100"}
+        ]
+      },
+      "expected": ["bond_details.call_date"]
+    },
+    {
+      "name": "r5_call_date_matches_passes",
+      "rule": "R5",
+      "bond": {
+        "callable": true,
+        "call_date": "2030-11-15",
+        "call_schedule": [
+          {"type": "MAKE_WHOLE", "start_date": "2025-11-15", "price": "100", "make_whole_spread_bps": "50"},
+          {"type": "PAR_CALL", "start_date": "2030-11-15", "price": "100"},
+          {"type": "PAR_CALL", "start_date": "2032-11-15", "price": "100"}
+        ]
+      },
+      "expected": []
+    },
+    {
+      "name": "r5_unsorted_uses_earliest_par_call",
+      "rule": "R5",
+      "bond": {
+        "callable": true,
+        "call_date": "2030-11-15",
+        "call_schedule": [
+          {"type": "PAR_CALL", "start_date": "2031-11-15", "price": "100"},
+          {"type": "PAR_CALL", "start_date": "2030-11-15", "price": "100"}
+        ]
+      },
+      "expected": ["bond_details.call_schedule[1].start_date"]
+    },
+    {
+      "name": "not_callable_no_schedule",
+      "rule": null,
+      "bond": {"callable": false},
+      "expected": []
+    },
+    {
+      "name": "callable_no_schedule",
+      "rule": null,
+      "bond": {"callable": true},
+      "expected": []
+    },
+    {
+      "name": "callable_only_call_date",
+      "rule": null,
+      "bond": {"callable": true, "call_date": "2030-11-15"},
+      "expected": []
+    },
+    {
+      "name": "non_bond_product_with_bond_details_unsorted",
+      "rule": "R2",
+      "product_type": "COMMON_STOCK",
+      "bond": {
+        "callable": true,
+        "call_schedule": [
+          {"type": "PAR_CALL", "start_date": "2031-11-15", "price": "100"},
+          {"type": "PAR_CALL", "start_date": "2030-11-15", "price": "100"}
+        ]
+      },
+      "expected": ["bond_details.call_schedule[1].start_date"]
+    },
+    {
+      "name": "link_with_bad_schedule",
+      "rule": null,
+      "is_link": true,
+      "bond": {
+        "callable": false,
+        "call_schedule": [
+          {"type": "MAKE_WHOLE", "start_date": "2036-11-15", "price": "100"},
+          {"type": "PAR_CALL", "start_date": "2030-11-15", "price": "100"}
+        ]
+      },
+      "expected": []
+    }
+  ]
+}
