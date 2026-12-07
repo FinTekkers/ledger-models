@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (LM-465).
+Accepted (LM-465). Superseded in part by LM-550: see the last section.
 
 ## Context
 
@@ -50,3 +50,67 @@ fintekkers.models.util.LocalDateProto call_date = 10;
 - No call price, notice period or list of call dates. A bond with a call schedule beyond the first call date carries only that first date.
 - No valuation, cash-flow, yield or validation code reads either field.
 - The SOMA loader books an exercised call as a SELL to zero on `call_date`; that is a separate consumer item after this releases.
+
+## Superseded in part by LM-550
+
+Status: Accepted (LM-550, Plan LM-520). Real corporate bonds carry call schedules: step-down prices, call windows, par calls and make-whole calls. Yield to call and yield to worst (VS-199, MDI-189) need the whole schedule, not one date.
+
+### What this supersedes
+
+- Under **Options rejected**, "a call schedule is out of scope" no longer holds: `BondDetailsProto` now carries one.
+- Under **Consequences**, "No call price, notice period or list of call dates" no longer holds for call prices and dates. Notice periods are still not modelled.
+- The **Wrappers** table above: the schedule getters and setters below exist in all four languages.
+
+Everything else above still stands: `maturity_date` stays the legal final maturity, `callable` and the old getters are unchanged, and an exercised call is still booked as transactions.
+
+### Decision
+
+```proto
+// bond/call_schedule.proto
+enum CallTypeProto { UNKNOWN_CALL_TYPE = 0; ONE_TIME = 1; FROM_DATE = 2; PAR_CALL = 3; MAKE_WHOLE = 4; }
+message CallScheduleEntryProto {
+  LocalDateProto start_date = 1;
+  DecimalValueProto price = 2;                           // clean, per 100 face
+  CallTypeProto type = 3;
+  optional DecimalValueProto make_whole_spread_bps = 4;  // MAKE_WHOLE only
+}
+// BondDetailsProto
+LocalDateProto call_date = 10 [deprecated = true];
+repeated bond.CallScheduleEntryProto call_schedule = 12;
+```
+
+- Purely additive. `call_date` keeps number 10 and its type; it is deprecated, never deleted or reused. `scripts/checks/wire-diff.py` rule `lm520` allows exactly these additions (`test-fixtures/field-changes/lm-520.json`; named for the Plan item, implemented by LM-550).
+- **`call_date` now means the first `PAR_CALL` date.** Bonds stored before LM-550 keep the old meaning, the first date callable at par. Nothing derives `call_date` from `call_schedule`, or the reverse; readers must not assume the two agree.
+- Stored bonds read back unchanged: a bond with only `call_date` keeps it, with an empty schedule.
+
+### The street convention (the proto comments are the spec)
+
+The comments on `CallTypeProto` and `CallScheduleEntryProto` are the spec. VS-199 and MDI-189 must match them:
+
+- A call is priced as a bullet at the call price: the bond redeems at `price` on the call date, with no coupons after it.
+- `ONE_TIME` is callable on `start_date` only. A `ONE_TIME` entry whose `start_date` is before settlement is ignored.
+- `FROM_DATE` and `PAR_CALL` are callable from `start_date` up to the next entry's `start_date`, or to `maturity_date` for the last entry. A window whose end is on or before settlement is ignored.
+- **Open window at settlement:** when settlement falls inside an open `FROM_DATE` or `PAR_CALL` window, the candidate date is the settlement date, at that entry's price. Notice periods are not modelled.
+- `PAR_CALL` has `price` = 100 by convention; wrappers do not enforce it.
+- `MAKE_WHOLE` is excluded from worst. Its `price` is the floor, usually 100: the call price is max(price, make-whole PV). The PV discounts the remaining flows at the reference Treasury + `make_whole_spread_bps` (50 = T+50 bps), up to the first `PAR_CALL` date, or to maturity if there is none.
+- Writers list entries in ascending `start_date` order. Wrappers do not sort or validate; validation is a follow-up (LM-552).
+
+### Wrappers: store and expose only
+
+| Binding | Entry type | Getter (unset → empty) | Setter (replaces the list; empty clears) | On an unhydrated link |
+|---|---|---|---|---|
+| Java | `common.models.security.bonds.CallScheduleEntry` | `BondSecurity.getCallSchedule()` → unmodifiable `List` | `BondSecurity.setCallSchedule(List)` (`null` clears) | writes through the overlay, like every Java setter |
+| Python | `wrappers.models.security.call_schedule.CallScheduleEntry` (frozen dataclass) | `Security.get_call_schedule()` → `list` | `Security.set_call_schedule(iterable)` | `ModelValidationError` naming `bond_details.call_schedule` |
+| JS/TS | `CallScheduleEntry` (`node/wrappers/models/security/call_schedule.ts`) | `Security.getCallSchedule()` → array | `Security.setCallSchedule(entries)` | `ModelValidationError` naming `bond_details.call_schedule` |
+| Rust | `wrappers::models::call_schedule::CallScheduleEntry` | `SecurityWrapper::call_schedule()` → `Vec` | `SecurityWrapper::set_call_schedule(&[..])` → `Result` | `Error::Validation` naming `bond_details.call_schedule` |
+
+- Each entry type holds native values (dates, exact decimals, the `CallTypeProto` value) and converts through that language's serializers. An unset `start_date`, `price` or spread reads back as null / `None`, never zero.
+- **`set_call_schedule` is the first setter on the Python, JS and Rust security wrappers**, which were read-only before. It is there on purpose: loaders in every language need to write a schedule. Python and JS raise on an unhydrated link because hydration replaces the proto and the write would be lost silently (JS cannot hydrate inside a sync setter). Rust raises on any link, because its accessors read the resolved proto. Java is the one exception: it writes through its overlay.
+- **No `call_date` setters were added** to Python, JS or Rust: the field is deprecated. "Setters in all four languages" means the schedule setters.
+- Java's `getCallDate()` / `setCallDate()` are now `@Deprecated` but still pass-through. Rust library code that reads the field uses `#[allow(deprecated)]`, since `test.sh` builds the library with `-D deprecated`.
+
+### Consequences
+
+- Downstream Rust crates that build `BondDetailsProto` with a struct literal and no `..Default::default()` must add `call_schedule`; crates with `#![deny(warnings)]` fail on any use of `call_date`. Java callers of `BondSecurity.getCallDate()` (the SOMA loader in ledger-service) get deprecation warnings. The release notes list all three.
+- No valuation, yield or validation code reads the schedule here: yield to call and yield to worst are VS-199. Yield to maturity and durations do not change.
+- No cross-language wire fixture: each language proves its own round trip.

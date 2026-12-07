@@ -1,0 +1,23 @@
+{
+  "item": "LM-520",
+  "note": "Rule named for the Plan item LM-520, as its success metric says; implemented by LM-550. call_date = 10 only gains [deprecated = true], an option and not wire shape.",
+  "added_messages": [
+    ".fintekkers.models.security.bond.CallScheduleEntryProto"
+  ],
+  "added": [
+    {"message": ".fintekkers.models.security.bond.CallScheduleEntryProto", "number": 1, "name": "start_date", "type": ".fintekkers.models.util.LocalDateProto"},
+    {"message": ".fintekkers.models.security.bond.CallScheduleEntryProto", "number": 2, "name": "price", "type": ".fintekkers.models.util.DecimalValueProto"},
+    {"message": ".fintekkers.models.security.bond.CallScheduleEntryProto", "number": 3, "name": "type", "type": ".fintekkers.models.security.bond.CallTypeProto"},
+    {"message": ".fintekkers.models.security.bond.CallScheduleEntryProto", "number": 4, "name": "make_whole_spread_bps", "type": ".fintekkers.models.util.DecimalValueProto"},
+    {"message": ".fintekkers.models.security.BondDetailsProto", "number": 12, "name": "call_schedule", "type": ".fintekkers.models.security.bond.CallScheduleEntryProto", "repeated": true}
+  ],
+  "added_enums": [
+    {"enum": ".fintekkers.models.security.bond.CallTypeProto", "values": [
+      {"number": 0, "name": "UNKNOWN_CALL_TYPE"},
+      {"number": 1, "name": "ONE_TIME"},
+      {"number": 2, "name": "FROM_DATE"},
+      {"number": 3, "name": "PAR_CALL"},
+      {"number": 4, "name": "MAKE_WHOLE"}
+    ]}
+  ]
+}

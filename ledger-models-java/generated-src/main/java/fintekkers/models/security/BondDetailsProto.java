@@ -24,6 +24,7 @@ private static final long serialVersionUID = 0L;
     couponFrequency_ = 0;
     issuanceInfo_ = java.util.Collections.emptyList();
     dayCount_ = 0;
+    callSchedule_ = java.util.Collections.emptyList();
   }
 
   @java.lang.Override
@@ -331,55 +332,68 @@ private static final long serialVersionUID = 0L;
   private fintekkers.models.util.LocalDate.LocalDateProto callDate_;
   /**
    * <pre>
-   * call_date: the first date the issuer may redeem the bond at par. It is
-   * NOT the maturity date and does not change maturity_date, which stays the
-   * legal final maturity (912810CK2: call_date 2004-11-15, maturity_date
-   * 2009-11-15). Set only when callable is true; unset otherwise, with no
-   * placeholder date (LM-441). An exercised call is booked as transactions
-   * (a SELL to zero on the call date), not by editing this security.
-   * See docs/adr/callable_bonds.md.
+   * call_date: deprecated by LM-550; use call_schedule. It means the first
+   * PAR_CALL date. Bonds stored before LM-550 keep the old meaning: the first
+   * date the issuer may redeem the bond at par. It is NOT the maturity date
+   * and does not change maturity_date, which stays the legal final maturity
+   * (912810CK2: call_date 2004-11-15, maturity_date 2009-11-15). Set only
+   * when callable is true; unset otherwise, with no placeholder date
+   * (LM-441). Nothing derives call_date from call_schedule, or the reverse:
+   * readers must not assume the two agree. An exercised call is booked as
+   * transactions (a SELL to zero on the call date), not by editing this
+   * security. See docs/adr/callable_bonds.md.
    * </pre>
    *
-   * <code>.fintekkers.models.util.LocalDateProto call_date = 10;</code>
+   * <code>.fintekkers.models.util.LocalDateProto call_date = 10 [deprecated = true];</code>
+   * @deprecated fintekkers.models.security.BondDetailsProto.call_date is deprecated.
+   *     See fintekkers/models/security/security.proto;l=156
    * @return Whether the callDate field is set.
    */
   @java.lang.Override
-  public boolean hasCallDate() {
+  @java.lang.Deprecated public boolean hasCallDate() {
     return callDate_ != null;
   }
   /**
    * <pre>
-   * call_date: the first date the issuer may redeem the bond at par. It is
-   * NOT the maturity date and does not change maturity_date, which stays the
-   * legal final maturity (912810CK2: call_date 2004-11-15, maturity_date
-   * 2009-11-15). Set only when callable is true; unset otherwise, with no
-   * placeholder date (LM-441). An exercised call is booked as transactions
-   * (a SELL to zero on the call date), not by editing this security.
-   * See docs/adr/callable_bonds.md.
+   * call_date: deprecated by LM-550; use call_schedule. It means the first
+   * PAR_CALL date. Bonds stored before LM-550 keep the old meaning: the first
+   * date the issuer may redeem the bond at par. It is NOT the maturity date
+   * and does not change maturity_date, which stays the legal final maturity
+   * (912810CK2: call_date 2004-11-15, maturity_date 2009-11-15). Set only
+   * when callable is true; unset otherwise, with no placeholder date
+   * (LM-441). Nothing derives call_date from call_schedule, or the reverse:
+   * readers must not assume the two agree. An exercised call is booked as
+   * transactions (a SELL to zero on the call date), not by editing this
+   * security. See docs/adr/callable_bonds.md.
    * </pre>
    *
-   * <code>.fintekkers.models.util.LocalDateProto call_date = 10;</code>
+   * <code>.fintekkers.models.util.LocalDateProto call_date = 10 [deprecated = true];</code>
+   * @deprecated fintekkers.models.security.BondDetailsProto.call_date is deprecated.
+   *     See fintekkers/models/security/security.proto;l=156
    * @return The callDate.
    */
   @java.lang.Override
-  public fintekkers.models.util.LocalDate.LocalDateProto getCallDate() {
+  @java.lang.Deprecated public fintekkers.models.util.LocalDate.LocalDateProto getCallDate() {
     return callDate_ == null ? fintekkers.models.util.LocalDate.LocalDateProto.getDefaultInstance() : callDate_;
   }
   /**
    * <pre>
-   * call_date: the first date the issuer may redeem the bond at par. It is
-   * NOT the maturity date and does not change maturity_date, which stays the
-   * legal final maturity (912810CK2: call_date 2004-11-15, maturity_date
-   * 2009-11-15). Set only when callable is true; unset otherwise, with no
-   * placeholder date (LM-441). An exercised call is booked as transactions
-   * (a SELL to zero on the call date), not by editing this security.
-   * See docs/adr/callable_bonds.md.
+   * call_date: deprecated by LM-550; use call_schedule. It means the first
+   * PAR_CALL date. Bonds stored before LM-550 keep the old meaning: the first
+   * date the issuer may redeem the bond at par. It is NOT the maturity date
+   * and does not change maturity_date, which stays the legal final maturity
+   * (912810CK2: call_date 2004-11-15, maturity_date 2009-11-15). Set only
+   * when callable is true; unset otherwise, with no placeholder date
+   * (LM-441). Nothing derives call_date from call_schedule, or the reverse:
+   * readers must not assume the two agree. An exercised call is booked as
+   * transactions (a SELL to zero on the call date), not by editing this
+   * security. See docs/adr/callable_bonds.md.
    * </pre>
    *
-   * <code>.fintekkers.models.util.LocalDateProto call_date = 10;</code>
+   * <code>.fintekkers.models.util.LocalDateProto call_date = 10 [deprecated = true];</code>
    */
   @java.lang.Override
-  public fintekkers.models.util.LocalDate.LocalDateProtoOrBuilder getCallDateOrBuilder() {
+  @java.lang.Deprecated public fintekkers.models.util.LocalDate.LocalDateProtoOrBuilder getCallDateOrBuilder() {
     return callDate_ == null ? fintekkers.models.util.LocalDate.LocalDateProto.getDefaultInstance() : callDate_;
   }
 
@@ -450,6 +464,97 @@ private static final long serialVersionUID = 0L;
     return result == null ? fintekkers.models.security.DayCountConventionProto.UNRECOGNIZED : result;
   }
 
+  public static final int CALL_SCHEDULE_FIELD_NUMBER = 12;
+  @SuppressWarnings("serial")
+  private java.util.List<fintekkers.models.security.bond.CallScheduleEntryProto> callSchedule_;
+  /**
+   * <pre>
+   * call_schedule: every call provision, in ascending start_date order
+   * (LM-550). Empty for a bond that is not callable and for bonds stored
+   * before LM-550. Each entry is a start date, a clean price per 100 face, a
+   * CallTypeProto and, for MAKE_WHOLE, a spread. A call is priced as a bullet
+   * at the call price; MAKE_WHOLE is excluded from worst. The full street
+   * convention, including the open-window rule at settlement, is on
+   * CallTypeProto in bond/call_schedule.proto. Not derived from call_date.
+   * </pre>
+   *
+   * <code>repeated .fintekkers.models.security.bond.CallScheduleEntryProto call_schedule = 12;</code>
+   */
+  @java.lang.Override
+  public java.util.List<fintekkers.models.security.bond.CallScheduleEntryProto> getCallScheduleList() {
+    return callSchedule_;
+  }
+  /**
+   * <pre>
+   * call_schedule: every call provision, in ascending start_date order
+   * (LM-550). Empty for a bond that is not callable and for bonds stored
+   * before LM-550. Each entry is a start date, a clean price per 100 face, a
+   * CallTypeProto and, for MAKE_WHOLE, a spread. A call is priced as a bullet
+   * at the call price; MAKE_WHOLE is excluded from worst. The full street
+   * convention, including the open-window rule at settlement, is on
+   * CallTypeProto in bond/call_schedule.proto. Not derived from call_date.
+   * </pre>
+   *
+   * <code>repeated .fintekkers.models.security.bond.CallScheduleEntryProto call_schedule = 12;</code>
+   */
+  @java.lang.Override
+  public java.util.List<? extends fintekkers.models.security.bond.CallScheduleEntryProtoOrBuilder> 
+      getCallScheduleOrBuilderList() {
+    return callSchedule_;
+  }
+  /**
+   * <pre>
+   * call_schedule: every call provision, in ascending start_date order
+   * (LM-550). Empty for a bond that is not callable and for bonds stored
+   * before LM-550. Each entry is a start date, a clean price per 100 face, a
+   * CallTypeProto and, for MAKE_WHOLE, a spread. A call is priced as a bullet
+   * at the call price; MAKE_WHOLE is excluded from worst. The full street
+   * convention, including the open-window rule at settlement, is on
+   * CallTypeProto in bond/call_schedule.proto. Not derived from call_date.
+   * </pre>
+   *
+   * <code>repeated .fintekkers.models.security.bond.CallScheduleEntryProto call_schedule = 12;</code>
+   */
+  @java.lang.Override
+  public int getCallScheduleCount() {
+    return callSchedule_.size();
+  }
+  /**
+   * <pre>
+   * call_schedule: every call provision, in ascending start_date order
+   * (LM-550). Empty for a bond that is not callable and for bonds stored
+   * before LM-550. Each entry is a start date, a clean price per 100 face, a
+   * CallTypeProto and, for MAKE_WHOLE, a spread. A call is priced as a bullet
+   * at the call price; MAKE_WHOLE is excluded from worst. The full street
+   * convention, including the open-window rule at settlement, is on
+   * CallTypeProto in bond/call_schedule.proto. Not derived from call_date.
+   * </pre>
+   *
+   * <code>repeated .fintekkers.models.security.bond.CallScheduleEntryProto call_schedule = 12;</code>
+   */
+  @java.lang.Override
+  public fintekkers.models.security.bond.CallScheduleEntryProto getCallSchedule(int index) {
+    return callSchedule_.get(index);
+  }
+  /**
+   * <pre>
+   * call_schedule: every call provision, in ascending start_date order
+   * (LM-550). Empty for a bond that is not callable and for bonds stored
+   * before LM-550. Each entry is a start date, a clean price per 100 face, a
+   * CallTypeProto and, for MAKE_WHOLE, a spread. A call is priced as a bullet
+   * at the call price; MAKE_WHOLE is excluded from worst. The full street
+   * convention, including the open-window rule at settlement, is on
+   * CallTypeProto in bond/call_schedule.proto. Not derived from call_date.
+   * </pre>
+   *
+   * <code>repeated .fintekkers.models.security.bond.CallScheduleEntryProto call_schedule = 12;</code>
+   */
+  @java.lang.Override
+  public fintekkers.models.security.bond.CallScheduleEntryProtoOrBuilder getCallScheduleOrBuilder(
+      int index) {
+    return callSchedule_.get(index);
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -496,6 +601,9 @@ private static final long serialVersionUID = 0L;
     }
     if (((bitField0_ & 0x00000001) != 0)) {
       output.writeEnum(11, dayCount_);
+    }
+    for (int i = 0; i < callSchedule_.size(); i++) {
+      output.writeMessage(12, callSchedule_.get(i));
     }
     getUnknownFields().writeTo(output);
   }
@@ -549,6 +657,10 @@ private static final long serialVersionUID = 0L;
     if (((bitField0_ & 0x00000001) != 0)) {
       size += com.google.protobuf.CodedOutputStream
         .computeEnumSize(11, dayCount_);
+    }
+    for (int i = 0; i < callSchedule_.size(); i++) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeMessageSize(12, callSchedule_.get(i));
     }
     size += getUnknownFields().getSerializedSize();
     memoizedSize = size;
@@ -605,6 +717,8 @@ private static final long serialVersionUID = 0L;
     if (hasDayCount()) {
       if (dayCount_ != other.dayCount_) return false;
     }
+    if (!getCallScheduleList()
+        .equals(other.getCallScheduleList())) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -654,6 +768,10 @@ private static final long serialVersionUID = 0L;
     if (hasDayCount()) {
       hash = (37 * hash) + DAY_COUNT_FIELD_NUMBER;
       hash = (53 * hash) + dayCount_;
+    }
+    if (getCallScheduleCount() > 0) {
+      hash = (37 * hash) + CALL_SCHEDULE_FIELD_NUMBER;
+      hash = (53 * hash) + getCallScheduleList().hashCode();
     }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
@@ -829,6 +947,13 @@ private static final long serialVersionUID = 0L;
         callDateBuilder_ = null;
       }
       dayCount_ = 0;
+      if (callScheduleBuilder_ == null) {
+        callSchedule_ = java.util.Collections.emptyList();
+      } else {
+        callSchedule_ = null;
+        callScheduleBuilder_.clear();
+      }
+      bitField0_ = (bitField0_ & ~0x00000800);
       return this;
     }
 
@@ -870,6 +995,15 @@ private static final long serialVersionUID = 0L;
         result.issuanceInfo_ = issuanceInfo_;
       } else {
         result.issuanceInfo_ = issuanceInfoBuilder_.build();
+      }
+      if (callScheduleBuilder_ == null) {
+        if (((bitField0_ & 0x00000800) != 0)) {
+          callSchedule_ = java.util.Collections.unmodifiableList(callSchedule_);
+          bitField0_ = (bitField0_ & ~0x00000800);
+        }
+        result.callSchedule_ = callSchedule_;
+      } else {
+        result.callSchedule_ = callScheduleBuilder_.build();
       }
     }
 
@@ -1022,6 +1156,32 @@ private static final long serialVersionUID = 0L;
       if (other.hasDayCount()) {
         setDayCount(other.getDayCount());
       }
+      if (callScheduleBuilder_ == null) {
+        if (!other.callSchedule_.isEmpty()) {
+          if (callSchedule_.isEmpty()) {
+            callSchedule_ = other.callSchedule_;
+            bitField0_ = (bitField0_ & ~0x00000800);
+          } else {
+            ensureCallScheduleIsMutable();
+            callSchedule_.addAll(other.callSchedule_);
+          }
+          onChanged();
+        }
+      } else {
+        if (!other.callSchedule_.isEmpty()) {
+          if (callScheduleBuilder_.isEmpty()) {
+            callScheduleBuilder_.dispose();
+            callScheduleBuilder_ = null;
+            callSchedule_ = other.callSchedule_;
+            bitField0_ = (bitField0_ & ~0x00000800);
+            callScheduleBuilder_ = 
+              com.google.protobuf.GeneratedMessageV3.alwaysUseFieldBuilders ?
+                 getCallScheduleFieldBuilder() : null;
+          } else {
+            callScheduleBuilder_.addAllMessages(other.callSchedule_);
+          }
+        }
+      }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
       return this;
@@ -1123,6 +1283,19 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000400;
               break;
             } // case 88
+            case 98: {
+              fintekkers.models.security.bond.CallScheduleEntryProto m =
+                  input.readMessage(
+                      fintekkers.models.security.bond.CallScheduleEntryProto.parser(),
+                      extensionRegistry);
+              if (callScheduleBuilder_ == null) {
+                ensureCallScheduleIsMutable();
+                callSchedule_.add(m);
+              } else {
+                callScheduleBuilder_.addMessage(m);
+              }
+              break;
+            } // case 98
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -2289,36 +2462,46 @@ private static final long serialVersionUID = 0L;
         fintekkers.models.util.LocalDate.LocalDateProto, fintekkers.models.util.LocalDate.LocalDateProto.Builder, fintekkers.models.util.LocalDate.LocalDateProtoOrBuilder> callDateBuilder_;
     /**
      * <pre>
-     * call_date: the first date the issuer may redeem the bond at par. It is
-     * NOT the maturity date and does not change maturity_date, which stays the
-     * legal final maturity (912810CK2: call_date 2004-11-15, maturity_date
-     * 2009-11-15). Set only when callable is true; unset otherwise, with no
-     * placeholder date (LM-441). An exercised call is booked as transactions
-     * (a SELL to zero on the call date), not by editing this security.
-     * See docs/adr/callable_bonds.md.
+     * call_date: deprecated by LM-550; use call_schedule. It means the first
+     * PAR_CALL date. Bonds stored before LM-550 keep the old meaning: the first
+     * date the issuer may redeem the bond at par. It is NOT the maturity date
+     * and does not change maturity_date, which stays the legal final maturity
+     * (912810CK2: call_date 2004-11-15, maturity_date 2009-11-15). Set only
+     * when callable is true; unset otherwise, with no placeholder date
+     * (LM-441). Nothing derives call_date from call_schedule, or the reverse:
+     * readers must not assume the two agree. An exercised call is booked as
+     * transactions (a SELL to zero on the call date), not by editing this
+     * security. See docs/adr/callable_bonds.md.
      * </pre>
      *
-     * <code>.fintekkers.models.util.LocalDateProto call_date = 10;</code>
+     * <code>.fintekkers.models.util.LocalDateProto call_date = 10 [deprecated = true];</code>
+     * @deprecated fintekkers.models.security.BondDetailsProto.call_date is deprecated.
+     *     See fintekkers/models/security/security.proto;l=156
      * @return Whether the callDate field is set.
      */
-    public boolean hasCallDate() {
+    @java.lang.Deprecated public boolean hasCallDate() {
       return ((bitField0_ & 0x00000200) != 0);
     }
     /**
      * <pre>
-     * call_date: the first date the issuer may redeem the bond at par. It is
-     * NOT the maturity date and does not change maturity_date, which stays the
-     * legal final maturity (912810CK2: call_date 2004-11-15, maturity_date
-     * 2009-11-15). Set only when callable is true; unset otherwise, with no
-     * placeholder date (LM-441). An exercised call is booked as transactions
-     * (a SELL to zero on the call date), not by editing this security.
-     * See docs/adr/callable_bonds.md.
+     * call_date: deprecated by LM-550; use call_schedule. It means the first
+     * PAR_CALL date. Bonds stored before LM-550 keep the old meaning: the first
+     * date the issuer may redeem the bond at par. It is NOT the maturity date
+     * and does not change maturity_date, which stays the legal final maturity
+     * (912810CK2: call_date 2004-11-15, maturity_date 2009-11-15). Set only
+     * when callable is true; unset otherwise, with no placeholder date
+     * (LM-441). Nothing derives call_date from call_schedule, or the reverse:
+     * readers must not assume the two agree. An exercised call is booked as
+     * transactions (a SELL to zero on the call date), not by editing this
+     * security. See docs/adr/callable_bonds.md.
      * </pre>
      *
-     * <code>.fintekkers.models.util.LocalDateProto call_date = 10;</code>
+     * <code>.fintekkers.models.util.LocalDateProto call_date = 10 [deprecated = true];</code>
+     * @deprecated fintekkers.models.security.BondDetailsProto.call_date is deprecated.
+     *     See fintekkers/models/security/security.proto;l=156
      * @return The callDate.
      */
-    public fintekkers.models.util.LocalDate.LocalDateProto getCallDate() {
+    @java.lang.Deprecated public fintekkers.models.util.LocalDate.LocalDateProto getCallDate() {
       if (callDateBuilder_ == null) {
         return callDate_ == null ? fintekkers.models.util.LocalDate.LocalDateProto.getDefaultInstance() : callDate_;
       } else {
@@ -2327,18 +2510,21 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * call_date: the first date the issuer may redeem the bond at par. It is
-     * NOT the maturity date and does not change maturity_date, which stays the
-     * legal final maturity (912810CK2: call_date 2004-11-15, maturity_date
-     * 2009-11-15). Set only when callable is true; unset otherwise, with no
-     * placeholder date (LM-441). An exercised call is booked as transactions
-     * (a SELL to zero on the call date), not by editing this security.
-     * See docs/adr/callable_bonds.md.
+     * call_date: deprecated by LM-550; use call_schedule. It means the first
+     * PAR_CALL date. Bonds stored before LM-550 keep the old meaning: the first
+     * date the issuer may redeem the bond at par. It is NOT the maturity date
+     * and does not change maturity_date, which stays the legal final maturity
+     * (912810CK2: call_date 2004-11-15, maturity_date 2009-11-15). Set only
+     * when callable is true; unset otherwise, with no placeholder date
+     * (LM-441). Nothing derives call_date from call_schedule, or the reverse:
+     * readers must not assume the two agree. An exercised call is booked as
+     * transactions (a SELL to zero on the call date), not by editing this
+     * security. See docs/adr/callable_bonds.md.
      * </pre>
      *
-     * <code>.fintekkers.models.util.LocalDateProto call_date = 10;</code>
+     * <code>.fintekkers.models.util.LocalDateProto call_date = 10 [deprecated = true];</code>
      */
-    public Builder setCallDate(fintekkers.models.util.LocalDate.LocalDateProto value) {
+    @java.lang.Deprecated public Builder setCallDate(fintekkers.models.util.LocalDate.LocalDateProto value) {
       if (callDateBuilder_ == null) {
         if (value == null) {
           throw new NullPointerException();
@@ -2353,18 +2539,21 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * call_date: the first date the issuer may redeem the bond at par. It is
-     * NOT the maturity date and does not change maturity_date, which stays the
-     * legal final maturity (912810CK2: call_date 2004-11-15, maturity_date
-     * 2009-11-15). Set only when callable is true; unset otherwise, with no
-     * placeholder date (LM-441). An exercised call is booked as transactions
-     * (a SELL to zero on the call date), not by editing this security.
-     * See docs/adr/callable_bonds.md.
+     * call_date: deprecated by LM-550; use call_schedule. It means the first
+     * PAR_CALL date. Bonds stored before LM-550 keep the old meaning: the first
+     * date the issuer may redeem the bond at par. It is NOT the maturity date
+     * and does not change maturity_date, which stays the legal final maturity
+     * (912810CK2: call_date 2004-11-15, maturity_date 2009-11-15). Set only
+     * when callable is true; unset otherwise, with no placeholder date
+     * (LM-441). Nothing derives call_date from call_schedule, or the reverse:
+     * readers must not assume the two agree. An exercised call is booked as
+     * transactions (a SELL to zero on the call date), not by editing this
+     * security. See docs/adr/callable_bonds.md.
      * </pre>
      *
-     * <code>.fintekkers.models.util.LocalDateProto call_date = 10;</code>
+     * <code>.fintekkers.models.util.LocalDateProto call_date = 10 [deprecated = true];</code>
      */
-    public Builder setCallDate(
+    @java.lang.Deprecated public Builder setCallDate(
         fintekkers.models.util.LocalDate.LocalDateProto.Builder builderForValue) {
       if (callDateBuilder_ == null) {
         callDate_ = builderForValue.build();
@@ -2377,18 +2566,21 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * call_date: the first date the issuer may redeem the bond at par. It is
-     * NOT the maturity date and does not change maturity_date, which stays the
-     * legal final maturity (912810CK2: call_date 2004-11-15, maturity_date
-     * 2009-11-15). Set only when callable is true; unset otherwise, with no
-     * placeholder date (LM-441). An exercised call is booked as transactions
-     * (a SELL to zero on the call date), not by editing this security.
-     * See docs/adr/callable_bonds.md.
+     * call_date: deprecated by LM-550; use call_schedule. It means the first
+     * PAR_CALL date. Bonds stored before LM-550 keep the old meaning: the first
+     * date the issuer may redeem the bond at par. It is NOT the maturity date
+     * and does not change maturity_date, which stays the legal final maturity
+     * (912810CK2: call_date 2004-11-15, maturity_date 2009-11-15). Set only
+     * when callable is true; unset otherwise, with no placeholder date
+     * (LM-441). Nothing derives call_date from call_schedule, or the reverse:
+     * readers must not assume the two agree. An exercised call is booked as
+     * transactions (a SELL to zero on the call date), not by editing this
+     * security. See docs/adr/callable_bonds.md.
      * </pre>
      *
-     * <code>.fintekkers.models.util.LocalDateProto call_date = 10;</code>
+     * <code>.fintekkers.models.util.LocalDateProto call_date = 10 [deprecated = true];</code>
      */
-    public Builder mergeCallDate(fintekkers.models.util.LocalDate.LocalDateProto value) {
+    @java.lang.Deprecated public Builder mergeCallDate(fintekkers.models.util.LocalDate.LocalDateProto value) {
       if (callDateBuilder_ == null) {
         if (((bitField0_ & 0x00000200) != 0) &&
           callDate_ != null &&
@@ -2406,18 +2598,21 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * call_date: the first date the issuer may redeem the bond at par. It is
-     * NOT the maturity date and does not change maturity_date, which stays the
-     * legal final maturity (912810CK2: call_date 2004-11-15, maturity_date
-     * 2009-11-15). Set only when callable is true; unset otherwise, with no
-     * placeholder date (LM-441). An exercised call is booked as transactions
-     * (a SELL to zero on the call date), not by editing this security.
-     * See docs/adr/callable_bonds.md.
+     * call_date: deprecated by LM-550; use call_schedule. It means the first
+     * PAR_CALL date. Bonds stored before LM-550 keep the old meaning: the first
+     * date the issuer may redeem the bond at par. It is NOT the maturity date
+     * and does not change maturity_date, which stays the legal final maturity
+     * (912810CK2: call_date 2004-11-15, maturity_date 2009-11-15). Set only
+     * when callable is true; unset otherwise, with no placeholder date
+     * (LM-441). Nothing derives call_date from call_schedule, or the reverse:
+     * readers must not assume the two agree. An exercised call is booked as
+     * transactions (a SELL to zero on the call date), not by editing this
+     * security. See docs/adr/callable_bonds.md.
      * </pre>
      *
-     * <code>.fintekkers.models.util.LocalDateProto call_date = 10;</code>
+     * <code>.fintekkers.models.util.LocalDateProto call_date = 10 [deprecated = true];</code>
      */
-    public Builder clearCallDate() {
+    @java.lang.Deprecated public Builder clearCallDate() {
       bitField0_ = (bitField0_ & ~0x00000200);
       callDate_ = null;
       if (callDateBuilder_ != null) {
@@ -2429,36 +2624,42 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * call_date: the first date the issuer may redeem the bond at par. It is
-     * NOT the maturity date and does not change maturity_date, which stays the
-     * legal final maturity (912810CK2: call_date 2004-11-15, maturity_date
-     * 2009-11-15). Set only when callable is true; unset otherwise, with no
-     * placeholder date (LM-441). An exercised call is booked as transactions
-     * (a SELL to zero on the call date), not by editing this security.
-     * See docs/adr/callable_bonds.md.
+     * call_date: deprecated by LM-550; use call_schedule. It means the first
+     * PAR_CALL date. Bonds stored before LM-550 keep the old meaning: the first
+     * date the issuer may redeem the bond at par. It is NOT the maturity date
+     * and does not change maturity_date, which stays the legal final maturity
+     * (912810CK2: call_date 2004-11-15, maturity_date 2009-11-15). Set only
+     * when callable is true; unset otherwise, with no placeholder date
+     * (LM-441). Nothing derives call_date from call_schedule, or the reverse:
+     * readers must not assume the two agree. An exercised call is booked as
+     * transactions (a SELL to zero on the call date), not by editing this
+     * security. See docs/adr/callable_bonds.md.
      * </pre>
      *
-     * <code>.fintekkers.models.util.LocalDateProto call_date = 10;</code>
+     * <code>.fintekkers.models.util.LocalDateProto call_date = 10 [deprecated = true];</code>
      */
-    public fintekkers.models.util.LocalDate.LocalDateProto.Builder getCallDateBuilder() {
+    @java.lang.Deprecated public fintekkers.models.util.LocalDate.LocalDateProto.Builder getCallDateBuilder() {
       bitField0_ |= 0x00000200;
       onChanged();
       return getCallDateFieldBuilder().getBuilder();
     }
     /**
      * <pre>
-     * call_date: the first date the issuer may redeem the bond at par. It is
-     * NOT the maturity date and does not change maturity_date, which stays the
-     * legal final maturity (912810CK2: call_date 2004-11-15, maturity_date
-     * 2009-11-15). Set only when callable is true; unset otherwise, with no
-     * placeholder date (LM-441). An exercised call is booked as transactions
-     * (a SELL to zero on the call date), not by editing this security.
-     * See docs/adr/callable_bonds.md.
+     * call_date: deprecated by LM-550; use call_schedule. It means the first
+     * PAR_CALL date. Bonds stored before LM-550 keep the old meaning: the first
+     * date the issuer may redeem the bond at par. It is NOT the maturity date
+     * and does not change maturity_date, which stays the legal final maturity
+     * (912810CK2: call_date 2004-11-15, maturity_date 2009-11-15). Set only
+     * when callable is true; unset otherwise, with no placeholder date
+     * (LM-441). Nothing derives call_date from call_schedule, or the reverse:
+     * readers must not assume the two agree. An exercised call is booked as
+     * transactions (a SELL to zero on the call date), not by editing this
+     * security. See docs/adr/callable_bonds.md.
      * </pre>
      *
-     * <code>.fintekkers.models.util.LocalDateProto call_date = 10;</code>
+     * <code>.fintekkers.models.util.LocalDateProto call_date = 10 [deprecated = true];</code>
      */
-    public fintekkers.models.util.LocalDate.LocalDateProtoOrBuilder getCallDateOrBuilder() {
+    @java.lang.Deprecated public fintekkers.models.util.LocalDate.LocalDateProtoOrBuilder getCallDateOrBuilder() {
       if (callDateBuilder_ != null) {
         return callDateBuilder_.getMessageOrBuilder();
       } else {
@@ -2468,16 +2669,19 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * call_date: the first date the issuer may redeem the bond at par. It is
-     * NOT the maturity date and does not change maturity_date, which stays the
-     * legal final maturity (912810CK2: call_date 2004-11-15, maturity_date
-     * 2009-11-15). Set only when callable is true; unset otherwise, with no
-     * placeholder date (LM-441). An exercised call is booked as transactions
-     * (a SELL to zero on the call date), not by editing this security.
-     * See docs/adr/callable_bonds.md.
+     * call_date: deprecated by LM-550; use call_schedule. It means the first
+     * PAR_CALL date. Bonds stored before LM-550 keep the old meaning: the first
+     * date the issuer may redeem the bond at par. It is NOT the maturity date
+     * and does not change maturity_date, which stays the legal final maturity
+     * (912810CK2: call_date 2004-11-15, maturity_date 2009-11-15). Set only
+     * when callable is true; unset otherwise, with no placeholder date
+     * (LM-441). Nothing derives call_date from call_schedule, or the reverse:
+     * readers must not assume the two agree. An exercised call is booked as
+     * transactions (a SELL to zero on the call date), not by editing this
+     * security. See docs/adr/callable_bonds.md.
      * </pre>
      *
-     * <code>.fintekkers.models.util.LocalDateProto call_date = 10;</code>
+     * <code>.fintekkers.models.util.LocalDateProto call_date = 10 [deprecated = true];</code>
      */
     private com.google.protobuf.SingleFieldBuilderV3<
         fintekkers.models.util.LocalDate.LocalDateProto, fintekkers.models.util.LocalDate.LocalDateProto.Builder, fintekkers.models.util.LocalDate.LocalDateProtoOrBuilder> 
@@ -2635,6 +2839,426 @@ private static final long serialVersionUID = 0L;
       dayCount_ = 0;
       onChanged();
       return this;
+    }
+
+    private java.util.List<fintekkers.models.security.bond.CallScheduleEntryProto> callSchedule_ =
+      java.util.Collections.emptyList();
+    private void ensureCallScheduleIsMutable() {
+      if (!((bitField0_ & 0x00000800) != 0)) {
+        callSchedule_ = new java.util.ArrayList<fintekkers.models.security.bond.CallScheduleEntryProto>(callSchedule_);
+        bitField0_ |= 0x00000800;
+       }
+    }
+
+    private com.google.protobuf.RepeatedFieldBuilderV3<
+        fintekkers.models.security.bond.CallScheduleEntryProto, fintekkers.models.security.bond.CallScheduleEntryProto.Builder, fintekkers.models.security.bond.CallScheduleEntryProtoOrBuilder> callScheduleBuilder_;
+
+    /**
+     * <pre>
+     * call_schedule: every call provision, in ascending start_date order
+     * (LM-550). Empty for a bond that is not callable and for bonds stored
+     * before LM-550. Each entry is a start date, a clean price per 100 face, a
+     * CallTypeProto and, for MAKE_WHOLE, a spread. A call is priced as a bullet
+     * at the call price; MAKE_WHOLE is excluded from worst. The full street
+     * convention, including the open-window rule at settlement, is on
+     * CallTypeProto in bond/call_schedule.proto. Not derived from call_date.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.security.bond.CallScheduleEntryProto call_schedule = 12;</code>
+     */
+    public java.util.List<fintekkers.models.security.bond.CallScheduleEntryProto> getCallScheduleList() {
+      if (callScheduleBuilder_ == null) {
+        return java.util.Collections.unmodifiableList(callSchedule_);
+      } else {
+        return callScheduleBuilder_.getMessageList();
+      }
+    }
+    /**
+     * <pre>
+     * call_schedule: every call provision, in ascending start_date order
+     * (LM-550). Empty for a bond that is not callable and for bonds stored
+     * before LM-550. Each entry is a start date, a clean price per 100 face, a
+     * CallTypeProto and, for MAKE_WHOLE, a spread. A call is priced as a bullet
+     * at the call price; MAKE_WHOLE is excluded from worst. The full street
+     * convention, including the open-window rule at settlement, is on
+     * CallTypeProto in bond/call_schedule.proto. Not derived from call_date.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.security.bond.CallScheduleEntryProto call_schedule = 12;</code>
+     */
+    public int getCallScheduleCount() {
+      if (callScheduleBuilder_ == null) {
+        return callSchedule_.size();
+      } else {
+        return callScheduleBuilder_.getCount();
+      }
+    }
+    /**
+     * <pre>
+     * call_schedule: every call provision, in ascending start_date order
+     * (LM-550). Empty for a bond that is not callable and for bonds stored
+     * before LM-550. Each entry is a start date, a clean price per 100 face, a
+     * CallTypeProto and, for MAKE_WHOLE, a spread. A call is priced as a bullet
+     * at the call price; MAKE_WHOLE is excluded from worst. The full street
+     * convention, including the open-window rule at settlement, is on
+     * CallTypeProto in bond/call_schedule.proto. Not derived from call_date.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.security.bond.CallScheduleEntryProto call_schedule = 12;</code>
+     */
+    public fintekkers.models.security.bond.CallScheduleEntryProto getCallSchedule(int index) {
+      if (callScheduleBuilder_ == null) {
+        return callSchedule_.get(index);
+      } else {
+        return callScheduleBuilder_.getMessage(index);
+      }
+    }
+    /**
+     * <pre>
+     * call_schedule: every call provision, in ascending start_date order
+     * (LM-550). Empty for a bond that is not callable and for bonds stored
+     * before LM-550. Each entry is a start date, a clean price per 100 face, a
+     * CallTypeProto and, for MAKE_WHOLE, a spread. A call is priced as a bullet
+     * at the call price; MAKE_WHOLE is excluded from worst. The full street
+     * convention, including the open-window rule at settlement, is on
+     * CallTypeProto in bond/call_schedule.proto. Not derived from call_date.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.security.bond.CallScheduleEntryProto call_schedule = 12;</code>
+     */
+    public Builder setCallSchedule(
+        int index, fintekkers.models.security.bond.CallScheduleEntryProto value) {
+      if (callScheduleBuilder_ == null) {
+        if (value == null) {
+          throw new NullPointerException();
+        }
+        ensureCallScheduleIsMutable();
+        callSchedule_.set(index, value);
+        onChanged();
+      } else {
+        callScheduleBuilder_.setMessage(index, value);
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * call_schedule: every call provision, in ascending start_date order
+     * (LM-550). Empty for a bond that is not callable and for bonds stored
+     * before LM-550. Each entry is a start date, a clean price per 100 face, a
+     * CallTypeProto and, for MAKE_WHOLE, a spread. A call is priced as a bullet
+     * at the call price; MAKE_WHOLE is excluded from worst. The full street
+     * convention, including the open-window rule at settlement, is on
+     * CallTypeProto in bond/call_schedule.proto. Not derived from call_date.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.security.bond.CallScheduleEntryProto call_schedule = 12;</code>
+     */
+    public Builder setCallSchedule(
+        int index, fintekkers.models.security.bond.CallScheduleEntryProto.Builder builderForValue) {
+      if (callScheduleBuilder_ == null) {
+        ensureCallScheduleIsMutable();
+        callSchedule_.set(index, builderForValue.build());
+        onChanged();
+      } else {
+        callScheduleBuilder_.setMessage(index, builderForValue.build());
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * call_schedule: every call provision, in ascending start_date order
+     * (LM-550). Empty for a bond that is not callable and for bonds stored
+     * before LM-550. Each entry is a start date, a clean price per 100 face, a
+     * CallTypeProto and, for MAKE_WHOLE, a spread. A call is priced as a bullet
+     * at the call price; MAKE_WHOLE is excluded from worst. The full street
+     * convention, including the open-window rule at settlement, is on
+     * CallTypeProto in bond/call_schedule.proto. Not derived from call_date.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.security.bond.CallScheduleEntryProto call_schedule = 12;</code>
+     */
+    public Builder addCallSchedule(fintekkers.models.security.bond.CallScheduleEntryProto value) {
+      if (callScheduleBuilder_ == null) {
+        if (value == null) {
+          throw new NullPointerException();
+        }
+        ensureCallScheduleIsMutable();
+        callSchedule_.add(value);
+        onChanged();
+      } else {
+        callScheduleBuilder_.addMessage(value);
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * call_schedule: every call provision, in ascending start_date order
+     * (LM-550). Empty for a bond that is not callable and for bonds stored
+     * before LM-550. Each entry is a start date, a clean price per 100 face, a
+     * CallTypeProto and, for MAKE_WHOLE, a spread. A call is priced as a bullet
+     * at the call price; MAKE_WHOLE is excluded from worst. The full street
+     * convention, including the open-window rule at settlement, is on
+     * CallTypeProto in bond/call_schedule.proto. Not derived from call_date.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.security.bond.CallScheduleEntryProto call_schedule = 12;</code>
+     */
+    public Builder addCallSchedule(
+        int index, fintekkers.models.security.bond.CallScheduleEntryProto value) {
+      if (callScheduleBuilder_ == null) {
+        if (value == null) {
+          throw new NullPointerException();
+        }
+        ensureCallScheduleIsMutable();
+        callSchedule_.add(index, value);
+        onChanged();
+      } else {
+        callScheduleBuilder_.addMessage(index, value);
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * call_schedule: every call provision, in ascending start_date order
+     * (LM-550). Empty for a bond that is not callable and for bonds stored
+     * before LM-550. Each entry is a start date, a clean price per 100 face, a
+     * CallTypeProto and, for MAKE_WHOLE, a spread. A call is priced as a bullet
+     * at the call price; MAKE_WHOLE is excluded from worst. The full street
+     * convention, including the open-window rule at settlement, is on
+     * CallTypeProto in bond/call_schedule.proto. Not derived from call_date.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.security.bond.CallScheduleEntryProto call_schedule = 12;</code>
+     */
+    public Builder addCallSchedule(
+        fintekkers.models.security.bond.CallScheduleEntryProto.Builder builderForValue) {
+      if (callScheduleBuilder_ == null) {
+        ensureCallScheduleIsMutable();
+        callSchedule_.add(builderForValue.build());
+        onChanged();
+      } else {
+        callScheduleBuilder_.addMessage(builderForValue.build());
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * call_schedule: every call provision, in ascending start_date order
+     * (LM-550). Empty for a bond that is not callable and for bonds stored
+     * before LM-550. Each entry is a start date, a clean price per 100 face, a
+     * CallTypeProto and, for MAKE_WHOLE, a spread. A call is priced as a bullet
+     * at the call price; MAKE_WHOLE is excluded from worst. The full street
+     * convention, including the open-window rule at settlement, is on
+     * CallTypeProto in bond/call_schedule.proto. Not derived from call_date.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.security.bond.CallScheduleEntryProto call_schedule = 12;</code>
+     */
+    public Builder addCallSchedule(
+        int index, fintekkers.models.security.bond.CallScheduleEntryProto.Builder builderForValue) {
+      if (callScheduleBuilder_ == null) {
+        ensureCallScheduleIsMutable();
+        callSchedule_.add(index, builderForValue.build());
+        onChanged();
+      } else {
+        callScheduleBuilder_.addMessage(index, builderForValue.build());
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * call_schedule: every call provision, in ascending start_date order
+     * (LM-550). Empty for a bond that is not callable and for bonds stored
+     * before LM-550. Each entry is a start date, a clean price per 100 face, a
+     * CallTypeProto and, for MAKE_WHOLE, a spread. A call is priced as a bullet
+     * at the call price; MAKE_WHOLE is excluded from worst. The full street
+     * convention, including the open-window rule at settlement, is on
+     * CallTypeProto in bond/call_schedule.proto. Not derived from call_date.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.security.bond.CallScheduleEntryProto call_schedule = 12;</code>
+     */
+    public Builder addAllCallSchedule(
+        java.lang.Iterable<? extends fintekkers.models.security.bond.CallScheduleEntryProto> values) {
+      if (callScheduleBuilder_ == null) {
+        ensureCallScheduleIsMutable();
+        com.google.protobuf.AbstractMessageLite.Builder.addAll(
+            values, callSchedule_);
+        onChanged();
+      } else {
+        callScheduleBuilder_.addAllMessages(values);
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * call_schedule: every call provision, in ascending start_date order
+     * (LM-550). Empty for a bond that is not callable and for bonds stored
+     * before LM-550. Each entry is a start date, a clean price per 100 face, a
+     * CallTypeProto and, for MAKE_WHOLE, a spread. A call is priced as a bullet
+     * at the call price; MAKE_WHOLE is excluded from worst. The full street
+     * convention, including the open-window rule at settlement, is on
+     * CallTypeProto in bond/call_schedule.proto. Not derived from call_date.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.security.bond.CallScheduleEntryProto call_schedule = 12;</code>
+     */
+    public Builder clearCallSchedule() {
+      if (callScheduleBuilder_ == null) {
+        callSchedule_ = java.util.Collections.emptyList();
+        bitField0_ = (bitField0_ & ~0x00000800);
+        onChanged();
+      } else {
+        callScheduleBuilder_.clear();
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * call_schedule: every call provision, in ascending start_date order
+     * (LM-550). Empty for a bond that is not callable and for bonds stored
+     * before LM-550. Each entry is a start date, a clean price per 100 face, a
+     * CallTypeProto and, for MAKE_WHOLE, a spread. A call is priced as a bullet
+     * at the call price; MAKE_WHOLE is excluded from worst. The full street
+     * convention, including the open-window rule at settlement, is on
+     * CallTypeProto in bond/call_schedule.proto. Not derived from call_date.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.security.bond.CallScheduleEntryProto call_schedule = 12;</code>
+     */
+    public Builder removeCallSchedule(int index) {
+      if (callScheduleBuilder_ == null) {
+        ensureCallScheduleIsMutable();
+        callSchedule_.remove(index);
+        onChanged();
+      } else {
+        callScheduleBuilder_.remove(index);
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * call_schedule: every call provision, in ascending start_date order
+     * (LM-550). Empty for a bond that is not callable and for bonds stored
+     * before LM-550. Each entry is a start date, a clean price per 100 face, a
+     * CallTypeProto and, for MAKE_WHOLE, a spread. A call is priced as a bullet
+     * at the call price; MAKE_WHOLE is excluded from worst. The full street
+     * convention, including the open-window rule at settlement, is on
+     * CallTypeProto in bond/call_schedule.proto. Not derived from call_date.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.security.bond.CallScheduleEntryProto call_schedule = 12;</code>
+     */
+    public fintekkers.models.security.bond.CallScheduleEntryProto.Builder getCallScheduleBuilder(
+        int index) {
+      return getCallScheduleFieldBuilder().getBuilder(index);
+    }
+    /**
+     * <pre>
+     * call_schedule: every call provision, in ascending start_date order
+     * (LM-550). Empty for a bond that is not callable and for bonds stored
+     * before LM-550. Each entry is a start date, a clean price per 100 face, a
+     * CallTypeProto and, for MAKE_WHOLE, a spread. A call is priced as a bullet
+     * at the call price; MAKE_WHOLE is excluded from worst. The full street
+     * convention, including the open-window rule at settlement, is on
+     * CallTypeProto in bond/call_schedule.proto. Not derived from call_date.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.security.bond.CallScheduleEntryProto call_schedule = 12;</code>
+     */
+    public fintekkers.models.security.bond.CallScheduleEntryProtoOrBuilder getCallScheduleOrBuilder(
+        int index) {
+      if (callScheduleBuilder_ == null) {
+        return callSchedule_.get(index);  } else {
+        return callScheduleBuilder_.getMessageOrBuilder(index);
+      }
+    }
+    /**
+     * <pre>
+     * call_schedule: every call provision, in ascending start_date order
+     * (LM-550). Empty for a bond that is not callable and for bonds stored
+     * before LM-550. Each entry is a start date, a clean price per 100 face, a
+     * CallTypeProto and, for MAKE_WHOLE, a spread. A call is priced as a bullet
+     * at the call price; MAKE_WHOLE is excluded from worst. The full street
+     * convention, including the open-window rule at settlement, is on
+     * CallTypeProto in bond/call_schedule.proto. Not derived from call_date.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.security.bond.CallScheduleEntryProto call_schedule = 12;</code>
+     */
+    public java.util.List<? extends fintekkers.models.security.bond.CallScheduleEntryProtoOrBuilder> 
+         getCallScheduleOrBuilderList() {
+      if (callScheduleBuilder_ != null) {
+        return callScheduleBuilder_.getMessageOrBuilderList();
+      } else {
+        return java.util.Collections.unmodifiableList(callSchedule_);
+      }
+    }
+    /**
+     * <pre>
+     * call_schedule: every call provision, in ascending start_date order
+     * (LM-550). Empty for a bond that is not callable and for bonds stored
+     * before LM-550. Each entry is a start date, a clean price per 100 face, a
+     * CallTypeProto and, for MAKE_WHOLE, a spread. A call is priced as a bullet
+     * at the call price; MAKE_WHOLE is excluded from worst. The full street
+     * convention, including the open-window rule at settlement, is on
+     * CallTypeProto in bond/call_schedule.proto. Not derived from call_date.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.security.bond.CallScheduleEntryProto call_schedule = 12;</code>
+     */
+    public fintekkers.models.security.bond.CallScheduleEntryProto.Builder addCallScheduleBuilder() {
+      return getCallScheduleFieldBuilder().addBuilder(
+          fintekkers.models.security.bond.CallScheduleEntryProto.getDefaultInstance());
+    }
+    /**
+     * <pre>
+     * call_schedule: every call provision, in ascending start_date order
+     * (LM-550). Empty for a bond that is not callable and for bonds stored
+     * before LM-550. Each entry is a start date, a clean price per 100 face, a
+     * CallTypeProto and, for MAKE_WHOLE, a spread. A call is priced as a bullet
+     * at the call price; MAKE_WHOLE is excluded from worst. The full street
+     * convention, including the open-window rule at settlement, is on
+     * CallTypeProto in bond/call_schedule.proto. Not derived from call_date.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.security.bond.CallScheduleEntryProto call_schedule = 12;</code>
+     */
+    public fintekkers.models.security.bond.CallScheduleEntryProto.Builder addCallScheduleBuilder(
+        int index) {
+      return getCallScheduleFieldBuilder().addBuilder(
+          index, fintekkers.models.security.bond.CallScheduleEntryProto.getDefaultInstance());
+    }
+    /**
+     * <pre>
+     * call_schedule: every call provision, in ascending start_date order
+     * (LM-550). Empty for a bond that is not callable and for bonds stored
+     * before LM-550. Each entry is a start date, a clean price per 100 face, a
+     * CallTypeProto and, for MAKE_WHOLE, a spread. A call is priced as a bullet
+     * at the call price; MAKE_WHOLE is excluded from worst. The full street
+     * convention, including the open-window rule at settlement, is on
+     * CallTypeProto in bond/call_schedule.proto. Not derived from call_date.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.security.bond.CallScheduleEntryProto call_schedule = 12;</code>
+     */
+    public java.util.List<fintekkers.models.security.bond.CallScheduleEntryProto.Builder> 
+         getCallScheduleBuilderList() {
+      return getCallScheduleFieldBuilder().getBuilderList();
+    }
+    private com.google.protobuf.RepeatedFieldBuilderV3<
+        fintekkers.models.security.bond.CallScheduleEntryProto, fintekkers.models.security.bond.CallScheduleEntryProto.Builder, fintekkers.models.security.bond.CallScheduleEntryProtoOrBuilder> 
+        getCallScheduleFieldBuilder() {
+      if (callScheduleBuilder_ == null) {
+        callScheduleBuilder_ = new com.google.protobuf.RepeatedFieldBuilderV3<
+            fintekkers.models.security.bond.CallScheduleEntryProto, fintekkers.models.security.bond.CallScheduleEntryProto.Builder, fintekkers.models.security.bond.CallScheduleEntryProtoOrBuilder>(
+                callSchedule_,
+                ((bitField0_ & 0x00000800) != 0),
+                getParentForChildren(),
+                isClean());
+        callSchedule_ = null;
+      }
+      return callScheduleBuilder_;
     }
     @java.lang.Override
     public final Builder setUnknownFields(

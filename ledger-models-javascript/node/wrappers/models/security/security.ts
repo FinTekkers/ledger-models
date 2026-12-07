@@ -1,5 +1,5 @@
 import { FieldProto } from "../../../fintekkers/models/position/field_pb";
-import { SecurityProto } from "../../../fintekkers/models/security/security_pb";
+import { BondDetailsProto, SecurityProto } from "../../../fintekkers/models/security/security_pb";
 import type { UUIDProto } from "../../../fintekkers/models/util/uuid_pb";
 import type { LocalTimestampProto } from "../../../fintekkers/models/util/local_timestamp_pb";
 import { ZonedDateTime } from "../utils/datetime";
@@ -16,6 +16,9 @@ import LinkResolver from "../../util/link-resolver";
 import { stampOwn } from "../../util/object-types";
 import { SecurityMetricTypeProto } from "../../../fintekkers/models/security/security_metric_type_pb";
 import { getSecurityMetricService } from "../../services/security-metric-service/SecurityMetricService";
+import type { CallScheduleEntryProto } from "../../../fintekkers/models/security/bond/call_schedule_pb";
+import { CallScheduleEntry } from "./call_schedule";
+import { ModelValidationError, violation } from "../errors";
 import { MissingSecurityId, type DateInput, type MetricResult, type MetricSeries, type SecurityMetricInput } from "./security_metric";
 
 class Security {
@@ -423,11 +426,49 @@ class Security {
    * Returns bond_details.call_date, the first date the issuer may redeem the
    * bond at par, or null when unset. It is not the maturity date:
    * getMaturityDate() stays the legal final maturity (LM-465).
+   * The field is deprecated by LM-550 (use getCallSchedule()); this getter
+   * stays pass-through and never reads the schedule.
    */
   getCallDate(): Date | null {
     this.ensureHydrated();
     const bond = this.getBondLikeDetails();
     return bond && bond.hasCallDate() ? localDateProtoToDate(bond.getCallDate()) : null;
+  }
+
+  /**
+   * Returns bond_details.call_schedule (LM-550), in stored order. Empty when
+   * there are no bond details or no entries. Never derived from call_date.
+   */
+  getCallSchedule(): CallScheduleEntry[] {
+    this.ensureHydrated();
+    const bond = this.getBondLikeDetails();
+    if (!bond) return [];
+    return bond.getCallScheduleList().map((p: CallScheduleEntryProto) => CallScheduleEntry.fromProto(p));
+  }
+
+  /**
+   * Replaces bond_details.call_schedule with `entries`, in the given order;
+   * an empty array clears it. Creates bond_details if missing. Does not sort,
+   * validate or touch call_date.
+   *
+   * Throws ModelValidationError naming bond_details.call_schedule on a link
+   * that is not hydrated: hydration replaces the proto, so the write would be
+   * lost, and a sync setter cannot hydrate first.
+   */
+  setCallSchedule(entries: CallScheduleEntry[]): void {
+    if (this.proto.getIsLink()) {
+      const raw = this.proto.getUuid()?.getRawUuid_asU8();
+      const id = raw && raw.length === 16 ? UUID.fromU8Array(raw) : undefined;
+      throw new ModelValidationError([violation('bond_details.call_schedule', id,
+        'cannot set the call schedule on a link-mode security; set it on the full security')]);
+    }
+    const protos = entries.map((e) => e.toProto());
+    let bond: BondDetailsProto | undefined = this.proto.getBondDetails();
+    if (!bond) {
+      bond = new BondDetailsProto();
+      this.proto.setBondDetails(bond);
+    }
+    bond.setCallScheduleList(protos);
   }
 
   /**

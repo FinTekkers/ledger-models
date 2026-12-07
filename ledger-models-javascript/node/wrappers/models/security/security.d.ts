@@ -6,6 +6,7 @@ import type { IdentifierTypeProto } from "../../../fintekkers/models/security/id
 import { Identifier } from "./identifier";
 import type { DayCountConventionProto } from "../../../fintekkers/models/security/day_count_convention_pb";
 import LinkResolver from "../../util/link-resolver";
+import { CallScheduleEntry } from "./call_schedule";
 import { type DateInput, type MetricResult, type MetricSeries, type SecurityMetricInput } from "./security_metric";
 declare class Security {
     proto: SecurityProto;
@@ -175,8 +176,25 @@ declare class Security {
      * Returns bond_details.call_date, the first date the issuer may redeem the
      * bond at par, or null when unset. It is not the maturity date:
      * getMaturityDate() stays the legal final maturity (LM-465).
+     * The field is deprecated by LM-550 (use getCallSchedule()); this getter
+     * stays pass-through and never reads the schedule.
      */
     getCallDate(): Date | null;
+    /**
+     * Returns bond_details.call_schedule (LM-550), in stored order. Empty when
+     * there are no bond details or no entries. Never derived from call_date.
+     */
+    getCallSchedule(): CallScheduleEntry[];
+    /**
+     * Replaces bond_details.call_schedule with `entries`, in the given order;
+     * an empty array clears it. Creates bond_details if missing. Does not sort,
+     * validate or touch call_date.
+     *
+     * Throws ModelValidationError naming bond_details.call_schedule on a link
+     * that is not hydrated: hydration replaces the proto, so the write would be
+     * lost, and a sync setter cannot hydrate first.
+     */
+    setCallSchedule(entries: CallScheduleEntry[]): void;
     /**
      * Returns the bond's day-count convention: bond_details.day_count when set
      * (UNKNOWN_DAY_COUNT counts as unset), else the product default from

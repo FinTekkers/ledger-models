@@ -82,8 +82,10 @@ impl TIPSBond {
                 maturity_date: Some(date_proto(maturity_date)),
                 issuance_info: vec![],
                 callable: false,
+                #[allow(deprecated)] // LM-550: call_date is deprecated; still listed so the literal stays exhaustive.
                 call_date: None,
                 day_count: None,
+                call_schedule: Vec::new(),
             }),
             tips_extension: Some(TipsExtensionProto {
                 base_cpi: Some(decimal_proto(&base_cpi)),

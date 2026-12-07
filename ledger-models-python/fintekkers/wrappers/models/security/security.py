@@ -12,9 +12,11 @@ from fintekkers.models.position.measure_pb2 import MeasureProto
 from uuid import UUID
 from datetime import date, datetime, timezone
 from decimal import Decimal
-from typing import Optional
+from typing import Iterable, Optional
 from fintekkers.models.security.product_type_pb2 import ProductTypeProto
+from fintekkers.wrappers.models.errors import ModelValidationError, violation
 from fintekkers.wrappers.models.security import day_count
+from fintekkers.wrappers.models.security.call_schedule import CallScheduleEntry
 from fintekkers.wrappers.models.security.security_identifier import Identifier
 from fintekkers.wrappers.models.security.security_metric import (
     NAV_PER_SHARE, SHARES_OUTSTANDING, TOTAL_NET_ASSETS, MetricResult, MetricSeries, MissingSecurityId,
@@ -296,12 +298,41 @@ class Security():
     def get_call_date(self) -> Optional[date]:
         """bond_details.call_date: the first date the issuer may redeem the
         bond at par, or None when unset. Not the maturity date: maturity
-        getters stay the legal final maturity (LM-465)."""
+        getters stay the legal final maturity (LM-465). The field is
+        deprecated by LM-550 (use get_call_schedule); this getter stays
+        pass-through and never reads the schedule."""
         self._ensure_hydrated()
         bond = self._get_bond_like_details()
         if bond is None or not bond.HasField('call_date'):
             return None
         return ProtoSerializationUtil.deserialize(bond.call_date)
+
+    def get_call_schedule(self) -> list[CallScheduleEntry]:
+        """bond_details.call_schedule (LM-550), in stored order. Empty when
+        there are no bond details or no entries. Never derived from
+        call_date."""
+        self._ensure_hydrated()
+        bond = self._get_bond_like_details()
+        if bond is None:
+            return []
+        return [CallScheduleEntry.from_proto(p) for p in bond.call_schedule]
+
+    def set_call_schedule(self, entries: Iterable[CallScheduleEntry]) -> None:
+        """Replaces bond_details.call_schedule with `entries`, in the given
+        order; an empty iterable clears it. Creates bond_details if missing.
+        Does not sort, validate or touch call_date.
+
+        Raises ModelValidationError naming bond_details.call_schedule on an
+        unhydrated link: hydration replaces the proto, so the write would be
+        lost."""
+        if self.proto.is_link:
+            raw = self.proto.uuid.raw_uuid
+            raise ModelValidationError([violation(
+                "bond_details.call_schedule", UUID(bytes=raw) if len(raw) == 16 else None,
+                "cannot set the call schedule on a link-mode security; set it on the full security")])
+        protos = [e.to_proto() for e in entries]
+        del self.proto.bond_details.call_schedule[:]
+        self.proto.bond_details.call_schedule.extend(protos)
 
     def get_day_count(self) -> int:
         """The bond's DayCountConventionProto value: bond_details.day_count

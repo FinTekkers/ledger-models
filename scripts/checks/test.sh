@@ -100,6 +100,14 @@ echo "== adjusted cost basis comments (LM-536)"
 scripts/checks/lm536-proto-comments.sh
 scripts/checks/lm536-proto-comments.test.sh
 
+echo "== call schedule comments (LM-550)"
+# The proto comments state the street convention for pricing a call (bullet
+# at the call price, MAKE_WHOLE excluded from worst, the open-window rule at
+# settlement), call_date is deprecated and means the first PAR_CALL date, and
+# the ADR supersedes the out-of-scope decision with a setter in every language.
+scripts/checks/lm550-proto-comments.sh
+scripts/checks/lm550-proto-comments.test.sh
+
 echo "== rust"
 (
   cd ledger-models-rust

@@ -137,8 +137,10 @@ impl MortgageBackedSecurity {
                 maturity_date: Some(date_proto(maturity_date)),
                 issuance_info: vec![],
                 callable: false,
+                #[allow(deprecated)] // LM-550: call_date is deprecated; still listed so the literal stays exhaustive.
                 call_date: None,
                 day_count: None,
+                call_schedule: Vec::new(),
             }),
             mbs_extension: Some(MbsExtensionProto {
                 pool_number,

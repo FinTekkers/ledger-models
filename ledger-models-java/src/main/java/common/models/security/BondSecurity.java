@@ -4,12 +4,14 @@ import common.util.ObjectTypes;
 import fintekkers.models.util.ObjectTypeProto;
 import common.models.JSONFieldNames;
 import common.models.postion.Field;
+import common.models.security.bonds.CallScheduleEntry;
 import common.models.security.bonds.Issuance;
 import fintekkers.models.security.BondDetailsProto;
 import fintekkers.models.security.CouponFrequencyProto;
 import fintekkers.models.security.CouponTypeProto;
 import fintekkers.models.security.ProductTypeProto;
 import fintekkers.models.security.SecurityProto;
+import fintekkers.models.security.bond.CallScheduleEntryProto;
 import fintekkers.models.security.bond.IssuanceProto;
 import protos.serializers.util.proto.ProtoSerializationUtil;
 
@@ -224,19 +226,61 @@ public class BondSecurity extends Security {
      * The first date the issuer may redeem the bond at par, or null when unset.
      * It is not the maturity date: {@link #getMaturityDate()} stays the legal
      * final maturity (LM-465).
+     *
+     * @deprecated bond_details.call_date is deprecated by LM-550; use
+     * {@link #getCallSchedule()}. Still pass-through: never read from the schedule.
      */
+    @Deprecated
+    @SuppressWarnings("deprecation")
     public LocalDate getCallDate() {
         BondDetailsProto bd = readBondDetails();
         if (bd == null || !bd.hasCallDate()) return null;
         return ProtoSerializationUtil.deserializeOptionalLocalDate(bd.getCallDate(), "bond_details.call_date");
     }
 
+    /**
+     * @deprecated bond_details.call_date is deprecated by LM-550; use
+     * {@link #setCallSchedule(List)}. Still pass-through: never touches the schedule.
+     */
+    @Deprecated
+    @SuppressWarnings("deprecation")
     public void setCallDate(LocalDate callDate) {
         BondDetailsProto.Builder bd = currentBondDetailsForWrite();
         if (callDate == null) {
             bd.clearCallDate();
         } else {
             bd.setCallDate(ProtoSerializationUtil.serializeLocalDate(callDate));
+        }
+        commitBondDetails(bd);
+    }
+
+    /**
+     * bond_details.call_schedule (LM-550), in stored order: an unmodifiable
+     * list, empty when there are no bond details or no entries. Never derived
+     * from call_date.
+     */
+    public List<CallScheduleEntry> getCallSchedule() {
+        BondDetailsProto bd = readBondDetails();
+        if (bd == null || bd.getCallScheduleCount() == 0) return Collections.emptyList();
+        List<CallScheduleEntry> out = new ArrayList<>(bd.getCallScheduleCount());
+        for (CallScheduleEntryProto p : bd.getCallScheduleList()) {
+            out.add(CallScheduleEntry.fromProto(p));
+        }
+        return Collections.unmodifiableList(out);
+    }
+
+    /**
+     * Replaces bond_details.call_schedule with {@code entries}, in the given
+     * order; {@code null} or an empty list clears it. Does not sort, validate
+     * or touch call_date. Writes through the overlay, like every setter here.
+     */
+    public void setCallSchedule(List<CallScheduleEntry> entries) {
+        BondDetailsProto.Builder bd = currentBondDetailsForWrite();
+        bd.clearCallSchedule();
+        if (entries != null) {
+            for (CallScheduleEntry e : entries) {
+                bd.addCallSchedule(e.toProto());
+            }
         }
         commitBondDetails(bd);
     }

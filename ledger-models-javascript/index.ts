@@ -40,6 +40,10 @@ export {
   icmaYearFraction,
 } from './node/wrappers/models/security/day_count';
 
+// Bond call schedules (LM-550).
+export { CallTypeProto, CallScheduleEntryProto } from './node/fintekkers/models/security/bond/call_schedule_pb';
+export { CallScheduleEntry } from './node/wrappers/models/security/call_schedule';
+
 // Measure support by product type, from catalog/measures.json (LM-521).
 export {
   MeasureSupport,
