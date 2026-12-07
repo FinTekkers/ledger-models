@@ -13,8 +13,12 @@ class ErrorCode(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
     __slots__ = ()
     UNKNOWN_ERROR: _ClassVar[ErrorCode]
     WARNING: _ClassVar[ErrorCode]
+    CALLABLE_WITHOUT_SCHEDULE: _ClassVar[ErrorCode]
+    NO_CALL_AFTER_SETTLEMENT: _ClassVar[ErrorCode]
 UNKNOWN_ERROR: ErrorCode
 WARNING: ErrorCode
+CALLABLE_WITHOUT_SCHEDULE: ErrorCode
+NO_CALL_AFTER_SETTLEMENT: ErrorCode
 
 class ErrorProto(_message.Message):
     __slots__ = ("code", "detail", "violations")

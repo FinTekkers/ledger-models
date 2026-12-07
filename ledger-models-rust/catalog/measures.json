@@ -584,6 +584,48 @@
       "implemented": true,
       "computed_by": "valuation-service",
       "depends_on": ["ADJUSTED_COST_BASIS", "CLEAN_PRICE", "TAX_LOTS", "SECURITY_TERMS", "REFERENCE_CPI", "BILL_FIXINGS"]
+    },
+    {
+      "name": "YIELD_TO_WORST",
+      "enum_value": 33,
+      "display_name": "Yield to Worst",
+      "description": "The lowest yield over every redemption candidate of a callable bond: each non-make-whole call candidate on or after settlement, plus maturity. The per-candidate yields are in ValuationResponseProto.call_yields and the worst date in yield_to_worst_date.",
+      "formula": "For each candidate (redemption date, redemption price), solve YIELD_TO_MATURITY's equation with N running to the redemption date and the principal F equal to the redemption price (100 at maturity); YieldToWorst = the lowest of these yields, and yield_to_worst_date is its redemption date (ties: the earliest date). See MeasureProto.YIELD_TO_WORST in measure.proto (the spec).",
+      "units": "Decimal (0-1 scale; e.g. 0.06 = 6.00% annual)",
+      "category": "yield",
+      "applies_to": ["CREDIT_BOND"],
+      "model_assumptions": [
+        "Candidate dates follow CallTypeProto's rules: a ONE_TIME call before settlement is ignored, and an open FROM_DATE or PAR_CALL window at settlement uses the settlement date",
+        "MAKE_WHOLE is excluded from worst: a MAKE_WHOLE entry is never a candidate",
+        "No call left after settlement: equals YIELD_TO_MATURITY, call_yields holds only the maturity entry, and the response summary warns NO_CALL_AFTER_SETTLEMENT",
+        "Callable with an empty or make-whole-only call schedule: absent, with the error CALLABLE_WITHOUT_SCHEDULE; never a silent yield to maturity",
+        "Not callable: equals YIELD_TO_MATURITY",
+        "Example: 7% semi-annual bond due 2030-06-15, settlement 2026-12-15, clean 104, ONE_TIME calls 2027-12-15 at 103.5, 2028-12-15 at 101.75 and 2029-12-15 at 100. Yields 6.257405%, 5.694154%, 5.53459% and 5.722651% (maturity); YIELD_TO_WORST = 0.0553459 to 2029-12-15"
+      ],
+      "implemented": true,
+      "computed_by": "valuation-service",
+      "depends_on": ["YIELD_TO_MATURITY", "CLEAN_PRICE", "SECURITY_TERMS"]
+    },
+    {
+      "name": "YIELD_TO_NEXT_CALL",
+      "enum_value": 34,
+      "display_name": "Yield to Next Call",
+      "description": "The yield to the first non-make-whole call after settlement of a callable bond. It equals the redemption_yield of the first entry in ValuationResponseProto.call_yields.",
+      "formula": "Solve YIELD_TO_MATURITY's equation with N running to the next call date and the principal F equal to that call's price, where the next call is the earliest non-make-whole call candidate on or after settlement. See MeasureProto.YIELD_TO_NEXT_CALL in measure.proto (the spec).",
+      "units": "Decimal (0-1 scale; e.g. 0.06 = 6.00% annual)",
+      "category": "yield",
+      "applies_to": ["CREDIT_BOND"],
+      "model_assumptions": [
+        "Candidate dates follow CallTypeProto's rules: a ONE_TIME call before settlement is ignored, and an open FROM_DATE or PAR_CALL window at settlement uses the settlement date",
+        "A MAKE_WHOLE entry is never the next call",
+        "No call left after settlement: equals YIELD_TO_MATURITY, and the response summary warns NO_CALL_AFTER_SETTLEMENT",
+        "Callable with an empty or make-whole-only call schedule: absent, with the error CALLABLE_WITHOUT_SCHEDULE; never a silent yield to maturity",
+        "Not callable: equals YIELD_TO_MATURITY",
+        "Example: the YIELD_TO_WORST bond. The next call is 2027-12-15 at 103.5: YIELD_TO_NEXT_CALL = 0.06257405"
+      ],
+      "implemented": true,
+      "computed_by": "valuation-service",
+      "depends_on": ["YIELD_TO_MATURITY", "CLEAN_PRICE", "SECURITY_TERMS"]
     }
   ]
 }

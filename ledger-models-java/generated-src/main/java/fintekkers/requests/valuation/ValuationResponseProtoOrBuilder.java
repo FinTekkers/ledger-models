@@ -207,4 +207,106 @@ public interface ValuationResponseProtoOrBuilder extends
    * <code>.fintekkers.models.util.LocalDateProto measure_asof_date = 61;</code>
    */
   fintekkers.models.util.LocalDate.LocalDateProtoOrBuilder getMeasureAsofDateOrBuilder();
+
+  /**
+   * <pre>
+   * Every redemption candidate of a callable bond (LM-551), in ascending
+   * redemption_date order: each non-make-whole call candidate on or after
+   * settlement, then maturity. Maturity is always the last entry. Filled when
+   * YIELD_TO_WORST or YIELD_TO_NEXT_CALL is requested; empty otherwise, and
+   * empty on a CALLABLE_WITHOUT_SCHEDULE error. When no call is left after
+   * settlement it holds only the maturity entry (NO_CALL_AFTER_SETTLEMENT).
+   * </pre>
+   *
+   * <code>repeated .fintekkers.requests.valuation.CallYieldProto call_yields = 70;</code>
+   */
+  java.util.List<fintekkers.requests.valuation.CallYieldProto> 
+      getCallYieldsList();
+  /**
+   * <pre>
+   * Every redemption candidate of a callable bond (LM-551), in ascending
+   * redemption_date order: each non-make-whole call candidate on or after
+   * settlement, then maturity. Maturity is always the last entry. Filled when
+   * YIELD_TO_WORST or YIELD_TO_NEXT_CALL is requested; empty otherwise, and
+   * empty on a CALLABLE_WITHOUT_SCHEDULE error. When no call is left after
+   * settlement it holds only the maturity entry (NO_CALL_AFTER_SETTLEMENT).
+   * </pre>
+   *
+   * <code>repeated .fintekkers.requests.valuation.CallYieldProto call_yields = 70;</code>
+   */
+  fintekkers.requests.valuation.CallYieldProto getCallYields(int index);
+  /**
+   * <pre>
+   * Every redemption candidate of a callable bond (LM-551), in ascending
+   * redemption_date order: each non-make-whole call candidate on or after
+   * settlement, then maturity. Maturity is always the last entry. Filled when
+   * YIELD_TO_WORST or YIELD_TO_NEXT_CALL is requested; empty otherwise, and
+   * empty on a CALLABLE_WITHOUT_SCHEDULE error. When no call is left after
+   * settlement it holds only the maturity entry (NO_CALL_AFTER_SETTLEMENT).
+   * </pre>
+   *
+   * <code>repeated .fintekkers.requests.valuation.CallYieldProto call_yields = 70;</code>
+   */
+  int getCallYieldsCount();
+  /**
+   * <pre>
+   * Every redemption candidate of a callable bond (LM-551), in ascending
+   * redemption_date order: each non-make-whole call candidate on or after
+   * settlement, then maturity. Maturity is always the last entry. Filled when
+   * YIELD_TO_WORST or YIELD_TO_NEXT_CALL is requested; empty otherwise, and
+   * empty on a CALLABLE_WITHOUT_SCHEDULE error. When no call is left after
+   * settlement it holds only the maturity entry (NO_CALL_AFTER_SETTLEMENT).
+   * </pre>
+   *
+   * <code>repeated .fintekkers.requests.valuation.CallYieldProto call_yields = 70;</code>
+   */
+  java.util.List<? extends fintekkers.requests.valuation.CallYieldProtoOrBuilder> 
+      getCallYieldsOrBuilderList();
+  /**
+   * <pre>
+   * Every redemption candidate of a callable bond (LM-551), in ascending
+   * redemption_date order: each non-make-whole call candidate on or after
+   * settlement, then maturity. Maturity is always the last entry. Filled when
+   * YIELD_TO_WORST or YIELD_TO_NEXT_CALL is requested; empty otherwise, and
+   * empty on a CALLABLE_WITHOUT_SCHEDULE error. When no call is left after
+   * settlement it holds only the maturity entry (NO_CALL_AFTER_SETTLEMENT).
+   * </pre>
+   *
+   * <code>repeated .fintekkers.requests.valuation.CallYieldProto call_yields = 70;</code>
+   */
+  fintekkers.requests.valuation.CallYieldProtoOrBuilder getCallYieldsOrBuilder(
+      int index);
+
+  /**
+   * <pre>
+   * The redemption_date of the call_yields entry with the lowest
+   * redemption_yield: the date YIELD_TO_WORST is computed to (LM-551).
+   * Ties: the earliest date. Unset when call_yields is empty.
+   * </pre>
+   *
+   * <code>.fintekkers.models.util.LocalDateProto yield_to_worst_date = 71;</code>
+   * @return Whether the yieldToWorstDate field is set.
+   */
+  boolean hasYieldToWorstDate();
+  /**
+   * <pre>
+   * The redemption_date of the call_yields entry with the lowest
+   * redemption_yield: the date YIELD_TO_WORST is computed to (LM-551).
+   * Ties: the earliest date. Unset when call_yields is empty.
+   * </pre>
+   *
+   * <code>.fintekkers.models.util.LocalDateProto yield_to_worst_date = 71;</code>
+   * @return The yieldToWorstDate.
+   */
+  fintekkers.models.util.LocalDate.LocalDateProto getYieldToWorstDate();
+  /**
+   * <pre>
+   * The redemption_date of the call_yields entry with the lowest
+   * redemption_yield: the date YIELD_TO_WORST is computed to (LM-551).
+   * Ties: the earliest date. Unset when call_yields is empty.
+   * </pre>
+   *
+   * <code>.fintekkers.models.util.LocalDateProto yield_to_worst_date = 71;</code>
+   */
+  fintekkers.models.util.LocalDate.LocalDateProtoOrBuilder getYieldToWorstDateOrBuilder();
 }

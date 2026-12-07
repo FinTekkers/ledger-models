@@ -1,0 +1,196 @@
+{
+  "item": "LM-551",
+  "note": "The 7 approved golden cases (approved by Admin), copied verbatim. Expected values and tolerances come from here, never from the code under test. ledger-models computes no yield: its tests prove the contract carries each value within tolerance (percent / 100 on the wire). VS-199 tests the maths against the same case ids. Never edit a case.",
+  "cases": [
+    {
+      "id": "cb7-ytc-2027-12-15",
+      "inputs": {
+        "security_type": "CREDIT_BOND",
+        "coupon_rate_pct": 7,
+        "frequency": 2,
+        "maturity": "2030-06-15",
+        "day_count": "30/360 US",
+        "calendar": "SIFMA",
+        "settlement": "2026-12-15",
+        "clean_price": 104,
+        "accrued": 0,
+        "dirty_price": 104,
+        "w": 1,
+        "redemption_date": "2027-12-15",
+        "redemption_price": 103.5,
+        "call_type": "ONE_TIME",
+        "n": 2,
+        "per_period_rate": 0.031287025
+      },
+      "measure": "call_yields[0].yield_pct_semiannual_bey",
+      "expected": 6.257405,
+      "tolerance": {
+        "abs": 0.0005
+      },
+      "source": "fintekkers-horizon__farm-projects-fintekkers-knowledge-bond-maths-c8759be5f1#yield"
+    },
+    {
+      "id": "cb7-ytc-2028-12-15",
+      "inputs": {
+        "security_type": "CREDIT_BOND",
+        "coupon_rate_pct": 7,
+        "frequency": 2,
+        "maturity": "2030-06-15",
+        "day_count": "30/360 US",
+        "calendar": "SIFMA",
+        "settlement": "2026-12-15",
+        "clean_price": 104,
+        "accrued": 0,
+        "dirty_price": 104,
+        "w": 1,
+        "redemption_date": "2028-12-15",
+        "redemption_price": 101.75,
+        "call_type": "ONE_TIME",
+        "n": 4,
+        "per_period_rate": 0.02847077
+      },
+      "measure": "call_yields[1].yield_pct_semiannual_bey",
+      "expected": 5.694154,
+      "tolerance": {
+        "abs": 0.0005
+      },
+      "source": "fintekkers-horizon__farm-projects-fintekkers-knowledge-bond-maths-c8759be5f1#yield"
+    },
+    {
+      "id": "cb7-ytc-2029-12-15",
+      "inputs": {
+        "security_type": "CREDIT_BOND",
+        "coupon_rate_pct": 7,
+        "frequency": 2,
+        "maturity": "2030-06-15",
+        "day_count": "30/360 US",
+        "calendar": "SIFMA",
+        "settlement": "2026-12-15",
+        "clean_price": 104,
+        "accrued": 0,
+        "dirty_price": 104,
+        "w": 1,
+        "redemption_date": "2029-12-15",
+        "redemption_price": 100,
+        "call_type": "ONE_TIME",
+        "n": 6,
+        "per_period_rate": 0.02767295
+      },
+      "measure": "call_yields[2].yield_pct_semiannual_bey",
+      "expected": 5.53459,
+      "tolerance": {
+        "abs": 0.0005
+      },
+      "source": "fintekkers-horizon__farm-projects-fintekkers-knowledge-bond-maths-c8759be5f1#yield"
+    },
+    {
+      "id": "cb7-ytm-2030-06-15",
+      "inputs": {
+        "security_type": "CREDIT_BOND",
+        "coupon_rate_pct": 7,
+        "frequency": 2,
+        "maturity": "2030-06-15",
+        "day_count": "30/360 US",
+        "calendar": "SIFMA",
+        "settlement": "2026-12-15",
+        "clean_price": 104,
+        "accrued": 0,
+        "dirty_price": 104,
+        "w": 1,
+        "redemption_date": "2030-06-15",
+        "redemption_price": 100,
+        "n": 7,
+        "per_period_rate": 0.02861326,
+        "position": "last call_yields entry"
+      },
+      "measure": "call_yields[3].yield_pct_semiannual_bey",
+      "expected": 5.722651,
+      "tolerance": {
+        "abs": 0.0005
+      },
+      "source": "fintekkers-horizon__farm-projects-fintekkers-knowledge-bond-maths-c8759be5f1#yield"
+    },
+    {
+      "id": "cb7-yield-to-next-call",
+      "inputs": {
+        "security_type": "CREDIT_BOND",
+        "settlement": "2026-12-15",
+        "clean_price": 104,
+        "call_schedule": [
+          {
+            "start_date": "2025-06-15",
+            "type": "MAKE_WHOLE"
+          },
+          {
+            "start_date": "2027-12-15",
+            "price": 103.5,
+            "type": "ONE_TIME"
+          },
+          {
+            "start_date": "2028-12-15",
+            "price": 101.75,
+            "type": "ONE_TIME"
+          },
+          {
+            "start_date": "2029-12-15",
+            "price": 100,
+            "type": "ONE_TIME"
+          }
+        ],
+        "rule": "first non-make-whole call after settlement"
+      },
+      "measure": "YIELD_TO_NEXT_CALL_pct",
+      "expected": 6.257405,
+      "tolerance": {
+        "abs": 0.0005
+      },
+      "source": "fintekkers-horizon__farm-projects-fintekkers-knowledge-bond-maths-c8759be5f1#yield"
+    },
+    {
+      "id": "cb7-yield-to-worst",
+      "inputs": {
+        "security_type": "CREDIT_BOND",
+        "settlement": "2026-12-15",
+        "clean_price": 104,
+        "call_yields_pct": [
+          6.257405,
+          5.694154,
+          5.53459,
+          5.722651
+        ],
+        "rule": "minimum over non-make-whole calls after settlement plus maturity"
+      },
+      "measure": "YIELD_TO_WORST_pct",
+      "expected": 5.53459,
+      "tolerance": {
+        "abs": 0.0005
+      },
+      "source": "fintekkers-horizon__farm-projects-fintekkers-knowledge-bond-maths-c8759be5f1#yield"
+    },
+    {
+      "id": "cb7-yield-to-worst-date",
+      "inputs": {
+        "security_type": "CREDIT_BOND",
+        "settlement": "2026-12-15",
+        "redemption_dates": [
+          "2027-12-15",
+          "2028-12-15",
+          "2029-12-15",
+          "2030-06-15"
+        ],
+        "call_yields_pct": [
+          6.257405,
+          5.694154,
+          5.53459,
+          5.722651
+        ]
+      },
+      "measure": "yield_to_worst_date",
+      "expected": "2029-12-15",
+      "tolerance": {
+        "abs": 0
+      },
+      "source": "fintekkers-horizon__farm-projects-fintekkers-knowledge-bond-maths-c8759be5f1#yield"
+    }
+  ]
+}

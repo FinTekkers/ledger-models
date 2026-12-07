@@ -23,6 +23,8 @@ _sym_db = _symbol_database.Default()
 
 
 from fintekkers.models.position import position_util_pb2 as fintekkers_dot_models_dot_position_dot_position__util__pb2
+from fintekkers.models.security.bond import call_schedule_pb2 as fintekkers_dot_models_dot_security_dot_bond_dot_call__schedule__pb2
+from fintekkers.models.util import decimal_value_pb2 as fintekkers_dot_models_dot_util_dot_decimal__value__pb2
 from fintekkers.models.util import local_date_pb2 as fintekkers_dot_models_dot_util_dot_local__date__pb2
 from fintekkers.models.valuation import cashflow_pb2 as fintekkers_dot_models_dot_valuation_dot_cashflow__pb2
 from fintekkers.requests.valuation import valuation_request_pb2 as fintekkers_dot_requests_dot_valuation_dot_valuation__request__pb2
@@ -31,7 +33,7 @@ from fintekkers.models.util import object_type_pb2 as fintekkers_dot_models_dot_
 from fintekkers.models.util import version_pb2 as fintekkers_dot_models_dot_util_dot_version__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n6fintekkers/requests/valuation/valuation_response.proto\x12\x1d\x66intekkers.requests.valuation\x1a.fintekkers/models/position/position_util.proto\x1a\'fintekkers/models/util/local_date.proto\x1a*fintekkers/models/valuation/cashflow.proto\x1a\x35\x66intekkers/requests/valuation/valuation_request.proto\x1a-fintekkers/requests/util/errors/summary.proto\x1a(fintekkers/models/util/object_type.proto\x1a$fintekkers/models/util/version.proto\"\xa7\x04\n\x16ValuationResponseProto\x12<\n\x0bobject_type\x18\x01 \x01(\x0e\x32\'.fintekkers.models.util.ObjectTypeProto\x12\x35\n\x07version\x18\x02 \x01(\x0b\x32$.fintekkers.models.util.VersionProto\x12O\n\x11valuation_request\x18\x14 \x01(\x0b\x32\x34.fintekkers.requests.valuation.ValuationRequestProto\x12\x44\n\x0fmeasure_results\x18\x1e \x03(\x0b\x32+.fintekkers.models.position.MeasureMapEntry\x12>\n\x07summary\x18( \x01(\x0b\x32-.fintekkers.requests.util.errors.SummaryProto\x12=\n\tcashflows\x18\x32 \x03(\x0b\x32*.fintekkers.models.valuation.CashflowProto\x12?\n\x0fsettlement_date\x18< \x01(\x0b\x32&.fintekkers.models.util.LocalDateProto\x12\x41\n\x11measure_asof_date\x18= \x01(\x0b\x32&.fintekkers.models.util.LocalDateProtoB\x1b\x42\x17ValuationResponseProtosP\x01\x62\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n6fintekkers/requests/valuation/valuation_response.proto\x12\x1d\x66intekkers.requests.valuation\x1a.fintekkers/models/position/position_util.proto\x1a\x33\x66intekkers/models/security/bond/call_schedule.proto\x1a*fintekkers/models/util/decimal_value.proto\x1a\'fintekkers/models/util/local_date.proto\x1a*fintekkers/models/valuation/cashflow.proto\x1a\x35\x66intekkers/requests/valuation/valuation_request.proto\x1a-fintekkers/requests/util/errors/summary.proto\x1a(fintekkers/models/util/object_type.proto\x1a$fintekkers/models/util/version.proto\"\x93\x02\n\x0e\x43\x61llYieldProto\x12?\n\x0fredemption_date\x18\x01 \x01(\x0b\x32&.fintekkers.models.util.LocalDateProto\x12\x38\n\x05price\x18\x02 \x01(\x0b\x32).fintekkers.models.util.DecimalValueProto\x12\x41\n\tcall_type\x18\x03 \x01(\x0e\x32..fintekkers.models.security.bond.CallTypeProto\x12\x43\n\x10redemption_yield\x18\x04 \x01(\x0b\x32).fintekkers.models.util.DecimalValueProto\"\xb0\x05\n\x16ValuationResponseProto\x12<\n\x0bobject_type\x18\x01 \x01(\x0e\x32\'.fintekkers.models.util.ObjectTypeProto\x12\x35\n\x07version\x18\x02 \x01(\x0b\x32$.fintekkers.models.util.VersionProto\x12O\n\x11valuation_request\x18\x14 \x01(\x0b\x32\x34.fintekkers.requests.valuation.ValuationRequestProto\x12\x44\n\x0fmeasure_results\x18\x1e \x03(\x0b\x32+.fintekkers.models.position.MeasureMapEntry\x12>\n\x07summary\x18( \x01(\x0b\x32-.fintekkers.requests.util.errors.SummaryProto\x12=\n\tcashflows\x18\x32 \x03(\x0b\x32*.fintekkers.models.valuation.CashflowProto\x12?\n\x0fsettlement_date\x18< \x01(\x0b\x32&.fintekkers.models.util.LocalDateProto\x12\x41\n\x11measure_asof_date\x18= \x01(\x0b\x32&.fintekkers.models.util.LocalDateProto\x12\x42\n\x0b\x63\x61ll_yields\x18\x46 \x03(\x0b\x32-.fintekkers.requests.valuation.CallYieldProto\x12\x43\n\x13yield_to_worst_date\x18G \x01(\x0b\x32&.fintekkers.models.util.LocalDateProtoB\x1b\x42\x17ValuationResponseProtosP\x01\x62\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -39,6 +41,8 @@ _builder.BuildTopDescriptorsAndMessages(DESCRIPTOR, 'fintekkers.requests.valuati
 if not _descriptor._USE_C_DESCRIPTORS:
   _globals['DESCRIPTOR']._loaded_options = None
   _globals['DESCRIPTOR']._serialized_options = b'B\027ValuationResponseProtosP\001'
-  _globals['_VALUATIONRESPONSEPROTO']._serialized_start=405
-  _globals['_VALUATIONRESPONSEPROTO']._serialized_end=956
+  _globals['_CALLYIELDPROTO']._serialized_start=502
+  _globals['_CALLYIELDPROTO']._serialized_end=777
+  _globals['_VALUATIONRESPONSEPROTO']._serialized_start=780
+  _globals['_VALUATIONRESPONSEPROTO']._serialized_end=1468
 # @@protoc_insertion_point(module_scope)

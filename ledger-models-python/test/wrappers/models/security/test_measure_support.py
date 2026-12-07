@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Set
 
 import lm540_undo
+import lm551_undo
 import pytest
 
 from fintekkers.models.position.measure_pb2 import MeasureProto
@@ -110,14 +111,16 @@ def test_agency_parity_is_not_vacuous():
 # answer stays as it was before LM-529.
 LM536_ACB_LEAVES = ("TBILL", "STRIPS", "COMMON_STOCK", "PREFERRED_STOCK", "ADR", "ETF")
 LM540_ADDED = {name for _, name in lm540_undo.added_values(".fintekkers.models.position.MeasureProto")}
+LM551_ADDED = {name for _, name in lm551_undo.added_values(".fintekkers.models.position.MeasureProto")}
 
 
 def test_pre_lm529_answers_are_unchanged():
     snapshot = LM529_BEFORE["measure_support"]
     assert len(snapshot) == 28 and "AGENCY" not in snapshot
     for product, row in snapshot.items():
-        # LM-540 adds TAX_PROFIT_LOSS after the snapshot; tested below.
-        assert set(row) == set(MeasureProto.keys()) - LM540_ADDED, product
+        # LM-540 adds TAX_PROFIT_LOSS and LM-551 YIELD_TO_WORST and
+        # YIELD_TO_NEXT_CALL after the snapshot; tested below.
+        assert set(row) == set(MeasureProto.keys()) - LM540_ADDED - LM551_ADDED, product
         for name, expected in row.items():
             if name == "ADJUSTED_COST_BASIS" and product in LM536_ACB_LEAVES:
                 continue
@@ -198,3 +201,28 @@ def test_tax_profit_loss_supported_on_listed_types_only():
         else:
             assert actual is MeasureSupport.NOT_APPLICABLE, name
     assert supported == TAX_PROFIT_LOSS_LEAVES
+
+
+# ---------- LM-551: YIELD_TO_WORST (33) and YIELD_TO_NEXT_CALL (34) ----------
+
+CREDIT_BOND_LEAVES = {"CORP_BOND", "MUNI_BOND", "AGENCY"}
+
+
+@pytest.mark.parametrize("name, number", [("YIELD_TO_WORST", 33), ("YIELD_TO_NEXT_CALL", 34)])
+def test_call_yield_measures_supported_for_credit_bond(name, number):
+    """LM-551 metric 1: the catalog lists the measure for CREDIT_BOND,
+    implemented; measure_support answers SUPPORTED on every CREDIT_BOND leaf
+    and NOT_APPLICABLE on every other leaf."""
+    assert MeasureProto.Value(name) == number
+    entries = [m for m in _read("catalog/measures.json")["measures"] if m["name"] == name]
+    assert len(entries) == 1
+    assert entries[0]["enum_value"] == number
+    assert entries[0]["applies_to"] == ["CREDIT_BOND"]
+    assert entries[0]["implemented"] is True
+    leaves = _leaves()
+    credit = {leaf for leaf in leaves if "CREDIT_BOND" in _lineage(leaf)}
+    assert credit == CREDIT_BOND_LEAVES
+    for leaf in leaves:
+        actual = measure_support(number, ProductTypeProto.Value(leaf))
+        expected = MeasureSupport.SUPPORTED if leaf in credit else MeasureSupport.NOT_APPLICABLE
+        assert actual is expected, (name, leaf)

@@ -143,8 +143,10 @@ class MeasureSupportTest {
         for (Map.Entry<String, JsonElement> product : before.entrySet()) {
             JsonObject row = product.getValue().getAsJsonObject();
             // LM-540 adds TAX_PROFIT_LOSS after the snapshot; see taxProfitLossMatchesAdjustedCostBasis.
-            assertEquals(allMeasures().filter(m -> m != MeasureProto.TAX_PROFIT_LOSS).count(), row.size(),
-                    product.getKey());
+            // LM-551 adds YIELD_TO_WORST and YIELD_TO_NEXT_CALL; see callYieldMeasuresSupportedForCreditBond.
+            assertEquals(allMeasures().filter(m -> m != MeasureProto.TAX_PROFIT_LOSS
+                            && m != MeasureProto.YIELD_TO_WORST && m != MeasureProto.YIELD_TO_NEXT_CALL).count(),
+                    row.size(), product.getKey());
             for (Map.Entry<String, JsonElement> m : row.entrySet()) {
                 if (m.getKey().equals("ADJUSTED_COST_BASIS") && LM536_ACB_LEAVES.contains(product.getKey())) continue;
                 assertEquals(MeasureSupport.valueOf(m.getValue().getAsString()),
@@ -245,5 +247,45 @@ class MeasureSupportTest {
             }
         }
         assertEquals(TAX_PROFIT_LOSS_LEAVES, supported);
+    }
+
+    // ---------- LM-551: YIELD_TO_WORST (33) and YIELD_TO_NEXT_CALL (34) ----------
+
+    private static final Set<String> CREDIT_BOND_LEAVES = Set.of("CORP_BOND", "MUNI_BOND", "AGENCY");
+
+    /**
+     * LM-551 metric 1: the catalog lists both measures for CREDIT_BOND,
+     * implemented; MeasureSupport answers SUPPORTED on every CREDIT_BOND leaf
+     * and NOT_APPLICABLE on every other leaf.
+     */
+    @Test
+    void callYieldMeasuresSupportedForCreditBond() throws IOException {
+        assertEquals(33, MeasureProto.YIELD_TO_WORST.getNumber());
+        assertEquals(34, MeasureProto.YIELD_TO_NEXT_CALL.getNumber());
+        Set<String> found = new HashSet<>();
+        for (JsonElement e : readJson(PROTOS.resolve("catalog").resolve("measures.json")).getAsJsonArray("measures")) {
+            JsonObject m = e.getAsJsonObject();
+            String name = m.get("name").getAsString();
+            if (!name.equals("YIELD_TO_WORST") && !name.equals("YIELD_TO_NEXT_CALL")) continue;
+            assertTrue(found.add(name), name);
+            assertEquals(MeasureProto.valueOf(name).getNumber(), m.get("enum_value").getAsInt(), name);
+            assertEquals(1, m.getAsJsonArray("applies_to").size(), name);
+            assertEquals("CREDIT_BOND", m.getAsJsonArray("applies_to").get(0).getAsString(), name);
+            assertTrue(m.get("implemented").getAsBoolean(), name);
+        }
+        assertEquals(Set.of("YIELD_TO_WORST", "YIELD_TO_NEXT_CALL"), found);
+
+        Set<String> leaves = leaves();
+        Set<String> credit = new HashSet<>();
+        for (String leaf : leaves) {
+            if (lineage(leaf).contains("CREDIT_BOND")) credit.add(leaf);
+        }
+        assertEquals(CREDIT_BOND_LEAVES, credit);
+        for (MeasureProto measure : new MeasureProto[]{MeasureProto.YIELD_TO_WORST, MeasureProto.YIELD_TO_NEXT_CALL}) {
+            for (String leaf : leaves) {
+                MeasureSupport expected = credit.contains(leaf) ? MeasureSupport.SUPPORTED : MeasureSupport.NOT_APPLICABLE;
+                assertEquals(expected, MeasureSupport.of(measure, ProductTypeProto.valueOf(leaf)), measure + " " + leaf);
+            }
+        }
     }
 }

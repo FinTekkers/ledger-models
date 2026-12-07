@@ -8,6 +8,7 @@ import copy
 import json
 from pathlib import Path
 
+import lm551_undo
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -40,7 +41,8 @@ def _load(path: Path) -> dict:
 
 def test_snapshot_is_main_before_the_flip():
     assert _entry(BEFORE)["implemented"] is False
-    current = _load(CATALOGS[0])
+    # LM-551 appends YIELD_TO_WORST and YIELD_TO_NEXT_CALL; undone here.
+    current = lm551_undo.undo_catalog(_load(CATALOGS[0]))
     assert [m["name"] for m in BEFORE["measures"]] == [m["name"] for m in current["measures"]]
     for old, new in zip(BEFORE["measures"], current["measures"]):
         if old["name"] != NAME:
@@ -53,7 +55,7 @@ def test_snapshot_is_main_before_the_flip():
 
 @pytest.mark.parametrize("path", CATALOGS, ids=CATALOG_IDS)
 def test_only_the_implemented_flag_differs(path):
-    current = _load(path)
+    current = lm551_undo.undo_catalog(_load(path))
     assert _entry(current)["implemented"] is True
     undone = copy.deepcopy(current)
     _entry(undone)["implemented"] = False

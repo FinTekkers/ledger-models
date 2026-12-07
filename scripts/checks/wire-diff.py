@@ -620,9 +620,29 @@ def lm520(key: str, old, new, head: dict) -> bool:
     return old is None and key in LM520 and new == LM520[key]
 
 
+LM551_SPEC = json.loads((REPO / "test-fixtures/field-changes/lm-551.json").read_text())
+LM551 = {
+    **{f"message {m}": "message" for m in LM551_SPEC["added_messages"]},
+    **{f"field {f['message']} = {f['number']}": f"{'repeated ' if f.get('repeated') else ''}{f['type']} {f['name']}"
+       for f in LM551_SPEC["added"]},
+    **{f"value {v['enum']} = {v['number']}": v["name"] for v in LM551_SPEC["added_values"]},
+}
+
+
+def lm551(key: str, old, new, head: dict) -> bool:
+    """LM-551: MeasureProto YIELD_TO_WORST = 33 and YIELD_TO_NEXT_CALL = 34,
+    message CallYieldProto (redemption_date = 1, price = 2, call_type = 3,
+    redemption_yield = 4), ValuationResponseProto call_yields = 70 (repeated)
+    and yield_to_worst_date = 71, and ErrorCode CALLABLE_WITHOUT_SCHEDULE = 2
+    and NO_CALL_AFTER_SETTLEMENT = 3 added. Additions of exactly these only;
+    31 stays reserved, 32 stays TAX_PROFIT_LOSS, and BondDetailsProto and the
+    call schedule messages keep every field."""
+    return old is None and key in LM551 and new == LM551[key]
+
+
 ALLOWED = [lm318, lm332, lm343, lm348, lm349, lm344, lm365, lm367, lm364, lm382, lm389, lm395, lm408, lm412, lm411,
            lm433, lm465, lm477, lm484, lm491, lm498, lm508, lm509, lm514,
-           lm522, lm529, lm531, lm532, lm536, lm540, lm520]
+           lm522, lm529, lm531, lm532, lm536, lm540, lm520, lm551]
 
 
 def main() -> int:

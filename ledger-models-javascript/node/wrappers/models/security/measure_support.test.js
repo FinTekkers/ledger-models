@@ -124,8 +124,9 @@ test('every pre-LM-529 product type x measure answer is unchanged', () => {
     const products = product_type_pb_1.ProductTypeProto;
     const measures = measure_pb_1.MeasureProto;
     for (const [product, row] of Object.entries(before)) {
-        // LM-540 adds TAX_PROFIT_LOSS after the snapshot; tested below.
-        expect(Object.keys(row).sort()).toEqual(ALL_MEASURES.map(([n]) => n).filter((n) => n !== 'TAX_PROFIT_LOSS').sort());
+        // LM-540 adds TAX_PROFIT_LOSS and LM-551 YIELD_TO_WORST and YIELD_TO_NEXT_CALL after the snapshot; tested below.
+        const added = ['TAX_PROFIT_LOSS', 'YIELD_TO_WORST', 'YIELD_TO_NEXT_CALL'];
+        expect(Object.keys(row).sort()).toEqual(ALL_MEASURES.map(([n]) => n).filter((n) => !added.includes(n)).sort());
         for (const [name, expected] of Object.entries(row)) {
             if (name === 'ADJUSTED_COST_BASIS' && LM536_ACB_LEAVES.includes(product))
                 continue;
@@ -208,5 +209,30 @@ test('TAX_PROFIT_LOSS is SUPPORTED on the listed product types only', () => {
         }
     }
     expect(supported.sort()).toEqual([...TAX_PROFIT_LOSS_LEAVES].sort());
+});
+// ---------- LM-551: YIELD_TO_WORST (33) and YIELD_TO_NEXT_CALL (34) ----------
+const CREDIT_BOND_LEAVES = ['AGENCY', 'CORP_BOND', 'MUNI_BOND'];
+// LM-551 metric 1: the catalog lists both measures for CREDIT_BOND,
+// implemented; measureSupport answers SUPPORTED on every CREDIT_BOND leaf and
+// NOT_APPLICABLE on every other leaf.
+test.each([
+    ['YIELD_TO_WORST', 33],
+    ['YIELD_TO_NEXT_CALL', 34],
+])('%s (%i) is SUPPORTED for CREDIT_BOND', (name, number) => {
+    const measure = measure_pb_1.MeasureProto[name];
+    expect(measure).toBe(number);
+    const entries = readJson('catalog/measures.json').measures.filter((m) => m.name === name);
+    expect(entries.length).toBe(1);
+    expect(entries[0].enum_value).toBe(number);
+    expect(entries[0].applies_to).toEqual(['CREDIT_BOND']);
+    expect(entries[0].implemented).toBe(true);
+    const leafNames = [...leaves()];
+    const credit = leafNames.filter((leaf) => lineage(leaf).has('CREDIT_BOND')).sort();
+    expect(credit).toEqual(CREDIT_BOND_LEAVES);
+    for (const leaf of leafNames) {
+        const product = product_type_pb_1.ProductTypeProto[leaf];
+        const expected = credit.includes(leaf) ? MeasureSupport.SUPPORTED : MeasureSupport.NOT_APPLICABLE;
+        expect([leaf, measureSupport(measure, product)]).toEqual([leaf, expected]);
+    }
 });
 //# sourceMappingURL=measure_support.test.js.map

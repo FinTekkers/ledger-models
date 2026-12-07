@@ -1,0 +1,21 @@
+{
+  "item": "LM-551",
+  "note": "Additions only. MeasureProto 33 and 34 (32 is TAX_PROFIT_LOSS, 31 stays reserved), message CallYieldProto, ValuationResponseProto fields 70 and 71, ErrorCode 2 and 3. BondDetailsProto and the call schedule messages are not touched (LM-550 and LM-552 own them).",
+  "added_messages": [
+    ".fintekkers.requests.valuation.CallYieldProto"
+  ],
+  "added": [
+    {"message": ".fintekkers.requests.valuation.CallYieldProto", "number": 1, "name": "redemption_date", "type": ".fintekkers.models.util.LocalDateProto"},
+    {"message": ".fintekkers.requests.valuation.CallYieldProto", "number": 2, "name": "price", "type": ".fintekkers.models.util.DecimalValueProto"},
+    {"message": ".fintekkers.requests.valuation.CallYieldProto", "number": 3, "name": "call_type", "type": ".fintekkers.models.security.bond.CallTypeProto"},
+    {"message": ".fintekkers.requests.valuation.CallYieldProto", "number": 4, "name": "redemption_yield", "type": ".fintekkers.models.util.DecimalValueProto"},
+    {"message": ".fintekkers.requests.valuation.ValuationResponseProto", "number": 70, "name": "call_yields", "type": ".fintekkers.requests.valuation.CallYieldProto", "repeated": true},
+    {"message": ".fintekkers.requests.valuation.ValuationResponseProto", "number": 71, "name": "yield_to_worst_date", "type": ".fintekkers.models.util.LocalDateProto"}
+  ],
+  "added_values": [
+    {"enum": ".fintekkers.models.position.MeasureProto", "number": 33, "name": "YIELD_TO_WORST"},
+    {"enum": ".fintekkers.models.position.MeasureProto", "number": 34, "name": "YIELD_TO_NEXT_CALL"},
+    {"enum": ".fintekkers.requests.util.errors.ErrorCode", "number": 2, "name": "CALLABLE_WITHOUT_SCHEDULE"},
+    {"enum": ".fintekkers.requests.util.errors.ErrorCode", "number": 3, "name": "NO_CALL_AFTER_SETTLEMENT"}
+  ]
+}

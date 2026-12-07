@@ -106,7 +106,8 @@ def test_new_request_and_response_numbers_were_unused():
     # LM-522 added yield_convention = 90; LM-527 removed it and reserves 90
     # (test_lm522_yield_convention.py).
     assert set(ValuationRequestProto.DESCRIPTOR.fields_by_number) == {1, 2, 10, 21, 23, 30, 70, 80}
-    assert set(ValuationResponseProto.DESCRIPTOR.fields_by_number) == {1, 2, 20, 30, 40, 50, 60, 61}
+    # LM-551 adds call_yields = 70 and yield_to_worst_date = 71.
+    assert set(ValuationResponseProto.DESCRIPTOR.fields_by_number) == {1, 2, 20, 30, 40, 50, 60, 61, 70, 71}
 
 
 def test_settlement_convention_has_explicit_presence():

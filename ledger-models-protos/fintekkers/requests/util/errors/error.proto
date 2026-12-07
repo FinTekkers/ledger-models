@@ -11,6 +11,16 @@ import "fintekkers/requests/util/errors/field_violation.proto";
 enum ErrorCode {
   UNKNOWN_ERROR = 0;
   WARNING = 1;
+  // On ErrorProto (LM-551): the bond has callable = true but no usable call
+  // schedule. Covers an empty call_schedule and a schedule with only
+  // MAKE_WHOLE entries (make-whole calls are not yield-to-worst candidates).
+  // YIELD_TO_WORST and YIELD_TO_NEXT_CALL are absent and call_yields is
+  // empty: never a silent yield to maturity.
+  CALLABLE_WITHOUT_SCHEDULE = 2;
+  // On WarningProto (LM-551): every non-make-whole call is before settlement.
+  // YIELD_TO_WORST and YIELD_TO_NEXT_CALL equal YIELD_TO_MATURITY and
+  // call_yields holds only the maturity entry.
+  NO_CALL_AFTER_SETTLEMENT = 3;
   //TO THINK ABOUT
 }
 

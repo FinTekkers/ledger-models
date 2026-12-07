@@ -8,11 +8,16 @@ test-fixtures/catalog/lm-540-before.json (main at 8006aa22) and then run their
 own check unchanged. lm536_undo applies this first.
 test_lm540_tax_profit_loss.py checks that the swap gives back main's
 measure.proto and catalogs byte for byte.
+
+LM-551's later YIELD_TO_WORST and YIELD_TO_NEXT_CALL blocks and catalog
+entries are undone first (lm551_undo), so these helpers still give the text
+as LM-540 left it.
 """
-import copy
 import json
 import re
 from pathlib import Path
+
+import lm551_undo
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 # A missing file fails at import: never skipped.
@@ -44,6 +49,7 @@ def undo_proto(text: str) -> str:
     Earlier tests also pass a single other block: each part is undone only
     when the text declares it. test_lm540_tax_profit_loss.py checks the whole
     file comes back byte for byte."""
+    text = lm551_undo.undo_proto(text)
     if _declares(text, NAME):
         added = "\n" + block(text, NAME)
         assert text.count(added) == 1, NAME
@@ -56,8 +62,9 @@ def undo_proto(text: str) -> str:
 
 
 def undo_catalog(catalog: dict) -> dict:
-    """A copy of a parsed measures.json without the TAX_PROFIT_LOSS entry."""
-    undone = copy.deepcopy(catalog)
+    """A copy of a parsed measures.json without the TAX_PROFIT_LOSS entry
+    (and LM-551's entries dropped first)."""
+    undone = lm551_undo.undo_catalog(catalog)
     matches = [i for i, m in enumerate(undone["measures"]) if m["name"] == NAME]
     assert len(matches) == 1, matches
     del undone["measures"][matches[0]]

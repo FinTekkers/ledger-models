@@ -19,6 +19,7 @@ private static final long serialVersionUID = 0L;
     objectType_ = 0;
     measureResults_ = java.util.Collections.emptyList();
     cashflows_ = java.util.Collections.emptyList();
+    callYields_ = java.util.Collections.emptyList();
   }
 
   @java.lang.Override
@@ -343,6 +344,136 @@ private static final long serialVersionUID = 0L;
     return measureAsofDate_ == null ? fintekkers.models.util.LocalDate.LocalDateProto.getDefaultInstance() : measureAsofDate_;
   }
 
+  public static final int CALL_YIELDS_FIELD_NUMBER = 70;
+  @SuppressWarnings("serial")
+  private java.util.List<fintekkers.requests.valuation.CallYieldProto> callYields_;
+  /**
+   * <pre>
+   * Every redemption candidate of a callable bond (LM-551), in ascending
+   * redemption_date order: each non-make-whole call candidate on or after
+   * settlement, then maturity. Maturity is always the last entry. Filled when
+   * YIELD_TO_WORST or YIELD_TO_NEXT_CALL is requested; empty otherwise, and
+   * empty on a CALLABLE_WITHOUT_SCHEDULE error. When no call is left after
+   * settlement it holds only the maturity entry (NO_CALL_AFTER_SETTLEMENT).
+   * </pre>
+   *
+   * <code>repeated .fintekkers.requests.valuation.CallYieldProto call_yields = 70;</code>
+   */
+  @java.lang.Override
+  public java.util.List<fintekkers.requests.valuation.CallYieldProto> getCallYieldsList() {
+    return callYields_;
+  }
+  /**
+   * <pre>
+   * Every redemption candidate of a callable bond (LM-551), in ascending
+   * redemption_date order: each non-make-whole call candidate on or after
+   * settlement, then maturity. Maturity is always the last entry. Filled when
+   * YIELD_TO_WORST or YIELD_TO_NEXT_CALL is requested; empty otherwise, and
+   * empty on a CALLABLE_WITHOUT_SCHEDULE error. When no call is left after
+   * settlement it holds only the maturity entry (NO_CALL_AFTER_SETTLEMENT).
+   * </pre>
+   *
+   * <code>repeated .fintekkers.requests.valuation.CallYieldProto call_yields = 70;</code>
+   */
+  @java.lang.Override
+  public java.util.List<? extends fintekkers.requests.valuation.CallYieldProtoOrBuilder> 
+      getCallYieldsOrBuilderList() {
+    return callYields_;
+  }
+  /**
+   * <pre>
+   * Every redemption candidate of a callable bond (LM-551), in ascending
+   * redemption_date order: each non-make-whole call candidate on or after
+   * settlement, then maturity. Maturity is always the last entry. Filled when
+   * YIELD_TO_WORST or YIELD_TO_NEXT_CALL is requested; empty otherwise, and
+   * empty on a CALLABLE_WITHOUT_SCHEDULE error. When no call is left after
+   * settlement it holds only the maturity entry (NO_CALL_AFTER_SETTLEMENT).
+   * </pre>
+   *
+   * <code>repeated .fintekkers.requests.valuation.CallYieldProto call_yields = 70;</code>
+   */
+  @java.lang.Override
+  public int getCallYieldsCount() {
+    return callYields_.size();
+  }
+  /**
+   * <pre>
+   * Every redemption candidate of a callable bond (LM-551), in ascending
+   * redemption_date order: each non-make-whole call candidate on or after
+   * settlement, then maturity. Maturity is always the last entry. Filled when
+   * YIELD_TO_WORST or YIELD_TO_NEXT_CALL is requested; empty otherwise, and
+   * empty on a CALLABLE_WITHOUT_SCHEDULE error. When no call is left after
+   * settlement it holds only the maturity entry (NO_CALL_AFTER_SETTLEMENT).
+   * </pre>
+   *
+   * <code>repeated .fintekkers.requests.valuation.CallYieldProto call_yields = 70;</code>
+   */
+  @java.lang.Override
+  public fintekkers.requests.valuation.CallYieldProto getCallYields(int index) {
+    return callYields_.get(index);
+  }
+  /**
+   * <pre>
+   * Every redemption candidate of a callable bond (LM-551), in ascending
+   * redemption_date order: each non-make-whole call candidate on or after
+   * settlement, then maturity. Maturity is always the last entry. Filled when
+   * YIELD_TO_WORST or YIELD_TO_NEXT_CALL is requested; empty otherwise, and
+   * empty on a CALLABLE_WITHOUT_SCHEDULE error. When no call is left after
+   * settlement it holds only the maturity entry (NO_CALL_AFTER_SETTLEMENT).
+   * </pre>
+   *
+   * <code>repeated .fintekkers.requests.valuation.CallYieldProto call_yields = 70;</code>
+   */
+  @java.lang.Override
+  public fintekkers.requests.valuation.CallYieldProtoOrBuilder getCallYieldsOrBuilder(
+      int index) {
+    return callYields_.get(index);
+  }
+
+  public static final int YIELD_TO_WORST_DATE_FIELD_NUMBER = 71;
+  private fintekkers.models.util.LocalDate.LocalDateProto yieldToWorstDate_;
+  /**
+   * <pre>
+   * The redemption_date of the call_yields entry with the lowest
+   * redemption_yield: the date YIELD_TO_WORST is computed to (LM-551).
+   * Ties: the earliest date. Unset when call_yields is empty.
+   * </pre>
+   *
+   * <code>.fintekkers.models.util.LocalDateProto yield_to_worst_date = 71;</code>
+   * @return Whether the yieldToWorstDate field is set.
+   */
+  @java.lang.Override
+  public boolean hasYieldToWorstDate() {
+    return yieldToWorstDate_ != null;
+  }
+  /**
+   * <pre>
+   * The redemption_date of the call_yields entry with the lowest
+   * redemption_yield: the date YIELD_TO_WORST is computed to (LM-551).
+   * Ties: the earliest date. Unset when call_yields is empty.
+   * </pre>
+   *
+   * <code>.fintekkers.models.util.LocalDateProto yield_to_worst_date = 71;</code>
+   * @return The yieldToWorstDate.
+   */
+  @java.lang.Override
+  public fintekkers.models.util.LocalDate.LocalDateProto getYieldToWorstDate() {
+    return yieldToWorstDate_ == null ? fintekkers.models.util.LocalDate.LocalDateProto.getDefaultInstance() : yieldToWorstDate_;
+  }
+  /**
+   * <pre>
+   * The redemption_date of the call_yields entry with the lowest
+   * redemption_yield: the date YIELD_TO_WORST is computed to (LM-551).
+   * Ties: the earliest date. Unset when call_yields is empty.
+   * </pre>
+   *
+   * <code>.fintekkers.models.util.LocalDateProto yield_to_worst_date = 71;</code>
+   */
+  @java.lang.Override
+  public fintekkers.models.util.LocalDate.LocalDateProtoOrBuilder getYieldToWorstDateOrBuilder() {
+    return yieldToWorstDate_ == null ? fintekkers.models.util.LocalDate.LocalDateProto.getDefaultInstance() : yieldToWorstDate_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -380,6 +511,12 @@ private static final long serialVersionUID = 0L;
     }
     if (measureAsofDate_ != null) {
       output.writeMessage(61, getMeasureAsofDate());
+    }
+    for (int i = 0; i < callYields_.size(); i++) {
+      output.writeMessage(70, callYields_.get(i));
+    }
+    if (yieldToWorstDate_ != null) {
+      output.writeMessage(71, getYieldToWorstDate());
     }
     getUnknownFields().writeTo(output);
   }
@@ -421,6 +558,14 @@ private static final long serialVersionUID = 0L;
     if (measureAsofDate_ != null) {
       size += com.google.protobuf.CodedOutputStream
         .computeMessageSize(61, getMeasureAsofDate());
+    }
+    for (int i = 0; i < callYields_.size(); i++) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeMessageSize(70, callYields_.get(i));
+    }
+    if (yieldToWorstDate_ != null) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeMessageSize(71, getYieldToWorstDate());
     }
     size += getUnknownFields().getSerializedSize();
     memoizedSize = size;
@@ -467,6 +612,13 @@ private static final long serialVersionUID = 0L;
       if (!getMeasureAsofDate()
           .equals(other.getMeasureAsofDate())) return false;
     }
+    if (!getCallYieldsList()
+        .equals(other.getCallYieldsList())) return false;
+    if (hasYieldToWorstDate() != other.hasYieldToWorstDate()) return false;
+    if (hasYieldToWorstDate()) {
+      if (!getYieldToWorstDate()
+          .equals(other.getYieldToWorstDate())) return false;
+    }
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -507,6 +659,14 @@ private static final long serialVersionUID = 0L;
     if (hasMeasureAsofDate()) {
       hash = (37 * hash) + MEASURE_ASOF_DATE_FIELD_NUMBER;
       hash = (53 * hash) + getMeasureAsofDate().hashCode();
+    }
+    if (getCallYieldsCount() > 0) {
+      hash = (37 * hash) + CALL_YIELDS_FIELD_NUMBER;
+      hash = (53 * hash) + getCallYieldsList().hashCode();
+    }
+    if (hasYieldToWorstDate()) {
+      hash = (37 * hash) + YIELD_TO_WORST_DATE_FIELD_NUMBER;
+      hash = (53 * hash) + getYieldToWorstDate().hashCode();
     }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
@@ -677,6 +837,18 @@ private static final long serialVersionUID = 0L;
         measureAsofDateBuilder_.dispose();
         measureAsofDateBuilder_ = null;
       }
+      if (callYieldsBuilder_ == null) {
+        callYields_ = java.util.Collections.emptyList();
+      } else {
+        callYields_ = null;
+        callYieldsBuilder_.clear();
+      }
+      bitField0_ = (bitField0_ & ~0x00000100);
+      yieldToWorstDate_ = null;
+      if (yieldToWorstDateBuilder_ != null) {
+        yieldToWorstDateBuilder_.dispose();
+        yieldToWorstDateBuilder_ = null;
+      }
       return this;
     }
 
@@ -728,6 +900,15 @@ private static final long serialVersionUID = 0L;
       } else {
         result.cashflows_ = cashflowsBuilder_.build();
       }
+      if (callYieldsBuilder_ == null) {
+        if (((bitField0_ & 0x00000100) != 0)) {
+          callYields_ = java.util.Collections.unmodifiableList(callYields_);
+          bitField0_ = (bitField0_ & ~0x00000100);
+        }
+        result.callYields_ = callYields_;
+      } else {
+        result.callYields_ = callYieldsBuilder_.build();
+      }
     }
 
     private void buildPartial0(fintekkers.requests.valuation.ValuationResponseProto result) {
@@ -759,6 +940,11 @@ private static final long serialVersionUID = 0L;
         result.measureAsofDate_ = measureAsofDateBuilder_ == null
             ? measureAsofDate_
             : measureAsofDateBuilder_.build();
+      }
+      if (((from_bitField0_ & 0x00000200) != 0)) {
+        result.yieldToWorstDate_ = yieldToWorstDateBuilder_ == null
+            ? yieldToWorstDate_
+            : yieldToWorstDateBuilder_.build();
       }
     }
 
@@ -876,6 +1062,35 @@ private static final long serialVersionUID = 0L;
       if (other.hasMeasureAsofDate()) {
         mergeMeasureAsofDate(other.getMeasureAsofDate());
       }
+      if (callYieldsBuilder_ == null) {
+        if (!other.callYields_.isEmpty()) {
+          if (callYields_.isEmpty()) {
+            callYields_ = other.callYields_;
+            bitField0_ = (bitField0_ & ~0x00000100);
+          } else {
+            ensureCallYieldsIsMutable();
+            callYields_.addAll(other.callYields_);
+          }
+          onChanged();
+        }
+      } else {
+        if (!other.callYields_.isEmpty()) {
+          if (callYieldsBuilder_.isEmpty()) {
+            callYieldsBuilder_.dispose();
+            callYieldsBuilder_ = null;
+            callYields_ = other.callYields_;
+            bitField0_ = (bitField0_ & ~0x00000100);
+            callYieldsBuilder_ = 
+              com.google.protobuf.GeneratedMessageV3.alwaysUseFieldBuilders ?
+                 getCallYieldsFieldBuilder() : null;
+          } else {
+            callYieldsBuilder_.addAllMessages(other.callYields_);
+          }
+        }
+      }
+      if (other.hasYieldToWorstDate()) {
+        mergeYieldToWorstDate(other.getYieldToWorstDate());
+      }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
       return this;
@@ -968,6 +1183,26 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000080;
               break;
             } // case 490
+            case 562: {
+              fintekkers.requests.valuation.CallYieldProto m =
+                  input.readMessage(
+                      fintekkers.requests.valuation.CallYieldProto.parser(),
+                      extensionRegistry);
+              if (callYieldsBuilder_ == null) {
+                ensureCallYieldsIsMutable();
+                callYields_.add(m);
+              } else {
+                callYieldsBuilder_.addMessage(m);
+              }
+              break;
+            } // case 562
+            case 570: {
+              input.readMessage(
+                  getYieldToWorstDateFieldBuilder().getBuilder(),
+                  extensionRegistry);
+              bitField0_ |= 0x00000200;
+              break;
+            } // case 570
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -2327,6 +2562,581 @@ private static final long serialVersionUID = 0L;
         measureAsofDate_ = null;
       }
       return measureAsofDateBuilder_;
+    }
+
+    private java.util.List<fintekkers.requests.valuation.CallYieldProto> callYields_ =
+      java.util.Collections.emptyList();
+    private void ensureCallYieldsIsMutable() {
+      if (!((bitField0_ & 0x00000100) != 0)) {
+        callYields_ = new java.util.ArrayList<fintekkers.requests.valuation.CallYieldProto>(callYields_);
+        bitField0_ |= 0x00000100;
+       }
+    }
+
+    private com.google.protobuf.RepeatedFieldBuilderV3<
+        fintekkers.requests.valuation.CallYieldProto, fintekkers.requests.valuation.CallYieldProto.Builder, fintekkers.requests.valuation.CallYieldProtoOrBuilder> callYieldsBuilder_;
+
+    /**
+     * <pre>
+     * Every redemption candidate of a callable bond (LM-551), in ascending
+     * redemption_date order: each non-make-whole call candidate on or after
+     * settlement, then maturity. Maturity is always the last entry. Filled when
+     * YIELD_TO_WORST or YIELD_TO_NEXT_CALL is requested; empty otherwise, and
+     * empty on a CALLABLE_WITHOUT_SCHEDULE error. When no call is left after
+     * settlement it holds only the maturity entry (NO_CALL_AFTER_SETTLEMENT).
+     * </pre>
+     *
+     * <code>repeated .fintekkers.requests.valuation.CallYieldProto call_yields = 70;</code>
+     */
+    public java.util.List<fintekkers.requests.valuation.CallYieldProto> getCallYieldsList() {
+      if (callYieldsBuilder_ == null) {
+        return java.util.Collections.unmodifiableList(callYields_);
+      } else {
+        return callYieldsBuilder_.getMessageList();
+      }
+    }
+    /**
+     * <pre>
+     * Every redemption candidate of a callable bond (LM-551), in ascending
+     * redemption_date order: each non-make-whole call candidate on or after
+     * settlement, then maturity. Maturity is always the last entry. Filled when
+     * YIELD_TO_WORST or YIELD_TO_NEXT_CALL is requested; empty otherwise, and
+     * empty on a CALLABLE_WITHOUT_SCHEDULE error. When no call is left after
+     * settlement it holds only the maturity entry (NO_CALL_AFTER_SETTLEMENT).
+     * </pre>
+     *
+     * <code>repeated .fintekkers.requests.valuation.CallYieldProto call_yields = 70;</code>
+     */
+    public int getCallYieldsCount() {
+      if (callYieldsBuilder_ == null) {
+        return callYields_.size();
+      } else {
+        return callYieldsBuilder_.getCount();
+      }
+    }
+    /**
+     * <pre>
+     * Every redemption candidate of a callable bond (LM-551), in ascending
+     * redemption_date order: each non-make-whole call candidate on or after
+     * settlement, then maturity. Maturity is always the last entry. Filled when
+     * YIELD_TO_WORST or YIELD_TO_NEXT_CALL is requested; empty otherwise, and
+     * empty on a CALLABLE_WITHOUT_SCHEDULE error. When no call is left after
+     * settlement it holds only the maturity entry (NO_CALL_AFTER_SETTLEMENT).
+     * </pre>
+     *
+     * <code>repeated .fintekkers.requests.valuation.CallYieldProto call_yields = 70;</code>
+     */
+    public fintekkers.requests.valuation.CallYieldProto getCallYields(int index) {
+      if (callYieldsBuilder_ == null) {
+        return callYields_.get(index);
+      } else {
+        return callYieldsBuilder_.getMessage(index);
+      }
+    }
+    /**
+     * <pre>
+     * Every redemption candidate of a callable bond (LM-551), in ascending
+     * redemption_date order: each non-make-whole call candidate on or after
+     * settlement, then maturity. Maturity is always the last entry. Filled when
+     * YIELD_TO_WORST or YIELD_TO_NEXT_CALL is requested; empty otherwise, and
+     * empty on a CALLABLE_WITHOUT_SCHEDULE error. When no call is left after
+     * settlement it holds only the maturity entry (NO_CALL_AFTER_SETTLEMENT).
+     * </pre>
+     *
+     * <code>repeated .fintekkers.requests.valuation.CallYieldProto call_yields = 70;</code>
+     */
+    public Builder setCallYields(
+        int index, fintekkers.requests.valuation.CallYieldProto value) {
+      if (callYieldsBuilder_ == null) {
+        if (value == null) {
+          throw new NullPointerException();
+        }
+        ensureCallYieldsIsMutable();
+        callYields_.set(index, value);
+        onChanged();
+      } else {
+        callYieldsBuilder_.setMessage(index, value);
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * Every redemption candidate of a callable bond (LM-551), in ascending
+     * redemption_date order: each non-make-whole call candidate on or after
+     * settlement, then maturity. Maturity is always the last entry. Filled when
+     * YIELD_TO_WORST or YIELD_TO_NEXT_CALL is requested; empty otherwise, and
+     * empty on a CALLABLE_WITHOUT_SCHEDULE error. When no call is left after
+     * settlement it holds only the maturity entry (NO_CALL_AFTER_SETTLEMENT).
+     * </pre>
+     *
+     * <code>repeated .fintekkers.requests.valuation.CallYieldProto call_yields = 70;</code>
+     */
+    public Builder setCallYields(
+        int index, fintekkers.requests.valuation.CallYieldProto.Builder builderForValue) {
+      if (callYieldsBuilder_ == null) {
+        ensureCallYieldsIsMutable();
+        callYields_.set(index, builderForValue.build());
+        onChanged();
+      } else {
+        callYieldsBuilder_.setMessage(index, builderForValue.build());
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * Every redemption candidate of a callable bond (LM-551), in ascending
+     * redemption_date order: each non-make-whole call candidate on or after
+     * settlement, then maturity. Maturity is always the last entry. Filled when
+     * YIELD_TO_WORST or YIELD_TO_NEXT_CALL is requested; empty otherwise, and
+     * empty on a CALLABLE_WITHOUT_SCHEDULE error. When no call is left after
+     * settlement it holds only the maturity entry (NO_CALL_AFTER_SETTLEMENT).
+     * </pre>
+     *
+     * <code>repeated .fintekkers.requests.valuation.CallYieldProto call_yields = 70;</code>
+     */
+    public Builder addCallYields(fintekkers.requests.valuation.CallYieldProto value) {
+      if (callYieldsBuilder_ == null) {
+        if (value == null) {
+          throw new NullPointerException();
+        }
+        ensureCallYieldsIsMutable();
+        callYields_.add(value);
+        onChanged();
+      } else {
+        callYieldsBuilder_.addMessage(value);
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * Every redemption candidate of a callable bond (LM-551), in ascending
+     * redemption_date order: each non-make-whole call candidate on or after
+     * settlement, then maturity. Maturity is always the last entry. Filled when
+     * YIELD_TO_WORST or YIELD_TO_NEXT_CALL is requested; empty otherwise, and
+     * empty on a CALLABLE_WITHOUT_SCHEDULE error. When no call is left after
+     * settlement it holds only the maturity entry (NO_CALL_AFTER_SETTLEMENT).
+     * </pre>
+     *
+     * <code>repeated .fintekkers.requests.valuation.CallYieldProto call_yields = 70;</code>
+     */
+    public Builder addCallYields(
+        int index, fintekkers.requests.valuation.CallYieldProto value) {
+      if (callYieldsBuilder_ == null) {
+        if (value == null) {
+          throw new NullPointerException();
+        }
+        ensureCallYieldsIsMutable();
+        callYields_.add(index, value);
+        onChanged();
+      } else {
+        callYieldsBuilder_.addMessage(index, value);
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * Every redemption candidate of a callable bond (LM-551), in ascending
+     * redemption_date order: each non-make-whole call candidate on or after
+     * settlement, then maturity. Maturity is always the last entry. Filled when
+     * YIELD_TO_WORST or YIELD_TO_NEXT_CALL is requested; empty otherwise, and
+     * empty on a CALLABLE_WITHOUT_SCHEDULE error. When no call is left after
+     * settlement it holds only the maturity entry (NO_CALL_AFTER_SETTLEMENT).
+     * </pre>
+     *
+     * <code>repeated .fintekkers.requests.valuation.CallYieldProto call_yields = 70;</code>
+     */
+    public Builder addCallYields(
+        fintekkers.requests.valuation.CallYieldProto.Builder builderForValue) {
+      if (callYieldsBuilder_ == null) {
+        ensureCallYieldsIsMutable();
+        callYields_.add(builderForValue.build());
+        onChanged();
+      } else {
+        callYieldsBuilder_.addMessage(builderForValue.build());
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * Every redemption candidate of a callable bond (LM-551), in ascending
+     * redemption_date order: each non-make-whole call candidate on or after
+     * settlement, then maturity. Maturity is always the last entry. Filled when
+     * YIELD_TO_WORST or YIELD_TO_NEXT_CALL is requested; empty otherwise, and
+     * empty on a CALLABLE_WITHOUT_SCHEDULE error. When no call is left after
+     * settlement it holds only the maturity entry (NO_CALL_AFTER_SETTLEMENT).
+     * </pre>
+     *
+     * <code>repeated .fintekkers.requests.valuation.CallYieldProto call_yields = 70;</code>
+     */
+    public Builder addCallYields(
+        int index, fintekkers.requests.valuation.CallYieldProto.Builder builderForValue) {
+      if (callYieldsBuilder_ == null) {
+        ensureCallYieldsIsMutable();
+        callYields_.add(index, builderForValue.build());
+        onChanged();
+      } else {
+        callYieldsBuilder_.addMessage(index, builderForValue.build());
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * Every redemption candidate of a callable bond (LM-551), in ascending
+     * redemption_date order: each non-make-whole call candidate on or after
+     * settlement, then maturity. Maturity is always the last entry. Filled when
+     * YIELD_TO_WORST or YIELD_TO_NEXT_CALL is requested; empty otherwise, and
+     * empty on a CALLABLE_WITHOUT_SCHEDULE error. When no call is left after
+     * settlement it holds only the maturity entry (NO_CALL_AFTER_SETTLEMENT).
+     * </pre>
+     *
+     * <code>repeated .fintekkers.requests.valuation.CallYieldProto call_yields = 70;</code>
+     */
+    public Builder addAllCallYields(
+        java.lang.Iterable<? extends fintekkers.requests.valuation.CallYieldProto> values) {
+      if (callYieldsBuilder_ == null) {
+        ensureCallYieldsIsMutable();
+        com.google.protobuf.AbstractMessageLite.Builder.addAll(
+            values, callYields_);
+        onChanged();
+      } else {
+        callYieldsBuilder_.addAllMessages(values);
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * Every redemption candidate of a callable bond (LM-551), in ascending
+     * redemption_date order: each non-make-whole call candidate on or after
+     * settlement, then maturity. Maturity is always the last entry. Filled when
+     * YIELD_TO_WORST or YIELD_TO_NEXT_CALL is requested; empty otherwise, and
+     * empty on a CALLABLE_WITHOUT_SCHEDULE error. When no call is left after
+     * settlement it holds only the maturity entry (NO_CALL_AFTER_SETTLEMENT).
+     * </pre>
+     *
+     * <code>repeated .fintekkers.requests.valuation.CallYieldProto call_yields = 70;</code>
+     */
+    public Builder clearCallYields() {
+      if (callYieldsBuilder_ == null) {
+        callYields_ = java.util.Collections.emptyList();
+        bitField0_ = (bitField0_ & ~0x00000100);
+        onChanged();
+      } else {
+        callYieldsBuilder_.clear();
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * Every redemption candidate of a callable bond (LM-551), in ascending
+     * redemption_date order: each non-make-whole call candidate on or after
+     * settlement, then maturity. Maturity is always the last entry. Filled when
+     * YIELD_TO_WORST or YIELD_TO_NEXT_CALL is requested; empty otherwise, and
+     * empty on a CALLABLE_WITHOUT_SCHEDULE error. When no call is left after
+     * settlement it holds only the maturity entry (NO_CALL_AFTER_SETTLEMENT).
+     * </pre>
+     *
+     * <code>repeated .fintekkers.requests.valuation.CallYieldProto call_yields = 70;</code>
+     */
+    public Builder removeCallYields(int index) {
+      if (callYieldsBuilder_ == null) {
+        ensureCallYieldsIsMutable();
+        callYields_.remove(index);
+        onChanged();
+      } else {
+        callYieldsBuilder_.remove(index);
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * Every redemption candidate of a callable bond (LM-551), in ascending
+     * redemption_date order: each non-make-whole call candidate on or after
+     * settlement, then maturity. Maturity is always the last entry. Filled when
+     * YIELD_TO_WORST or YIELD_TO_NEXT_CALL is requested; empty otherwise, and
+     * empty on a CALLABLE_WITHOUT_SCHEDULE error. When no call is left after
+     * settlement it holds only the maturity entry (NO_CALL_AFTER_SETTLEMENT).
+     * </pre>
+     *
+     * <code>repeated .fintekkers.requests.valuation.CallYieldProto call_yields = 70;</code>
+     */
+    public fintekkers.requests.valuation.CallYieldProto.Builder getCallYieldsBuilder(
+        int index) {
+      return getCallYieldsFieldBuilder().getBuilder(index);
+    }
+    /**
+     * <pre>
+     * Every redemption candidate of a callable bond (LM-551), in ascending
+     * redemption_date order: each non-make-whole call candidate on or after
+     * settlement, then maturity. Maturity is always the last entry. Filled when
+     * YIELD_TO_WORST or YIELD_TO_NEXT_CALL is requested; empty otherwise, and
+     * empty on a CALLABLE_WITHOUT_SCHEDULE error. When no call is left after
+     * settlement it holds only the maturity entry (NO_CALL_AFTER_SETTLEMENT).
+     * </pre>
+     *
+     * <code>repeated .fintekkers.requests.valuation.CallYieldProto call_yields = 70;</code>
+     */
+    public fintekkers.requests.valuation.CallYieldProtoOrBuilder getCallYieldsOrBuilder(
+        int index) {
+      if (callYieldsBuilder_ == null) {
+        return callYields_.get(index);  } else {
+        return callYieldsBuilder_.getMessageOrBuilder(index);
+      }
+    }
+    /**
+     * <pre>
+     * Every redemption candidate of a callable bond (LM-551), in ascending
+     * redemption_date order: each non-make-whole call candidate on or after
+     * settlement, then maturity. Maturity is always the last entry. Filled when
+     * YIELD_TO_WORST or YIELD_TO_NEXT_CALL is requested; empty otherwise, and
+     * empty on a CALLABLE_WITHOUT_SCHEDULE error. When no call is left after
+     * settlement it holds only the maturity entry (NO_CALL_AFTER_SETTLEMENT).
+     * </pre>
+     *
+     * <code>repeated .fintekkers.requests.valuation.CallYieldProto call_yields = 70;</code>
+     */
+    public java.util.List<? extends fintekkers.requests.valuation.CallYieldProtoOrBuilder> 
+         getCallYieldsOrBuilderList() {
+      if (callYieldsBuilder_ != null) {
+        return callYieldsBuilder_.getMessageOrBuilderList();
+      } else {
+        return java.util.Collections.unmodifiableList(callYields_);
+      }
+    }
+    /**
+     * <pre>
+     * Every redemption candidate of a callable bond (LM-551), in ascending
+     * redemption_date order: each non-make-whole call candidate on or after
+     * settlement, then maturity. Maturity is always the last entry. Filled when
+     * YIELD_TO_WORST or YIELD_TO_NEXT_CALL is requested; empty otherwise, and
+     * empty on a CALLABLE_WITHOUT_SCHEDULE error. When no call is left after
+     * settlement it holds only the maturity entry (NO_CALL_AFTER_SETTLEMENT).
+     * </pre>
+     *
+     * <code>repeated .fintekkers.requests.valuation.CallYieldProto call_yields = 70;</code>
+     */
+    public fintekkers.requests.valuation.CallYieldProto.Builder addCallYieldsBuilder() {
+      return getCallYieldsFieldBuilder().addBuilder(
+          fintekkers.requests.valuation.CallYieldProto.getDefaultInstance());
+    }
+    /**
+     * <pre>
+     * Every redemption candidate of a callable bond (LM-551), in ascending
+     * redemption_date order: each non-make-whole call candidate on or after
+     * settlement, then maturity. Maturity is always the last entry. Filled when
+     * YIELD_TO_WORST or YIELD_TO_NEXT_CALL is requested; empty otherwise, and
+     * empty on a CALLABLE_WITHOUT_SCHEDULE error. When no call is left after
+     * settlement it holds only the maturity entry (NO_CALL_AFTER_SETTLEMENT).
+     * </pre>
+     *
+     * <code>repeated .fintekkers.requests.valuation.CallYieldProto call_yields = 70;</code>
+     */
+    public fintekkers.requests.valuation.CallYieldProto.Builder addCallYieldsBuilder(
+        int index) {
+      return getCallYieldsFieldBuilder().addBuilder(
+          index, fintekkers.requests.valuation.CallYieldProto.getDefaultInstance());
+    }
+    /**
+     * <pre>
+     * Every redemption candidate of a callable bond (LM-551), in ascending
+     * redemption_date order: each non-make-whole call candidate on or after
+     * settlement, then maturity. Maturity is always the last entry. Filled when
+     * YIELD_TO_WORST or YIELD_TO_NEXT_CALL is requested; empty otherwise, and
+     * empty on a CALLABLE_WITHOUT_SCHEDULE error. When no call is left after
+     * settlement it holds only the maturity entry (NO_CALL_AFTER_SETTLEMENT).
+     * </pre>
+     *
+     * <code>repeated .fintekkers.requests.valuation.CallYieldProto call_yields = 70;</code>
+     */
+    public java.util.List<fintekkers.requests.valuation.CallYieldProto.Builder> 
+         getCallYieldsBuilderList() {
+      return getCallYieldsFieldBuilder().getBuilderList();
+    }
+    private com.google.protobuf.RepeatedFieldBuilderV3<
+        fintekkers.requests.valuation.CallYieldProto, fintekkers.requests.valuation.CallYieldProto.Builder, fintekkers.requests.valuation.CallYieldProtoOrBuilder> 
+        getCallYieldsFieldBuilder() {
+      if (callYieldsBuilder_ == null) {
+        callYieldsBuilder_ = new com.google.protobuf.RepeatedFieldBuilderV3<
+            fintekkers.requests.valuation.CallYieldProto, fintekkers.requests.valuation.CallYieldProto.Builder, fintekkers.requests.valuation.CallYieldProtoOrBuilder>(
+                callYields_,
+                ((bitField0_ & 0x00000100) != 0),
+                getParentForChildren(),
+                isClean());
+        callYields_ = null;
+      }
+      return callYieldsBuilder_;
+    }
+
+    private fintekkers.models.util.LocalDate.LocalDateProto yieldToWorstDate_;
+    private com.google.protobuf.SingleFieldBuilderV3<
+        fintekkers.models.util.LocalDate.LocalDateProto, fintekkers.models.util.LocalDate.LocalDateProto.Builder, fintekkers.models.util.LocalDate.LocalDateProtoOrBuilder> yieldToWorstDateBuilder_;
+    /**
+     * <pre>
+     * The redemption_date of the call_yields entry with the lowest
+     * redemption_yield: the date YIELD_TO_WORST is computed to (LM-551).
+     * Ties: the earliest date. Unset when call_yields is empty.
+     * </pre>
+     *
+     * <code>.fintekkers.models.util.LocalDateProto yield_to_worst_date = 71;</code>
+     * @return Whether the yieldToWorstDate field is set.
+     */
+    public boolean hasYieldToWorstDate() {
+      return ((bitField0_ & 0x00000200) != 0);
+    }
+    /**
+     * <pre>
+     * The redemption_date of the call_yields entry with the lowest
+     * redemption_yield: the date YIELD_TO_WORST is computed to (LM-551).
+     * Ties: the earliest date. Unset when call_yields is empty.
+     * </pre>
+     *
+     * <code>.fintekkers.models.util.LocalDateProto yield_to_worst_date = 71;</code>
+     * @return The yieldToWorstDate.
+     */
+    public fintekkers.models.util.LocalDate.LocalDateProto getYieldToWorstDate() {
+      if (yieldToWorstDateBuilder_ == null) {
+        return yieldToWorstDate_ == null ? fintekkers.models.util.LocalDate.LocalDateProto.getDefaultInstance() : yieldToWorstDate_;
+      } else {
+        return yieldToWorstDateBuilder_.getMessage();
+      }
+    }
+    /**
+     * <pre>
+     * The redemption_date of the call_yields entry with the lowest
+     * redemption_yield: the date YIELD_TO_WORST is computed to (LM-551).
+     * Ties: the earliest date. Unset when call_yields is empty.
+     * </pre>
+     *
+     * <code>.fintekkers.models.util.LocalDateProto yield_to_worst_date = 71;</code>
+     */
+    public Builder setYieldToWorstDate(fintekkers.models.util.LocalDate.LocalDateProto value) {
+      if (yieldToWorstDateBuilder_ == null) {
+        if (value == null) {
+          throw new NullPointerException();
+        }
+        yieldToWorstDate_ = value;
+      } else {
+        yieldToWorstDateBuilder_.setMessage(value);
+      }
+      bitField0_ |= 0x00000200;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * The redemption_date of the call_yields entry with the lowest
+     * redemption_yield: the date YIELD_TO_WORST is computed to (LM-551).
+     * Ties: the earliest date. Unset when call_yields is empty.
+     * </pre>
+     *
+     * <code>.fintekkers.models.util.LocalDateProto yield_to_worst_date = 71;</code>
+     */
+    public Builder setYieldToWorstDate(
+        fintekkers.models.util.LocalDate.LocalDateProto.Builder builderForValue) {
+      if (yieldToWorstDateBuilder_ == null) {
+        yieldToWorstDate_ = builderForValue.build();
+      } else {
+        yieldToWorstDateBuilder_.setMessage(builderForValue.build());
+      }
+      bitField0_ |= 0x00000200;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * The redemption_date of the call_yields entry with the lowest
+     * redemption_yield: the date YIELD_TO_WORST is computed to (LM-551).
+     * Ties: the earliest date. Unset when call_yields is empty.
+     * </pre>
+     *
+     * <code>.fintekkers.models.util.LocalDateProto yield_to_worst_date = 71;</code>
+     */
+    public Builder mergeYieldToWorstDate(fintekkers.models.util.LocalDate.LocalDateProto value) {
+      if (yieldToWorstDateBuilder_ == null) {
+        if (((bitField0_ & 0x00000200) != 0) &&
+          yieldToWorstDate_ != null &&
+          yieldToWorstDate_ != fintekkers.models.util.LocalDate.LocalDateProto.getDefaultInstance()) {
+          getYieldToWorstDateBuilder().mergeFrom(value);
+        } else {
+          yieldToWorstDate_ = value;
+        }
+      } else {
+        yieldToWorstDateBuilder_.mergeFrom(value);
+      }
+      bitField0_ |= 0x00000200;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * The redemption_date of the call_yields entry with the lowest
+     * redemption_yield: the date YIELD_TO_WORST is computed to (LM-551).
+     * Ties: the earliest date. Unset when call_yields is empty.
+     * </pre>
+     *
+     * <code>.fintekkers.models.util.LocalDateProto yield_to_worst_date = 71;</code>
+     */
+    public Builder clearYieldToWorstDate() {
+      bitField0_ = (bitField0_ & ~0x00000200);
+      yieldToWorstDate_ = null;
+      if (yieldToWorstDateBuilder_ != null) {
+        yieldToWorstDateBuilder_.dispose();
+        yieldToWorstDateBuilder_ = null;
+      }
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * The redemption_date of the call_yields entry with the lowest
+     * redemption_yield: the date YIELD_TO_WORST is computed to (LM-551).
+     * Ties: the earliest date. Unset when call_yields is empty.
+     * </pre>
+     *
+     * <code>.fintekkers.models.util.LocalDateProto yield_to_worst_date = 71;</code>
+     */
+    public fintekkers.models.util.LocalDate.LocalDateProto.Builder getYieldToWorstDateBuilder() {
+      bitField0_ |= 0x00000200;
+      onChanged();
+      return getYieldToWorstDateFieldBuilder().getBuilder();
+    }
+    /**
+     * <pre>
+     * The redemption_date of the call_yields entry with the lowest
+     * redemption_yield: the date YIELD_TO_WORST is computed to (LM-551).
+     * Ties: the earliest date. Unset when call_yields is empty.
+     * </pre>
+     *
+     * <code>.fintekkers.models.util.LocalDateProto yield_to_worst_date = 71;</code>
+     */
+    public fintekkers.models.util.LocalDate.LocalDateProtoOrBuilder getYieldToWorstDateOrBuilder() {
+      if (yieldToWorstDateBuilder_ != null) {
+        return yieldToWorstDateBuilder_.getMessageOrBuilder();
+      } else {
+        return yieldToWorstDate_ == null ?
+            fintekkers.models.util.LocalDate.LocalDateProto.getDefaultInstance() : yieldToWorstDate_;
+      }
+    }
+    /**
+     * <pre>
+     * The redemption_date of the call_yields entry with the lowest
+     * redemption_yield: the date YIELD_TO_WORST is computed to (LM-551).
+     * Ties: the earliest date. Unset when call_yields is empty.
+     * </pre>
+     *
+     * <code>.fintekkers.models.util.LocalDateProto yield_to_worst_date = 71;</code>
+     */
+    private com.google.protobuf.SingleFieldBuilderV3<
+        fintekkers.models.util.LocalDate.LocalDateProto, fintekkers.models.util.LocalDate.LocalDateProto.Builder, fintekkers.models.util.LocalDate.LocalDateProtoOrBuilder> 
+        getYieldToWorstDateFieldBuilder() {
+      if (yieldToWorstDateBuilder_ == null) {
+        yieldToWorstDateBuilder_ = new com.google.protobuf.SingleFieldBuilderV3<
+            fintekkers.models.util.LocalDate.LocalDateProto, fintekkers.models.util.LocalDate.LocalDateProto.Builder, fintekkers.models.util.LocalDate.LocalDateProtoOrBuilder>(
+                getYieldToWorstDate(),
+                getParentForChildren(),
+                isClean());
+        yieldToWorstDate_ = null;
+      }
+      return yieldToWorstDateBuilder_;
     }
     @java.lang.Override
     public final Builder setUnknownFields(

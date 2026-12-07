@@ -145,7 +145,13 @@ public enum Measure {
             "Bond, TIPS, FRN; unimplemented for Equity and Cash."),
 
     TAX_PROFIT_LOSS("Unrealised gain or loss for tax against the adjusted cost basis. " +
-            "See MeasureProto.TAX_PROFIT_LOSS for the spec; computed by valuation-service.");
+            "See MeasureProto.TAX_PROFIT_LOSS for the spec; computed by valuation-service."),
+
+    YIELD_TO_WORST("Callable bond: the lowest yield over each non-make-whole call after settlement and maturity. " +
+            "See MeasureProto.YIELD_TO_WORST for the spec; computed by valuation-service. CREDIT_BOND."),
+
+    YIELD_TO_NEXT_CALL("Callable bond: the yield to the first non-make-whole call after settlement. " +
+            "See MeasureProto.YIELD_TO_NEXT_CALL for the spec; computed by valuation-service. CREDIT_BOND.");
 
     static {
         Set<String> measureNames = Arrays.stream(Measure.values())

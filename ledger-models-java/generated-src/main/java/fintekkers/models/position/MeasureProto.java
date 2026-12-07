@@ -1076,6 +1076,73 @@ public enum MeasureProto
    * <code>TAX_PROFIT_LOSS = 32;</code>
    */
   TAX_PROFIT_LOSS(32),
+  /**
+   * <pre>
+   * Yield to worst (LM-551): the lowest yield over every redemption candidate
+   * of a callable bond. See docs/adr/call_yields_response.md. ledger-models
+   * only carries the result; valuation-service (VS-199) computes it.
+   * Candidates: each non-make-whole call candidate on or after settlement,
+   *   plus maturity. Candidate dates follow CallTypeProto's rules
+   *   (bond/call_schedule.proto): a ONE_TIME entry before settlement is
+   *   ignored, and an open FROM_DATE or PAR_CALL window at settlement uses the
+   *   settlement date. MAKE_WHOLE is excluded from worst: a MAKE_WHOLE entry
+   *   is never a candidate.
+   * Formula: each candidate's yield is YIELD_TO_MATURITY's formula with N
+   *   running to the candidate's redemption date and the principal F equal
+   *   to its redemption price (100 at maturity). YieldToWorst is the lowest
+   *   redemption_yield in ValuationResponseProto.call_yields; its date is
+   *   ValuationResponseProto.yield_to_worst_date (ties: the earliest date).
+   * No call left after settlement (every non-make-whole call is before
+   *   settlement): the measure equals YIELD_TO_MATURITY, call_yields holds
+   *   only the maturity entry, yield_to_worst_date is maturity_date, and
+   *   summary.warnings gets NO_CALL_AFTER_SETTLEMENT.
+   * Callable with an empty or make-whole-only call_schedule: the measure is
+   *   absent and summary.errors gets CALLABLE_WITHOUT_SCHEDULE. Never a
+   *   silent yield to maturity.
+   * Not callable (BondDetailsProto.callable false): equals YIELD_TO_MATURITY;
+   *   call_yields holds only the maturity entry. No warning.
+   * Example: 7% semi-annual bond due 2030-06-15, settlement 2026-12-15,
+   *   clean 104, ONE_TIME calls 2027-12-15 at 103.5, 2028-12-15 at 101.75 and
+   *   2029-12-15 at 100. Yields 6.257405%, 5.694154%, 5.53459% and 5.722651%
+   *   (maturity). YIELD_TO_WORST = 0.0553459, yield_to_worst_date 2029-12-15.
+   * Applicability: CREDIT_BOND and its children.
+   * Units: Decimal (0-1 scale; e.g. 0.06 = 6.00% annual), compounded at the
+   *   coupon frequency, as YIELD_TO_MATURITY.
+   * </pre>
+   *
+   * <code>YIELD_TO_WORST = 33;</code>
+   */
+  YIELD_TO_WORST(33),
+  /**
+   * <pre>
+   * Yield to next call (LM-551): the yield to the first non-make-whole call
+   * after settlement. See docs/adr/call_yields_response.md. ledger-models
+   * only carries the result; valuation-service (VS-199) computes it.
+   * Next call: the earliest non-make-whole call candidate on or after
+   *   settlement, by CallTypeProto's rules (bond/call_schedule.proto). A
+   *   MAKE_WHOLE entry is never the next call.
+   * Formula: YIELD_TO_MATURITY's formula with N running to the next call
+   *   date and the principal F equal to that call's price. It equals the
+   *   redemption_yield of the first entry in ValuationResponseProto.call_yields.
+   * No call left after settlement (every non-make-whole call is before
+   *   settlement): the measure equals YIELD_TO_MATURITY, call_yields holds
+   *   only the maturity entry, and summary.warnings gets
+   *   NO_CALL_AFTER_SETTLEMENT.
+   * Callable with an empty or make-whole-only call_schedule: the measure is
+   *   absent and summary.errors gets CALLABLE_WITHOUT_SCHEDULE. Never a
+   *   silent yield to maturity.
+   * Not callable (BondDetailsProto.callable false): equals YIELD_TO_MATURITY.
+   *   No warning.
+   * Example: the YIELD_TO_WORST bond above. The next call is 2027-12-15 at
+   *   103.5: YIELD_TO_NEXT_CALL = 0.06257405.
+   * Applicability: CREDIT_BOND and its children.
+   * Units: Decimal (0-1 scale; e.g. 0.06 = 6.00% annual), compounded at the
+   *   coupon frequency, as YIELD_TO_MATURITY.
+   * </pre>
+   *
+   * <code>YIELD_TO_NEXT_CALL = 34;</code>
+   */
+  YIELD_TO_NEXT_CALL(34),
   UNRECOGNIZED(-1),
   ;
 
@@ -2136,6 +2203,73 @@ public enum MeasureProto
    * <code>TAX_PROFIT_LOSS = 32;</code>
    */
   public static final int TAX_PROFIT_LOSS_VALUE = 32;
+  /**
+   * <pre>
+   * Yield to worst (LM-551): the lowest yield over every redemption candidate
+   * of a callable bond. See docs/adr/call_yields_response.md. ledger-models
+   * only carries the result; valuation-service (VS-199) computes it.
+   * Candidates: each non-make-whole call candidate on or after settlement,
+   *   plus maturity. Candidate dates follow CallTypeProto's rules
+   *   (bond/call_schedule.proto): a ONE_TIME entry before settlement is
+   *   ignored, and an open FROM_DATE or PAR_CALL window at settlement uses the
+   *   settlement date. MAKE_WHOLE is excluded from worst: a MAKE_WHOLE entry
+   *   is never a candidate.
+   * Formula: each candidate's yield is YIELD_TO_MATURITY's formula with N
+   *   running to the candidate's redemption date and the principal F equal
+   *   to its redemption price (100 at maturity). YieldToWorst is the lowest
+   *   redemption_yield in ValuationResponseProto.call_yields; its date is
+   *   ValuationResponseProto.yield_to_worst_date (ties: the earliest date).
+   * No call left after settlement (every non-make-whole call is before
+   *   settlement): the measure equals YIELD_TO_MATURITY, call_yields holds
+   *   only the maturity entry, yield_to_worst_date is maturity_date, and
+   *   summary.warnings gets NO_CALL_AFTER_SETTLEMENT.
+   * Callable with an empty or make-whole-only call_schedule: the measure is
+   *   absent and summary.errors gets CALLABLE_WITHOUT_SCHEDULE. Never a
+   *   silent yield to maturity.
+   * Not callable (BondDetailsProto.callable false): equals YIELD_TO_MATURITY;
+   *   call_yields holds only the maturity entry. No warning.
+   * Example: 7% semi-annual bond due 2030-06-15, settlement 2026-12-15,
+   *   clean 104, ONE_TIME calls 2027-12-15 at 103.5, 2028-12-15 at 101.75 and
+   *   2029-12-15 at 100. Yields 6.257405%, 5.694154%, 5.53459% and 5.722651%
+   *   (maturity). YIELD_TO_WORST = 0.0553459, yield_to_worst_date 2029-12-15.
+   * Applicability: CREDIT_BOND and its children.
+   * Units: Decimal (0-1 scale; e.g. 0.06 = 6.00% annual), compounded at the
+   *   coupon frequency, as YIELD_TO_MATURITY.
+   * </pre>
+   *
+   * <code>YIELD_TO_WORST = 33;</code>
+   */
+  public static final int YIELD_TO_WORST_VALUE = 33;
+  /**
+   * <pre>
+   * Yield to next call (LM-551): the yield to the first non-make-whole call
+   * after settlement. See docs/adr/call_yields_response.md. ledger-models
+   * only carries the result; valuation-service (VS-199) computes it.
+   * Next call: the earliest non-make-whole call candidate on or after
+   *   settlement, by CallTypeProto's rules (bond/call_schedule.proto). A
+   *   MAKE_WHOLE entry is never the next call.
+   * Formula: YIELD_TO_MATURITY's formula with N running to the next call
+   *   date and the principal F equal to that call's price. It equals the
+   *   redemption_yield of the first entry in ValuationResponseProto.call_yields.
+   * No call left after settlement (every non-make-whole call is before
+   *   settlement): the measure equals YIELD_TO_MATURITY, call_yields holds
+   *   only the maturity entry, and summary.warnings gets
+   *   NO_CALL_AFTER_SETTLEMENT.
+   * Callable with an empty or make-whole-only call_schedule: the measure is
+   *   absent and summary.errors gets CALLABLE_WITHOUT_SCHEDULE. Never a
+   *   silent yield to maturity.
+   * Not callable (BondDetailsProto.callable false): equals YIELD_TO_MATURITY.
+   *   No warning.
+   * Example: the YIELD_TO_WORST bond above. The next call is 2027-12-15 at
+   *   103.5: YIELD_TO_NEXT_CALL = 0.06257405.
+   * Applicability: CREDIT_BOND and its children.
+   * Units: Decimal (0-1 scale; e.g. 0.06 = 6.00% annual), compounded at the
+   *   coupon frequency, as YIELD_TO_MATURITY.
+   * </pre>
+   *
+   * <code>YIELD_TO_NEXT_CALL = 34;</code>
+   */
+  public static final int YIELD_TO_NEXT_CALL_VALUE = 34;
 
 
   public final int getNumber() {
@@ -2193,6 +2327,8 @@ public enum MeasureProto
       case 29: return INDEX_RATIO;
       case 30: return INFLATION_COMPENSATION;
       case 32: return TAX_PROFIT_LOSS;
+      case 33: return YIELD_TO_WORST;
+      case 34: return YIELD_TO_NEXT_CALL;
       default: return null;
     }
   }

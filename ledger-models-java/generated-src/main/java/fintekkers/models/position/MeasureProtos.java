@@ -24,7 +24,7 @@ public final class MeasureProtos {
   static {
     java.lang.String[] descriptorData = {
       "\n(fintekkers/models/position/measure.pro" +
-      "to\022\032fintekkers.models.position*\255\005\n\014Measu" +
+      "to\022\032fintekkers.models.position*\331\005\n\014Measu" +
       "reProto\022\023\n\017UNKNOWN_MEASURE\020\000\022\025\n\021DIRECTED" +
       "_QUANTITY\020\001\022\020\n\014MARKET_VALUE\020\002\022\031\n\025UNADJUS" +
       "TED_COST_BASIS\020\003\022\027\n\023ADJUSTED_COST_BASIS\020" +
@@ -41,8 +41,9 @@ public final class MeasureProtos {
       "\020\031\022\022\n\016DISCOUNT_YIELD\020\032\022\031\n\025BOND_EQUIVALEN" +
       "T_YIELD\020\033\022\021\n\rREFERENCE_CPI\020\034\022\017\n\013INDEX_RA" +
       "TIO\020\035\022\032\n\026INFLATION_COMPENSATION\020\036\022\023\n\017TAX" +
-      "_PROFIT_LOSS\020 \"\004\010\037\020\037*\020DV01_PER_MILLIONB\021" +
-      "B\rMeasureProtosP\001b\006proto3"
+      "_PROFIT_LOSS\020 \022\022\n\016YIELD_TO_WORST\020!\022\026\n\022YI" +
+      "ELD_TO_NEXT_CALL\020\"\"\004\010\037\020\037*\020DV01_PER_MILLI" +
+      "ONB\021B\rMeasureProtosP\001b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
