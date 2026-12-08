@@ -18,6 +18,7 @@ from decimal import Decimal
 from pathlib import Path
 
 import lm551_undo
+import lm556_undo
 import pytest
 from google.protobuf.descriptor import FieldDescriptor
 
@@ -317,7 +318,11 @@ def test_undo_leaves_text_without_lm551_unchanged():
     ("fintekkers/models/security/security.proto", "security_proto_sha256"),
 ])
 def test_call_schedule_and_bond_details_files_unchanged(relative, key):
-    assert hashlib.sha256((PROTOS / relative).read_bytes()).hexdigest() == BEFORE[key]
+    text = (PROTOS / relative).read_text()
+    if relative.endswith("call_schedule.proto"):
+        # LM-556 rewrote two CallTypeProto bullets; swap them back first.
+        text = lm556_undo.undo_call_schedule(text)
+    assert hashlib.sha256(text.encode()).hexdigest() == BEFORE[key]
 
 
 # ---------- metric 5: wire-diff allows exactly the additions ----------

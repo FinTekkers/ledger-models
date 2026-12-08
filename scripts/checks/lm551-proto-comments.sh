@@ -9,8 +9,8 @@
 #     longer says MAKE_WHOLE is excluded from worst;
 #   - error.proto: the CALLABLE_WITHOUT_SCHEDULE comment no longer covers an
 #     empty schedule and a make-whole-only schedule, or the
-#     NO_CALL_AFTER_SETTLEMENT comment no longer says every non-make-whole
-#     call is before settlement;
+#     NO_CALL_AFTER_SETTLEMENT comment no longer says no non-make-whole call
+#     candidate is left after settlement (wording widened by LM-556);
 #   - valuation_response.proto: call_yields = 70 or yield_to_worst_date = 71
 #     is gone, the call_yields comment no longer says maturity is the last
 #     entry, or CallYieldProto.call_type is no longer LM-550's CallTypeProto;
@@ -48,7 +48,7 @@ problem() { echo "lm551-proto-comments: $1" >&2; fail=1; }
 # need <text> <fixed string> <what>
 need() { grep -qF -- "$2" <<<"$1" || problem "$3"; }
 
-no_call='No call left after settlement (every non-make-whole call is before settlement): the measure equals YIELD_TO_MATURITY'
+no_call='No call left after settlement (no non-make-whole call candidate is left after settlement under CallTypeProto'"'"'s rules): the measure equals YIELD_TO_MATURITY'
 no_schedule='Callable with an empty or make-whole-only call_schedule: the measure is absent and summary.errors gets CALLABLE_WITHOUT_SCHEDULE.'
 
 ytw="$(above "$measure" 'YIELD_TO_WORST = 33;')" || problem 'measure.proto has no YIELD_TO_WORST = 33'
@@ -67,8 +67,8 @@ cws="$(above "$error" 'CALLABLE_WITHOUT_SCHEDULE = 2;')" || problem 'error.proto
 need "$cws" 'Covers an empty call_schedule and a schedule with only MAKE_WHOLE entries' \
   'the CALLABLE_WITHOUT_SCHEDULE comment no longer covers an empty and a make-whole-only schedule'
 ncas="$(above "$error" 'NO_CALL_AFTER_SETTLEMENT = 3;')" || problem 'error.proto has no NO_CALL_AFTER_SETTLEMENT = 3'
-need "$ncas" 'every non-make-whole call is before settlement.' \
-  'the NO_CALL_AFTER_SETTLEMENT comment no longer says every non-make-whole call is before settlement'
+need "$ncas" 'no non-make-whole call candidate is left after settlement under CallTypeProto'"'"'s rules' \
+  'the NO_CALL_AFTER_SETTLEMENT comment no longer says no non-make-whole call candidate is left after settlement'
 
 yields="$(above "$response" 'repeated CallYieldProto call_yields = 70;' ValuationResponseProto)" \
   || problem 'ValuationResponseProto.call_yields = 70 is gone'

@@ -55,12 +55,33 @@ if out="$("$check" "$tmp/root" 2>&1)"; then ok "the real files pass"; else bad "
 
 expect_fail "bullet rule removed" 'priced as a bullet' "$schedule" \
   '// - A call is priced as a bullet: the bond' '// - A call is priced: the bond'
-expect_fail "ONE_TIME before settlement removed" 'ONE_TIME entry before settlement' "$schedule" \
+expect_fail "ONE_TIME on or before settlement removed" 'ONE_TIME entry on or before settlement' "$schedule" \
   'A ONE_TIME entry whose
-//   start_date is before settlement is ignored.' 'A ONE_TIME entry is
+//   start_date is on or before settlement is ignored.' 'A ONE_TIME entry is
 //   always a candidate.'
-expect_fail "open-window rule changed to the window start" 'open-window rule' "$schedule" \
-  'the candidate call date is the settlement date, at' 'the candidate call date is start_date, at'
+expect_fail "ONE_TIME on settlement no longer ignored" 'ONE_TIME entry on or before settlement' "$schedule" \
+  'start_date is on or before settlement is ignored.' 'start_date is before settlement is ignored.'
+expect_fail "notice-date rule changed to the settlement date" 'notice-date rule' "$schedule" \
+  'uses the notice date, at that
+//   entry'"'"'s price.' 'uses the settlement date, at that
+//   entry'"'"'s price.'
+expect_fail "notice period changed" 'notice-date rule' "$schedule" \
+  'settlement + 30 calendar days,' 'settlement + 5 business days,'
+expect_fail "notice date rolled" 'notice-date rule' "$schedule" \
+  '//   unadjusted (never rolled' '//   adjusted (rolled'
+expect_fail "notice-date rule removed" 'notice-date rule' "$schedule" \
+  '// - Call exercisable at settlement (LM-556): a FROM_DATE or PAR_CALL window
+//   whose start_date is on or before settlement uses the notice date, at that
+//   entry'"'"'s price.' '// - Call exercisable at settlement (LM-556): see the ADR.'
+expect_fail "window-end condition removed" 'window ending on or before the notice date' "$schedule" \
+  'The window is ignored if the
+//   notice date is not before the window'"'"'s end.' ''
+# Exactly one rule: the old settlement-date bullet put back beside the new one fails.
+expect_fail "old settlement-date rule returns" 'old settlement-date rule' "$schedule" \
+  '// - MAKE_WHOLE is excluded from worst: readers' '// - Open window at settlement: when settlement falls inside an open FROM_DATE
+//   or PAR_CALL window, the candidate call date is the settlement date, at
+//   that entry'"'"'s price. Notice periods are not modelled.
+// - MAKE_WHOLE is excluded from worst: readers'
 expect_fail "MAKE_WHOLE included in worst" 'excluded from worst' "$schedule" \
   '// - MAKE_WHOLE is excluded from worst: readers' '// - MAKE_WHOLE is included in worst: readers'
 expect_fail "PAR_CALL convention enforced" 'wrappers do not enforce' "$schedule" \

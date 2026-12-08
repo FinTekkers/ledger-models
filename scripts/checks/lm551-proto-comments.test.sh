@@ -78,7 +78,7 @@ for m in YIELD_TO_WORST YIELD_TO_NEXT_CALL; do
   # Break the rule in one measure's comment only: the other still has it.
   fresh
   perl -0pi -e '
-    s{(// No call left after settlement \(every non-make-whole call is before\n  //   settlement\): the measure equals )YIELD_TO_MATURITY((?:(?!= \d+;).)*?'"$m"' = )}{${1}0$2}s
+    s{(// No call left after settlement \(no non-make-whole call candidate is left\n  //   after settlement under CallTypeProto.s rules\): the measure equals\n  //   )YIELD_TO_MATURITY((?:(?!= \d+;).)*?'"$m"' = )}{${1}0$2}s
       or die "no-call rule not found above '"$m"'\n";
   ' "$tmp/root/$measure"
   expect_status "$m no-call-left rule changed" "the $m comment no longer says what is returned when no call is left"
@@ -100,8 +100,9 @@ swap "$error" 'Covers an empty call_schedule and a schedule with only
 swap "$error" '  WARNING = 1;' '  // Covers an empty call_schedule and a schedule with only MAKE_WHOLE entries.
   WARNING = 1;'
 expect_status "make-whole-only sentence only on WARNING" 'empty and a make-whole-only schedule'
-expect_fail "NO_CALL_AFTER_SETTLEMENT meaning changed" 'every non-make-whole call is before settlement' "$error" \
-  'every non-make-whole call is before settlement.' 'the bond is not callable.'
+expect_fail "NO_CALL_AFTER_SETTLEMENT meaning changed" 'no non-make-whole call candidate is left after settlement' "$error" \
+  'no non-make-whole call candidate is left after
+  // settlement under CallTypeProto'"'"'s rules' 'the bond is not callable'
 
 expect_fail "call_yields renumbered" 'call_yields = 70 is gone' "$response" \
   'call_yields = 70;' 'call_yields = 72;'

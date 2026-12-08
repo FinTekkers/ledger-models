@@ -1,0 +1,201 @@
+{
+  "item": "LM-556",
+  "note": "Golden cases for a call exercisable at settlement (owner ruling 8 Dec 2026, Option B). Expected values and tolerances come from here, never from the code under test. ledger-models computes no yield and selects no date: its tests prove each case follows the CallTypeProto rule and that the contract carries each value (percent / 100 on the wire). VS-199 tests the maths against the same case ids. Yields are COMPOUNDED (BondInput.yield_convention default), bond-maths sections 5 and 6; a redemption between coupon dates pays its price plus the coupon accrued to that date, discounted over its period fraction (VS-198 cutoff). call_yields_golden_cases.json (LM-551) is not edited.",
+  "rule": "A FROM_DATE or PAR_CALL window whose start_date is on or before settlement redeems on the notice date, settlement + 30 calendar days, unadjusted, at that entry's price; the window is ignored if the notice date is not before the window's end. A ONE_TIME call on or before settlement is excluded. Calls starting after settlement use their start_date. MAKE_WHOLE is never a candidate. Maturity is always the last entry.",
+  "notice_days": 30,
+  "cases": [
+    {
+      "id": "aapl-3.35-2027-par-call-open",
+      "description": "Apple 3.35% 2027-02-09: the PAR_CALL window opened 2026-11-09, before settlement. It redeems on the notice date, 2026-12-31, at 100. Priced below the call price, so the worst is maturity.",
+      "inputs": {
+        "security_type": "CREDIT_BOND",
+        "coupon_rate_pct": 3.35,
+        "frequency": 2,
+        "maturity": "2027-02-09",
+        "day_count": "30/360 US",
+        "calendar": "SIFMA",
+        "settlement": "2026-12-01",
+        "clean_price": 99.717,
+        "accrued": 1.042222,
+        "dirty_price": 100.759222,
+        "w": 0.377778,
+        "yield_convention": "COMPOUNDED",
+        "call_schedule": [
+          {
+            "start_date": "2017-02-09",
+            "type": "MAKE_WHOLE",
+            "make_whole_spread_bps": 15
+          },
+          {
+            "start_date": "2026-11-09",
+            "price": 100,
+            "type": "PAR_CALL"
+          }
+        ]
+      },
+      "expected": {
+        "call_yields": [
+          {
+            "redemption_date": "2026-12-31",
+            "redemption_price": 100,
+            "call_type": "PAR_CALL",
+            "notice_date": "2026-12-31",
+            "notice_date_source": "owner-ruling:LM-556-2026-12-08",
+            "periods_to_redemption": 0.166667,
+            "redemption_amount": 101.321389,
+            "yield_pct_semiannual_bey": 6.789252
+          },
+          {
+            "redemption_date": "2027-02-09",
+            "redemption_price": 100,
+            "call_type": "UNKNOWN_CALL_TYPE",
+            "periods_to_redemption": 0.377778,
+            "redemption_amount": 101.675,
+            "yield_pct_semiannual_bey": 4.847789
+          }
+        ],
+        "yield_to_worst_date": "2027-02-09",
+        "errors": [],
+        "warnings": []
+      },
+      "tolerance": {
+        "abs": 0.0005
+      },
+      "source": "fintekkers-horizon__farm-projects-fintekkers-knowledge-bond-maths-c8759be5f1#yield"
+    },
+    {
+      "id": "cb7-one-time-on-settlement",
+      "description": "LM-551's cb7 bond with an extra ONE_TIME call dated on the settlement date, 2026-12-15, at 104.5. That call is excluded; call_yields is cb7's 4 approved entries, unchanged.",
+      "inputs": {
+        "security_type": "CREDIT_BOND",
+        "coupon_rate_pct": 7,
+        "frequency": 2,
+        "maturity": "2030-06-15",
+        "day_count": "30/360 US",
+        "calendar": "SIFMA",
+        "settlement": "2026-12-15",
+        "clean_price": 104,
+        "accrued": 0,
+        "dirty_price": 104,
+        "w": 1,
+        "yield_convention": "COMPOUNDED",
+        "call_schedule": [
+          {
+            "start_date": "2025-06-15",
+            "type": "MAKE_WHOLE"
+          },
+          {
+            "start_date": "2026-12-15",
+            "price": 104.5,
+            "type": "ONE_TIME"
+          },
+          {
+            "start_date": "2027-12-15",
+            "price": 103.5,
+            "type": "ONE_TIME"
+          },
+          {
+            "start_date": "2028-12-15",
+            "price": 101.75,
+            "type": "ONE_TIME"
+          },
+          {
+            "start_date": "2029-12-15",
+            "price": 100,
+            "type": "ONE_TIME"
+          }
+        ]
+      },
+      "expected": {
+        "call_yields": [
+          {
+            "redemption_date": "2027-12-15",
+            "redemption_price": 103.5,
+            "call_type": "ONE_TIME",
+            "yield_pct_semiannual_bey": 6.257405,
+            "lm551_case": "cb7-ytc-2027-12-15"
+          },
+          {
+            "redemption_date": "2028-12-15",
+            "redemption_price": 101.75,
+            "call_type": "ONE_TIME",
+            "yield_pct_semiannual_bey": 5.694154,
+            "lm551_case": "cb7-ytc-2028-12-15"
+          },
+          {
+            "redemption_date": "2029-12-15",
+            "redemption_price": 100,
+            "call_type": "ONE_TIME",
+            "yield_pct_semiannual_bey": 5.53459,
+            "lm551_case": "cb7-ytc-2029-12-15"
+          },
+          {
+            "redemption_date": "2030-06-15",
+            "redemption_price": 100,
+            "call_type": "UNKNOWN_CALL_TYPE",
+            "yield_pct_semiannual_bey": 5.722651,
+            "lm551_case": "cb7-ytm-2030-06-15"
+          }
+        ],
+        "yield_to_worst_date": "2029-12-15",
+        "errors": [],
+        "warnings": []
+      },
+      "tolerance": {
+        "abs": 0.0005
+      },
+      "source": "fintekkers-horizon__farm-projects-fintekkers-knowledge-bond-maths-c8759be5f1#yield"
+    },
+    {
+      "id": "cb7-from-date-opens-s-plus-1",
+      "description": "Boundary: the cb7 bond at clean 102 with a FROM_DATE window opening the day after settlement, 2026-12-16, at 102. It produces an entry on its start_date, as before LM-556.",
+      "inputs": {
+        "security_type": "CREDIT_BOND",
+        "coupon_rate_pct": 7,
+        "frequency": 2,
+        "maturity": "2030-06-15",
+        "day_count": "30/360 US",
+        "calendar": "SIFMA",
+        "settlement": "2026-12-15",
+        "clean_price": 102,
+        "accrued": 0,
+        "dirty_price": 102,
+        "w": 1,
+        "yield_convention": "COMPOUNDED",
+        "call_schedule": [
+          {
+            "start_date": "2026-12-16",
+            "price": 102,
+            "type": "FROM_DATE"
+          }
+        ]
+      },
+      "expected": {
+        "call_yields": [
+          {
+            "redemption_date": "2026-12-16",
+            "redemption_price": 102,
+            "call_type": "FROM_DATE",
+            "periods_to_redemption": 0.005556,
+            "redemption_amount": 102.019444,
+            "yield_pct_semiannual_bey": 6.98117
+          },
+          {
+            "redemption_date": "2030-06-15",
+            "redemption_price": 100,
+            "call_type": "UNKNOWN_CALL_TYPE",
+            "n": 7,
+            "yield_pct_semiannual_bey": 6.353689
+          }
+        ],
+        "yield_to_worst_date": "2030-06-15",
+        "errors": [],
+        "warnings": []
+      },
+      "tolerance": {
+        "abs": 0.0005
+      },
+      "source": "fintekkers-horizon__farm-projects-fintekkers-knowledge-bond-maths-c8759be5f1#yield"
+    }
+  ]
+}
