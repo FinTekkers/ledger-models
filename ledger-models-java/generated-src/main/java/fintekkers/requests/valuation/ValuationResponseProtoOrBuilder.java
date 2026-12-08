@@ -211,11 +211,17 @@ public interface ValuationResponseProtoOrBuilder extends
   /**
    * <pre>
    * Every redemption candidate of a callable bond (LM-551), in ascending
-   * redemption_date order: each non-make-whole call candidate on or after
-   * settlement, then maturity. Maturity is always the last entry. Filled when
-   * YIELD_TO_WORST or YIELD_TO_NEXT_CALL is requested; empty otherwise, and
-   * empty on a CALLABLE_WITHOUT_SCHEDULE error. When no call is left after
-   * settlement it holds only the maturity entry (NO_CALL_AFTER_SETTLEMENT).
+   * redemption_date order: each non-make-whole call candidate after
+   * settlement, by CallTypeProto's rules, then maturity.
+   * Maturity is always the last entry. Call exercisable at settlement
+   * (LM-556): a FROM_DATE or PAR_CALL window open at settlement uses the
+   * notice date, settlement + 30 calendar days, unadjusted, and is left out
+   * if that date is not before the window's end; a ONE_TIME call on or
+   * before settlement is left out.
+   * Filled when YIELD_TO_WORST or YIELD_TO_NEXT_CALL is requested; empty
+   * otherwise, and empty on a CALLABLE_WITHOUT_SCHEDULE error. When no
+   * candidate is left after settlement it holds only the maturity entry
+   * (NO_CALL_AFTER_SETTLEMENT).
    * </pre>
    *
    * <code>repeated .fintekkers.requests.valuation.CallYieldProto call_yields = 70;</code>
@@ -225,11 +231,17 @@ public interface ValuationResponseProtoOrBuilder extends
   /**
    * <pre>
    * Every redemption candidate of a callable bond (LM-551), in ascending
-   * redemption_date order: each non-make-whole call candidate on or after
-   * settlement, then maturity. Maturity is always the last entry. Filled when
-   * YIELD_TO_WORST or YIELD_TO_NEXT_CALL is requested; empty otherwise, and
-   * empty on a CALLABLE_WITHOUT_SCHEDULE error. When no call is left after
-   * settlement it holds only the maturity entry (NO_CALL_AFTER_SETTLEMENT).
+   * redemption_date order: each non-make-whole call candidate after
+   * settlement, by CallTypeProto's rules, then maturity.
+   * Maturity is always the last entry. Call exercisable at settlement
+   * (LM-556): a FROM_DATE or PAR_CALL window open at settlement uses the
+   * notice date, settlement + 30 calendar days, unadjusted, and is left out
+   * if that date is not before the window's end; a ONE_TIME call on or
+   * before settlement is left out.
+   * Filled when YIELD_TO_WORST or YIELD_TO_NEXT_CALL is requested; empty
+   * otherwise, and empty on a CALLABLE_WITHOUT_SCHEDULE error. When no
+   * candidate is left after settlement it holds only the maturity entry
+   * (NO_CALL_AFTER_SETTLEMENT).
    * </pre>
    *
    * <code>repeated .fintekkers.requests.valuation.CallYieldProto call_yields = 70;</code>
@@ -238,11 +250,17 @@ public interface ValuationResponseProtoOrBuilder extends
   /**
    * <pre>
    * Every redemption candidate of a callable bond (LM-551), in ascending
-   * redemption_date order: each non-make-whole call candidate on or after
-   * settlement, then maturity. Maturity is always the last entry. Filled when
-   * YIELD_TO_WORST or YIELD_TO_NEXT_CALL is requested; empty otherwise, and
-   * empty on a CALLABLE_WITHOUT_SCHEDULE error. When no call is left after
-   * settlement it holds only the maturity entry (NO_CALL_AFTER_SETTLEMENT).
+   * redemption_date order: each non-make-whole call candidate after
+   * settlement, by CallTypeProto's rules, then maturity.
+   * Maturity is always the last entry. Call exercisable at settlement
+   * (LM-556): a FROM_DATE or PAR_CALL window open at settlement uses the
+   * notice date, settlement + 30 calendar days, unadjusted, and is left out
+   * if that date is not before the window's end; a ONE_TIME call on or
+   * before settlement is left out.
+   * Filled when YIELD_TO_WORST or YIELD_TO_NEXT_CALL is requested; empty
+   * otherwise, and empty on a CALLABLE_WITHOUT_SCHEDULE error. When no
+   * candidate is left after settlement it holds only the maturity entry
+   * (NO_CALL_AFTER_SETTLEMENT).
    * </pre>
    *
    * <code>repeated .fintekkers.requests.valuation.CallYieldProto call_yields = 70;</code>
@@ -251,11 +269,17 @@ public interface ValuationResponseProtoOrBuilder extends
   /**
    * <pre>
    * Every redemption candidate of a callable bond (LM-551), in ascending
-   * redemption_date order: each non-make-whole call candidate on or after
-   * settlement, then maturity. Maturity is always the last entry. Filled when
-   * YIELD_TO_WORST or YIELD_TO_NEXT_CALL is requested; empty otherwise, and
-   * empty on a CALLABLE_WITHOUT_SCHEDULE error. When no call is left after
-   * settlement it holds only the maturity entry (NO_CALL_AFTER_SETTLEMENT).
+   * redemption_date order: each non-make-whole call candidate after
+   * settlement, by CallTypeProto's rules, then maturity.
+   * Maturity is always the last entry. Call exercisable at settlement
+   * (LM-556): a FROM_DATE or PAR_CALL window open at settlement uses the
+   * notice date, settlement + 30 calendar days, unadjusted, and is left out
+   * if that date is not before the window's end; a ONE_TIME call on or
+   * before settlement is left out.
+   * Filled when YIELD_TO_WORST or YIELD_TO_NEXT_CALL is requested; empty
+   * otherwise, and empty on a CALLABLE_WITHOUT_SCHEDULE error. When no
+   * candidate is left after settlement it holds only the maturity entry
+   * (NO_CALL_AFTER_SETTLEMENT).
    * </pre>
    *
    * <code>repeated .fintekkers.requests.valuation.CallYieldProto call_yields = 70;</code>
@@ -265,11 +289,17 @@ public interface ValuationResponseProtoOrBuilder extends
   /**
    * <pre>
    * Every redemption candidate of a callable bond (LM-551), in ascending
-   * redemption_date order: each non-make-whole call candidate on or after
-   * settlement, then maturity. Maturity is always the last entry. Filled when
-   * YIELD_TO_WORST or YIELD_TO_NEXT_CALL is requested; empty otherwise, and
-   * empty on a CALLABLE_WITHOUT_SCHEDULE error. When no call is left after
-   * settlement it holds only the maturity entry (NO_CALL_AFTER_SETTLEMENT).
+   * redemption_date order: each non-make-whole call candidate after
+   * settlement, by CallTypeProto's rules, then maturity.
+   * Maturity is always the last entry. Call exercisable at settlement
+   * (LM-556): a FROM_DATE or PAR_CALL window open at settlement uses the
+   * notice date, settlement + 30 calendar days, unadjusted, and is left out
+   * if that date is not before the window's end; a ONE_TIME call on or
+   * before settlement is left out.
+   * Filled when YIELD_TO_WORST or YIELD_TO_NEXT_CALL is requested; empty
+   * otherwise, and empty on a CALLABLE_WITHOUT_SCHEDULE error. When no
+   * candidate is left after settlement it holds only the maturity entry
+   * (NO_CALL_AFTER_SETTLEMENT).
    * </pre>
    *
    * <code>repeated .fintekkers.requests.valuation.CallYieldProto call_yields = 70;</code>

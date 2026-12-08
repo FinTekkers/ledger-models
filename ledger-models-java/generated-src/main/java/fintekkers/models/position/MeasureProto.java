@@ -1081,19 +1081,21 @@ public enum MeasureProto
    * Yield to worst (LM-551): the lowest yield over every redemption candidate
    * of a callable bond. See docs/adr/call_yields_response.md. ledger-models
    * only carries the result; valuation-service (VS-199) computes it.
-   * Candidates: each non-make-whole call candidate on or after settlement,
-   *   plus maturity. Candidate dates follow CallTypeProto's rules
-   *   (bond/call_schedule.proto): a ONE_TIME entry before settlement is
-   *   ignored, and an open FROM_DATE or PAR_CALL window at settlement uses the
-   *   settlement date. MAKE_WHOLE is excluded from worst: a MAKE_WHOLE entry
-   *   is never a candidate.
+   * Candidates: each non-make-whole call candidate after settlement, plus
+   *   maturity. Candidate dates follow CallTypeProto's rules
+   *   (bond/call_schedule.proto): a ONE_TIME entry on or before settlement is
+   *   ignored, and a FROM_DATE or PAR_CALL window open at settlement uses the
+   *   notice date, settlement + 30 calendar days, unadjusted (LM-556).
+   *   MAKE_WHOLE is excluded from worst: a MAKE_WHOLE entry is never a
+   *   candidate.
    * Formula: each candidate's yield is YIELD_TO_MATURITY's formula with N
    *   running to the candidate's redemption date and the principal F equal
    *   to its redemption price (100 at maturity). YieldToWorst is the lowest
    *   redemption_yield in ValuationResponseProto.call_yields; its date is
    *   ValuationResponseProto.yield_to_worst_date (ties: the earliest date).
-   * No call left after settlement (every non-make-whole call is before
-   *   settlement): the measure equals YIELD_TO_MATURITY, call_yields holds
+   * No call left after settlement (no non-make-whole call candidate is left
+   *   after settlement under CallTypeProto's rules): the measure equals
+   *   YIELD_TO_MATURITY, call_yields holds
    *   only the maturity entry, yield_to_worst_date is maturity_date, and
    *   summary.warnings gets NO_CALL_AFTER_SETTLEMENT.
    * Callable with an empty or make-whole-only call_schedule: the measure is
@@ -1118,14 +1120,17 @@ public enum MeasureProto
    * Yield to next call (LM-551): the yield to the first non-make-whole call
    * after settlement. See docs/adr/call_yields_response.md. ledger-models
    * only carries the result; valuation-service (VS-199) computes it.
-   * Next call: the earliest non-make-whole call candidate on or after
-   *   settlement, by CallTypeProto's rules (bond/call_schedule.proto). A
-   *   MAKE_WHOLE entry is never the next call.
+   * Next call: the earliest non-make-whole call candidate after settlement,
+   *   by CallTypeProto's rules (bond/call_schedule.proto). A FROM_DATE or
+   *   PAR_CALL window open at settlement uses the notice date, settlement + 30
+   *   calendar days, unadjusted (LM-556). A MAKE_WHOLE entry is never the next
+   *   call.
    * Formula: YIELD_TO_MATURITY's formula with N running to the next call
    *   date and the principal F equal to that call's price. It equals the
    *   redemption_yield of the first entry in ValuationResponseProto.call_yields.
-   * No call left after settlement (every non-make-whole call is before
-   *   settlement): the measure equals YIELD_TO_MATURITY, call_yields holds
+   * No call left after settlement (no non-make-whole call candidate is left
+   *   after settlement under CallTypeProto's rules): the measure equals
+   *   YIELD_TO_MATURITY, call_yields holds
    *   only the maturity entry, and summary.warnings gets
    *   NO_CALL_AFTER_SETTLEMENT.
    * Callable with an empty or make-whole-only call_schedule: the measure is
@@ -2208,19 +2213,21 @@ public enum MeasureProto
    * Yield to worst (LM-551): the lowest yield over every redemption candidate
    * of a callable bond. See docs/adr/call_yields_response.md. ledger-models
    * only carries the result; valuation-service (VS-199) computes it.
-   * Candidates: each non-make-whole call candidate on or after settlement,
-   *   plus maturity. Candidate dates follow CallTypeProto's rules
-   *   (bond/call_schedule.proto): a ONE_TIME entry before settlement is
-   *   ignored, and an open FROM_DATE or PAR_CALL window at settlement uses the
-   *   settlement date. MAKE_WHOLE is excluded from worst: a MAKE_WHOLE entry
-   *   is never a candidate.
+   * Candidates: each non-make-whole call candidate after settlement, plus
+   *   maturity. Candidate dates follow CallTypeProto's rules
+   *   (bond/call_schedule.proto): a ONE_TIME entry on or before settlement is
+   *   ignored, and a FROM_DATE or PAR_CALL window open at settlement uses the
+   *   notice date, settlement + 30 calendar days, unadjusted (LM-556).
+   *   MAKE_WHOLE is excluded from worst: a MAKE_WHOLE entry is never a
+   *   candidate.
    * Formula: each candidate's yield is YIELD_TO_MATURITY's formula with N
    *   running to the candidate's redemption date and the principal F equal
    *   to its redemption price (100 at maturity). YieldToWorst is the lowest
    *   redemption_yield in ValuationResponseProto.call_yields; its date is
    *   ValuationResponseProto.yield_to_worst_date (ties: the earliest date).
-   * No call left after settlement (every non-make-whole call is before
-   *   settlement): the measure equals YIELD_TO_MATURITY, call_yields holds
+   * No call left after settlement (no non-make-whole call candidate is left
+   *   after settlement under CallTypeProto's rules): the measure equals
+   *   YIELD_TO_MATURITY, call_yields holds
    *   only the maturity entry, yield_to_worst_date is maturity_date, and
    *   summary.warnings gets NO_CALL_AFTER_SETTLEMENT.
    * Callable with an empty or make-whole-only call_schedule: the measure is
@@ -2245,14 +2252,17 @@ public enum MeasureProto
    * Yield to next call (LM-551): the yield to the first non-make-whole call
    * after settlement. See docs/adr/call_yields_response.md. ledger-models
    * only carries the result; valuation-service (VS-199) computes it.
-   * Next call: the earliest non-make-whole call candidate on or after
-   *   settlement, by CallTypeProto's rules (bond/call_schedule.proto). A
-   *   MAKE_WHOLE entry is never the next call.
+   * Next call: the earliest non-make-whole call candidate after settlement,
+   *   by CallTypeProto's rules (bond/call_schedule.proto). A FROM_DATE or
+   *   PAR_CALL window open at settlement uses the notice date, settlement + 30
+   *   calendar days, unadjusted (LM-556). A MAKE_WHOLE entry is never the next
+   *   call.
    * Formula: YIELD_TO_MATURITY's formula with N running to the next call
    *   date and the principal F equal to that call's price. It equals the
    *   redemption_yield of the first entry in ValuationResponseProto.call_yields.
-   * No call left after settlement (every non-make-whole call is before
-   *   settlement): the measure equals YIELD_TO_MATURITY, call_yields holds
+   * No call left after settlement (no non-make-whole call candidate is left
+   *   after settlement under CallTypeProto's rules): the measure equals
+   *   YIELD_TO_MATURITY, call_yields holds
    *   only the maturity entry, and summary.warnings gets
    *   NO_CALL_AFTER_SETTLEMENT.
    * Callable with an empty or make-whole-only call_schedule: the measure is

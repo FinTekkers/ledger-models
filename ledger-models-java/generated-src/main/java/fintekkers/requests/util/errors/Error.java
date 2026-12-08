@@ -47,7 +47,9 @@ public final class Error {
     CALLABLE_WITHOUT_SCHEDULE(2),
     /**
      * <pre>
-     * On WarningProto (LM-551): every non-make-whole call is before settlement.
+     * On WarningProto (LM-551): no non-make-whole call candidate is left after
+     * settlement under CallTypeProto's rules (LM-556), e.g. every call is on
+     * or before settlement, or an open window ends within the notice period.
      * YIELD_TO_WORST and YIELD_TO_NEXT_CALL equal YIELD_TO_MATURITY and
      * call_yields holds only the maturity entry.
      * </pre>
@@ -80,7 +82,9 @@ public final class Error {
     public static final int CALLABLE_WITHOUT_SCHEDULE_VALUE = 2;
     /**
      * <pre>
-     * On WarningProto (LM-551): every non-make-whole call is before settlement.
+     * On WarningProto (LM-551): no non-make-whole call candidate is left after
+     * settlement under CallTypeProto's rules (LM-556), e.g. every call is on
+     * or before settlement, or an open window ends within the notice period.
      * YIELD_TO_WORST and YIELD_TO_NEXT_CALL equal YIELD_TO_MATURITY and
      * call_yields holds only the maturity entry.
      * </pre>

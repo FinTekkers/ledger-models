@@ -19,7 +19,7 @@ Callable credit bonds are quoted by yield to worst or yield to call. FinTekkers 
 
 The `measure.proto`, `valuation_response.proto` and `error.proto` comments are the spec. In short:
 
-- **`YIELD_TO_WORST`**: the lowest yield over each non-make-whole call candidate on or after settlement, plus maturity. Candidate dates follow `CallTypeProto`'s rules. MAKE_WHOLE is excluded from worst, as in `call_schedule.proto` and VS-199.
+- **`YIELD_TO_WORST`**: the lowest yield over each non-make-whole call candidate after settlement, plus maturity. Candidate dates follow `CallTypeProto`'s rules: a window open at settlement uses the notice date, settlement + 30 calendar days, and a `ONE_TIME` call on or before settlement is ignored (LM-556, [call_at_settlement.md](call_at_settlement.md)). MAKE_WHOLE is excluded from worst, as in `call_schedule.proto` and VS-199.
 - **`YIELD_TO_NEXT_CALL`**: the yield to the first non-make-whole call after settlement.
 - Both use `YIELD_TO_MATURITY`'s formula with N running to the redemption date and the redemption price as principal, in its units (decimal, 0-1 scale).
 - Both apply to `CREDIT_BOND` and its children (`catalog/measures.json`).
@@ -51,11 +51,11 @@ Example: a 7% semi-annual bond due 2030-06-15, settlement 2026-12-15, clean 104,
 | Case | Measures | `call_yields` | Summary |
 |---|---|---|---|
 | Callable, empty or MAKE_WHOLE-only schedule | absent | empty | error `CALLABLE_WITHOUT_SCHEDULE` |
-| Every non-make-whole call before settlement | equal `YIELD_TO_MATURITY` | maturity entry only | warning `NO_CALL_AFTER_SETTLEMENT` |
+| No non-make-whole call candidate left after settlement (LM-556) | equal `YIELD_TO_MATURITY` | maturity entry only | warning `NO_CALL_AFTER_SETTLEMENT` |
 | Not callable | equal `YIELD_TO_MATURITY` | maturity entry only | none |
 
 - `CALLABLE_WITHOUT_SCHEDULE` is used on `ErrorProto`. A bond marked callable with nothing to price is an input problem, never a silent yield to maturity.
-- `NO_CALL_AFTER_SETTLEMENT` is used on `WarningProto`. The bond was callable, but every call has passed, so yield to maturity is the right answer; the warning says why.
+- `NO_CALL_AFTER_SETTLEMENT` is used on `WarningProto`. The bond was callable, but no call candidate is left (every call is on or before settlement, or an open window ends within the notice period), so yield to maturity is the right answer; the warning says why.
 - The ErrorProto/WarningProto scoping lives in the comments only: `ErrorCode` is already shared by both messages.
 
 ### Ties

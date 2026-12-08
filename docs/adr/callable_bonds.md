@@ -88,9 +88,9 @@ repeated bond.CallScheduleEntryProto call_schedule = 12;
 The comments on `CallTypeProto` and `CallScheduleEntryProto` are the spec. VS-199 and MDI-189 must match them:
 
 - A call is priced as a bullet at the call price: the bond redeems at `price` on the call date, with no coupons after it.
-- `ONE_TIME` is callable on `start_date` only. A `ONE_TIME` entry whose `start_date` is before settlement is ignored.
+- `ONE_TIME` is callable on `start_date` only. A `ONE_TIME` entry whose `start_date` is on or before settlement is ignored (LM-556).
 - `FROM_DATE` and `PAR_CALL` are callable from `start_date` up to the next entry's `start_date`, or to `maturity_date` for the last entry. A window whose end is on or before settlement is ignored.
-- **Open window at settlement:** when settlement falls inside an open `FROM_DATE` or `PAR_CALL` window, the candidate date is the settlement date, at that entry's price. Notice periods are not modelled.
+- **Call exercisable at settlement (LM-556, replaces LM-550's settlement-date rule):** a `FROM_DATE` or `PAR_CALL` window whose `start_date` is on or before settlement uses the notice date, settlement + 30 calendar days, unadjusted, at that entry's price. The window is ignored if the notice date is not before its end. A window opening after settlement uses its `start_date`. The 30 days is a fixed convention; bond-specific notice periods are not modelled. See [call_at_settlement.md](call_at_settlement.md).
 - `PAR_CALL` has `price` = 100 by convention; wrappers do not enforce it.
 - `MAKE_WHOLE` is excluded from worst. Its `price` is the floor, usually 100: the call price is max(price, make-whole PV). The PV discounts the remaining flows at the reference Treasury + `make_whole_spread_bps` (50 = T+50 bps), up to the first `PAR_CALL` date, or to maturity if there is none.
 - Writers list entries in ascending `start_date` order. Wrappers do not sort or validate; the security validators check the call terms (LM-552, [call_schedule_validation.md](call_schedule_validation.md)).

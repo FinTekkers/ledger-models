@@ -13,14 +13,18 @@ package fintekkers.models.security.bond;
  * - A call is priced as a bullet: the bond redeems at the entry's price on
  *   the call date, with no coupons after that date.
  * - ONE_TIME is callable on start_date only. A ONE_TIME entry whose
- *   start_date is before settlement is ignored.
+ *   start_date is on or before settlement is ignored.
  * - FROM_DATE and PAR_CALL open a window: callable on any date from
  *   start_date up to the next entry's start_date, or up to the bond's
  *   maturity_date for the last entry. A window whose end is on or before
  *   settlement is ignored.
- * - Open window at settlement: when settlement falls inside an open FROM_DATE
- *   or PAR_CALL window, the candidate call date is the settlement date, at
- *   that entry's price. Notice periods are not modelled.
+ * - Call exercisable at settlement (LM-556): a FROM_DATE or PAR_CALL window
+ *   whose start_date is on or before settlement uses the notice date, at that
+ *   entry's price. The notice date is settlement + 30 calendar days,
+ *   unadjusted (never rolled to a business day). The window is ignored if the
+ *   notice date is not before the window's end. A window opening after
+ *   settlement uses its start_date, as before. The 30 days is a fixed
+ *   convention: bond-specific notice periods are not modelled.
  * - MAKE_WHOLE is excluded from worst: readers never use a MAKE_WHOLE entry
  *   as a yield-to-worst candidate.
  * - Writers list entries in ascending start_date order. Wrappers do not sort,

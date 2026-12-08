@@ -3,8 +3,10 @@
 # MDI-189 code to them), and the ADR supersedes the old out-of-scope
 # decision. Fails when:
 #   - bond/call_schedule.proto: the CallTypeProto comment no longer states the
-#     bullet rule, the ONE_TIME-before-settlement rule, the open-window rule
-#     at settlement or the MAKE_WHOLE exclusion from worst; the PAR_CALL
+#     bullet rule, the ONE_TIME-on-or-before-settlement rule, LM-556's
+#     notice-date rule for a window open at settlement or the MAKE_WHOLE
+#     exclusion from worst, or it states the old settlement-date rule (LM-556
+#     replaced it: exactly one rule); the PAR_CALL
 #     comment no longer says wrappers do not enforce price 100; the
 #     MAKE_WHOLE comment no longer states the PV horizon; or the price comment
 #     in CallScheduleEntryProto no longer says what price means on MAKE_WHOLE;
@@ -42,14 +44,20 @@ problem() { echo "lm550-proto-comments: $1" >&2; fail=1; }
 
 # need <text> <fixed string> <what>
 need() { grep -qF -- "$2" <<<"$1" || problem "$3"; }
+# reject <text> <fixed string> <what>
+reject() { ! grep -qF -- "$2" <<<"$1" || problem "$3"; }
 
 types="$(above "$schedule" 'enum CallTypeProto ')" || problem 'call_schedule.proto has no CallTypeProto'
 need "$types" 'A call is priced as a bullet: the bond redeems at the entry'"'"'s price on the call date' \
   'the CallTypeProto comment no longer says a call is priced as a bullet at the call price'
-need "$types" 'A ONE_TIME entry whose start_date is before settlement is ignored.' \
-  'the CallTypeProto comment no longer says a ONE_TIME entry before settlement is ignored'
-need "$types" 'when settlement falls inside an open FROM_DATE or PAR_CALL window, the candidate call date is the settlement date, at that entry'"'"'s price.' \
-  'the CallTypeProto comment no longer states the open-window rule at settlement'
+need "$types" 'A ONE_TIME entry whose start_date is on or before settlement is ignored.' \
+  'the CallTypeProto comment no longer says a ONE_TIME entry on or before settlement is ignored'
+need "$types" 'a FROM_DATE or PAR_CALL window whose start_date is on or before settlement uses the notice date, at that entry'"'"'s price. The notice date is settlement + 30 calendar days, unadjusted' \
+  'the CallTypeProto comment no longer states the notice-date rule for a window open at settlement (LM-556)'
+need "$types" 'The window is ignored if the notice date is not before the window'"'"'s end.' \
+  'the CallTypeProto comment no longer says a window ending on or before the notice date is ignored (LM-556)'
+reject "$types" 'the candidate call date is the settlement date' \
+  'the CallTypeProto comment states the old settlement-date rule for an open window: LM-556 replaced it'
 need "$types" 'MAKE_WHOLE is excluded from worst' \
   'the CallTypeProto comment no longer says MAKE_WHOLE is excluded from worst'
 
