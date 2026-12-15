@@ -113,7 +113,7 @@ public enum Measure {
             "TIPS only; for nominal bonds it returns the same value as YIELD_TO_MATURITY."),
 
     INFLATION_ADJUSTED_PRINCIPAL("TIPS principal adjusted for cumulative CPI change since issuance, " +
-            "with the deflation floor. " +
+            "unfloored; the par floor applies only to principal at maturity. " +
             "See MeasureProto.INFLATION_ADJUSTED_PRINCIPAL for the spec; computed by valuation-service. " +
             "TIPS only."),
 

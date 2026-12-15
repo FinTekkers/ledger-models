@@ -18,7 +18,7 @@ Each comment now describes current behaviour. Where an intended check is not yet
 | ID | Field | Decision |
 |---|---|---|
 | L1 / D1 | `BondDetailsProto.coupon_rate` | **Percent**: `6.0` = 6%, `0.625` = 0.625%. Not a decimal fraction: valuation-service rejects values in (0, 0.1) as decimal-fraction mistakes. |
-| L2 | `TipsInput.current_cpi` | `adjusted_principal = max(face_value * index_ratio, face_value)` (deflation floor at par), matching `MeasureProto.INFLATION_ADJUSTED_PRINCIPAL`. |
+| L2 | `TipsInput.current_cpi` | `adjusted_principal = face_value * index_ratio` (unfloored), matching `MeasureProto.INFLATION_ADJUSTED_PRINCIPAL`. The par floor applies only to the principal row at maturity in `PRESENT_VALUE_CASHFLOWS` (LM-562). |
 | L3 / D2 | `YieldCurveInput.index` | **Relaxed**: should match the FRN's `reference_rate_index`, but is not read or validated today. Check tracked in **VS-74**. |
 | L4 / D3 | `BondInput.security` | **Relaxed**: intended `TREASURY_NOTE` with `coupon_type FIXED`, but any `product_type` is accepted and `coupon_type` is ignored today. `dated_date` is not read today. Check tracked in **VS-69**. |
 | L5 / D4 | `ValuationRequestProto.reference_rate_input` | **Decimal fraction**: `0.0533` = 5.33%. valuation-service currently also tolerates values > 1 as percent; that is a tolerance, not a second unit. When absent, valuation-service defaults to `0.0533`. |

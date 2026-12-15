@@ -1,0 +1,151 @@
+{
+  "item": "LM-562",
+  "note": "Snapshot from main (db3697d0) before LM-562. lm562_undo swaps each proto_swaps 'after' text (as LM-562 left it) back to 'before' (main's text), and sets each catalog_swaps key back to 'before'. test_lm562_tips_floor.py checks the undo gives back main's measure.proto byte for byte and its catalog canonically.",
+  "main_measure_proto_sha256": "79abb7b675e4416ae60a80d43a33c5ac64cf1a2a9a1d9e149c1b26b2cbb75763",
+  "main_catalog_canonical_sha256": "9f94d9f68dce63156c9610b21443c91c044bd23b9d79a7040b1f5c6d8851e6fd",
+  "proto_swaps": [
+    {
+      "after": "  //   value: it applies only to the principal row at maturity in\n  //   PRESENT_VALUE_CASHFLOWS. ACCRUED_INTEREST is the TIPS\n",
+      "before": "  //   value (see INFLATION_ADJUSTED_PRINCIPAL). ACCRUED_INTEREST is the TIPS\n"
+    },
+    {
+      "after": "  //   Deflation floor: not applied. It applies only to the principal row at\n  //     maturity in PRESENT_VALUE_CASHFLOWS, never to the basis.\n",
+      "before": "  //   Deflation floor: not applied. It applies only to final principal\n  //     (INFLATION_ADJUSTED_PRINCIPAL), never to the basis.\n"
+    },
+    {
+      "after": "  //   - No deflation floor: the yield is solved in real terms on the unfloored\n  //     index ratio, so the principal at k = N is face × index_ratio and the\n  //     yield does not change with CPI (31 CFR 356 Appendix B III, and market\n  //     practice). The par floor at maturity is a separate deflation option\n  //     (FEDS 2011-58) and is not part of the yield.\n",
+      "before": ""
+    },
+    {
+      "after": "  //   adjusted_principal = face_value * index_ratio\n  //   No deflation floor: an index ratio below 1 gives a principal below face\n  //   (31 CFR 356 Appendix B II.B). INDEX_RATIO and MARKET_VALUE are unfloored\n  //   too.\n",
+      "before": "  //   adjusted_principal = max(face_value * index_ratio, face_value)\n  //   The max() enforces the deflation floor: at maturity, TIPS redeem at no less\n  //   than the original face value, even if CPI has fallen. The floor applies\n  //   to this measure only; INDEX_RATIO and MARKET_VALUE are unfloored.\n"
+    },
+    {
+      "after": "  //   - Coupons use this unfloored principal: each coupon is\n  //     face_value * index_ratio * the real coupon rate per period\n  //     (31 CFR 356 Appendix B II.B).\n  //   - The par floor applies only to the principal row at maturity in\n  //     PRESENT_VALUE_CASHFLOWS: Treasury pays no less than par at maturity\n  //     (31 CFR 356.30(b)). It never applies to this measure.\n",
+      "before": "  //   - Deflation floor applies only to the principal at maturity; interim coupons\n  //     use the raw (potentially deflated) adjusted principal.\n"
+    },
+    {
+      "after": "  //   - TIPS deflation floor: the principal row at maturity is\n  //     principal x max(ratio, 1), with ratio at maturity (31 CFR 356.30(b)).\n  //     Coupon rows are unfloored: principal x ratio(t) x coupon rate per period.\n",
+      "before": ""
+    },
+    {
+      "after": "  //     applies only to the principal row at maturity in\n  //     PRESENT_VALUE_CASHFLOWS.\n",
+      "before": "  //     belongs to INFLATION_ADJUSTED_PRINCIPAL only.\n"
+    },
+    {
+      "after": "  //   - No deflation floor: the result may be negative. The floor applies only\n  //     to the principal row at maturity in PRESENT_VALUE_CASHFLOWS.\n",
+      "before": "  //   - No deflation floor: the result may be negative. The floor belongs to\n  //     INFLATION_ADJUSTED_PRINCIPAL only.\n"
+    }
+  ],
+  "catalog_swaps": [
+    {
+      "measure": "ADJUSTED_COST_BASIS",
+      "key": "model_assumptions",
+      "after": [
+        "Accrual start: from each lot's open_date plus the product's settlement lag (e.g. T+1 for Treasuries)",
+        "Elections: CostBasisInput.elections, copied from PortfolioProto.amortisation_elections; unset fields use the defaults (PREMIUM_ELECTED, AT_DISPOSITION, RATABLE, and short_term_discount_accrual RATABLE)",
+        "TIPS: amortise in real terms, then multiply by the index ratio at the valuation date, giving a figure per 100 original face in nominal dollars",
+        "TIPS accrual start: from each lot's open_date plus the product's settlement lag, on real principal; valuation-service owns the settlement lag and lots carry no settlement field",
+        "TIPS elections: premium and market discount accrue or not per the elections, as in the fixed-rate rules",
+        "TIPS CPI: only the m-3 and m-2 readings for the valuation date in TipsInput.cpi; extra lot months there serve PROFIT_LOSS and are ignored here",
+        "TIPS rounding: the index ratio is INDEX_RATIO, rounded to 5 decimals per 31 CFR 356 Appendix B. real_acb_i, the weighted average and the result are not rounded further",
+        "TIPS deflation floor: not applied. It applies only to the principal row at maturity in PRESENT_VALUE_CASHFLOWS, never to the basis",
+        "FRN: use the equivalent fixed rate from the fixing at settlement",
+        "Treasury FRN (frn_extension.reference_rate_index T_BILL_13_WEEK, LM-383): inputs are FrnInput.cost_basis (lots and elections) and FrnInput.fixings",
+        "Treasury FRN per lot: amortise each lot as the equivalent fixed-rate instrument, using the same constant-yield, elections and de minimis rules as the fixed-rate bonds",
+        "Treasury FRN coupon: the lot's equivalent fixed coupon, as a decimal fraction, is coupon_i = MMY(fixing_i) + spread / 10000. fixing_i is the fixing in effect at the lot's accrual start, i.e. the FrnInput.fixings entry with the latest fixing_date on or before it; spread is frn_extension.spread, in basis points",
+        "Treasury FRN OID: the fixing in effect on bond_details.issue_date (the latest fixing_date on or before it) sets the issue-date OID schedule",
+        "Treasury FRN resets: later coupon resets do not change a lot's schedule",
+        "Treasury FRN conversion: fixings.rate is the published high discount rate in percent (see ReferenceRateFixingProto.rate). valuation-service converts it to the money-market yield, on a 360-day basis: MMY = 360 * d / (360 - d * t), where d = rate / 100 and t = bill_maturity_date - bill_issue_date, in days, both from the same fixing. bill_issue_date is the chosen auction's own issue date, so a reopened bill counts from the reopening. Example: rate 4.215, t 91 -> d = 0.04215, MMY = 360 * 0.04215 / (360 - 0.04215 * 91) = 0.042604 (rounded here only)",
+        "Treasury FRN missing data: no fixing on or before a needed date (a lot's accrual start, or the issue date) makes the request invalid",
+        "SOFR FRN (frn_extension.reference_rate_index SOFR, LM-536; a CORP_BOND or AGENCY with frn_extension): as the Treasury FRN, with coupon_i = rate(fixing_i) / 100 + spread / 10000 on an actual/360 basis and no MMY conversion. fixing_i is the daily fixing with the latest fixing_date on or before the lot's accrual start",
+        "FED_FUNDS FRN (frn_extension.reference_rate_index FED_FUNDS, LM-536; a CORP_BOND or AGENCY with frn_extension): as the SOFR FRN. fixings.rate is the effective rate in percent as the New York Fed publishes it",
+        "SOFR and FED_FUNDS FRN model simplification: a real note accrues on the daily rates compounded (or averaged) in arrears; this measure uses the single fixing at the lot's accrual start instead",
+        "TBILL (IRC §§1281–1283, LM-536): inputs are BondInput.cost_basis. Acquisition discount is 100 - price_i. Ratable by default (§1283(b)(1)): acb_i = price_i + (100 - price_i) * d_held_i / d_total_i, days from the lot's acquisition to the valuation date over days from acquisition to maturity. With short_term_discount_accrual = CONSTANT_YIELD (the §1283(b)(2) election), constant yield compounding daily: acb_i = price_i * (100 / price_i) ^ (d_held_i / d_total_i). No OID, premium, market-discount or de minimis rules; the measure always reports the accrued basis, whatever the holder's §1281 status",
+        "TBILL election: short_term_discount_accrual is separate from market_discount_accrual, the §1276(b)(2) bond election that takes effect only with INCLUDE_CURRENTLY; §1283(b)(2) needs no inclusion election",
+        "STRIPS (IRC §1286, LM-536): inputs are BondInput.cost_basis. Each lot is an OID bond issued on its purchase date at its purchase price: OID = 100 - price_i, accreted at constant yield to 100 at maturity. The de minimis rule applies (Treas. Reg. §1.1286-1(a)); the premium and market-discount elections do not",
+        "Equities (COMMON_STOCK, PREFERRED_STOCK, ADR, ETF; LM-536): equal to UNADJUSTED_COST_BASIS, read from ValuationRequestProto.position_input; CostBasisInput and the elections are not read, and EquityInput has no cost-basis field. UNADJUSTED_COST_BASIS absent: the measure is absent, with a warning, never 0. Owner ruling, 29 Oct 2026; reviewed when corporate actions land (splits, return of capital, spin-offs)",
+        "No lots: the measure is absent, with a \"no open lots\" warning, never 0"
+      ],
+      "before": [
+        "Accrual start: from each lot's open_date plus the product's settlement lag (e.g. T+1 for Treasuries)",
+        "Elections: CostBasisInput.elections, copied from PortfolioProto.amortisation_elections; unset fields use the defaults (PREMIUM_ELECTED, AT_DISPOSITION, RATABLE, and short_term_discount_accrual RATABLE)",
+        "TIPS: amortise in real terms, then multiply by the index ratio at the valuation date, giving a figure per 100 original face in nominal dollars",
+        "TIPS accrual start: from each lot's open_date plus the product's settlement lag, on real principal; valuation-service owns the settlement lag and lots carry no settlement field",
+        "TIPS elections: premium and market discount accrue or not per the elections, as in the fixed-rate rules",
+        "TIPS CPI: only the m-3 and m-2 readings for the valuation date in TipsInput.cpi; extra lot months there serve PROFIT_LOSS and are ignored here",
+        "TIPS rounding: the index ratio is INDEX_RATIO, rounded to 5 decimals per 31 CFR 356 Appendix B. real_acb_i, the weighted average and the result are not rounded further",
+        "TIPS deflation floor: not applied. It applies only to final principal (INFLATION_ADJUSTED_PRINCIPAL), never to the basis",
+        "FRN: use the equivalent fixed rate from the fixing at settlement",
+        "Treasury FRN (frn_extension.reference_rate_index T_BILL_13_WEEK, LM-383): inputs are FrnInput.cost_basis (lots and elections) and FrnInput.fixings",
+        "Treasury FRN per lot: amortise each lot as the equivalent fixed-rate instrument, using the same constant-yield, elections and de minimis rules as the fixed-rate bonds",
+        "Treasury FRN coupon: the lot's equivalent fixed coupon, as a decimal fraction, is coupon_i = MMY(fixing_i) + spread / 10000. fixing_i is the fixing in effect at the lot's accrual start, i.e. the FrnInput.fixings entry with the latest fixing_date on or before it; spread is frn_extension.spread, in basis points",
+        "Treasury FRN OID: the fixing in effect on bond_details.issue_date (the latest fixing_date on or before it) sets the issue-date OID schedule",
+        "Treasury FRN resets: later coupon resets do not change a lot's schedule",
+        "Treasury FRN conversion: fixings.rate is the published high discount rate in percent (see ReferenceRateFixingProto.rate). valuation-service converts it to the money-market yield, on a 360-day basis: MMY = 360 * d / (360 - d * t), where d = rate / 100 and t = bill_maturity_date - bill_issue_date, in days, both from the same fixing. bill_issue_date is the chosen auction's own issue date, so a reopened bill counts from the reopening. Example: rate 4.215, t 91 -> d = 0.04215, MMY = 360 * 0.04215 / (360 - 0.04215 * 91) = 0.042604 (rounded here only)",
+        "Treasury FRN missing data: no fixing on or before a needed date (a lot's accrual start, or the issue date) makes the request invalid",
+        "SOFR FRN (frn_extension.reference_rate_index SOFR, LM-536; a CORP_BOND or AGENCY with frn_extension): as the Treasury FRN, with coupon_i = rate(fixing_i) / 100 + spread / 10000 on an actual/360 basis and no MMY conversion. fixing_i is the daily fixing with the latest fixing_date on or before the lot's accrual start",
+        "FED_FUNDS FRN (frn_extension.reference_rate_index FED_FUNDS, LM-536; a CORP_BOND or AGENCY with frn_extension): as the SOFR FRN. fixings.rate is the effective rate in percent as the New York Fed publishes it",
+        "SOFR and FED_FUNDS FRN model simplification: a real note accrues on the daily rates compounded (or averaged) in arrears; this measure uses the single fixing at the lot's accrual start instead",
+        "TBILL (IRC §§1281–1283, LM-536): inputs are BondInput.cost_basis. Acquisition discount is 100 - price_i. Ratable by default (§1283(b)(1)): acb_i = price_i + (100 - price_i) * d_held_i / d_total_i, days from the lot's acquisition to the valuation date over days from acquisition to maturity. With short_term_discount_accrual = CONSTANT_YIELD (the §1283(b)(2) election), constant yield compounding daily: acb_i = price_i * (100 / price_i) ^ (d_held_i / d_total_i). No OID, premium, market-discount or de minimis rules; the measure always reports the accrued basis, whatever the holder's §1281 status",
+        "TBILL election: short_term_discount_accrual is separate from market_discount_accrual, the §1276(b)(2) bond election that takes effect only with INCLUDE_CURRENTLY; §1283(b)(2) needs no inclusion election",
+        "STRIPS (IRC §1286, LM-536): inputs are BondInput.cost_basis. Each lot is an OID bond issued on its purchase date at its purchase price: OID = 100 - price_i, accreted at constant yield to 100 at maturity. The de minimis rule applies (Treas. Reg. §1.1286-1(a)); the premium and market-discount elections do not",
+        "Equities (COMMON_STOCK, PREFERRED_STOCK, ADR, ETF; LM-536): equal to UNADJUSTED_COST_BASIS, read from ValuationRequestProto.position_input; CostBasisInput and the elections are not read, and EquityInput has no cost-basis field. UNADJUSTED_COST_BASIS absent: the measure is absent, with a warning, never 0. Owner ruling, 29 Oct 2026; reviewed when corporate actions land (splits, return of capital, spin-offs)",
+        "No lots: the measure is absent, with a \"no open lots\" warning, never 0"
+      ]
+    },
+    {
+      "measure": "REAL_YIELD",
+      "key": "model_assumptions",
+      "after": [
+        "Same solver and conventions as YIELD_TO_MATURITY",
+        "The dirty real price is scaled by the same index ratio as the cash flows, so the result is the true real yield and does not change with CPI",
+        "Street/SIFMA stub convention: w = DSC/E, the stub fraction to the next coupon (DSC = days from settlement to the next coupon, E = days in the coupon period); flow k falls at k−1+w periods; the real yield is solved so the discounted inflation-adjusted flows equal the dirty real price (clean + real accrued on ACT/ACT ICMA, the Treasury rule) × index_ratio. The price input is the clean price.",
+        "Real accrued: accrued on ACT/ACT ICMA, the Treasury rule for TIPS, on the real coupon per 100 real face, scaled by index_ratio together with the clean price",
+        "No deflation floor: the yield is solved in real terms on the unfloored index ratio, so the principal at k = N is face × index_ratio and the yield does not change with CPI (31 CFR 356 Appendix B III, and market practice). The par floor at maturity is a separate deflation option (FEDS 2011-58) and is not part of the yield"
+      ],
+      "before": [
+        "Same solver and conventions as YIELD_TO_MATURITY",
+        "The dirty real price is scaled by the same index ratio as the cash flows, so the result is the true real yield and does not change with CPI",
+        "Street/SIFMA stub convention: w = DSC/E, the stub fraction to the next coupon (DSC = days from settlement to the next coupon, E = days in the coupon period); flow k falls at k−1+w periods; the real yield is solved so the discounted inflation-adjusted flows equal the dirty real price (clean + real accrued on ACT/ACT ICMA, the Treasury rule) × index_ratio. The price input is the clean price.",
+        "Real accrued: accrued on ACT/ACT ICMA, the Treasury rule for TIPS, on the real coupon per 100 real face, scaled by index_ratio together with the clean price"
+      ]
+    },
+    {
+      "measure": "INFLATION_ADJUSTED_PRINCIPAL",
+      "key": "formula",
+      "after": "adjusted_principal = face_value * index_ratio",
+      "before": "adjusted_principal = max(face_value * index_ratio, face_value)"
+    },
+    {
+      "measure": "INFLATION_ADJUSTED_PRINCIPAL",
+      "key": "model_assumptions",
+      "after": [
+        "Uses base_cpi from the security's tips_extension and the reference CPI from TipsInput.cpi",
+        "No deflation floor: an index ratio below 1 gives a principal below face (31 CFR 356 Appendix B II.B)",
+        "Coupons use this unfloored principal: each coupon is face_value * index_ratio * the real coupon rate per period (31 CFR 356 Appendix B II.B)",
+        "The par floor applies only to the principal row at maturity in PRESENT_VALUE_CASHFLOWS: Treasury pays no less than par at maturity (31 CFR 356.30(b)). It never applies to this measure"
+      ],
+      "before": [
+        "Uses base_cpi from the security's tips_extension and the reference CPI from TipsInput.cpi",
+        "Deflation floor applies only to the principal at maturity; interim coupons use the raw adjusted principal"
+      ]
+    },
+    {
+      "measure": "INDEX_RATIO",
+      "key": "model_assumptions",
+      "after": [
+        "Reference CPI from TipsInput.cpi",
+        "Rounding: computed from the rounded REFERENCE_CPI and rounded to 5 decimals (half up) per 31 CFR 356 Appendix B. Every measure that uses the index ratio (MARKET_VALUE, ADJUSTED_COST_BASIS, INFLATION_ADJUSTED_PRINCIPAL, REAL_YIELD, PRESENT_VALUE, PROFIT_LOSS) uses this rounded ratio",
+        "Unfloored: the deflation floor applies only to the principal row at maturity in PRESENT_VALUE_CASHFLOWS",
+        "Unpublished CPI-U month (31 CFR 356 Appendix B): uses the REFERENCE_CPI fallback. A month is unreported when it is absent by the last day of the following month, and is filled with CPI(last) x (CPI(last) / CPI(last - 12))^(k / 12), where CPI(last) is the last reported month and k is the months since the last reported month. The fallback index is rounded to 3 decimals; the ratio is then computed from the resulting RefCPI and rounded as above. A response that uses it carries a warning naming the filled month and saying the Appendix B fallback was used. A missing formula input (e.g. CPI(last - 12)) or a month still inside its window is an error naming the month. Callers must send CPI(last - 12) in MonthlyIndexReadings"
+      ],
+      "before": [
+        "Reference CPI from TipsInput.cpi",
+        "Rounding: computed from the rounded REFERENCE_CPI and rounded to 5 decimals (half up) per 31 CFR 356 Appendix B. Every measure that uses the index ratio (MARKET_VALUE, ADJUSTED_COST_BASIS, INFLATION_ADJUSTED_PRINCIPAL, REAL_YIELD, PRESENT_VALUE, PROFIT_LOSS) uses this rounded ratio",
+        "Unfloored: the deflation floor applies to INFLATION_ADJUSTED_PRINCIPAL only",
+        "Unpublished CPI-U month (31 CFR 356 Appendix B): uses the REFERENCE_CPI fallback. A month is unreported when it is absent by the last day of the following month, and is filled with CPI(last) x (CPI(last) / CPI(last - 12))^(k / 12), where CPI(last) is the last reported month and k is the months since the last reported month. The fallback index is rounded to 3 decimals; the ratio is then computed from the resulting RefCPI and rounded as above. A response that uses it carries a warning naming the filled month and saying the Appendix B fallback was used. A missing formula input (e.g. CPI(last - 12)) or a month still inside its window is an error naming the month. Callers must send CPI(last - 12) in MonthlyIndexReadings"
+      ]
+    }
+  ]
+}

@@ -15,6 +15,7 @@ from pathlib import Path
 
 import lm529_undo
 import lm536_undo
+import lm562_undo
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -109,7 +110,8 @@ def test_every_line_of_mains_block_is_kept_in_order_except_the_replaced_ones():
                 "  //   AGENCY, MUNI_BOND, TIPS, TREASURY_FRN.\n"}
     old = [line for line in BEFORE["measure_proto_block"].splitlines(keepends=True) if line not in replaced]
     assert len(old) == len(BEFORE["measure_proto_block"].splitlines()) - len(replaced)
-    rest = iter(lm536_undo.block(MEASURE_PROTO.read_text()).splitlines(keepends=True))
+    # LM-562 rewrote the deflation-floor line; swap it back first.
+    rest = iter(lm536_undo.block(lm562_undo.undo_proto(MEASURE_PROTO.read_text())).splitlines(keepends=True))
     assert all(line in rest for line in old)
 
 

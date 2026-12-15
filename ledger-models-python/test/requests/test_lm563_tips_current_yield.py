@@ -12,6 +12,7 @@ from pathlib import Path
 
 import pytest
 
+import lm562_undo
 import lm563_undo
 from fintekkers.models.position.measure_pb2 import MeasureProto
 
@@ -100,10 +101,12 @@ def test_current_yield_enum_value_unchanged():
 
 
 def test_undo_gives_back_main():
-    assert lm563_undo.undo_proto(_proto()) == _at_base(f"ledger-models-protos/{MEASURE}")
+    # LM-562's later TIPS deflation-floor text is swapped back first.
+    assert lm563_undo.undo_proto(lm562_undo.undo_proto(_proto())) == _at_base(f"ledger-models-protos/{MEASURE}")
     base = json.loads(_at_base("ledger-models-protos/catalog/measures.json"))
     for path in CATALOGS:
-        assert lm563_undo.undo_catalog(json.loads(path.read_text())) == base, path
+        undone = lm563_undo.undo_catalog(lm562_undo.undo_catalog(json.loads(path.read_text())))
+        assert undone == base, path
 
 
 def test_undo_is_idempotent():

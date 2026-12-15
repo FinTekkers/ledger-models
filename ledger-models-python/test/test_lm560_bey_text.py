@@ -15,6 +15,7 @@ from pathlib import Path
 
 import lm551_undo
 import lm560_undo
+import lm562_undo
 import pytest
 
 from fintekkers.models.position.measure_pb2 import MeasureProto
@@ -31,7 +32,8 @@ CATALOGS = [
 ]
 CATALOG_IDS = [str(p.relative_to(REPO_ROOT)) for p in CATALOGS]
 NAME = "BOND_EQUIVALENT_YIELD"
-# measure.proto on main at 8e3fb3b7.
+# measure.proto on main at 8e3fb3b7. LM-562 merged after LM-560: lm562_undo
+# swaps its TIPS text back first, so these checks see LM-560's text alone.
 MAIN_MEASURE_PROTO_SHA256 = "f582263c42a96cf2e3246603c1e5933856836005c12016684b43bb3487109105"
 
 # The CFR rule, word for word in the proto comment and every catalog entry.
@@ -124,7 +126,7 @@ def test_enum_value_unchanged():
 
 
 def test_undo_gives_main_measure_proto():
-    undone = lm560_undo.undo_proto(MEASURE_PROTO.read_text())
+    undone = lm560_undo.undo_proto(lm562_undo.undo_proto(MEASURE_PROTO.read_text()))
     assert hashlib.sha256(undone.encode()).hexdigest() == MAIN_MEASURE_PROTO_SHA256
 
 
@@ -137,14 +139,14 @@ def test_undo_proto_leaves_other_text_unchanged():
 
 @pytest.mark.parametrize("path", CATALOGS, ids=CATALOG_IDS)
 def test_undo_gives_main_catalog(path):
-    undone = lm560_undo.undo_catalog(json.loads(path.read_text()))
+    undone = lm560_undo.undo_catalog(lm562_undo.undo_catalog(json.loads(path.read_text())))
     # lm560_undo.BEFORE is test-fixtures/catalog/lm-560-before.json.
     assert undone == lm560_undo.BEFORE
 
 
 @pytest.mark.parametrize("path", CATALOGS, ids=CATALOG_IDS)
 def test_only_the_bey_text_fields_differ(path):
-    current = {m["name"]: m for m in json.loads(path.read_text())["measures"]}
+    current = {m["name"]: m for m in lm562_undo.undo_catalog(json.loads(path.read_text()))["measures"]}
     before = {m["name"]: m for m in lm560_undo.BEFORE["measures"]}
     assert list(current) == list(before)
     changed = {
