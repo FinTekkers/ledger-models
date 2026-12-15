@@ -192,7 +192,8 @@ pub enum MeasureProto {
     ///                = clean_price / 100 * index_ratio * directed_quantity + ACCRUED_INTEREST
     ///    Where index_ratio is INDEX_RATIO: rounded to 5 decimals per 31 CFR 356
     ///    Appendix B, and unfloored. The deflation floor does not apply to market
-    ///    value (see INFLATION_ADJUSTED_PRINCIPAL). ACCRUED_INTEREST is the TIPS
+    ///    value: it applies only to the principal row at maturity in
+    ///    PRESENT_VALUE_CASHFLOWS. ACCRUED_INTEREST is the TIPS
     ///    accrued: the real accrued scaled by the same index ratio.
     ///
     /// Rounding (Bond, TIPS, FRN; a project rule, not Appendix B text): the
@@ -277,8 +278,8 @@ pub enum MeasureProto {
     ///    Rounding: the index ratio is INDEX_RATIO, rounded to 5 decimals per
     ///      31 CFR 356 Appendix B. real_acb_i, the weighted average and the
     ///      result are not rounded further.
-    ///    Deflation floor: not applied. It applies only to final principal
-    ///      (INFLATION_ADJUSTED_PRINCIPAL), never to the basis.
+    ///    Deflation floor: not applied. It applies only to the principal row at
+    ///      maturity in PRESENT_VALUE_CASHFLOWS, never to the basis.
     ///    Example: lots of 10000 at real_acb 99.00 and 5000 at 101.50, index
     ///      ratio 1.2 -> (10000*99.00 + 5000*101.50) / 15000 * 1.2 = 119.80.
     /// FRN: use the equivalent fixed rate from the fixing at settlement.
@@ -502,6 +503,11 @@ pub enum MeasureProto {
     ///      clean price.
     ///    - PRESENT_VALUE, MACAULAY_DURATION, MODIFIED_DURATION and CONVEXITY for TIPS
     ///      are computed at this real yield on the inflation-adjusted cash flows.
+    ///    - No deflation floor: the yield is solved in real terms on the unfloored
+    ///      index ratio, so the principal at k = N is face × index_ratio and the
+    ///      yield does not change with CPI (31 CFR 356 Appendix B III, and market
+    ///      practice). The par floor at maturity is a separate deflation option
+    ///      (FEDS 2011-58) and is not part of the yield.
     ///
     /// Applicability: TIPS only. For nominal bonds, returns the same value as YTM.
     /// Units: Decimal (0-1 scale; e.g. 0.02 = 2.00% real annual yield).
@@ -511,16 +517,20 @@ pub enum MeasureProto {
     ///
     /// Formula:
     ///    index_ratio = INDEX_RATIO = reference_cpi / base_cpi
-    ///    adjusted_principal = max(face_value * index_ratio, face_value)
-    ///    The max() enforces the deflation floor: at maturity, TIPS redeem at no less
-    ///    than the original face value, even if CPI has fallen. The floor applies
-    ///    to this measure only; INDEX_RATIO and MARKET_VALUE are unfloored.
+    ///    adjusted_principal = face_value * index_ratio
+    ///    No deflation floor: an index ratio below 1 gives a principal below face
+    ///    (31 CFR 356 Appendix B II.B). INDEX_RATIO and MARKET_VALUE are unfloored
+    ///    too.
     ///
     /// Model assumptions:
     ///    - Uses base_cpi from security.tips_extension and the reference CPI from
     ///      TipsInput.cpi (see REFERENCE_CPI).
-    ///    - Deflation floor applies only to the principal at maturity; interim coupons
-    ///      use the raw (potentially deflated) adjusted principal.
+    ///    - Coupons use this unfloored principal: each coupon is
+    ///      face_value * index_ratio * the real coupon rate per period
+    ///      (31 CFR 356 Appendix B II.B).
+    ///    - The par floor applies only to the principal row at maturity in
+    ///      PRESENT_VALUE_CASHFLOWS: Treasury pays no less than par at maturity
+    ///      (31 CFR 356.30(b)). It never applies to this measure.
     ///
     /// Applicability: TIPS only.
     /// Units: Dollars (e.g. 103.36 for face=100 with 3.36% cumulative inflation).
@@ -546,6 +556,9 @@ pub enum MeasureProto {
     ///      the discounted flows equal the dirty price (clean + accrued on
     ///      the bond's day count (BondDetails.day_count, else its hierarchy default)).
     ///      The price input is the clean price.
+    ///    - TIPS deflation floor: the principal row at maturity is
+    ///      principal x max(ratio, 1), with ratio at maturity (31 CFR 356.30(b)).
+    ///      Coupon rows are unfloored: principal x ratio(t) x coupon rate per period.
     /// Applicability: Bond, TIPS, FRN.
     /// Units: fv_amount and pv_amount in dollars; coupon_rate as percentage.
     PresentValueCashflows = 12,
@@ -1059,7 +1072,8 @@ pub enum MeasureProto {
     ///      INFLATION_ADJUSTED_PRINCIPAL, REAL_YIELD, PRESENT_VALUE, PROFIT_LOSS)
     ///      uses this rounded ratio.
     ///    - Unfloored: a ratio below 1 is returned as is. The deflation floor
-    ///      belongs to INFLATION_ADJUSTED_PRINCIPAL only.
+    ///      applies only to the principal row at maturity in
+    ///      PRESENT_VALUE_CASHFLOWS.
     ///    - The measure is absent when REFERENCE_CPI or base_cpi is absent.
     ///    - Unpublished CPI-U month (31 CFR 356 Appendix B): uses the
     ///      REFERENCE_CPI fallback. A month is unreported when it is absent by
@@ -1098,8 +1112,8 @@ pub enum MeasureProto {
     ///      so a short position gives the opposite sign.
     ///    - Uses INDEX_RATIO as is: rounded to 5 decimals per 31 CFR 356
     ///      Appendix B, unfloored.
-    ///    - No deflation floor: the result may be negative. The floor belongs to
-    ///      INFLATION_ADJUSTED_PRINCIPAL only.
+    ///    - No deflation floor: the result may be negative. The floor applies only
+    ///      to the principal row at maturity in PRESENT_VALUE_CASHFLOWS.
     ///    - The measure is absent, never 0, for every input type other than
     ///      TIPS, and absent when INDEX_RATIO is absent.
     ///    - No price is needed: it does not depend on TipsInput.clean_price.

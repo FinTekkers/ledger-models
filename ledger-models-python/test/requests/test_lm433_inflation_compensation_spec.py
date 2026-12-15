@@ -15,6 +15,7 @@ import json
 import re
 from pathlib import Path
 
+import lm562_undo
 import pytest
 
 from fintekkers.models.position import measure_pb2
@@ -52,10 +53,11 @@ def _number() -> int:
     return numbers[0]
 
 
-def _block_lines(path: Path, declaration: str) -> list:
+def _block_lines(path: Path, declaration: str, text: str = None) -> list:
     """The `//` comment lines directly above the line that declares
-    `declaration`, plus that line, as in the file."""
-    lines = path.read_text().splitlines()
+    `declaration`, plus that line, as in the file (or in `text`, the file's
+    contents after an undo)."""
+    lines = (path.read_text() if text is None else text).splitlines()
     pattern = re.compile(rf"(^|\s){re.escape(declaration)}\s*=")
     matches = [i for i, line in enumerate(lines) if pattern.search(line.split("//")[0])]
     assert len(matches) == 1, f"{declaration} in {path.name}: {matches}"
@@ -175,7 +177,9 @@ def test_every_v1_1_30_name_and_number_is_unchanged():
 
 
 def test_inflation_adjusted_principal_comment_is_unchanged():
-    assert _block_lines(MEASURE, "INFLATION_ADJUSTED_PRINCIPAL") == V1_1_30["inflation_adjusted_principal_block"]
+    # LM-562 removed the floor from this block; swap its text back first.
+    text = lm562_undo.undo_proto(MEASURE.read_text())
+    assert _block_lines(MEASURE, "INFLATION_ADJUSTED_PRINCIPAL", text) == V1_1_30["inflation_adjusted_principal_block"]
     assert "max(face_value * index_ratio, face_value)" in _prose(V1_1_30["inflation_adjusted_principal_block"])
 
 

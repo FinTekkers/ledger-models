@@ -84,7 +84,7 @@
         "TIPS elections: premium and market discount accrue or not per the elections, as in the fixed-rate rules",
         "TIPS CPI: only the m-3 and m-2 readings for the valuation date in TipsInput.cpi; extra lot months there serve PROFIT_LOSS and are ignored here",
         "TIPS rounding: the index ratio is INDEX_RATIO, rounded to 5 decimals per 31 CFR 356 Appendix B. real_acb_i, the weighted average and the result are not rounded further",
-        "TIPS deflation floor: not applied. It applies only to final principal (INFLATION_ADJUSTED_PRINCIPAL), never to the basis",
+        "TIPS deflation floor: not applied. It applies only to the principal row at maturity in PRESENT_VALUE_CASHFLOWS, never to the basis",
         "FRN: use the equivalent fixed rate from the fixing at settlement",
         "Treasury FRN (frn_extension.reference_rate_index T_BILL_13_WEEK, LM-383): inputs are FrnInput.cost_basis (lots and elections) and FrnInput.fixings",
         "Treasury FRN per lot: amortise each lot as the equivalent fixed-rate instrument, using the same constant-yield, elections and de minimis rules as the fixed-rate bonds",
@@ -194,7 +194,8 @@
         "Same solver and conventions as YIELD_TO_MATURITY",
         "The dirty real price is scaled by the same index ratio as the cash flows, so the result is the true real yield and does not change with CPI",
         "Street/SIFMA stub convention: w = DSC/E, the stub fraction to the next coupon (DSC = days from settlement to the next coupon, E = days in the coupon period); flow k falls at k−1+w periods; the real yield is solved so the discounted inflation-adjusted flows equal the dirty real price (clean + real accrued on ACT/ACT ICMA, the Treasury rule) × index_ratio. The price input is the clean price.",
-        "Real accrued: accrued on ACT/ACT ICMA, the Treasury rule for TIPS, on the real coupon per 100 real face, scaled by index_ratio together with the clean price"
+        "Real accrued: accrued on ACT/ACT ICMA, the Treasury rule for TIPS, on the real coupon per 100 real face, scaled by index_ratio together with the clean price",
+        "No deflation floor: the yield is solved in real terms on the unfloored index ratio, so the principal at k = N is face × index_ratio and the yield does not change with CPI (31 CFR 356 Appendix B III, and market practice). The par floor at maturity is a separate deflation option (FEDS 2011-58) and is not part of the yield"
       ],
       "implemented": true,
       "computed_by": "valuation-service",
@@ -205,13 +206,15 @@
       "enum_value": 11,
       "display_name": "Inflation-Adjusted Principal",
       "description": "The inflation-adjusted principal of a TIPS bond, reflecting the cumulative change in the Consumer Price Index (CPI) since the bond's issuance.",
-      "formula": "adjusted_principal = max(face_value * index_ratio, face_value)",
+      "formula": "adjusted_principal = face_value * index_ratio",
       "units": "Dollars (e.g. 103.36 for face=100 with 3.36% cumulative inflation)",
       "category": "valuation",
       "applies_to": ["TIPS"],
       "model_assumptions": [
         "Uses base_cpi from the security's tips_extension and the reference CPI from TipsInput.cpi",
-        "Deflation floor applies only to the principal at maturity; interim coupons use the raw adjusted principal"
+        "No deflation floor: an index ratio below 1 gives a principal below face (31 CFR 356 Appendix B II.B)",
+        "Coupons use this unfloored principal: each coupon is face_value * index_ratio * the real coupon rate per period (31 CFR 356 Appendix B II.B)",
+        "The par floor applies only to the principal row at maturity in PRESENT_VALUE_CASHFLOWS: Treasury pays no less than par at maturity (31 CFR 356.30(b)). It never applies to this measure"
       ],
       "implemented": true,
       "computed_by": "valuation-service",
@@ -538,7 +541,7 @@
       "model_assumptions": [
         "Reference CPI from TipsInput.cpi",
         "Rounding: computed from the rounded REFERENCE_CPI and rounded to 5 decimals (half up) per 31 CFR 356 Appendix B. Every measure that uses the index ratio (MARKET_VALUE, ADJUSTED_COST_BASIS, INFLATION_ADJUSTED_PRINCIPAL, REAL_YIELD, PRESENT_VALUE, PROFIT_LOSS) uses this rounded ratio",
-        "Unfloored: the deflation floor applies to INFLATION_ADJUSTED_PRINCIPAL only",
+        "Unfloored: the deflation floor applies only to the principal row at maturity in PRESENT_VALUE_CASHFLOWS",
         "Unpublished CPI-U month (31 CFR 356 Appendix B): uses the REFERENCE_CPI fallback. A month is unreported when it is absent by the last day of the following month, and is filled with CPI(last) x (CPI(last) / CPI(last - 12))^(k / 12), where CPI(last) is the last reported month and k is the months since the last reported month. The fallback index is rounded to 3 decimals; the ratio is then computed from the resulting RefCPI and rounded as above. A response that uses it carries a warning naming the filled month and saying the Appendix B fallback was used. A missing formula input (e.g. CPI(last - 12)) or a month still inside its window is an error naming the month. Callers must send CPI(last - 12) in MonthlyIndexReadings"
       ],
       "implemented": true,

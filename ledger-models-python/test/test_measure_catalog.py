@@ -40,6 +40,7 @@ from fintekkers.models.position import measure_pb2
 from fintekkers.models.security import product_type_pb2
 from fintekkers.wrappers.models.security.product_inputs import _measures_for_input_type_in, measures_for_input_type
 import lm529_undo
+import lm562_undo
 from lm519_undo import undone_catalog, undone_proto
 
 _PYTHON = Path(__file__).resolve().parents[1]
@@ -446,7 +447,9 @@ def test_lm459_proto_outside_accrued_interest_comment_unchanged():
     proto = _lm496_strip(_lm509_strip(undone_proto()))
     outside = proto
     for name in ("ACCRUED_INTEREST",) + LM499_MEASURES + LM506_MEASURES:
-        comment = _proto_comment(f"{name} = {measure_pb2.MeasureProto.Value(name)};")
+        # LM-562 rewrote the REAL_YIELD and PRESENT_VALUE_CASHFLOWS floor
+        # text; undone_proto() swaps it back, so swap the live comment too.
+        comment = lm562_undo.undo_proto(_proto_comment(f"{name} = {measure_pb2.MeasureProto.Value(name)};"))
         assert proto.count(comment) == 1, name
         outside = outside.replace(comment, "", 1)
     assert hashlib.sha256(outside.encode()).hexdigest() == LM459_PROTO_OUTSIDE_COMMENT_SHA256
