@@ -3,8 +3,8 @@
 LM-560 rewrites the BOND_EQUIVALENT_YIELD formula and model assumptions (the
 31 CFR 356 Appendix B, VI.D rule) in measure.proto and its description,
 formula and model_assumptions in every catalog copy. Earlier items freeze
-measure.proto and the catalogs; lm551_undo applies this first, so their tests
-see main's text at e6a4e1ec and run their own check unchanged.
+measure.proto and the catalogs; lm563_undo applies this first, so their
+tests see main's text at 8e3fb3b7 and run their own check unchanged.
 test_lm560_bey_text.py checks that the undo gives back main's catalog
 (test-fixtures/catalog/lm-560-before.json) and measure.proto byte for byte.
 """
@@ -19,7 +19,7 @@ NAME = "BOND_EQUIVALENT_YIELD"
 FIELDS = ("description", "formula", "model_assumptions")
 
 # The BOND_EQUIVALENT_YIELD comment lines (as LM-560 left them, as main had
-# them at e6a4e1ec).
+# them at 8e3fb3b7).
 PROTO_AFTER = (
     "  // Formula (31 CFR 356 Appendix B, VI.D):\n"
     "  //   Bills of not more than one half-year to maturity:\n"

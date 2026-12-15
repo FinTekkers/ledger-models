@@ -31,8 +31,8 @@ CATALOGS = [
 ]
 CATALOG_IDS = [str(p.relative_to(REPO_ROOT)) for p in CATALOGS]
 NAME = "BOND_EQUIVALENT_YIELD"
-# measure.proto on main at e6a4e1ec.
-MAIN_MEASURE_PROTO_SHA256 = "40c173a565f97fa4ce63a5fb43fb4a4c0dd2aa9a47d72e200992111e4b914383"
+# measure.proto on main at 8e3fb3b7.
+MAIN_MEASURE_PROTO_SHA256 = "f582263c42a96cf2e3246603c1e5933856836005c12016684b43bb3487109105"
 
 # The CFR rule, word for word in the proto comment and every catalog entry.
 CFR_TEXT = (
