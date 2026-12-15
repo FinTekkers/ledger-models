@@ -16,6 +16,7 @@ import json
 import re
 from pathlib import Path
 
+import lm561_undo
 import lm562_undo
 import pytest
 
@@ -84,7 +85,9 @@ def _strings(value):
 # ---------- metric 1: no max() outside the maturity principal row ----------
 
 def test_proto_max_only_in_present_value_cashflows_principal_at_maturity():
-    blocks = _blocks(MEASURE_PROTO.read_text())
+    # LM-561's Treasury FRN zero floor, max(index + spread, 0), is not a TIPS
+    # floor: swap it back first.
+    blocks = _blocks(lm561_undo.undo_proto(MEASURE_PROTO.read_text()))
     assert {name for name, block in blocks.items() if "max(" in block} == {FLOORED}
     floored = [line for line in blocks[FLOORED].splitlines() if "max(" in line]
     assert floored == ["  //     principal x max(ratio, 1), with ratio at maturity (31 CFR 356.30(b))."]
@@ -93,7 +96,8 @@ def test_proto_max_only_in_present_value_cashflows_principal_at_maturity():
 
 @pytest.mark.parametrize("path", CATALOGS, ids=CATALOG_IDS)
 def test_catalog_max_only_in_present_value_cashflows_principal_at_maturity(path):
-    for entry in json.loads(path.read_text())["measures"]:
+    # As above: LM-561's Treasury FRN zero floor is swapped back first.
+    for entry in lm561_undo.undo_catalog(json.loads(path.read_text()))["measures"]:
         for text in _strings(entry):
             if "max(" in text:
                 assert entry["name"] == FLOORED, (entry["name"], text)

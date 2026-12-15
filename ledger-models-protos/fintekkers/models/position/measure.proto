@@ -154,24 +154,34 @@ enum MeasureProto {
   //     using the same constant-yield, elections and de minimis rules as the
   //     fixed-rate bonds above.
   //   Coupon: the lot's equivalent fixed coupon, as a decimal fraction, is
-  //       coupon_i = MMY(fixing_i) + spread / 10000
-  //     fixing_i: the fixing in effect at the lot's accrual start, i.e. the
-  //       FrnInput.fixings entry with the latest fixing_date on or before it.
+  //       coupon_i = max(MMY(fixing_i) + spread / 10000, 0)
+  //     fixing_i: the fixing in effect at the lot's accrual start, under the
+  //       Treasury fixing rule (31 CFR 356.20(c) and 31 CFR 356 Appendix B
+  //       §C.1 and §C.3, as for ACCRUED_INTEREST):
+  //       - Effective day: an auction's rate applies from the calendar day
+  //         after the auction, so fixing_i is the FrnInput.fixings entry with
+  //         the latest fixing_date strictly before the accrual start.
+  //       - Lockout: an auction in the two business days before an interest
+  //         payment date is excluded from that period's rate.
+  //       - Zero floor: the rate, index plus spread, is floored at 0.
   //     spread: frn_extension.spread, in basis points.
   //   OID: the fixing in effect on bond_details.issue_date (the latest
-  //     fixing_date on or before it) sets the issue-date OID schedule.
+  //     fixing_date strictly before it, with the same lockout and zero floor)
+  //     sets the issue-date OID schedule.
   //   Resets: later coupon resets do not change a lot's schedule.
   //   Conversion: fixings.rate is the published high discount rate in
   //     percent (see ReferenceRateFixingProto.rate). valuation-service
-  //     converts it to the money-market yield, on a 360-day basis:
+  //     converts it to the money-market yield, on a 360-day basis
+  //     (actual/360), rounded to 9 decimals (31 CFR 356 Appendix B §C.1):
   //       MMY = 360 * d / (360 - d * t)
   //     d = rate / 100.
   //     t = bill_maturity_date - bill_issue_date, in days, both from the same
   //       fixing. bill_issue_date is the chosen auction's own issue date, so
   //       a reopened bill counts from the reopening.
   //     Example: rate 4.215, t 91 -> d = 0.04215,
-  //       MMY = 360 * 0.04215 / (360 - 0.04215 * 91) = 0.042604 (rounded here only).
-  //   Missing data: no fixing on or before a needed date (a lot's accrual
+  //       MMY = 360 * 0.04215 / (360 - 0.04215 * 91) = 0.042603927
+  //       (9 decimals), about 4.2604%.
+  //   Missing data: no fixing strictly before a needed date (a lot's accrual
   //     start, or the issue date) makes the request invalid.
   // SOFR and FED_FUNDS FRNs (frn_extension.reference_rate_index SOFR or
   //   FED_FUNDS, LM-536): a CORP_BOND or AGENCY with frn_extension.
@@ -183,7 +193,9 @@ enum MeasureProto {
   //     fixing_i: the daily fixing in effect at the lot's accrual start, i.e.
   //       the FrnInput.fixings entry with the latest fixing_date on or before it.
   //     spread: frn_extension.spread, in basis points.
-  //   OID, resets and missing data: as for the Treasury FRN above.
+  //   OID, resets and missing data: as for the Treasury FRN above, but with
+  //     the latest fixing_date on or before the date, and no lockout or zero
+  //     floor (the Treasury fixing rule is for T_BILL_13_WEEK only).
   //   Model simplification: a real SOFR or Fed Funds note accrues on the
   //     daily rates compounded (or averaged) in arrears over each period.
   //     This measure uses the single fixing at the lot's accrual start instead.
@@ -739,10 +751,22 @@ enum MeasureProto {
   //     = 0.01875 / 2 × 114 / 184 × 1.03192 × 1,000 = 5.99383...
   //     → $5.99 per $1,000 face (rounded here only).
   //
-  // Treasury FRNs: the sum, over each day from the last coupon date to
-  // settlement, of that day's (13-week bill index fixing + spread) / 360 on face:
-  //   AccruedInterest = Σ_{each day} (index_fixing_d + spread) / 360 * directed_quantity
+  // Treasury FRNs: the sum, over each day d from the last coupon date to
+  // settlement, of that day's rate / 360 on face, under Treasury's rule
+  // (31 CFR 356.20(c) and 31 CFR 356 Appendix B §C.1 and §C.3):
+  //   AccruedInterest = Σ_{each day d} max(index_fixing_d + spread, 0) / 360 * directed_quantity
   //   where directed_quantity is the position's face.
+  //   Effective day: an auction's rate applies from the calendar day after
+  //     the auction, so index_fixing_d comes from the most recent 13-week bill
+  //     auction strictly before day d (fixing_date < d).
+  //   Index: the auction's high discount rate converted to a money-market
+  //     yield (actual/360), rounded to 9 decimals (see ADJUSTED_COST_BASIS,
+  //     Treasury FRN conversion).
+  //   Zero floor: each day's rate, index_fixing_d + spread, has a minimum of
+  //     0%: a day whose sum is negative accrues nothing.
+  //   Lockout: an auction in the two business days before an interest
+  //     payment date is excluded from that period's rate; days after it, up
+  //     to that payment date, keep the fixing of the auction before it.
   //   The fixings are the ones supplied in the request; no curve is used.
   //
   // Applicability: Bond, TIPS, FRN (coupon-bearing securities).

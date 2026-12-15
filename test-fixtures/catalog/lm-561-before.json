@@ -1,0 +1,113 @@
+{
+  "item": "LM-561",
+  "note": "Snapshot from main (ce955fe0) before LM-561. lm561_undo swaps each proto_swaps 'after' text (as LM-561 left it) back to 'before' (main's text), and sets each catalog_swaps key back to 'before'. test_lm561_frn_fixing_rule.py checks the undo gives back main's measure.proto byte for byte and its catalog canonically.",
+  "main_measure_proto_sha256": "14f9e873d4c7f9cfd12833958d860f1d9705e3cec4828f70c53fb7224abab12c",
+  "main_catalog_canonical_sha256": "4b6349e1e8562a67cd4fea9529a3e154be4a35357734a81c9b93dbbb4f3699aa",
+  "proto_swaps": [
+    {
+      "after": "  //       coupon_i = max(MMY(fixing_i) + spread / 10000, 0)\n  //     fixing_i: the fixing in effect at the lot's accrual start, under the\n  //       Treasury fixing rule (31 CFR 356.20(c) and 31 CFR 356 Appendix B\n  //       §C.1 and §C.3, as for ACCRUED_INTEREST):\n  //       - Effective day: an auction's rate applies from the calendar day\n  //         after the auction, so fixing_i is the FrnInput.fixings entry with\n  //         the latest fixing_date strictly before the accrual start.\n  //       - Lockout: an auction in the two business days before an interest\n  //         payment date is excluded from that period's rate.\n  //       - Zero floor: the rate, index plus spread, is floored at 0.\n",
+      "before": "  //       coupon_i = MMY(fixing_i) + spread / 10000\n  //     fixing_i: the fixing in effect at the lot's accrual start, i.e. the\n  //       FrnInput.fixings entry with the latest fixing_date on or before it.\n"
+    },
+    {
+      "after": "  //     fixing_date strictly before it, with the same lockout and zero floor)\n  //     sets the issue-date OID schedule.\n",
+      "before": "  //     fixing_date on or before it) sets the issue-date OID schedule.\n"
+    },
+    {
+      "after": "  //     converts it to the money-market yield, on a 360-day basis\n  //     (actual/360), rounded to 9 decimals (31 CFR 356 Appendix B §C.1):\n",
+      "before": "  //     converts it to the money-market yield, on a 360-day basis:\n"
+    },
+    {
+      "after": "  //       MMY = 360 * 0.04215 / (360 - 0.04215 * 91) = 0.042603927\n  //       (9 decimals), about 4.2604%.\n  //   Missing data: no fixing strictly before a needed date (a lot's accrual\n",
+      "before": "  //       MMY = 360 * 0.04215 / (360 - 0.04215 * 91) = 0.042604 (rounded here only).\n  //   Missing data: no fixing on or before a needed date (a lot's accrual\n"
+    },
+    {
+      "after": "  //   OID, resets and missing data: as for the Treasury FRN above, but with\n  //     the latest fixing_date on or before the date, and no lockout or zero\n  //     floor (the Treasury fixing rule is for T_BILL_13_WEEK only).\n",
+      "before": "  //   OID, resets and missing data: as for the Treasury FRN above.\n"
+    },
+    {
+      "after": "  // Treasury FRNs: the sum, over each day d from the last coupon date to\n  // settlement, of that day's rate / 360 on face, under Treasury's rule\n  // (31 CFR 356.20(c) and 31 CFR 356 Appendix B §C.1 and §C.3):\n  //   AccruedInterest = Σ_{each day d} max(index_fixing_d + spread, 0) / 360 * directed_quantity\n  //   where directed_quantity is the position's face.\n  //   Effective day: an auction's rate applies from the calendar day after\n  //     the auction, so index_fixing_d comes from the most recent 13-week bill\n  //     auction strictly before day d (fixing_date < d).\n  //   Index: the auction's high discount rate converted to a money-market\n  //     yield (actual/360), rounded to 9 decimals (see ADJUSTED_COST_BASIS,\n  //     Treasury FRN conversion).\n  //   Zero floor: each day's rate, index_fixing_d + spread, has a minimum of\n  //     0%: a day whose sum is negative accrues nothing.\n  //   Lockout: an auction in the two business days before an interest\n  //     payment date is excluded from that period's rate; days after it, up\n  //     to that payment date, keep the fixing of the auction before it.\n",
+      "before": "  // Treasury FRNs: the sum, over each day from the last coupon date to\n  // settlement, of that day's (13-week bill index fixing + spread) / 360 on face:\n  //   AccruedInterest = Σ_{each day} (index_fixing_d + spread) / 360 * directed_quantity\n  //   where directed_quantity is the position's face.\n"
+    }
+  ],
+  "catalog_swaps": [
+    {
+      "measure": "ADJUSTED_COST_BASIS",
+      "key": "model_assumptions",
+      "after": [
+        "Accrual start: from each lot's open_date plus the product's settlement lag (e.g. T+1 for Treasuries)",
+        "Elections: CostBasisInput.elections, copied from PortfolioProto.amortisation_elections; unset fields use the defaults (PREMIUM_ELECTED, AT_DISPOSITION, RATABLE, and short_term_discount_accrual RATABLE)",
+        "TIPS: amortise in real terms, then multiply by the index ratio at the valuation date, giving a figure per 100 original face in nominal dollars",
+        "TIPS accrual start: from each lot's open_date plus the product's settlement lag, on real principal; valuation-service owns the settlement lag and lots carry no settlement field",
+        "TIPS elections: premium and market discount accrue or not per the elections, as in the fixed-rate rules",
+        "TIPS CPI: only the m-3 and m-2 readings for the valuation date in TipsInput.cpi; extra lot months there serve PROFIT_LOSS and are ignored here",
+        "TIPS rounding: the index ratio is INDEX_RATIO, rounded to 5 decimals per 31 CFR 356 Appendix B. real_acb_i, the weighted average and the result are not rounded further",
+        "TIPS deflation floor: not applied. It applies only to the principal row at maturity in PRESENT_VALUE_CASHFLOWS, never to the basis",
+        "FRN: use the equivalent fixed rate from the fixing at settlement",
+        "Treasury FRN (frn_extension.reference_rate_index T_BILL_13_WEEK, LM-383): inputs are FrnInput.cost_basis (lots and elections) and FrnInput.fixings",
+        "Treasury FRN per lot: amortise each lot as the equivalent fixed-rate instrument, using the same constant-yield, elections and de minimis rules as the fixed-rate bonds",
+        "Treasury FRN coupon: the lot's equivalent fixed coupon, as a decimal fraction, is coupon_i = max(MMY(fixing_i) + spread / 10000, 0). fixing_i is the fixing in effect at the lot's accrual start, under the Treasury fixing rule (31 CFR 356.20(c) and 31 CFR 356 Appendix B §C.1 and §C.3, as for ACCRUED_INTEREST): an auction's rate applies from the calendar day after the auction, so fixing_i is the FrnInput.fixings entry with the latest fixing_date strictly before the accrual start; an auction in the two business days before an interest payment date is excluded from that period's rate (lockout); the rate, index plus spread, is floored at 0. spread is frn_extension.spread, in basis points",
+        "Treasury FRN OID: the fixing in effect on bond_details.issue_date (the latest fixing_date strictly before it, with the same lockout and zero floor) sets the issue-date OID schedule",
+        "Treasury FRN resets: later coupon resets do not change a lot's schedule",
+        "Treasury FRN conversion: fixings.rate is the published high discount rate in percent (see ReferenceRateFixingProto.rate). valuation-service converts it to the money-market yield, on a 360-day basis (actual/360), rounded to 9 decimals (31 CFR 356 Appendix B §C.1): MMY = 360 * d / (360 - d * t), where d = rate / 100 and t = bill_maturity_date - bill_issue_date, in days, both from the same fixing. bill_issue_date is the chosen auction's own issue date, so a reopened bill counts from the reopening. Example: rate 4.215, t 91 -> d = 0.04215, MMY = 360 * 0.04215 / (360 - 0.04215 * 91) = 0.042603927 (9 decimals), about 4.2604%",
+        "Treasury FRN missing data: no fixing strictly before a needed date (a lot's accrual start, or the issue date) makes the request invalid",
+        "SOFR FRN (frn_extension.reference_rate_index SOFR, LM-536; a CORP_BOND or AGENCY with frn_extension): as the Treasury FRN, with coupon_i = rate(fixing_i) / 100 + spread / 10000 on an actual/360 basis and no MMY conversion. fixing_i is the daily fixing with the latest fixing_date on or before the lot's accrual start; OID and missing data use the same on-or-before rule, with no lockout or zero floor (the Treasury fixing rule is for T_BILL_13_WEEK only)",
+        "FED_FUNDS FRN (frn_extension.reference_rate_index FED_FUNDS, LM-536; a CORP_BOND or AGENCY with frn_extension): as the SOFR FRN. fixings.rate is the effective rate in percent as the New York Fed publishes it",
+        "SOFR and FED_FUNDS FRN model simplification: a real note accrues on the daily rates compounded (or averaged) in arrears; this measure uses the single fixing at the lot's accrual start instead",
+        "TBILL (IRC §§1281–1283, LM-536): inputs are BondInput.cost_basis. Acquisition discount is 100 - price_i. Ratable by default (§1283(b)(1)): acb_i = price_i + (100 - price_i) * d_held_i / d_total_i, days from the lot's acquisition to the valuation date over days from acquisition to maturity. With short_term_discount_accrual = CONSTANT_YIELD (the §1283(b)(2) election), constant yield compounding daily: acb_i = price_i * (100 / price_i) ^ (d_held_i / d_total_i). No OID, premium, market-discount or de minimis rules; the measure always reports the accrued basis, whatever the holder's §1281 status",
+        "TBILL election: short_term_discount_accrual is separate from market_discount_accrual, the §1276(b)(2) bond election that takes effect only with INCLUDE_CURRENTLY; §1283(b)(2) needs no inclusion election",
+        "STRIPS (IRC §1286, LM-536): inputs are BondInput.cost_basis. Each lot is an OID bond issued on its purchase date at its purchase price: OID = 100 - price_i, accreted at constant yield to 100 at maturity. The de minimis rule applies (Treas. Reg. §1.1286-1(a)); the premium and market-discount elections do not",
+        "Equities (COMMON_STOCK, PREFERRED_STOCK, ADR, ETF; LM-536): equal to UNADJUSTED_COST_BASIS, read from ValuationRequestProto.position_input; CostBasisInput and the elections are not read, and EquityInput has no cost-basis field. UNADJUSTED_COST_BASIS absent: the measure is absent, with a warning, never 0. Owner ruling, 29 Oct 2026; reviewed when corporate actions land (splits, return of capital, spin-offs)",
+        "No lots: the measure is absent, with a \"no open lots\" warning, never 0"
+      ],
+      "before": [
+        "Accrual start: from each lot's open_date plus the product's settlement lag (e.g. T+1 for Treasuries)",
+        "Elections: CostBasisInput.elections, copied from PortfolioProto.amortisation_elections; unset fields use the defaults (PREMIUM_ELECTED, AT_DISPOSITION, RATABLE, and short_term_discount_accrual RATABLE)",
+        "TIPS: amortise in real terms, then multiply by the index ratio at the valuation date, giving a figure per 100 original face in nominal dollars",
+        "TIPS accrual start: from each lot's open_date plus the product's settlement lag, on real principal; valuation-service owns the settlement lag and lots carry no settlement field",
+        "TIPS elections: premium and market discount accrue or not per the elections, as in the fixed-rate rules",
+        "TIPS CPI: only the m-3 and m-2 readings for the valuation date in TipsInput.cpi; extra lot months there serve PROFIT_LOSS and are ignored here",
+        "TIPS rounding: the index ratio is INDEX_RATIO, rounded to 5 decimals per 31 CFR 356 Appendix B. real_acb_i, the weighted average and the result are not rounded further",
+        "TIPS deflation floor: not applied. It applies only to the principal row at maturity in PRESENT_VALUE_CASHFLOWS, never to the basis",
+        "FRN: use the equivalent fixed rate from the fixing at settlement",
+        "Treasury FRN (frn_extension.reference_rate_index T_BILL_13_WEEK, LM-383): inputs are FrnInput.cost_basis (lots and elections) and FrnInput.fixings",
+        "Treasury FRN per lot: amortise each lot as the equivalent fixed-rate instrument, using the same constant-yield, elections and de minimis rules as the fixed-rate bonds",
+        "Treasury FRN coupon: the lot's equivalent fixed coupon, as a decimal fraction, is coupon_i = MMY(fixing_i) + spread / 10000. fixing_i is the fixing in effect at the lot's accrual start, i.e. the FrnInput.fixings entry with the latest fixing_date on or before it; spread is frn_extension.spread, in basis points",
+        "Treasury FRN OID: the fixing in effect on bond_details.issue_date (the latest fixing_date on or before it) sets the issue-date OID schedule",
+        "Treasury FRN resets: later coupon resets do not change a lot's schedule",
+        "Treasury FRN conversion: fixings.rate is the published high discount rate in percent (see ReferenceRateFixingProto.rate). valuation-service converts it to the money-market yield, on a 360-day basis: MMY = 360 * d / (360 - d * t), where d = rate / 100 and t = bill_maturity_date - bill_issue_date, in days, both from the same fixing. bill_issue_date is the chosen auction's own issue date, so a reopened bill counts from the reopening. Example: rate 4.215, t 91 -> d = 0.04215, MMY = 360 * 0.04215 / (360 - 0.04215 * 91) = 0.042604 (rounded here only)",
+        "Treasury FRN missing data: no fixing on or before a needed date (a lot's accrual start, or the issue date) makes the request invalid",
+        "SOFR FRN (frn_extension.reference_rate_index SOFR, LM-536; a CORP_BOND or AGENCY with frn_extension): as the Treasury FRN, with coupon_i = rate(fixing_i) / 100 + spread / 10000 on an actual/360 basis and no MMY conversion. fixing_i is the daily fixing with the latest fixing_date on or before the lot's accrual start",
+        "FED_FUNDS FRN (frn_extension.reference_rate_index FED_FUNDS, LM-536; a CORP_BOND or AGENCY with frn_extension): as the SOFR FRN. fixings.rate is the effective rate in percent as the New York Fed publishes it",
+        "SOFR and FED_FUNDS FRN model simplification: a real note accrues on the daily rates compounded (or averaged) in arrears; this measure uses the single fixing at the lot's accrual start instead",
+        "TBILL (IRC §§1281–1283, LM-536): inputs are BondInput.cost_basis. Acquisition discount is 100 - price_i. Ratable by default (§1283(b)(1)): acb_i = price_i + (100 - price_i) * d_held_i / d_total_i, days from the lot's acquisition to the valuation date over days from acquisition to maturity. With short_term_discount_accrual = CONSTANT_YIELD (the §1283(b)(2) election), constant yield compounding daily: acb_i = price_i * (100 / price_i) ^ (d_held_i / d_total_i). No OID, premium, market-discount or de minimis rules; the measure always reports the accrued basis, whatever the holder's §1281 status",
+        "TBILL election: short_term_discount_accrual is separate from market_discount_accrual, the §1276(b)(2) bond election that takes effect only with INCLUDE_CURRENTLY; §1283(b)(2) needs no inclusion election",
+        "STRIPS (IRC §1286, LM-536): inputs are BondInput.cost_basis. Each lot is an OID bond issued on its purchase date at its purchase price: OID = 100 - price_i, accreted at constant yield to 100 at maturity. The de minimis rule applies (Treas. Reg. §1.1286-1(a)); the premium and market-discount elections do not",
+        "Equities (COMMON_STOCK, PREFERRED_STOCK, ADR, ETF; LM-536): equal to UNADJUSTED_COST_BASIS, read from ValuationRequestProto.position_input; CostBasisInput and the elections are not read, and EquityInput has no cost-basis field. UNADJUSTED_COST_BASIS absent: the measure is absent, with a warning, never 0. Owner ruling, 29 Oct 2026; reviewed when corporate actions land (splits, return of capital, spin-offs)",
+        "No lots: the measure is absent, with a \"no open lots\" warning, never 0"
+      ]
+    },
+    {
+      "measure": "ACCRUED_INTEREST",
+      "key": "formula",
+      "after": "Fixed-coupon bonds: AccruedInterest = (coupon_rate / coupon_frequency) * (days_since_last_coupon / days_in_period) * directed_quantity. TIPS: AccruedInterest = (coupon_rate / coupon_frequency) * (days_since_last_coupon / days_in_period, Actual/Actual (ICMA)) * index_ratio * directed_quantity, where index_ratio = INDEX_RATIO = reference_cpi / base_cpi at settlement, rounded per 31 CFR 356 Appendix B (see INDEX_RATIO), not floored. A TIPS request missing the CPI inputs MARKET_VALUE uses returns an error, never an unscaled figure (an exception to the absent rule: an unscaled figure would be silently wrong). Treasury FRNs (31 CFR 356.20(c) and 31 CFR 356 Appendix B §C.1 and §C.3): AccruedInterest = Σ_{each day d} max(index_fixing_d + spread, 0) / 360 * directed_quantity, where directed_quantity is the position's face and index_fixing_d comes from the most recent 13-week bill auction strictly before day d (an auction's rate applies from the calendar day after the auction)",
+      "before": "Fixed-coupon bonds: AccruedInterest = (coupon_rate / coupon_frequency) * (days_since_last_coupon / days_in_period) * directed_quantity. TIPS: AccruedInterest = (coupon_rate / coupon_frequency) * (days_since_last_coupon / days_in_period, Actual/Actual (ICMA)) * index_ratio * directed_quantity, where index_ratio = INDEX_RATIO = reference_cpi / base_cpi at settlement, rounded per 31 CFR 356 Appendix B (see INDEX_RATIO), not floored. A TIPS request missing the CPI inputs MARKET_VALUE uses returns an error, never an unscaled figure (an exception to the absent rule: an unscaled figure would be silently wrong). Treasury FRNs: AccruedInterest = Σ_{each day} (index_fixing_d + spread) / 360 * directed_quantity, where directed_quantity is the position's face"
+    },
+    {
+      "measure": "ACCRUED_INTEREST",
+      "key": "model_assumptions",
+      "after": [
+        "Day count: the security's (Actual/Actual (ICMA) for US Treasuries)",
+        "Treasury FRNs: the fixings are the ones supplied in the request; no curve is used",
+        "Treasury FRNs (31 CFR 356.20(c) and 31 CFR 356 Appendix B §C.1 and §C.3): an auction's rate applies from the calendar day after the auction, so day d uses the most recent auction strictly before d; the index is the high rate converted to a money-market yield (actual/360), rounded to 9 decimals; each day's rate (index + spread) is floored at 0%; an auction in the two business days before an interest payment date is excluded from that period's rate (lockout), so the days after it, up to that payment date, keep the fixing of the auction before it",
+        "Returns null/zero for Equity, Cash, and zero-coupon bonds",
+        "TIPS: scaled by INDEX_RATIO at settlement (31 CFR 356 Appendix B rounding, not floored); missing CPI inputs → error"
+      ],
+      "before": [
+        "Day count: the security's (Actual/Actual (ICMA) for US Treasuries)",
+        "Treasury FRNs: the fixings are the ones supplied in the request; no curve is used",
+        "Returns null/zero for Equity, Cash, and zero-coupon bonds",
+        "TIPS: scaled by INDEX_RATIO at settlement (31 CFR 356 Appendix B rounding, not floored); missing CPI inputs → error"
+      ]
+    }
+  ]
+}

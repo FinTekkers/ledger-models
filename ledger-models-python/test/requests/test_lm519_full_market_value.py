@@ -20,6 +20,7 @@ from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
+import lm561_undo
 import pytest
 
 from fintekkers.models.security.day_count_convention_pb2 import DayCountConventionProto
@@ -196,13 +197,15 @@ def test_release_notes_name_consumers():
 def test_guardrails():
     proto = MEASURE_PROTO.read_text()
     unchanged = BEFORE["accrued_interest_unchanged"]
-    assert block(proto, "ACCRUED_INTEREST") == unchanged["measure_proto_block"]
+    # LM-561 later states the Treasury FRN fixing rule here; swap it back.
+    assert lm561_undo.undo_proto(block(proto, "ACCRUED_INTEREST")) == unchanged["measure_proto_block"]
     assert "ACT/ACT accrued" not in proto
     # Undoing LM-519 gives back main's measure.proto byte for byte.
     assert hashlib.sha256(undone_proto().encode()).hexdigest() == BEFORE["main_measure_proto_sha256"]
     for source, path in CATALOGS.items():
         catalog = json.loads(path.read_text())
-        assert _entry(path, "ACCRUED_INTEREST") == unchanged["catalog"], source
+        accrued = [m for m in lm561_undo.undo_catalog(catalog)["measures"] if m["name"] == "ACCRUED_INTEREST"]
+        assert accrued == [unchanged["catalog"]], source
         assert "ACT/ACT accrued" not in path.read_text(), source
         undone = json.dumps(undo_catalog(catalog), sort_keys=True, ensure_ascii=False)
         assert hashlib.sha256(undone.encode()).hexdigest() == BEFORE["main_catalog_canonical_sha256"], source
