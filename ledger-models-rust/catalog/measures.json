@@ -111,13 +111,13 @@
       "enum_value": 5,
       "display_name": "Current Yield",
       "description": "Annual coupon income as a percentage of the current market price.",
-      "formula": "CurrentYield = (coupon_rate * principal) / (price * face_value / 100). For zero-coupon: (face_value / dollar_price)^(1 / years_to_maturity) - 1",
+      "formula": "CurrentYield = (coupon_rate * face_value) / (price * face_value / 100). For TIPS, coupon and price are both on the real (unadjusted) basis; this equals the adjusted coupon over the adjusted price (the index ratio cancels), so the same price gives the same current yield at any index ratio. For zero-coupon: (face_value / dollar_price)^(1 / years_to_maturity) - 1",
       "units": "Decimal (0-1 scale; e.g. 0.0526 = 5.26%)",
       "category": "yield",
       "applies_to": ["BOND", "TIPS"],
       "model_assumptions": [
         "Assumes coupon income is constant (no reinvestment assumption)",
-        "For TIPS, uses the inflation-adjusted principal for the annual coupon calculation",
+        "For TIPS, coupon and price are on one real (unadjusted) basis, so CPI does not move it",
         "Day count: Actual/365 for years-to-maturity calculation"
       ],
       "implemented": true,

@@ -256,13 +256,16 @@ public enum MeasureProto
    * <pre>
    * Annual coupon income as a percentage of the current market price.
    * Formula (coupon-bearing bonds):
-   *   CurrentYield = (coupon_rate * principal) / (price * face_value / 100)
-   *   Where principal = face_value for nominal bonds, or inflation-adjusted principal for TIPS.
+   *   CurrentYield = (coupon_rate * face_value) / (price * face_value / 100)
+   *   For TIPS, coupon and price are both on the real (unadjusted) basis: face_value,
+   *   not the inflation-adjusted principal, and the quoted real price. This equals the
+   *   adjusted coupon over the adjusted price (the index ratio cancels), so the same
+   *   price gives the same current yield at any index ratio.
    * Formula (zero-coupon bonds):
    *   CurrentYield = (face_value / dollar_price)^(1 / years_to_maturity) - 1
    *   This is the annualized investment yield from discount to par.
    * Model assumptions: Assumes coupon income is constant (no reinvestment assumption).
-   *   For TIPS, uses the inflation-adjusted principal for the annual coupon calculation.
+   *   For TIPS, coupon and price are on one real (unadjusted) basis, so CPI does not move it.
    *   Day count: Actual/365 for years-to-maturity calculation.
    * Applicability: Bond, TIPS. (Equity dividend yield not yet supported.)
    * Units: Decimal (0-1 scale; e.g. 0.0526 = 5.26%).
@@ -1402,13 +1405,16 @@ public enum MeasureProto
    * <pre>
    * Annual coupon income as a percentage of the current market price.
    * Formula (coupon-bearing bonds):
-   *   CurrentYield = (coupon_rate * principal) / (price * face_value / 100)
-   *   Where principal = face_value for nominal bonds, or inflation-adjusted principal for TIPS.
+   *   CurrentYield = (coupon_rate * face_value) / (price * face_value / 100)
+   *   For TIPS, coupon and price are both on the real (unadjusted) basis: face_value,
+   *   not the inflation-adjusted principal, and the quoted real price. This equals the
+   *   adjusted coupon over the adjusted price (the index ratio cancels), so the same
+   *   price gives the same current yield at any index ratio.
    * Formula (zero-coupon bonds):
    *   CurrentYield = (face_value / dollar_price)^(1 / years_to_maturity) - 1
    *   This is the annualized investment yield from discount to par.
    * Model assumptions: Assumes coupon income is constant (no reinvestment assumption).
-   *   For TIPS, uses the inflation-adjusted principal for the annual coupon calculation.
+   *   For TIPS, coupon and price are on one real (unadjusted) basis, so CPI does not move it.
    *   Day count: Actual/365 for years-to-maturity calculation.
    * Applicability: Bond, TIPS. (Equity dividend yield not yet supported.)
    * Units: Decimal (0-1 scale; e.g. 0.0526 = 5.26%).
