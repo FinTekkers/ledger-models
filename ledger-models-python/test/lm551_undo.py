@@ -7,11 +7,15 @@ LM-551 additions and then run their own check unchanged. lm540_undo applies
 this first. test_lm551_call_yields.py checks that the undo gives back main's
 measure.proto and catalogs byte for byte (test-fixtures/catalog/
 lm-551-before.json, main at 1372b22d).
+
+LM-560's later BOND_EQUIVALENT_YIELD text is swapped back first
+(lm560_undo), so these helpers still give the text as LM-551 left it.
 """
-import copy
 import json
 import re
 from pathlib import Path
+
+import lm560_undo
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 # A missing file fails at import: never skipped.
@@ -42,6 +46,7 @@ def undo_proto(text: str) -> str:
     """measure.proto text without the YIELD_TO_WORST and YIELD_TO_NEXT_CALL
     blocks (and the blank line above each). Earlier tests also pass a single
     other block: each part is undone only when the text declares it."""
+    text = lm560_undo.undo_proto(text)
     for name in NAMES:
         if _declares(text, name):
             added = "\n" + block(text, name)
@@ -52,7 +57,7 @@ def undo_proto(text: str) -> str:
 
 def undo_catalog(catalog: dict) -> dict:
     """A copy of a parsed measures.json without the LM-551 entries."""
-    undone = copy.deepcopy(catalog)
+    undone = lm560_undo.undo_catalog(catalog)
     for name in NAMES:
         matches = [i for i, m in enumerate(undone["measures"]) if m["name"] == name]
         assert len(matches) == 1, (name, matches)
