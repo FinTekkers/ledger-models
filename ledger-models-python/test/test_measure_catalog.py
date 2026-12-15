@@ -40,6 +40,7 @@ from fintekkers.models.position import measure_pb2
 from fintekkers.models.security import product_type_pb2
 from fintekkers.wrappers.models.security.product_inputs import _measures_for_input_type_in, measures_for_input_type
 import lm529_undo
+import lm561_undo
 import lm562_undo
 from lm519_undo import undone_catalog, undone_proto
 
@@ -316,7 +317,9 @@ def test_lm456_proto_accrued_interest_comment_states_tips_index_ratio():
                    "returns an error", "exception to the\n  //   absent rule"):
         assert phrase in comment, phrase
     # Fixed-coupon, zero-coupon and FRN wording stays as at v1.1.39; only the
-    # shared heading splits so TIPS gets its own formula.
+    # shared heading splits so TIPS gets its own formula. LM-561 later states
+    # the Treasury FRN fixing rule; swap it back first.
+    comment = lm561_undo.undo_proto(comment)
     for unchanged in LM456_PROTO_UNCHANGED:
         assert unchanged in comment
     assert "  // Fixed-coupon bonds:\n" + LM456_PROTO_UNCHANGED[0] in comment
