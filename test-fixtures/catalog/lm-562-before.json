@@ -1,8 +1,8 @@
 {
   "item": "LM-562",
-  "note": "Snapshot from main (8e3fb3b7) before LM-562. lm562_undo swaps each proto_swaps 'after' text (as LM-562 left it) back to 'before' (main's text), and sets each catalog_swaps key back to 'before'. test_lm562_tips_floor.py checks the undo gives back main's measure.proto byte for byte and its catalog canonically.",
-  "main_measure_proto_sha256": "f582263c42a96cf2e3246603c1e5933856836005c12016684b43bb3487109105",
-  "main_catalog_canonical_sha256": "b481a70621cbc4c55343b848dc39b9e5fc53d4ab78e884c7e7b6c80efa7ff8cc",
+  "note": "Snapshot from main (db3697d0) before LM-562. lm562_undo swaps each proto_swaps 'after' text (as LM-562 left it) back to 'before' (main's text), and sets each catalog_swaps key back to 'before'. test_lm562_tips_floor.py checks the undo gives back main's measure.proto byte for byte and its catalog canonically.",
+  "main_measure_proto_sha256": "79abb7b675e4416ae60a80d43a33c5ac64cf1a2a9a1d9e149c1b26b2cbb75763",
+  "main_catalog_canonical_sha256": "9f94d9f68dce63156c9610b21443c91c044bd23b9d79a7040b1f5c6d8851e6fd",
   "proto_swaps": [
     {
       "after": "  //   value: it applies only to the principal row at maturity in\n  //   PRESENT_VALUE_CASHFLOWS. ACCRUED_INTEREST is the TIPS\n",

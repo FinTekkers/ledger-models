@@ -989,21 +989,31 @@ pub enum MeasureProto {
     /// The conventional way to compare TBill returns to coupon-bearing bond
     /// yields (which conventionally use a 365-day year).
     ///
-    /// Formula:
-    ///    BondEquivalentYield = (F - P) / P × 365 / days_to_maturity
-    ///    Where F = face value (par), P = dollar price, day count is Actual/365.
+    /// Formula (31 CFR 356 Appendix B, VI.D):
+    ///    Bills of not more than one half-year to maturity:
+    ///      BondEquivalentYield = (F - P) / P × y / r
+    ///    Bills of more than one half-year to maturity:
+    ///      BondEquivalentYield = (-b + sqrt(b² - 4ac)) / (2a)
+    ///      where a = r / (2y) - 0.25, b = r / y, c = (P - F) / P
+    ///    Where F = face value (par), P = dollar price,
+    ///    r = days from settlement to maturity,
+    ///    y = 365, or 366 when the year following the issue date contains
+    ///    29 February.
     ///
-    /// Example: 13W TBill 912797TW7 priced at 99.082, days_to_maturity=91:
+    /// Example: 13W TBill 912797TW7 priced at 99.082, r = 91, y = 365:
     ///    BEY = (100 - 99.082) / 99.082 × 365 / 91 = 0.0371 = 3.71%
     ///
     /// Distinct from DISCOUNT_YIELD which uses 360-day simple discount; BEY's
-    /// dividing-by-P (not F) and 365-day basis make it directly comparable to
-    /// YTM on a coupon-bearing Treasury Note of equivalent tenor. The Treasury
-    /// calls this the "investment rate" on auction results. See #209.
+    /// dividing-by-P (not F) makes it directly comparable to YTM on a
+    /// coupon-bearing Treasury Note of equivalent tenor. The Treasury calls
+    /// this the "investment rate" on auction results. See #209.
     ///
     /// Model assumptions:
-    ///    - Simple (non-compounded) basis.
-    ///    - 365-day year (Actual/365 day count).
+    ///    - Two regimes: the simple form for bills of not more than one
+    ///      half-year to maturity; the quadratic (which allows for a
+    ///      semiannual coupon) for bills of more than one half-year.
+    ///    - y = 365, or 366 when the year following the issue date contains
+    ///      29 February. y is set from the issue date, not the settlement date.
     ///    - Same applicability constraints as DISCOUNT_YIELD.
     ///
     /// Applicability: Zero-coupon short-tenor securities — Tbill, principal-only

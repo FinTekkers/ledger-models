@@ -6,7 +6,7 @@ no-floor bullet, PRESENT_VALUE_CASHFLOWS states the maturity principal floor,
 and the MARKET_VALUE, ADJUSTED_COST_BASIS, INDEX_RATIO and
 INFLATION_COMPENSATION pointers name the PRESENT_VALUE_CASHFLOWS principal
 row. Earlier items freeze that text; their tests swap it back to the snapshot
-in test-fixtures/catalog/lm-562-before.json (main at 8e3fb3b7) and then run
+in test-fixtures/catalog/lm-562-before.json (main at db3697d0) and then run
 their own check unchanged. lm551_undo applies this first.
 test_lm562_tips_floor.py checks the swap gives back main's measure.proto and
 catalogs byte for byte.

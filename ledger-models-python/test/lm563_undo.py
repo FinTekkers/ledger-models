@@ -8,8 +8,11 @@ tests run their own check unchanged. Each swap is made only when the LM-563
 text is present: a repeat call, or a single other block, is a no-op.
 test_lm563_tips_current_yield.py checks that the undo gives back main's
 measure.proto and catalogs byte for byte.
+
+LM-560's later BOND_EQUIVALENT_YIELD text is swapped back first
+(lm560_undo), so these helpers still give the text as LM-563 left it.
 """
-import copy
+import lm560_undo
 
 # (as LM-563 left it, as main had it at e6a4e1ec), in file order.
 PROTO_SWAPS = (
@@ -44,6 +47,7 @@ ASSUMPTION = (
 
 def undo_proto(text: str) -> str:
     """measure.proto text with LM-563's CURRENT_YIELD lines swapped back."""
+    text = lm560_undo.undo_proto(text)
     for after, before in PROTO_SWAPS:
         if after in text:
             assert text.count(after) == 1, after
@@ -54,7 +58,7 @@ def undo_proto(text: str) -> str:
 def undo_catalog(catalog: dict) -> dict:
     """A copy of a parsed measures.json with LM-563's CURRENT_YIELD strings
     swapped back."""
-    undone = copy.deepcopy(catalog)
+    undone = lm560_undo.undo_catalog(catalog)
     for measure in undone["measures"]:
         if measure["name"] != "CURRENT_YIELD":
             continue
