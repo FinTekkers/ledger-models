@@ -546,6 +546,25 @@ pub mod security_proto {
     }
 }
 /// Bond security details: fixed-rate coupon bonds (US Treasuries, corporates, etc.)
+///
+/// Coupon schedule (LM-569): the interest dates are fixed by the offering and
+/// anchored on maturity_date. Coupon date k (k = 0 is maturity_date) is
+/// maturity_date minus k regular periods of 12 / coupon_frequency months
+/// (6 for SEMIANNUALLY). Each date is computed from maturity_date directly,
+/// never stepped from the previous coupon date, so a short month (February)
+/// never carries over to the other coupon dates.
+/// - End-of-month rule: when maturity_date is the last day of its month, every
+///    coupon date is the last day of its month. Example: 91282CNV9 matures
+///    2027-08-31; its offering announcement gives "Interest Payment Dates: Last
+///    calendar day of February and August", so it pays 2026-02-28, 2026-08-31,
+///    2027-02-28 and 2027-08-31. 31 CFR 356 Appendix B I.A.1 counts such
+///    half-years, e.g. "February 29 to August 31 (in a leap year)".
+/// - Otherwise the date keeps maturity_date's day of month, or the month's
+///    last day when that month is shorter (a 2027-08-30 maturity gives
+///    2027-02-28, then 2026-08-30).
+/// - Business-day rolling of payment dates is unchanged: these are the
+///    scheduled dates, which accrual periods (ACCRUED_INTEREST) and cashflow
+///    dates (PRESENT_VALUE_CASHFLOWS) are built from.
 #[allow(clippy::derive_partial_eq_without_eq)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct BondDetailsProto {
@@ -569,7 +588,8 @@ pub struct BondDetailsProto {
     /// issue_date / maturity_date: any security type may set them, not only
     /// bonds. Unset means unknown or not applicable; there is no placeholder
     /// date (no 1900-01-01 or 2999-12-31). Readers report an unset date as
-    /// absent (LM-441).
+    /// absent (LM-441). maturity_date anchors the coupon schedule (see the
+    /// coupon schedule rule above BondDetailsProto).
     #[prost(message, optional, tag = "6")]
     pub issue_date: ::core::option::Option<super::util::LocalDateProto>,
     #[prost(message, optional, tag = "7")]

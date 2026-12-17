@@ -19,6 +19,7 @@ from pathlib import Path
 
 import lm551_undo
 import lm556_undo
+import lm569_undo
 import pytest
 from google.protobuf.descriptor import FieldDescriptor
 
@@ -322,6 +323,9 @@ def test_call_schedule_and_bond_details_files_unchanged(relative, key):
     if relative.endswith("call_schedule.proto"):
         # LM-556 rewrote two CallTypeProto bullets; swap them back first.
         text = lm556_undo.undo_call_schedule(text)
+    else:
+        # LM-569 states the coupon schedule rule on BondDetailsProto; swap it back first.
+        text = lm569_undo.undo_security_proto(text)
     assert hashlib.sha256(text.encode()).hexdigest() == BEFORE[key]
 
 

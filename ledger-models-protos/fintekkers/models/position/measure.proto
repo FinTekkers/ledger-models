@@ -443,6 +443,12 @@ enum MeasureProto {
   //     the discounted flows equal the dirty price (clean + accrued on
   //     the bond's day count (BondDetails.day_count, else its hierarchy default)).
   //     The price input is the clean price.
+  //   - Coupon schedule: each coupon row's cashflow_date follows the
+  //     BondDetailsProto coupon schedule rule (security.proto): maturity_date
+  //     minus k regular periods, each computed from maturity_date, and the last
+  //     day of the month when maturity_date is a month end (offering
+  //     announcement; 31 CFR 356 Appendix B I.A.1). Business-day rolling of
+  //     payment dates is unchanged.
   //   - TIPS deflation floor: the principal row at maturity is
   //     principal x max(ratio, 1), with ratio at maturity (31 CFR 356.30(b)).
   //     Coupon rows are unfloored: principal x ratio(t) x coupon rate per period.
@@ -724,6 +730,13 @@ enum MeasureProto {
   //   AccruedInterest = (coupon_rate / coupon_frequency) * (days_since_last_coupon / days_in_period)
   //                     * directed_quantity
   //   Day count: the security's (Actual/Actual (ICMA) for US Treasuries).
+  //   Coupon dates: the last and next coupon dates come from the
+  //   BondDetailsProto coupon schedule rule (security.proto): maturity_date
+  //   minus k regular periods, each computed from maturity_date, and the last
+  //   day of the month when maturity_date is a month end (offering
+  //   announcement; 31 CFR 356 Appendix B I.A.1, e.g. "February 29 to
+  //   August 31 (in a leap year)"). Business-day rolling of payment dates is
+  //   unchanged.
   //
   // TIPS: the fixed-coupon formula scaled by the index ratio at settlement,
   // as 31 CFR 356 requires:
