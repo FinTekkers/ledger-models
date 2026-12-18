@@ -10,10 +10,15 @@ swap it back to the snapshot in test-fixtures/catalog/lm-569-before.json
 (main at 010cf478) and then run their own check unchanged. lm561_undo applies
 this first. test_lm569_coupon_schedule.py checks the swap gives back main's
 measure.proto, security.proto and catalogs byte for byte.
+
+LM-572's UNADJUSTED_COST_BASIS text is swapped back first (lm572_undo), so
+undo_proto and undo_catalog still give the text as LM-569 left it.
 """
 import copy
 import json
 from pathlib import Path
+
+import lm572_undo
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 # A missing file fails at import: never skipped.
@@ -33,7 +38,7 @@ def undo_proto(text: str) -> str:
     """measure.proto text with LM-569's comment lines swapped back to main's.
     Earlier tests also pass a single block: each swap is applied only when
     its text is present, and never more than once."""
-    return _swap(text, BEFORE["proto_swaps"])
+    return _swap(lm572_undo.undo_proto(text), BEFORE["proto_swaps"])
 
 
 def undo_security_proto(text: str) -> str:
@@ -45,7 +50,7 @@ def undo_security_proto(text: str) -> str:
 def undo_catalog(catalog: dict) -> dict:
     """A copy of a parsed measures.json with LM-569's text set back to main's.
     Each changed key must hold LM-569's text: a drifted entry fails here."""
-    undone = copy.deepcopy(catalog)
+    undone = lm572_undo.undo_catalog(catalog)
     for swap in BEFORE["catalog_swaps"]:
         matches = [m for m in undone["measures"] if m["name"] == swap["measure"]]
         assert len(matches) == 1, (swap["measure"], len(matches))

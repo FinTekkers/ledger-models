@@ -85,8 +85,29 @@ enum MeasureProto {
   //
   // Formula: Returns the input price as-is (quoted as % of par for bonds).
   //   Over time this may incorporate adjustments such as stock splits.
+  //   The input price is UNADJUSTED_COST_BASIS in
+  //   ValuationRequestProto.position_input.
+  // From the open lots (LM-572): when cost_basis.lots is sent and no input
+  //   price is, the value is the quantity-weighted price of the open lots:
+  //     UnadjustedCostBasis = sum(open_quantity_i*price_i)/sum(open_quantity_i)
+  //   where open_quantity_i and price_i are TaxLotProto.open_quantity and
+  //   .price of open lot i. It is computed by the shared weighted-average
+  //   helper (docs/adr/measure_semantics_and_purchase_price.md) at 12 dp,
+  //   half-even. Lots with open_quantity <= 0 add nothing.
+  //   cost_basis is on BondInput (incl. TBILL, STRIPS), TipsInput, FrnInput
+  //   and MbsInput. Equities and cash have no lots: only the input price
+  //   applies to them.
+  // Precedence: when lots and an input price are both sent, the input price
+  //   wins. Every request that succeeds today keeps its result.
+  // Still fails:
+  //   Neither lots nor an input price: fails as today.
+  //   No open lot with open_quantity > 0 (e.g. every open lot is at zero, so
+  //   they sum to zero quantity): the helper returns empty, and the valuation
+  //   request turns that into a typed input error, never a divide-by-zero.
+  //   Lots of +100 and -100 also sum to zero, but give the +100 lot's price.
+  // Scope: this rule applies to valuation requests.
   //
-  // Model assumptions: None — pass-through of the input price.
+  // Model assumptions: pass-through of the input price when it is sent.
   //   It is a per-100 clean price, not the full cost: it carries no accrued
   //   interest. PROFIT_LOSS for Bond, TIPS and FRN does not use it; it uses
   //   the full cost from the lots (LM-519). Equity and cash still use it.
