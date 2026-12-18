@@ -15,11 +15,13 @@ before comparing.
 
 Comments are found by the name they document, never by line number.
 """
+import hashlib
 import json
 import re
 import subprocess
 from pathlib import Path
 
+import lm572_undo
 import pytest
 
 from lm519_undo import block
@@ -67,6 +69,11 @@ ALLOWED = {
     "ledger-models-rust/ledger_models_file_descriptor_set_v_todo.bin",
     "ledger-models-python/test/requests/test_lm572_ucb_from_lots.py",
     "test-fixtures/catalog/lm-572-before.json",
+    # The undo layer for earlier items' freeze tests, and the chain heads
+    # that apply it first.
+    "ledger-models-python/test/lm572_undo.py",
+    "ledger-models-python/test/lm560_undo.py",
+    "ledger-models-python/test/lm569_undo.py",
 }
 
 
@@ -175,6 +182,22 @@ def test_catalog_entry_fields_unchanged():
         assert entry["units"] == "Quoted price (% of par for bonds; dollar price for equities)", source
         assert entry["computed_by"] == "ledger-service", source
         assert entry["depends_on"] == ["TAX_LOTS"], source
+
+
+# ── Guardrail: undoing LM-572 gives back main byte for byte ──────────────
+
+def test_undo_gives_main_measure_proto():
+    undone = lm572_undo.undo_proto(MEASURE_PROTO.read_text())
+    assert hashlib.sha256(undone.encode()).hexdigest() == BEFORE["main_measure_proto_sha256"]
+    assert lm572_undo.undo_proto(undone) == undone
+
+
+@pytest.mark.parametrize("source", list(CATALOGS))
+def test_undo_gives_main_catalog(source):
+    undone = lm572_undo.undo_catalog(json.loads(CATALOGS[source].read_text()))
+    canonical = json.dumps(undone, sort_keys=True, ensure_ascii=False)
+    assert hashlib.sha256(canonical.encode()).hexdigest() == BEFORE["main_catalog_canonical_sha256"], source
+    assert lm572_undo.undo_catalog(undone) == undone
 
 
 # ── Guardrail: text and catalog only (R5) ─────────────────────────────────
