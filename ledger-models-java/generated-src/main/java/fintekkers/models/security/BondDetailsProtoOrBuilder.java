@@ -109,7 +109,8 @@ public interface BondDetailsProtoOrBuilder extends
    * issue_date / maturity_date: any security type may set them, not only
    * bonds. Unset means unknown or not applicable; there is no placeholder
    * date (no 1900-01-01 or 2999-12-31). Readers report an unset date as
-   * absent (LM-441).
+   * absent (LM-441). maturity_date anchors the coupon schedule (see the
+   * coupon schedule rule above BondDetailsProto).
    * </pre>
    *
    * <code>.fintekkers.models.util.LocalDateProto issue_date = 6;</code>
@@ -121,7 +122,8 @@ public interface BondDetailsProtoOrBuilder extends
    * issue_date / maturity_date: any security type may set them, not only
    * bonds. Unset means unknown or not applicable; there is no placeholder
    * date (no 1900-01-01 or 2999-12-31). Readers report an unset date as
-   * absent (LM-441).
+   * absent (LM-441). maturity_date anchors the coupon schedule (see the
+   * coupon schedule rule above BondDetailsProto).
    * </pre>
    *
    * <code>.fintekkers.models.util.LocalDateProto issue_date = 6;</code>
@@ -133,7 +135,8 @@ public interface BondDetailsProtoOrBuilder extends
    * issue_date / maturity_date: any security type may set them, not only
    * bonds. Unset means unknown or not applicable; there is no placeholder
    * date (no 1900-01-01 or 2999-12-31). Readers report an unset date as
-   * absent (LM-441).
+   * absent (LM-441). maturity_date anchors the coupon schedule (see the
+   * coupon schedule rule above BondDetailsProto).
    * </pre>
    *
    * <code>.fintekkers.models.util.LocalDateProto issue_date = 6;</code>
@@ -207,7 +210,7 @@ public interface BondDetailsProtoOrBuilder extends
    *
    * <code>.fintekkers.models.util.LocalDateProto call_date = 10 [deprecated = true];</code>
    * @deprecated fintekkers.models.security.BondDetailsProto.call_date is deprecated.
-   *     See fintekkers/models/security/security.proto;l=156
+   *     See fintekkers/models/security/security.proto;l=176
    * @return Whether the callDate field is set.
    */
   @java.lang.Deprecated boolean hasCallDate();
@@ -227,7 +230,7 @@ public interface BondDetailsProtoOrBuilder extends
    *
    * <code>.fintekkers.models.util.LocalDateProto call_date = 10 [deprecated = true];</code>
    * @deprecated fintekkers.models.security.BondDetailsProto.call_date is deprecated.
-   *     See fintekkers/models/security/security.proto;l=156
+   *     See fintekkers/models/security/security.proto;l=176
    * @return The callDate.
    */
   @java.lang.Deprecated fintekkers.models.util.LocalDate.LocalDateProto getCallDate();

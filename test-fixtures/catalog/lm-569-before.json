@@ -1,0 +1,67 @@
+{
+  "item": "LM-569",
+  "note": "Snapshot from main (010cf478) before LM-569. lm569_undo swaps each proto_swaps 'after' text in measure.proto and each security_proto_swaps 'after' text in security.proto (as LM-569 left them) back to 'before' (main's text), and sets each catalog_swaps key back to 'before'. test_lm569_coupon_schedule.py checks the undo gives back main's measure.proto and security.proto byte for byte and its catalog canonically.",
+  "main_measure_proto_sha256": "df228d82919581a86b358a4bbd0248218ca4ade16377d73f3a7f98594ae87815",
+  "main_security_proto_sha256": "85e678a8f610a2bdad8422e1c0732c667e150616afcadb569cb30253b1f4edf4",
+  "main_catalog_canonical_sha256": "30939d8b851c821308d8a516d98bfe7b75763da2c0dfba4340a8d6b28b8f55e3",
+  "proto_swaps": [
+    {
+      "after": "  //     The price input is the clean price.\n  //   - Coupon schedule: each coupon row's cashflow_date follows the\n  //     BondDetailsProto coupon schedule rule (security.proto): maturity_date\n  //     minus k regular periods, each computed from maturity_date, and the last\n  //     day of the month when maturity_date is a month end (offering\n  //     announcement; 31 CFR 356 Appendix B I.A.1). Business-day rolling of\n  //     payment dates is unchanged.\n",
+      "before": "  //     The price input is the clean price.\n"
+    },
+    {
+      "after": "  //   Day count: the security's (Actual/Actual (ICMA) for US Treasuries).\n  //   Coupon dates: the last and next coupon dates come from the\n  //   BondDetailsProto coupon schedule rule (security.proto): maturity_date\n  //   minus k regular periods, each computed from maturity_date, and the last\n  //   day of the month when maturity_date is a month end (offering\n  //   announcement; 31 CFR 356 Appendix B I.A.1, e.g. \"February 29 to\n  //   August 31 (in a leap year)\"). Business-day rolling of payment dates is\n  //   unchanged.\n",
+      "before": "  //   Day count: the security's (Actual/Actual (ICMA) for US Treasuries).\n"
+    }
+  ],
+  "security_proto_swaps": [
+    {
+      "after": "// Bond security details: fixed-rate coupon bonds (US Treasuries, corporates, etc.)\n//\n// Coupon schedule (LM-569): the interest dates are fixed by the offering and\n// anchored on maturity_date. Coupon date k (k = 0 is maturity_date) is\n// maturity_date minus k regular periods of 12 / coupon_frequency months\n// (6 for SEMIANNUALLY). Each date is computed from maturity_date directly,\n// never stepped from the previous coupon date, so a short month (February)\n// never carries over to the other coupon dates.\n// - End-of-month rule: when maturity_date is the last day of its month, every\n//   coupon date is the last day of its month. Example: 91282CNV9 matures\n//   2027-08-31; its offering announcement gives \"Interest Payment Dates: Last\n//   calendar day of February and August\", so it pays 2026-02-28, 2026-08-31,\n//   2027-02-28 and 2027-08-31. 31 CFR 356 Appendix B I.A.1 counts such\n//   half-years, e.g. \"February 29 to August 31 (in a leap year)\".\n// - Otherwise the date keeps maturity_date's day of month, or the month's\n//   last day when that month is shorter (a 2027-08-30 maturity gives\n//   2027-02-28, then 2026-08-30).\n// - Business-day rolling of payment dates is unchanged: these are the\n//   scheduled dates, which accrual periods (ACCRUED_INTEREST) and cashflow\n//   dates (PRESENT_VALUE_CASHFLOWS) are built from.\n",
+      "before": "// Bond security details: fixed-rate coupon bonds (US Treasuries, corporates, etc.)\n"
+    },
+    {
+      "after": "  // date (no 1900-01-01 or 2999-12-31). Readers report an unset date as\n  // absent (LM-441). maturity_date anchors the coupon schedule (see the\n  // coupon schedule rule above BondDetailsProto).\n",
+      "before": "  // date (no 1900-01-01 or 2999-12-31). Readers report an unset date as\n  // absent (LM-441).\n"
+    }
+  ],
+  "catalog_swaps": [
+    {
+      "measure": "PRESENT_VALUE_CASHFLOWS",
+      "key": "model_assumptions",
+      "after": [
+        "Same as PRESENT_VALUE",
+        "Invariant: sum(pv_amounts) == dirty price × face / 100. Holds when TipsInput.assumed_inflation_rate is unset; with a rate, only the cashflow rows are projected and PRESENT_VALUE is unchanged",
+        "TIPS: constant assumed inflation from settlement to maturity, compounded annually on ACT/365. Deflation floor max(ratio, 1) on principal at maturity only",
+        "TIPS without TipsInput.assumed_inflation_rate: every row uses today's INDEX_RATIO (unchanged behaviour). Unset is absent, never 0%",
+        "Street/SIFMA stub convention: w = DSC/E, the stub fraction to the next coupon (DSC = days from settlement to the next coupon, E = days in the coupon period); flow k falls at k−1+w periods; the yield is solved so the discounted flows equal the dirty price (clean + accrued on the bond's day count (BondDetails.day_count, else its hierarchy default)). The price input is the clean price.",
+        "Coupon schedule (BondDetailsProto): coupon dates are fixed by the offering and anchored on maturity_date. Coupon date k is maturity_date minus k regular periods of 12 / coupon_frequency months, each computed from maturity_date, never stepped from the previous date. When maturity_date is the last day of its month, every coupon date is the last day of its month: 91282CNV9 matures 2027-08-31 and its offering announcement gives \"Interest Payment Dates: Last calendar day of February and August\"; 31 CFR 356 Appendix B I.A.1 counts half-years such as \"February 29 to August 31 (in a leap year)\". Business-day rolling of payment dates is unchanged"
+      ],
+      "before": [
+        "Same as PRESENT_VALUE",
+        "Invariant: sum(pv_amounts) == dirty price × face / 100. Holds when TipsInput.assumed_inflation_rate is unset; with a rate, only the cashflow rows are projected and PRESENT_VALUE is unchanged",
+        "TIPS: constant assumed inflation from settlement to maturity, compounded annually on ACT/365. Deflation floor max(ratio, 1) on principal at maturity only",
+        "TIPS without TipsInput.assumed_inflation_rate: every row uses today's INDEX_RATIO (unchanged behaviour). Unset is absent, never 0%",
+        "Street/SIFMA stub convention: w = DSC/E, the stub fraction to the next coupon (DSC = days from settlement to the next coupon, E = days in the coupon period); flow k falls at k−1+w periods; the yield is solved so the discounted flows equal the dirty price (clean + accrued on the bond's day count (BondDetails.day_count, else its hierarchy default)). The price input is the clean price."
+      ]
+    },
+    {
+      "measure": "ACCRUED_INTEREST",
+      "key": "model_assumptions",
+      "after": [
+        "Day count: the security's (Actual/Actual (ICMA) for US Treasuries)",
+        "Treasury FRNs: the fixings are the ones supplied in the request; no curve is used",
+        "Treasury FRNs (31 CFR 356.20(c) and 31 CFR 356 Appendix B §C.1 and §C.3): an auction's rate applies from the calendar day after the auction, so day d uses the most recent auction strictly before d; the index is the high rate converted to a money-market yield (actual/360), rounded to 9 decimals; each day's rate (index + spread) is floored at 0%; an auction in the two business days before an interest payment date is excluded from that period's rate (lockout), so the days after it, up to that payment date, keep the fixing of the auction before it",
+        "Returns null/zero for Equity, Cash, and zero-coupon bonds",
+        "TIPS: scaled by INDEX_RATIO at settlement (31 CFR 356 Appendix B rounding, not floored); missing CPI inputs → error",
+        "Coupon schedule (BondDetailsProto): coupon dates are fixed by the offering and anchored on maturity_date. Coupon date k is maturity_date minus k regular periods of 12 / coupon_frequency months, each computed from maturity_date, never stepped from the previous date. When maturity_date is the last day of its month, every coupon date is the last day of its month: 91282CNV9 matures 2027-08-31 and its offering announcement gives \"Interest Payment Dates: Last calendar day of February and August\"; 31 CFR 356 Appendix B I.A.1 counts half-years such as \"February 29 to August 31 (in a leap year)\". Business-day rolling of payment dates is unchanged"
+      ],
+      "before": [
+        "Day count: the security's (Actual/Actual (ICMA) for US Treasuries)",
+        "Treasury FRNs: the fixings are the ones supplied in the request; no curve is used",
+        "Treasury FRNs (31 CFR 356.20(c) and 31 CFR 356 Appendix B §C.1 and §C.3): an auction's rate applies from the calendar day after the auction, so day d uses the most recent auction strictly before d; the index is the high rate converted to a money-market yield (actual/360), rounded to 9 decimals; each day's rate (index + spread) is floored at 0%; an auction in the two business days before an interest payment date is excluded from that period's rate (lockout), so the days after it, up to that payment date, keep the fixing of the auction before it",
+        "Returns null/zero for Equity, Cash, and zero-coupon bonds",
+        "TIPS: scaled by INDEX_RATIO at settlement (31 CFR 356 Appendix B rounding, not floored); missing CPI inputs → error"
+      ]
+    }
+  ]
+}

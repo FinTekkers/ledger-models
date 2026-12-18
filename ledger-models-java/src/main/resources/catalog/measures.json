@@ -234,7 +234,8 @@
         "Invariant: sum(pv_amounts) == dirty price × face / 100. Holds when TipsInput.assumed_inflation_rate is unset; with a rate, only the cashflow rows are projected and PRESENT_VALUE is unchanged",
         "TIPS: constant assumed inflation from settlement to maturity, compounded annually on ACT/365. Deflation floor max(ratio, 1) on principal at maturity only",
         "TIPS without TipsInput.assumed_inflation_rate: every row uses today's INDEX_RATIO (unchanged behaviour). Unset is absent, never 0%",
-        "Street/SIFMA stub convention: w = DSC/E, the stub fraction to the next coupon (DSC = days from settlement to the next coupon, E = days in the coupon period); flow k falls at k−1+w periods; the yield is solved so the discounted flows equal the dirty price (clean + accrued on the bond's day count (BondDetails.day_count, else its hierarchy default)). The price input is the clean price."
+        "Street/SIFMA stub convention: w = DSC/E, the stub fraction to the next coupon (DSC = days from settlement to the next coupon, E = days in the coupon period); flow k falls at k−1+w periods; the yield is solved so the discounted flows equal the dirty price (clean + accrued on the bond's day count (BondDetails.day_count, else its hierarchy default)). The price input is the clean price.",
+        "Coupon schedule (BondDetailsProto): coupon dates are fixed by the offering and anchored on maturity_date. Coupon date k is maturity_date minus k regular periods of 12 / coupon_frequency months, each computed from maturity_date, never stepped from the previous date. When maturity_date is the last day of its month, every coupon date is the last day of its month: 91282CNV9 matures 2027-08-31 and its offering announcement gives \"Interest Payment Dates: Last calendar day of February and August\"; 31 CFR 356 Appendix B I.A.1 counts half-years such as \"February 29 to August 31 (in a leap year)\". Business-day rolling of payment dates is unchanged"
       ],
       "implemented": true,
       "computed_by": "valuation-service",
@@ -389,7 +390,8 @@
         "Treasury FRNs: the fixings are the ones supplied in the request; no curve is used",
         "Treasury FRNs (31 CFR 356.20(c) and 31 CFR 356 Appendix B §C.1 and §C.3): an auction's rate applies from the calendar day after the auction, so day d uses the most recent auction strictly before d; the index is the high rate converted to a money-market yield (actual/360), rounded to 9 decimals; each day's rate (index + spread) is floored at 0%; an auction in the two business days before an interest payment date is excluded from that period's rate (lockout), so the days after it, up to that payment date, keep the fixing of the auction before it",
         "Returns null/zero for Equity, Cash, and zero-coupon bonds",
-        "TIPS: scaled by INDEX_RATIO at settlement (31 CFR 356 Appendix B rounding, not floored); missing CPI inputs → error"
+        "TIPS: scaled by INDEX_RATIO at settlement (31 CFR 356 Appendix B rounding, not floored); missing CPI inputs → error",
+        "Coupon schedule (BondDetailsProto): coupon dates are fixed by the offering and anchored on maturity_date. Coupon date k is maturity_date minus k regular periods of 12 / coupon_frequency months, each computed from maturity_date, never stepped from the previous date. When maturity_date is the last day of its month, every coupon date is the last day of its month: 91282CNV9 matures 2027-08-31 and its offering announcement gives \"Interest Payment Dates: Last calendar day of February and August\"; 31 CFR 356 Appendix B I.A.1 counts half-years such as \"February 29 to August 31 (in a leap year)\". Business-day rolling of payment dates is unchanged"
       ],
       "implemented": true,
       "computed_by": "valuation-service",

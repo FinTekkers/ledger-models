@@ -11,10 +11,15 @@ test-fixtures/catalog/lm-561-before.json (main at ce955fe0) and then run
 their own check unchanged. lm562_undo applies this first.
 test_lm561_frn_fixing_rule.py checks the swap gives back main's
 measure.proto and catalogs byte for byte.
+
+LM-569's later coupon schedule text is swapped back first (lm569_undo), so
+these helpers still give the text as LM-561 left it.
 """
 import copy
 import json
 from pathlib import Path
+
+import lm569_undo
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 # A missing file fails at import: never skipped.
@@ -25,6 +30,7 @@ def undo_proto(text: str) -> str:
     """measure.proto text with LM-561's comment edits swapped back to main's.
     Earlier tests also pass a single block: each swap is applied only when
     its text is present, and never more than once."""
+    text = lm569_undo.undo_proto(text)
     for swap in BEFORE["proto_swaps"]:
         count = text.count(swap["after"])
         assert count <= 1, swap["after"]
@@ -36,7 +42,7 @@ def undo_proto(text: str) -> str:
 def undo_catalog(catalog: dict) -> dict:
     """A copy of a parsed measures.json with LM-561's text set back to main's.
     Each changed key must hold LM-561's text: a drifted entry fails here."""
-    undone = copy.deepcopy(catalog)
+    undone = lm569_undo.undo_catalog(catalog)
     for swap in BEFORE["catalog_swaps"]:
         matches = [m for m in undone["measures"] if m["name"] == swap["measure"]]
         assert len(matches) == 1, (swap["measure"], len(matches))
