@@ -921,7 +921,8 @@ pub struct LotCostBasisProto {
     >,
     /// The lot's TaxLotProto.price, passed through unchanged. TIPS: the real
     /// (unadjusted) price, not nominal. Not reconciled to the
-    /// UNADJUSTED_COST_BASIS measure, which passes through the request's price.
+    /// UNADJUSTED_COST_BASIS measure: that passes through the input price when
+    /// one is sent, and only otherwise weights the open lots' prices (LM-572).
     #[prost(message, optional, tag = "3")]
     pub unadjusted_cost_basis: ::core::option::Option<
         super::super::models::util::DecimalValueProto,

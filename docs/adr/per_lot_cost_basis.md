@@ -42,7 +42,7 @@ message ValuationResponseProto {
 - **`lot_index`** is zero-based and follows the request's lot order: entry `k` describes `CostBasisInput.lots[k]`.
 - **Closed lots are left out.** A lot whose `open_quantity` is unset or zero has no entry, so indices can have gaps.
 - **`adjusted_cost_basis`** is the lot's `acb_i` from `ADJUSTED_COST_BASIS`, in the same units. For TIPS it is nominal: `real_acb_i * IndexRatio(valuation date)`.
-- **`unadjusted_cost_basis`** is the lot's `TaxLotProto.price`, passed through. For TIPS it is the real price. It is not reconciled to the `UNADJUSTED_COST_BASIS` measure, which passes through the request's price, not the lots'.
+- **`unadjusted_cost_basis`** is the lot's `TaxLotProto.price`, passed through. For TIPS it is the real price. It is not reconciled to the `UNADJUSTED_COST_BASIS` measure. That measure passes through the input price when one is sent, and only otherwise weights the open lots' prices (LM-572).
 - **Reconciliation.** `ADJUSTED_COST_BASIS = sum(open_quantity_i * adjusted_cost_basis_i) / sum(open_quantity_i)` over the entries, with `open_quantity_i` read from `CostBasisInput.lots[lot_index]`. For TIPS, `IndexRatio` is a common factor and comes out of the sum, so the identity is exact.
 - **All-or-nothing.** The list holds every open lot when `ADJUSTED_COST_BASIS` is present, and is never partial. It is empty when the flag is `false`, for MBS, or when `ADJUSTED_COST_BASIS` is absent (no open lots, missing data). The breakdown adds no error or warning of its own.
 - 80 starts a new block after `call_yields = 70` and `yield_to_worst_date = 71`, matching the 20/30/.../70 spacing.

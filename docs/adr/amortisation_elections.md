@@ -70,6 +70,20 @@ The `ADJUSTED_COST_BASIS` comment and catalog entry state the Treasury FRN rule 
 
 The TBILL, STRIPS, SOFR / FED_FUNDS FRN and equity rules are in `adjusted_cost_basis_tbill_strips_equity.md`. They supersede the "Other indices (SOFR) are not defined yet" line above.
 
+## Missing issue price (LM-573)
+
+A fixed-coupon bond's OID accretes from `IssuanceProto.price_for_single_price_auction`. When that field is unset:
+
+- **At or above 100 needs no issue price.** A lot whose clean price per 100 (`TaxLotProto.price`) is at or above 100 takes the §171 premium path. Its premium is 0 at exactly 100.
+- **Why OID cannot apply.** Under §1272(c)(1), §1272 does not apply to a holder who bought at a premium, and under §1272(a)(7) acquisition premium offsets the OID. A purchase at or above the stated redemption price (100) leaves no OID to accrete.
+- **Below 100 still fails.** An unset issue price makes the request invalid, as today. The discount could be OID or market discount, and only the issue price tells them apart.
+- **When it is unset.** Multiple-price auctions, reopenings, corporates and munis. `auction_type_multiple_price.md` lists the Treasury cases (and bills).
+- **`STRIPS` and `TBILL` never read an issue price.** Their rules use the lot price (`adjusted_cost_basis_tbill_strips_equity.md`).
+- **TIPS and FRN: by design.** Their missing-issue-price behaviour is unchanged by LM-573.
+- **Accrual within a period is unchanged**: premium and market discount accrue as the `ADJUSTED_COST_BASIS` comment already says.
+
+The rule is in the `ADJUSTED_COST_BASIS` comment and catalog entry. `scripts/checks/lm573-proto-comments.sh` keeps it there. There is no new field, election or warning.
+
 ## Who maps TaxLotSummary to TaxLotProto
 
 `TaxLotSummary` is in the models jar, so the `TaxLotSummary` → `TaxLotProto` serializer belongs in ledger-models too (Models first, rule 5), not in ledger-service. That serializer owns the unit conversion, once, for every service.
@@ -90,7 +104,7 @@ Java `PortfolioSerializer.serialize` used to copy fields one by one and dropped 
 ## Rules not enforced here
 
 - valuation-service computes `ADJUSTED_COST_BASIS` on the bond, TIPS and FRN input types (VS-121, VS-122, VS-123); the catalog marks it `implemented: true` since LM-429.
-- What happens when a bond has no `IssuanceProto.price_for_single_price_auction` is not yet ruled; that will be a comment-only follow-up.
+- A bond with no `IssuanceProto.price_for_single_price_auction` is ruled in Missing issue price (LM-573) above.
 - Persisting `PortfolioProto.amortisation_elections` in ledger-service is a ledger-service follow-up.
 - The catalog `applies_to` for this entry uses product types (`TREASURY_NOTE`, …); older entries still use `BOND_SECURITY`/`TIPS`/`FRN`. No code reads `applies_to`.
 
