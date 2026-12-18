@@ -16,6 +16,8 @@ package fintekkers.requests.valuation;
  * is the effective settlement date it derives instead (LM-509).
  * cpi (4) is the only CPI input. assumed_inflation_rate (5) is a forecast
  * of future inflation, not a CPI input.
+ * By design, accepts no yield input (LM-571): price this from clean_price
+ * only. BondInput.yield_to_maturity has no counterpart here.
  * ═══════════════════════════════════════════════════════════════════════════
  * </pre>
  *
@@ -588,6 +590,8 @@ private static final long serialVersionUID = 0L;
    * is the effective settlement date it derives instead (LM-509).
    * cpi (4) is the only CPI input. assumed_inflation_rate (5) is a forecast
    * of future inflation, not a CPI input.
+   * By design, accepts no yield input (LM-571): price this from clean_price
+   * only. BondInput.yield_to_maturity has no counterpart here.
    * ═══════════════════════════════════════════════════════════════════════════
    * </pre>
    *

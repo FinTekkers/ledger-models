@@ -640,9 +640,23 @@ def lm551(key: str, old, new, head: dict) -> bool:
     return old is None and key in LM551 and new == LM551[key]
 
 
+LM571 = {
+    f"field {f['message']} = {f['number']}": f"{f['type']} {f['name']}"
+    for f in json.loads((REPO / "test-fixtures/field-changes/lm-571.json").read_text())["added"]
+}
+
+
+def lm571(key: str, old, new, head: dict) -> bool:
+    """LM-571: BondInput.yield_to_maturity = 3 (optional DecimalValueProto)
+    added. That addition only; clean_price, yield_convention and every other
+    BondInput field keep their number, name and type, and no other input type
+    gains a yield field."""
+    return old is None and key in LM571 and new == LM571[key]
+
+
 ALLOWED = [lm318, lm332, lm343, lm348, lm349, lm344, lm365, lm367, lm364, lm382, lm389, lm395, lm408, lm412, lm411,
            lm433, lm465, lm477, lm484, lm491, lm498, lm508, lm509, lm514,
-           lm522, lm529, lm531, lm532, lm536, lm540, lm520, lm551]
+           lm522, lm529, lm531, lm532, lm536, lm540, lm520, lm551, lm571]
 
 
 def main() -> int:

@@ -1,0 +1,7 @@
+{
+  "item": "LM-571",
+  "note": "Addition only: BondInput.yield_to_maturity = 3, an optional DecimalValueProto. clean_price (2), yield_convention (30) and every other field keep their number, name and type; TipsInput, FrnInput and MbsInput gain no field.",
+  "added": [
+    {"message": ".fintekkers.requests.valuation.BondInput", "number": 3, "name": "yield_to_maturity", "type": ".fintekkers.models.util.DecimalValueProto"}
+  ]
+}

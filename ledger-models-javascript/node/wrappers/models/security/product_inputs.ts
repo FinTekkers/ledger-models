@@ -405,7 +405,8 @@ export function forSecurity(security: SecurityProto, price: PriceProto, marketDa
 /**
  * Checks `productInput` is the input type inputTypeFor picks for its security, and holds
  * every market-data kind that input type requires. Throws ModelValidationError (no
- * input type, or the wrong input type), UnmappedProductTypeError or MissingMarketDataError.
+ * input type, the wrong input type, or a bond with both clean_price and yield_to_maturity
+ * set, LM-571), UnmappedProductTypeError or MissingMarketDataError.
  */
 export function checkProductInput(productInput: ProductInput): void {
   const [inputType, body] = inputTypeOf(productInput);
@@ -416,6 +417,12 @@ export function checkProductInput(productInput: ProductInput): void {
   if (resolved.inputType !== inputType) {
     throw new ModelValidationError([violation(`product_input.${inputType}`, uuidOf(security),
       `input type ${inputType} does not match input type ${resolved.inputType} for product_type ${productType}`)]);
+  }
+  // LM-571: a price or a yield, never both; presence, not value, decides.
+  const bond = productInput.getBond();
+  if (bond !== undefined && bond.hasCleanPrice() && bond.hasYieldToMaturity()) {
+    throw new ModelValidationError([violation('product_input.bond.yield_to_maturity', uuidOf(security),
+      'clean_price and yield_to_maturity are both set; send one')]);
   }
   for (const kind of resolved.requires) {
     if (!has(productInput, kind)) throw new MissingMarketDataError(inputType, kind, `${inputType}.${FIELD_OF[kind]}`, uuidOf(security));

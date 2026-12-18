@@ -13,6 +13,7 @@ package fintekkers.requests.valuation;
  * Settlement date is read from ValuationRequestProto.asof_datetime.
  * When ValuationRequestProto.settlement_convention is set, the settlement date
  * is the effective settlement date it derives instead (LM-509).
+ * clean_price (2) or yield_to_maturity (3), never both (LM-571).
  * ═══════════════════════════════════════════════════════════════════════════
  * </pre>
  *
@@ -56,6 +57,7 @@ private static final long serialVersionUID = 0L;
             fintekkers.requests.valuation.BondInput.class, fintekkers.requests.valuation.BondInput.Builder.class);
   }
 
+  private int bitField0_;
   public static final int SECURITY_FIELD_NUMBER = 1;
   private fintekkers.models.security.SecurityProto security_;
   /**
@@ -111,6 +113,8 @@ private static final long serialVersionUID = 0L;
   /**
    * <pre>
    * Market clean price as a percentage of face value (e.g. 99.75 = 99.75% of par).
+   * Instead of a price, a client may send yield_to_maturity (3); sending both
+   * is INVALID_ARGUMENT (LM-571).
    * </pre>
    *
    * <code>.fintekkers.models.util.DecimalValueProto clean_price = 2;</code>
@@ -123,6 +127,8 @@ private static final long serialVersionUID = 0L;
   /**
    * <pre>
    * Market clean price as a percentage of face value (e.g. 99.75 = 99.75% of par).
+   * Instead of a price, a client may send yield_to_maturity (3); sending both
+   * is INVALID_ARGUMENT (LM-571).
    * </pre>
    *
    * <code>.fintekkers.models.util.DecimalValueProto clean_price = 2;</code>
@@ -135,6 +141,8 @@ private static final long serialVersionUID = 0L;
   /**
    * <pre>
    * Market clean price as a percentage of face value (e.g. 99.75 = 99.75% of par).
+   * Instead of a price, a client may send yield_to_maturity (3); sending both
+   * is INVALID_ARGUMENT (LM-571).
    * </pre>
    *
    * <code>.fintekkers.models.util.DecimalValueProto clean_price = 2;</code>
@@ -142,6 +150,122 @@ private static final long serialVersionUID = 0L;
   @java.lang.Override
   public fintekkers.models.util.DecimalValue.DecimalValueProtoOrBuilder getCleanPriceOrBuilder() {
     return cleanPrice_ == null ? fintekkers.models.util.DecimalValue.DecimalValueProto.getDefaultInstance() : cleanPrice_;
+  }
+
+  public static final int YIELD_TO_MATURITY_FIELD_NUMBER = 3;
+  private fintekkers.models.util.DecimalValue.DecimalValueProto yieldToMaturity_;
+  /**
+   * <pre>
+   * Optional yield to price the bond from (LM-571; amends LM-400, under which
+   * CLEAN_PRICE was only ever an input). See docs/adr/bond_yield_input.md.
+   * Units: decimal, 0-1 scale (e.g. 0.06 = 6.00% annual), the units of
+   * MeasureProto.YIELD_TO_MATURITY. Not a percentage: clean_price is a
+   * percentage of par, this is not (send 0.06, never 6).
+   * A price or a yield is required only for price-dependent measures: those
+   * whose catalog depends_on reaches CLEAN_PRICE, directly or through another
+   * measure (e.g. MARKET_VALUE, YIELD_TO_MATURITY, DIRTY_PRICE).
+   * A yield with no clean_price: the server solves the clean price from the
+   * yield, and that solved clean price is the price every price-dependent
+   * measure uses:
+   *   - CLEAN_PRICE returns the solved clean price.
+   *   - DIRTY_PRICE is the solved clean price plus accrued interest.
+   *   - ACCRUED_INTEREST is computed as before; it does not depend on price.
+   *     It is the gap between the solved clean price and DIRTY_PRICE.
+   *   - The risk measures, MACAULAY_DURATION, MODIFIED_DURATION, DV01 and
+   *     CONVEXITY, use the dirty price built on the solved clean price.
+   *   - Every other price-dependent measure (e.g. MARKET_VALUE,
+   *     CURRENT_YIELD) uses it too. YIELD_TO_MATURITY returns this yield.
+   * Both clean_price and yield_to_maturity set: INVALID_ARGUMENT. Neither one
+   * wins. The shared validator (check_product_input) reports it on
+   * product_input.bond.yield_to_maturity.
+   * yield_convention (30) governs both directions; there is no second
+   * convention field. COMPOUNDED inverts the MeasureProto YIELD_TO_MATURITY
+   * equation (w = DSC/E). STREET inverts the MSRB Rule G-33 final-period
+   * formula, for the CORP_BOND and AGENCY bonds it applies to.
+   * Absent when unset. Unset is not 0: a zero yield is a real input.
+   * </pre>
+   *
+   * <code>optional .fintekkers.models.util.DecimalValueProto yield_to_maturity = 3;</code>
+   * @return Whether the yieldToMaturity field is set.
+   */
+  @java.lang.Override
+  public boolean hasYieldToMaturity() {
+    return ((bitField0_ & 0x00000001) != 0);
+  }
+  /**
+   * <pre>
+   * Optional yield to price the bond from (LM-571; amends LM-400, under which
+   * CLEAN_PRICE was only ever an input). See docs/adr/bond_yield_input.md.
+   * Units: decimal, 0-1 scale (e.g. 0.06 = 6.00% annual), the units of
+   * MeasureProto.YIELD_TO_MATURITY. Not a percentage: clean_price is a
+   * percentage of par, this is not (send 0.06, never 6).
+   * A price or a yield is required only for price-dependent measures: those
+   * whose catalog depends_on reaches CLEAN_PRICE, directly or through another
+   * measure (e.g. MARKET_VALUE, YIELD_TO_MATURITY, DIRTY_PRICE).
+   * A yield with no clean_price: the server solves the clean price from the
+   * yield, and that solved clean price is the price every price-dependent
+   * measure uses:
+   *   - CLEAN_PRICE returns the solved clean price.
+   *   - DIRTY_PRICE is the solved clean price plus accrued interest.
+   *   - ACCRUED_INTEREST is computed as before; it does not depend on price.
+   *     It is the gap between the solved clean price and DIRTY_PRICE.
+   *   - The risk measures, MACAULAY_DURATION, MODIFIED_DURATION, DV01 and
+   *     CONVEXITY, use the dirty price built on the solved clean price.
+   *   - Every other price-dependent measure (e.g. MARKET_VALUE,
+   *     CURRENT_YIELD) uses it too. YIELD_TO_MATURITY returns this yield.
+   * Both clean_price and yield_to_maturity set: INVALID_ARGUMENT. Neither one
+   * wins. The shared validator (check_product_input) reports it on
+   * product_input.bond.yield_to_maturity.
+   * yield_convention (30) governs both directions; there is no second
+   * convention field. COMPOUNDED inverts the MeasureProto YIELD_TO_MATURITY
+   * equation (w = DSC/E). STREET inverts the MSRB Rule G-33 final-period
+   * formula, for the CORP_BOND and AGENCY bonds it applies to.
+   * Absent when unset. Unset is not 0: a zero yield is a real input.
+   * </pre>
+   *
+   * <code>optional .fintekkers.models.util.DecimalValueProto yield_to_maturity = 3;</code>
+   * @return The yieldToMaturity.
+   */
+  @java.lang.Override
+  public fintekkers.models.util.DecimalValue.DecimalValueProto getYieldToMaturity() {
+    return yieldToMaturity_ == null ? fintekkers.models.util.DecimalValue.DecimalValueProto.getDefaultInstance() : yieldToMaturity_;
+  }
+  /**
+   * <pre>
+   * Optional yield to price the bond from (LM-571; amends LM-400, under which
+   * CLEAN_PRICE was only ever an input). See docs/adr/bond_yield_input.md.
+   * Units: decimal, 0-1 scale (e.g. 0.06 = 6.00% annual), the units of
+   * MeasureProto.YIELD_TO_MATURITY. Not a percentage: clean_price is a
+   * percentage of par, this is not (send 0.06, never 6).
+   * A price or a yield is required only for price-dependent measures: those
+   * whose catalog depends_on reaches CLEAN_PRICE, directly or through another
+   * measure (e.g. MARKET_VALUE, YIELD_TO_MATURITY, DIRTY_PRICE).
+   * A yield with no clean_price: the server solves the clean price from the
+   * yield, and that solved clean price is the price every price-dependent
+   * measure uses:
+   *   - CLEAN_PRICE returns the solved clean price.
+   *   - DIRTY_PRICE is the solved clean price plus accrued interest.
+   *   - ACCRUED_INTEREST is computed as before; it does not depend on price.
+   *     It is the gap between the solved clean price and DIRTY_PRICE.
+   *   - The risk measures, MACAULAY_DURATION, MODIFIED_DURATION, DV01 and
+   *     CONVEXITY, use the dirty price built on the solved clean price.
+   *   - Every other price-dependent measure (e.g. MARKET_VALUE,
+   *     CURRENT_YIELD) uses it too. YIELD_TO_MATURITY returns this yield.
+   * Both clean_price and yield_to_maturity set: INVALID_ARGUMENT. Neither one
+   * wins. The shared validator (check_product_input) reports it on
+   * product_input.bond.yield_to_maturity.
+   * yield_convention (30) governs both directions; there is no second
+   * convention field. COMPOUNDED inverts the MeasureProto YIELD_TO_MATURITY
+   * equation (w = DSC/E). STREET inverts the MSRB Rule G-33 final-period
+   * formula, for the CORP_BOND and AGENCY bonds it applies to.
+   * Absent when unset. Unset is not 0: a zero yield is a real input.
+   * </pre>
+   *
+   * <code>optional .fintekkers.models.util.DecimalValueProto yield_to_maturity = 3;</code>
+   */
+  @java.lang.Override
+  public fintekkers.models.util.DecimalValue.DecimalValueProtoOrBuilder getYieldToMaturityOrBuilder() {
+    return yieldToMaturity_ == null ? fintekkers.models.util.DecimalValue.DecimalValueProto.getDefaultInstance() : yieldToMaturity_;
   }
 
   public static final int BENCHMARK_CURVE_FIELD_NUMBER = 10;
@@ -342,6 +466,9 @@ private static final long serialVersionUID = 0L;
     if (cleanPrice_ != null) {
       output.writeMessage(2, getCleanPrice());
     }
+    if (((bitField0_ & 0x00000001) != 0)) {
+      output.writeMessage(3, getYieldToMaturity());
+    }
     if (benchmarkCurve_ != null) {
       output.writeMessage(10, getBenchmarkCurve());
     }
@@ -367,6 +494,10 @@ private static final long serialVersionUID = 0L;
     if (cleanPrice_ != null) {
       size += com.google.protobuf.CodedOutputStream
         .computeMessageSize(2, getCleanPrice());
+    }
+    if (((bitField0_ & 0x00000001) != 0)) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeMessageSize(3, getYieldToMaturity());
     }
     if (benchmarkCurve_ != null) {
       size += com.google.protobuf.CodedOutputStream
@@ -405,6 +536,11 @@ private static final long serialVersionUID = 0L;
       if (!getCleanPrice()
           .equals(other.getCleanPrice())) return false;
     }
+    if (hasYieldToMaturity() != other.hasYieldToMaturity()) return false;
+    if (hasYieldToMaturity()) {
+      if (!getYieldToMaturity()
+          .equals(other.getYieldToMaturity())) return false;
+    }
     if (hasBenchmarkCurve() != other.hasBenchmarkCurve()) return false;
     if (hasBenchmarkCurve()) {
       if (!getBenchmarkCurve()
@@ -434,6 +570,10 @@ private static final long serialVersionUID = 0L;
     if (hasCleanPrice()) {
       hash = (37 * hash) + CLEAN_PRICE_FIELD_NUMBER;
       hash = (53 * hash) + getCleanPrice().hashCode();
+    }
+    if (hasYieldToMaturity()) {
+      hash = (37 * hash) + YIELD_TO_MATURITY_FIELD_NUMBER;
+      hash = (53 * hash) + getYieldToMaturity().hashCode();
     }
     if (hasBenchmarkCurve()) {
       hash = (37 * hash) + BENCHMARK_CURVE_FIELD_NUMBER;
@@ -550,6 +690,7 @@ private static final long serialVersionUID = 0L;
    * Settlement date is read from ValuationRequestProto.asof_datetime.
    * When ValuationRequestProto.settlement_convention is set, the settlement date
    * is the effective settlement date it derives instead (LM-509).
+   * clean_price (2) or yield_to_maturity (3), never both (LM-571).
    * ═══════════════════════════════════════════════════════════════════════════
    * </pre>
    *
@@ -574,13 +715,23 @@ private static final long serialVersionUID = 0L;
 
     // Construct using fintekkers.requests.valuation.BondInput.newBuilder()
     private Builder() {
-
+      maybeForceBuilderInitialization();
     }
 
     private Builder(
         com.google.protobuf.GeneratedMessageV3.BuilderParent parent) {
       super(parent);
-
+      maybeForceBuilderInitialization();
+    }
+    private void maybeForceBuilderInitialization() {
+      if (com.google.protobuf.GeneratedMessageV3
+              .alwaysUseFieldBuilders) {
+        getSecurityFieldBuilder();
+        getCleanPriceFieldBuilder();
+        getYieldToMaturityFieldBuilder();
+        getBenchmarkCurveFieldBuilder();
+        getCostBasisFieldBuilder();
+      }
     }
     @java.lang.Override
     public Builder clear() {
@@ -595,6 +746,11 @@ private static final long serialVersionUID = 0L;
       if (cleanPriceBuilder_ != null) {
         cleanPriceBuilder_.dispose();
         cleanPriceBuilder_ = null;
+      }
+      yieldToMaturity_ = null;
+      if (yieldToMaturityBuilder_ != null) {
+        yieldToMaturityBuilder_.dispose();
+        yieldToMaturityBuilder_ = null;
       }
       benchmarkCurve_ = null;
       if (benchmarkCurveBuilder_ != null) {
@@ -650,19 +806,27 @@ private static final long serialVersionUID = 0L;
             ? cleanPrice_
             : cleanPriceBuilder_.build();
       }
+      int to_bitField0_ = 0;
       if (((from_bitField0_ & 0x00000004) != 0)) {
+        result.yieldToMaturity_ = yieldToMaturityBuilder_ == null
+            ? yieldToMaturity_
+            : yieldToMaturityBuilder_.build();
+        to_bitField0_ |= 0x00000001;
+      }
+      if (((from_bitField0_ & 0x00000008) != 0)) {
         result.benchmarkCurve_ = benchmarkCurveBuilder_ == null
             ? benchmarkCurve_
             : benchmarkCurveBuilder_.build();
       }
-      if (((from_bitField0_ & 0x00000008) != 0)) {
+      if (((from_bitField0_ & 0x00000010) != 0)) {
         result.costBasis_ = costBasisBuilder_ == null
             ? costBasis_
             : costBasisBuilder_.build();
       }
-      if (((from_bitField0_ & 0x00000010) != 0)) {
+      if (((from_bitField0_ & 0x00000020) != 0)) {
         result.yieldConvention_ = yieldConvention_;
       }
+      result.bitField0_ |= to_bitField0_;
     }
 
     @java.lang.Override
@@ -715,6 +879,9 @@ private static final long serialVersionUID = 0L;
       if (other.hasCleanPrice()) {
         mergeCleanPrice(other.getCleanPrice());
       }
+      if (other.hasYieldToMaturity()) {
+        mergeYieldToMaturity(other.getYieldToMaturity());
+      }
       if (other.hasBenchmarkCurve()) {
         mergeBenchmarkCurve(other.getBenchmarkCurve());
       }
@@ -764,23 +931,30 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000002;
               break;
             } // case 18
+            case 26: {
+              input.readMessage(
+                  getYieldToMaturityFieldBuilder().getBuilder(),
+                  extensionRegistry);
+              bitField0_ |= 0x00000004;
+              break;
+            } // case 26
             case 82: {
               input.readMessage(
                   getBenchmarkCurveFieldBuilder().getBuilder(),
                   extensionRegistry);
-              bitField0_ |= 0x00000004;
+              bitField0_ |= 0x00000008;
               break;
             } // case 82
             case 162: {
               input.readMessage(
                   getCostBasisFieldBuilder().getBuilder(),
                   extensionRegistry);
-              bitField0_ |= 0x00000008;
+              bitField0_ |= 0x00000010;
               break;
             } // case 162
             case 240: {
               yieldConvention_ = input.readEnum();
-              bitField0_ |= 0x00000010;
+              bitField0_ |= 0x00000020;
               break;
             } // case 240
             default: {
@@ -997,6 +1171,8 @@ private static final long serialVersionUID = 0L;
     /**
      * <pre>
      * Market clean price as a percentage of face value (e.g. 99.75 = 99.75% of par).
+     * Instead of a price, a client may send yield_to_maturity (3); sending both
+     * is INVALID_ARGUMENT (LM-571).
      * </pre>
      *
      * <code>.fintekkers.models.util.DecimalValueProto clean_price = 2;</code>
@@ -1008,6 +1184,8 @@ private static final long serialVersionUID = 0L;
     /**
      * <pre>
      * Market clean price as a percentage of face value (e.g. 99.75 = 99.75% of par).
+     * Instead of a price, a client may send yield_to_maturity (3); sending both
+     * is INVALID_ARGUMENT (LM-571).
      * </pre>
      *
      * <code>.fintekkers.models.util.DecimalValueProto clean_price = 2;</code>
@@ -1023,6 +1201,8 @@ private static final long serialVersionUID = 0L;
     /**
      * <pre>
      * Market clean price as a percentage of face value (e.g. 99.75 = 99.75% of par).
+     * Instead of a price, a client may send yield_to_maturity (3); sending both
+     * is INVALID_ARGUMENT (LM-571).
      * </pre>
      *
      * <code>.fintekkers.models.util.DecimalValueProto clean_price = 2;</code>
@@ -1043,6 +1223,8 @@ private static final long serialVersionUID = 0L;
     /**
      * <pre>
      * Market clean price as a percentage of face value (e.g. 99.75 = 99.75% of par).
+     * Instead of a price, a client may send yield_to_maturity (3); sending both
+     * is INVALID_ARGUMENT (LM-571).
      * </pre>
      *
      * <code>.fintekkers.models.util.DecimalValueProto clean_price = 2;</code>
@@ -1061,6 +1243,8 @@ private static final long serialVersionUID = 0L;
     /**
      * <pre>
      * Market clean price as a percentage of face value (e.g. 99.75 = 99.75% of par).
+     * Instead of a price, a client may send yield_to_maturity (3); sending both
+     * is INVALID_ARGUMENT (LM-571).
      * </pre>
      *
      * <code>.fintekkers.models.util.DecimalValueProto clean_price = 2;</code>
@@ -1084,6 +1268,8 @@ private static final long serialVersionUID = 0L;
     /**
      * <pre>
      * Market clean price as a percentage of face value (e.g. 99.75 = 99.75% of par).
+     * Instead of a price, a client may send yield_to_maturity (3); sending both
+     * is INVALID_ARGUMENT (LM-571).
      * </pre>
      *
      * <code>.fintekkers.models.util.DecimalValueProto clean_price = 2;</code>
@@ -1101,6 +1287,8 @@ private static final long serialVersionUID = 0L;
     /**
      * <pre>
      * Market clean price as a percentage of face value (e.g. 99.75 = 99.75% of par).
+     * Instead of a price, a client may send yield_to_maturity (3); sending both
+     * is INVALID_ARGUMENT (LM-571).
      * </pre>
      *
      * <code>.fintekkers.models.util.DecimalValueProto clean_price = 2;</code>
@@ -1113,6 +1301,8 @@ private static final long serialVersionUID = 0L;
     /**
      * <pre>
      * Market clean price as a percentage of face value (e.g. 99.75 = 99.75% of par).
+     * Instead of a price, a client may send yield_to_maturity (3); sending both
+     * is INVALID_ARGUMENT (LM-571).
      * </pre>
      *
      * <code>.fintekkers.models.util.DecimalValueProto clean_price = 2;</code>
@@ -1128,6 +1318,8 @@ private static final long serialVersionUID = 0L;
     /**
      * <pre>
      * Market clean price as a percentage of face value (e.g. 99.75 = 99.75% of par).
+     * Instead of a price, a client may send yield_to_maturity (3); sending both
+     * is INVALID_ARGUMENT (LM-571).
      * </pre>
      *
      * <code>.fintekkers.models.util.DecimalValueProto clean_price = 2;</code>
@@ -1146,6 +1338,395 @@ private static final long serialVersionUID = 0L;
       return cleanPriceBuilder_;
     }
 
+    private fintekkers.models.util.DecimalValue.DecimalValueProto yieldToMaturity_;
+    private com.google.protobuf.SingleFieldBuilderV3<
+        fintekkers.models.util.DecimalValue.DecimalValueProto, fintekkers.models.util.DecimalValue.DecimalValueProto.Builder, fintekkers.models.util.DecimalValue.DecimalValueProtoOrBuilder> yieldToMaturityBuilder_;
+    /**
+     * <pre>
+     * Optional yield to price the bond from (LM-571; amends LM-400, under which
+     * CLEAN_PRICE was only ever an input). See docs/adr/bond_yield_input.md.
+     * Units: decimal, 0-1 scale (e.g. 0.06 = 6.00% annual), the units of
+     * MeasureProto.YIELD_TO_MATURITY. Not a percentage: clean_price is a
+     * percentage of par, this is not (send 0.06, never 6).
+     * A price or a yield is required only for price-dependent measures: those
+     * whose catalog depends_on reaches CLEAN_PRICE, directly or through another
+     * measure (e.g. MARKET_VALUE, YIELD_TO_MATURITY, DIRTY_PRICE).
+     * A yield with no clean_price: the server solves the clean price from the
+     * yield, and that solved clean price is the price every price-dependent
+     * measure uses:
+     *   - CLEAN_PRICE returns the solved clean price.
+     *   - DIRTY_PRICE is the solved clean price plus accrued interest.
+     *   - ACCRUED_INTEREST is computed as before; it does not depend on price.
+     *     It is the gap between the solved clean price and DIRTY_PRICE.
+     *   - The risk measures, MACAULAY_DURATION, MODIFIED_DURATION, DV01 and
+     *     CONVEXITY, use the dirty price built on the solved clean price.
+     *   - Every other price-dependent measure (e.g. MARKET_VALUE,
+     *     CURRENT_YIELD) uses it too. YIELD_TO_MATURITY returns this yield.
+     * Both clean_price and yield_to_maturity set: INVALID_ARGUMENT. Neither one
+     * wins. The shared validator (check_product_input) reports it on
+     * product_input.bond.yield_to_maturity.
+     * yield_convention (30) governs both directions; there is no second
+     * convention field. COMPOUNDED inverts the MeasureProto YIELD_TO_MATURITY
+     * equation (w = DSC/E). STREET inverts the MSRB Rule G-33 final-period
+     * formula, for the CORP_BOND and AGENCY bonds it applies to.
+     * Absent when unset. Unset is not 0: a zero yield is a real input.
+     * </pre>
+     *
+     * <code>optional .fintekkers.models.util.DecimalValueProto yield_to_maturity = 3;</code>
+     * @return Whether the yieldToMaturity field is set.
+     */
+    public boolean hasYieldToMaturity() {
+      return ((bitField0_ & 0x00000004) != 0);
+    }
+    /**
+     * <pre>
+     * Optional yield to price the bond from (LM-571; amends LM-400, under which
+     * CLEAN_PRICE was only ever an input). See docs/adr/bond_yield_input.md.
+     * Units: decimal, 0-1 scale (e.g. 0.06 = 6.00% annual), the units of
+     * MeasureProto.YIELD_TO_MATURITY. Not a percentage: clean_price is a
+     * percentage of par, this is not (send 0.06, never 6).
+     * A price or a yield is required only for price-dependent measures: those
+     * whose catalog depends_on reaches CLEAN_PRICE, directly or through another
+     * measure (e.g. MARKET_VALUE, YIELD_TO_MATURITY, DIRTY_PRICE).
+     * A yield with no clean_price: the server solves the clean price from the
+     * yield, and that solved clean price is the price every price-dependent
+     * measure uses:
+     *   - CLEAN_PRICE returns the solved clean price.
+     *   - DIRTY_PRICE is the solved clean price plus accrued interest.
+     *   - ACCRUED_INTEREST is computed as before; it does not depend on price.
+     *     It is the gap between the solved clean price and DIRTY_PRICE.
+     *   - The risk measures, MACAULAY_DURATION, MODIFIED_DURATION, DV01 and
+     *     CONVEXITY, use the dirty price built on the solved clean price.
+     *   - Every other price-dependent measure (e.g. MARKET_VALUE,
+     *     CURRENT_YIELD) uses it too. YIELD_TO_MATURITY returns this yield.
+     * Both clean_price and yield_to_maturity set: INVALID_ARGUMENT. Neither one
+     * wins. The shared validator (check_product_input) reports it on
+     * product_input.bond.yield_to_maturity.
+     * yield_convention (30) governs both directions; there is no second
+     * convention field. COMPOUNDED inverts the MeasureProto YIELD_TO_MATURITY
+     * equation (w = DSC/E). STREET inverts the MSRB Rule G-33 final-period
+     * formula, for the CORP_BOND and AGENCY bonds it applies to.
+     * Absent when unset. Unset is not 0: a zero yield is a real input.
+     * </pre>
+     *
+     * <code>optional .fintekkers.models.util.DecimalValueProto yield_to_maturity = 3;</code>
+     * @return The yieldToMaturity.
+     */
+    public fintekkers.models.util.DecimalValue.DecimalValueProto getYieldToMaturity() {
+      if (yieldToMaturityBuilder_ == null) {
+        return yieldToMaturity_ == null ? fintekkers.models.util.DecimalValue.DecimalValueProto.getDefaultInstance() : yieldToMaturity_;
+      } else {
+        return yieldToMaturityBuilder_.getMessage();
+      }
+    }
+    /**
+     * <pre>
+     * Optional yield to price the bond from (LM-571; amends LM-400, under which
+     * CLEAN_PRICE was only ever an input). See docs/adr/bond_yield_input.md.
+     * Units: decimal, 0-1 scale (e.g. 0.06 = 6.00% annual), the units of
+     * MeasureProto.YIELD_TO_MATURITY. Not a percentage: clean_price is a
+     * percentage of par, this is not (send 0.06, never 6).
+     * A price or a yield is required only for price-dependent measures: those
+     * whose catalog depends_on reaches CLEAN_PRICE, directly or through another
+     * measure (e.g. MARKET_VALUE, YIELD_TO_MATURITY, DIRTY_PRICE).
+     * A yield with no clean_price: the server solves the clean price from the
+     * yield, and that solved clean price is the price every price-dependent
+     * measure uses:
+     *   - CLEAN_PRICE returns the solved clean price.
+     *   - DIRTY_PRICE is the solved clean price plus accrued interest.
+     *   - ACCRUED_INTEREST is computed as before; it does not depend on price.
+     *     It is the gap between the solved clean price and DIRTY_PRICE.
+     *   - The risk measures, MACAULAY_DURATION, MODIFIED_DURATION, DV01 and
+     *     CONVEXITY, use the dirty price built on the solved clean price.
+     *   - Every other price-dependent measure (e.g. MARKET_VALUE,
+     *     CURRENT_YIELD) uses it too. YIELD_TO_MATURITY returns this yield.
+     * Both clean_price and yield_to_maturity set: INVALID_ARGUMENT. Neither one
+     * wins. The shared validator (check_product_input) reports it on
+     * product_input.bond.yield_to_maturity.
+     * yield_convention (30) governs both directions; there is no second
+     * convention field. COMPOUNDED inverts the MeasureProto YIELD_TO_MATURITY
+     * equation (w = DSC/E). STREET inverts the MSRB Rule G-33 final-period
+     * formula, for the CORP_BOND and AGENCY bonds it applies to.
+     * Absent when unset. Unset is not 0: a zero yield is a real input.
+     * </pre>
+     *
+     * <code>optional .fintekkers.models.util.DecimalValueProto yield_to_maturity = 3;</code>
+     */
+    public Builder setYieldToMaturity(fintekkers.models.util.DecimalValue.DecimalValueProto value) {
+      if (yieldToMaturityBuilder_ == null) {
+        if (value == null) {
+          throw new NullPointerException();
+        }
+        yieldToMaturity_ = value;
+      } else {
+        yieldToMaturityBuilder_.setMessage(value);
+      }
+      bitField0_ |= 0x00000004;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * Optional yield to price the bond from (LM-571; amends LM-400, under which
+     * CLEAN_PRICE was only ever an input). See docs/adr/bond_yield_input.md.
+     * Units: decimal, 0-1 scale (e.g. 0.06 = 6.00% annual), the units of
+     * MeasureProto.YIELD_TO_MATURITY. Not a percentage: clean_price is a
+     * percentage of par, this is not (send 0.06, never 6).
+     * A price or a yield is required only for price-dependent measures: those
+     * whose catalog depends_on reaches CLEAN_PRICE, directly or through another
+     * measure (e.g. MARKET_VALUE, YIELD_TO_MATURITY, DIRTY_PRICE).
+     * A yield with no clean_price: the server solves the clean price from the
+     * yield, and that solved clean price is the price every price-dependent
+     * measure uses:
+     *   - CLEAN_PRICE returns the solved clean price.
+     *   - DIRTY_PRICE is the solved clean price plus accrued interest.
+     *   - ACCRUED_INTEREST is computed as before; it does not depend on price.
+     *     It is the gap between the solved clean price and DIRTY_PRICE.
+     *   - The risk measures, MACAULAY_DURATION, MODIFIED_DURATION, DV01 and
+     *     CONVEXITY, use the dirty price built on the solved clean price.
+     *   - Every other price-dependent measure (e.g. MARKET_VALUE,
+     *     CURRENT_YIELD) uses it too. YIELD_TO_MATURITY returns this yield.
+     * Both clean_price and yield_to_maturity set: INVALID_ARGUMENT. Neither one
+     * wins. The shared validator (check_product_input) reports it on
+     * product_input.bond.yield_to_maturity.
+     * yield_convention (30) governs both directions; there is no second
+     * convention field. COMPOUNDED inverts the MeasureProto YIELD_TO_MATURITY
+     * equation (w = DSC/E). STREET inverts the MSRB Rule G-33 final-period
+     * formula, for the CORP_BOND and AGENCY bonds it applies to.
+     * Absent when unset. Unset is not 0: a zero yield is a real input.
+     * </pre>
+     *
+     * <code>optional .fintekkers.models.util.DecimalValueProto yield_to_maturity = 3;</code>
+     */
+    public Builder setYieldToMaturity(
+        fintekkers.models.util.DecimalValue.DecimalValueProto.Builder builderForValue) {
+      if (yieldToMaturityBuilder_ == null) {
+        yieldToMaturity_ = builderForValue.build();
+      } else {
+        yieldToMaturityBuilder_.setMessage(builderForValue.build());
+      }
+      bitField0_ |= 0x00000004;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * Optional yield to price the bond from (LM-571; amends LM-400, under which
+     * CLEAN_PRICE was only ever an input). See docs/adr/bond_yield_input.md.
+     * Units: decimal, 0-1 scale (e.g. 0.06 = 6.00% annual), the units of
+     * MeasureProto.YIELD_TO_MATURITY. Not a percentage: clean_price is a
+     * percentage of par, this is not (send 0.06, never 6).
+     * A price or a yield is required only for price-dependent measures: those
+     * whose catalog depends_on reaches CLEAN_PRICE, directly or through another
+     * measure (e.g. MARKET_VALUE, YIELD_TO_MATURITY, DIRTY_PRICE).
+     * A yield with no clean_price: the server solves the clean price from the
+     * yield, and that solved clean price is the price every price-dependent
+     * measure uses:
+     *   - CLEAN_PRICE returns the solved clean price.
+     *   - DIRTY_PRICE is the solved clean price plus accrued interest.
+     *   - ACCRUED_INTEREST is computed as before; it does not depend on price.
+     *     It is the gap between the solved clean price and DIRTY_PRICE.
+     *   - The risk measures, MACAULAY_DURATION, MODIFIED_DURATION, DV01 and
+     *     CONVEXITY, use the dirty price built on the solved clean price.
+     *   - Every other price-dependent measure (e.g. MARKET_VALUE,
+     *     CURRENT_YIELD) uses it too. YIELD_TO_MATURITY returns this yield.
+     * Both clean_price and yield_to_maturity set: INVALID_ARGUMENT. Neither one
+     * wins. The shared validator (check_product_input) reports it on
+     * product_input.bond.yield_to_maturity.
+     * yield_convention (30) governs both directions; there is no second
+     * convention field. COMPOUNDED inverts the MeasureProto YIELD_TO_MATURITY
+     * equation (w = DSC/E). STREET inverts the MSRB Rule G-33 final-period
+     * formula, for the CORP_BOND and AGENCY bonds it applies to.
+     * Absent when unset. Unset is not 0: a zero yield is a real input.
+     * </pre>
+     *
+     * <code>optional .fintekkers.models.util.DecimalValueProto yield_to_maturity = 3;</code>
+     */
+    public Builder mergeYieldToMaturity(fintekkers.models.util.DecimalValue.DecimalValueProto value) {
+      if (yieldToMaturityBuilder_ == null) {
+        if (((bitField0_ & 0x00000004) != 0) &&
+          yieldToMaturity_ != null &&
+          yieldToMaturity_ != fintekkers.models.util.DecimalValue.DecimalValueProto.getDefaultInstance()) {
+          getYieldToMaturityBuilder().mergeFrom(value);
+        } else {
+          yieldToMaturity_ = value;
+        }
+      } else {
+        yieldToMaturityBuilder_.mergeFrom(value);
+      }
+      bitField0_ |= 0x00000004;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * Optional yield to price the bond from (LM-571; amends LM-400, under which
+     * CLEAN_PRICE was only ever an input). See docs/adr/bond_yield_input.md.
+     * Units: decimal, 0-1 scale (e.g. 0.06 = 6.00% annual), the units of
+     * MeasureProto.YIELD_TO_MATURITY. Not a percentage: clean_price is a
+     * percentage of par, this is not (send 0.06, never 6).
+     * A price or a yield is required only for price-dependent measures: those
+     * whose catalog depends_on reaches CLEAN_PRICE, directly or through another
+     * measure (e.g. MARKET_VALUE, YIELD_TO_MATURITY, DIRTY_PRICE).
+     * A yield with no clean_price: the server solves the clean price from the
+     * yield, and that solved clean price is the price every price-dependent
+     * measure uses:
+     *   - CLEAN_PRICE returns the solved clean price.
+     *   - DIRTY_PRICE is the solved clean price plus accrued interest.
+     *   - ACCRUED_INTEREST is computed as before; it does not depend on price.
+     *     It is the gap between the solved clean price and DIRTY_PRICE.
+     *   - The risk measures, MACAULAY_DURATION, MODIFIED_DURATION, DV01 and
+     *     CONVEXITY, use the dirty price built on the solved clean price.
+     *   - Every other price-dependent measure (e.g. MARKET_VALUE,
+     *     CURRENT_YIELD) uses it too. YIELD_TO_MATURITY returns this yield.
+     * Both clean_price and yield_to_maturity set: INVALID_ARGUMENT. Neither one
+     * wins. The shared validator (check_product_input) reports it on
+     * product_input.bond.yield_to_maturity.
+     * yield_convention (30) governs both directions; there is no second
+     * convention field. COMPOUNDED inverts the MeasureProto YIELD_TO_MATURITY
+     * equation (w = DSC/E). STREET inverts the MSRB Rule G-33 final-period
+     * formula, for the CORP_BOND and AGENCY bonds it applies to.
+     * Absent when unset. Unset is not 0: a zero yield is a real input.
+     * </pre>
+     *
+     * <code>optional .fintekkers.models.util.DecimalValueProto yield_to_maturity = 3;</code>
+     */
+    public Builder clearYieldToMaturity() {
+      bitField0_ = (bitField0_ & ~0x00000004);
+      yieldToMaturity_ = null;
+      if (yieldToMaturityBuilder_ != null) {
+        yieldToMaturityBuilder_.dispose();
+        yieldToMaturityBuilder_ = null;
+      }
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * Optional yield to price the bond from (LM-571; amends LM-400, under which
+     * CLEAN_PRICE was only ever an input). See docs/adr/bond_yield_input.md.
+     * Units: decimal, 0-1 scale (e.g. 0.06 = 6.00% annual), the units of
+     * MeasureProto.YIELD_TO_MATURITY. Not a percentage: clean_price is a
+     * percentage of par, this is not (send 0.06, never 6).
+     * A price or a yield is required only for price-dependent measures: those
+     * whose catalog depends_on reaches CLEAN_PRICE, directly or through another
+     * measure (e.g. MARKET_VALUE, YIELD_TO_MATURITY, DIRTY_PRICE).
+     * A yield with no clean_price: the server solves the clean price from the
+     * yield, and that solved clean price is the price every price-dependent
+     * measure uses:
+     *   - CLEAN_PRICE returns the solved clean price.
+     *   - DIRTY_PRICE is the solved clean price plus accrued interest.
+     *   - ACCRUED_INTEREST is computed as before; it does not depend on price.
+     *     It is the gap between the solved clean price and DIRTY_PRICE.
+     *   - The risk measures, MACAULAY_DURATION, MODIFIED_DURATION, DV01 and
+     *     CONVEXITY, use the dirty price built on the solved clean price.
+     *   - Every other price-dependent measure (e.g. MARKET_VALUE,
+     *     CURRENT_YIELD) uses it too. YIELD_TO_MATURITY returns this yield.
+     * Both clean_price and yield_to_maturity set: INVALID_ARGUMENT. Neither one
+     * wins. The shared validator (check_product_input) reports it on
+     * product_input.bond.yield_to_maturity.
+     * yield_convention (30) governs both directions; there is no second
+     * convention field. COMPOUNDED inverts the MeasureProto YIELD_TO_MATURITY
+     * equation (w = DSC/E). STREET inverts the MSRB Rule G-33 final-period
+     * formula, for the CORP_BOND and AGENCY bonds it applies to.
+     * Absent when unset. Unset is not 0: a zero yield is a real input.
+     * </pre>
+     *
+     * <code>optional .fintekkers.models.util.DecimalValueProto yield_to_maturity = 3;</code>
+     */
+    public fintekkers.models.util.DecimalValue.DecimalValueProto.Builder getYieldToMaturityBuilder() {
+      bitField0_ |= 0x00000004;
+      onChanged();
+      return getYieldToMaturityFieldBuilder().getBuilder();
+    }
+    /**
+     * <pre>
+     * Optional yield to price the bond from (LM-571; amends LM-400, under which
+     * CLEAN_PRICE was only ever an input). See docs/adr/bond_yield_input.md.
+     * Units: decimal, 0-1 scale (e.g. 0.06 = 6.00% annual), the units of
+     * MeasureProto.YIELD_TO_MATURITY. Not a percentage: clean_price is a
+     * percentage of par, this is not (send 0.06, never 6).
+     * A price or a yield is required only for price-dependent measures: those
+     * whose catalog depends_on reaches CLEAN_PRICE, directly or through another
+     * measure (e.g. MARKET_VALUE, YIELD_TO_MATURITY, DIRTY_PRICE).
+     * A yield with no clean_price: the server solves the clean price from the
+     * yield, and that solved clean price is the price every price-dependent
+     * measure uses:
+     *   - CLEAN_PRICE returns the solved clean price.
+     *   - DIRTY_PRICE is the solved clean price plus accrued interest.
+     *   - ACCRUED_INTEREST is computed as before; it does not depend on price.
+     *     It is the gap between the solved clean price and DIRTY_PRICE.
+     *   - The risk measures, MACAULAY_DURATION, MODIFIED_DURATION, DV01 and
+     *     CONVEXITY, use the dirty price built on the solved clean price.
+     *   - Every other price-dependent measure (e.g. MARKET_VALUE,
+     *     CURRENT_YIELD) uses it too. YIELD_TO_MATURITY returns this yield.
+     * Both clean_price and yield_to_maturity set: INVALID_ARGUMENT. Neither one
+     * wins. The shared validator (check_product_input) reports it on
+     * product_input.bond.yield_to_maturity.
+     * yield_convention (30) governs both directions; there is no second
+     * convention field. COMPOUNDED inverts the MeasureProto YIELD_TO_MATURITY
+     * equation (w = DSC/E). STREET inverts the MSRB Rule G-33 final-period
+     * formula, for the CORP_BOND and AGENCY bonds it applies to.
+     * Absent when unset. Unset is not 0: a zero yield is a real input.
+     * </pre>
+     *
+     * <code>optional .fintekkers.models.util.DecimalValueProto yield_to_maturity = 3;</code>
+     */
+    public fintekkers.models.util.DecimalValue.DecimalValueProtoOrBuilder getYieldToMaturityOrBuilder() {
+      if (yieldToMaturityBuilder_ != null) {
+        return yieldToMaturityBuilder_.getMessageOrBuilder();
+      } else {
+        return yieldToMaturity_ == null ?
+            fintekkers.models.util.DecimalValue.DecimalValueProto.getDefaultInstance() : yieldToMaturity_;
+      }
+    }
+    /**
+     * <pre>
+     * Optional yield to price the bond from (LM-571; amends LM-400, under which
+     * CLEAN_PRICE was only ever an input). See docs/adr/bond_yield_input.md.
+     * Units: decimal, 0-1 scale (e.g. 0.06 = 6.00% annual), the units of
+     * MeasureProto.YIELD_TO_MATURITY. Not a percentage: clean_price is a
+     * percentage of par, this is not (send 0.06, never 6).
+     * A price or a yield is required only for price-dependent measures: those
+     * whose catalog depends_on reaches CLEAN_PRICE, directly or through another
+     * measure (e.g. MARKET_VALUE, YIELD_TO_MATURITY, DIRTY_PRICE).
+     * A yield with no clean_price: the server solves the clean price from the
+     * yield, and that solved clean price is the price every price-dependent
+     * measure uses:
+     *   - CLEAN_PRICE returns the solved clean price.
+     *   - DIRTY_PRICE is the solved clean price plus accrued interest.
+     *   - ACCRUED_INTEREST is computed as before; it does not depend on price.
+     *     It is the gap between the solved clean price and DIRTY_PRICE.
+     *   - The risk measures, MACAULAY_DURATION, MODIFIED_DURATION, DV01 and
+     *     CONVEXITY, use the dirty price built on the solved clean price.
+     *   - Every other price-dependent measure (e.g. MARKET_VALUE,
+     *     CURRENT_YIELD) uses it too. YIELD_TO_MATURITY returns this yield.
+     * Both clean_price and yield_to_maturity set: INVALID_ARGUMENT. Neither one
+     * wins. The shared validator (check_product_input) reports it on
+     * product_input.bond.yield_to_maturity.
+     * yield_convention (30) governs both directions; there is no second
+     * convention field. COMPOUNDED inverts the MeasureProto YIELD_TO_MATURITY
+     * equation (w = DSC/E). STREET inverts the MSRB Rule G-33 final-period
+     * formula, for the CORP_BOND and AGENCY bonds it applies to.
+     * Absent when unset. Unset is not 0: a zero yield is a real input.
+     * </pre>
+     *
+     * <code>optional .fintekkers.models.util.DecimalValueProto yield_to_maturity = 3;</code>
+     */
+    private com.google.protobuf.SingleFieldBuilderV3<
+        fintekkers.models.util.DecimalValue.DecimalValueProto, fintekkers.models.util.DecimalValue.DecimalValueProto.Builder, fintekkers.models.util.DecimalValue.DecimalValueProtoOrBuilder> 
+        getYieldToMaturityFieldBuilder() {
+      if (yieldToMaturityBuilder_ == null) {
+        yieldToMaturityBuilder_ = new com.google.protobuf.SingleFieldBuilderV3<
+            fintekkers.models.util.DecimalValue.DecimalValueProto, fintekkers.models.util.DecimalValue.DecimalValueProto.Builder, fintekkers.models.util.DecimalValue.DecimalValueProtoOrBuilder>(
+                getYieldToMaturity(),
+                getParentForChildren(),
+                isClean());
+        yieldToMaturity_ = null;
+      }
+      return yieldToMaturityBuilder_;
+    }
+
     private fintekkers.requests.valuation.SecurityBasedCurveInput benchmarkCurve_;
     private com.google.protobuf.SingleFieldBuilderV3<
         fintekkers.requests.valuation.SecurityBasedCurveInput, fintekkers.requests.valuation.SecurityBasedCurveInput.Builder, fintekkers.requests.valuation.SecurityBasedCurveInputOrBuilder> benchmarkCurveBuilder_;
@@ -1160,7 +1741,7 @@ private static final long serialVersionUID = 0L;
      * @return Whether the benchmarkCurve field is set.
      */
     public boolean hasBenchmarkCurve() {
-      return ((bitField0_ & 0x00000004) != 0);
+      return ((bitField0_ & 0x00000008) != 0);
     }
     /**
      * <pre>
@@ -1197,7 +1778,7 @@ private static final long serialVersionUID = 0L;
       } else {
         benchmarkCurveBuilder_.setMessage(value);
       }
-      bitField0_ |= 0x00000004;
+      bitField0_ |= 0x00000008;
       onChanged();
       return this;
     }
@@ -1217,7 +1798,7 @@ private static final long serialVersionUID = 0L;
       } else {
         benchmarkCurveBuilder_.setMessage(builderForValue.build());
       }
-      bitField0_ |= 0x00000004;
+      bitField0_ |= 0x00000008;
       onChanged();
       return this;
     }
@@ -1232,7 +1813,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder mergeBenchmarkCurve(fintekkers.requests.valuation.SecurityBasedCurveInput value) {
       if (benchmarkCurveBuilder_ == null) {
-        if (((bitField0_ & 0x00000004) != 0) &&
+        if (((bitField0_ & 0x00000008) != 0) &&
           benchmarkCurve_ != null &&
           benchmarkCurve_ != fintekkers.requests.valuation.SecurityBasedCurveInput.getDefaultInstance()) {
           getBenchmarkCurveBuilder().mergeFrom(value);
@@ -1242,7 +1823,7 @@ private static final long serialVersionUID = 0L;
       } else {
         benchmarkCurveBuilder_.mergeFrom(value);
       }
-      bitField0_ |= 0x00000004;
+      bitField0_ |= 0x00000008;
       onChanged();
       return this;
     }
@@ -1256,7 +1837,7 @@ private static final long serialVersionUID = 0L;
      * <code>.fintekkers.requests.valuation.SecurityBasedCurveInput benchmark_curve = 10;</code>
      */
     public Builder clearBenchmarkCurve() {
-      bitField0_ = (bitField0_ & ~0x00000004);
+      bitField0_ = (bitField0_ & ~0x00000008);
       benchmarkCurve_ = null;
       if (benchmarkCurveBuilder_ != null) {
         benchmarkCurveBuilder_.dispose();
@@ -1275,7 +1856,7 @@ private static final long serialVersionUID = 0L;
      * <code>.fintekkers.requests.valuation.SecurityBasedCurveInput benchmark_curve = 10;</code>
      */
     public fintekkers.requests.valuation.SecurityBasedCurveInput.Builder getBenchmarkCurveBuilder() {
-      bitField0_ |= 0x00000004;
+      bitField0_ |= 0x00000008;
       onChanged();
       return getBenchmarkCurveFieldBuilder().getBuilder();
     }
@@ -1331,7 +1912,7 @@ private static final long serialVersionUID = 0L;
      * @return Whether the costBasis field is set.
      */
     public boolean hasCostBasis() {
-      return ((bitField0_ & 0x00000008) != 0);
+      return ((bitField0_ & 0x00000010) != 0);
     }
     /**
      * <pre>
@@ -1364,7 +1945,7 @@ private static final long serialVersionUID = 0L;
       } else {
         costBasisBuilder_.setMessage(value);
       }
-      bitField0_ |= 0x00000008;
+      bitField0_ |= 0x00000010;
       onChanged();
       return this;
     }
@@ -1382,7 +1963,7 @@ private static final long serialVersionUID = 0L;
       } else {
         costBasisBuilder_.setMessage(builderForValue.build());
       }
-      bitField0_ |= 0x00000008;
+      bitField0_ |= 0x00000010;
       onChanged();
       return this;
     }
@@ -1395,7 +1976,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder mergeCostBasis(fintekkers.requests.valuation.CostBasisInput value) {
       if (costBasisBuilder_ == null) {
-        if (((bitField0_ & 0x00000008) != 0) &&
+        if (((bitField0_ & 0x00000010) != 0) &&
           costBasis_ != null &&
           costBasis_ != fintekkers.requests.valuation.CostBasisInput.getDefaultInstance()) {
           getCostBasisBuilder().mergeFrom(value);
@@ -1405,7 +1986,7 @@ private static final long serialVersionUID = 0L;
       } else {
         costBasisBuilder_.mergeFrom(value);
       }
-      bitField0_ |= 0x00000008;
+      bitField0_ |= 0x00000010;
       onChanged();
       return this;
     }
@@ -1417,7 +1998,7 @@ private static final long serialVersionUID = 0L;
      * <code>.fintekkers.requests.valuation.CostBasisInput cost_basis = 20;</code>
      */
     public Builder clearCostBasis() {
-      bitField0_ = (bitField0_ & ~0x00000008);
+      bitField0_ = (bitField0_ & ~0x00000010);
       costBasis_ = null;
       if (costBasisBuilder_ != null) {
         costBasisBuilder_.dispose();
@@ -1434,7 +2015,7 @@ private static final long serialVersionUID = 0L;
      * <code>.fintekkers.requests.valuation.CostBasisInput cost_basis = 20;</code>
      */
     public fintekkers.requests.valuation.CostBasisInput.Builder getCostBasisBuilder() {
-      bitField0_ |= 0x00000008;
+      bitField0_ |= 0x00000010;
       onChanged();
       return getCostBasisFieldBuilder().getBuilder();
     }
@@ -1567,7 +2148,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder setYieldConventionValue(int value) {
       yieldConvention_ = value;
-      bitField0_ |= 0x00000010;
+      bitField0_ |= 0x00000020;
       onChanged();
       return this;
     }
@@ -1667,7 +2248,7 @@ private static final long serialVersionUID = 0L;
       if (value == null) {
         throw new NullPointerException();
       }
-      bitField0_ |= 0x00000010;
+      bitField0_ |= 0x00000020;
       yieldConvention_ = value.getNumber();
       onChanged();
       return this;
@@ -1716,7 +2297,7 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearYieldConvention() {
-      bitField0_ = (bitField0_ & ~0x00000010);
+      bitField0_ = (bitField0_ & ~0x00000020);
       yieldConvention_ = 0;
       onChanged();
       return this;

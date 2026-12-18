@@ -339,7 +339,8 @@ def for_security(security: SecurityProto, price: PriceProto,
 def check_product_input(product_input: ProductInput) -> None:
     """Checks `product_input` is the input type input_type_for picks for its security, and
     holds every market-data kind that input type requires. Raises ModelValidationError
-    (no input type, or the wrong input type), UnmappedProductTypeError or
+    (no input type, the wrong input type, or a bond with both clean_price and
+    yield_to_maturity set, LM-571), UnmappedProductTypeError or
     MissingMarketDataError."""
     input_type = product_input.WhichOneof("input")
     if input_type is None:
@@ -351,6 +352,12 @@ def check_product_input(product_input: ProductInput) -> None:
             f"product_input.{input_type}", _uuid_of(security),
             f"input type {input_type} does not match input type {resolved.input_type}"
             f" for product_type {_product_type_of(security)}")])
+    # LM-571: a price or a yield, never both; presence, not value, decides.
+    if input_type == "bond" and product_input.bond.HasField("clean_price") \
+            and product_input.bond.HasField("yield_to_maturity"):
+        raise ModelValidationError([violation(
+            "product_input.bond.yield_to_maturity", _uuid_of(security),
+            "clean_price and yield_to_maturity are both set; send one")])
     for kind in resolved.requires:
         if not _has(product_input, kind):
             raise MissingMarketDataError(input_type, kind.value, f"{input_type}.{_FIELD_OF[kind]}", _uuid_of(security))

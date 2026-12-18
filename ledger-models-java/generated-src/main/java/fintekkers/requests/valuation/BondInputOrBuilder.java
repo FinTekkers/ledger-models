@@ -49,6 +49,8 @@ public interface BondInputOrBuilder extends
   /**
    * <pre>
    * Market clean price as a percentage of face value (e.g. 99.75 = 99.75% of par).
+   * Instead of a price, a client may send yield_to_maturity (3); sending both
+   * is INVALID_ARGUMENT (LM-571).
    * </pre>
    *
    * <code>.fintekkers.models.util.DecimalValueProto clean_price = 2;</code>
@@ -58,6 +60,8 @@ public interface BondInputOrBuilder extends
   /**
    * <pre>
    * Market clean price as a percentage of face value (e.g. 99.75 = 99.75% of par).
+   * Instead of a price, a client may send yield_to_maturity (3); sending both
+   * is INVALID_ARGUMENT (LM-571).
    * </pre>
    *
    * <code>.fintekkers.models.util.DecimalValueProto clean_price = 2;</code>
@@ -67,11 +71,118 @@ public interface BondInputOrBuilder extends
   /**
    * <pre>
    * Market clean price as a percentage of face value (e.g. 99.75 = 99.75% of par).
+   * Instead of a price, a client may send yield_to_maturity (3); sending both
+   * is INVALID_ARGUMENT (LM-571).
    * </pre>
    *
    * <code>.fintekkers.models.util.DecimalValueProto clean_price = 2;</code>
    */
   fintekkers.models.util.DecimalValue.DecimalValueProtoOrBuilder getCleanPriceOrBuilder();
+
+  /**
+   * <pre>
+   * Optional yield to price the bond from (LM-571; amends LM-400, under which
+   * CLEAN_PRICE was only ever an input). See docs/adr/bond_yield_input.md.
+   * Units: decimal, 0-1 scale (e.g. 0.06 = 6.00% annual), the units of
+   * MeasureProto.YIELD_TO_MATURITY. Not a percentage: clean_price is a
+   * percentage of par, this is not (send 0.06, never 6).
+   * A price or a yield is required only for price-dependent measures: those
+   * whose catalog depends_on reaches CLEAN_PRICE, directly or through another
+   * measure (e.g. MARKET_VALUE, YIELD_TO_MATURITY, DIRTY_PRICE).
+   * A yield with no clean_price: the server solves the clean price from the
+   * yield, and that solved clean price is the price every price-dependent
+   * measure uses:
+   *   - CLEAN_PRICE returns the solved clean price.
+   *   - DIRTY_PRICE is the solved clean price plus accrued interest.
+   *   - ACCRUED_INTEREST is computed as before; it does not depend on price.
+   *     It is the gap between the solved clean price and DIRTY_PRICE.
+   *   - The risk measures, MACAULAY_DURATION, MODIFIED_DURATION, DV01 and
+   *     CONVEXITY, use the dirty price built on the solved clean price.
+   *   - Every other price-dependent measure (e.g. MARKET_VALUE,
+   *     CURRENT_YIELD) uses it too. YIELD_TO_MATURITY returns this yield.
+   * Both clean_price and yield_to_maturity set: INVALID_ARGUMENT. Neither one
+   * wins. The shared validator (check_product_input) reports it on
+   * product_input.bond.yield_to_maturity.
+   * yield_convention (30) governs both directions; there is no second
+   * convention field. COMPOUNDED inverts the MeasureProto YIELD_TO_MATURITY
+   * equation (w = DSC/E). STREET inverts the MSRB Rule G-33 final-period
+   * formula, for the CORP_BOND and AGENCY bonds it applies to.
+   * Absent when unset. Unset is not 0: a zero yield is a real input.
+   * </pre>
+   *
+   * <code>optional .fintekkers.models.util.DecimalValueProto yield_to_maturity = 3;</code>
+   * @return Whether the yieldToMaturity field is set.
+   */
+  boolean hasYieldToMaturity();
+  /**
+   * <pre>
+   * Optional yield to price the bond from (LM-571; amends LM-400, under which
+   * CLEAN_PRICE was only ever an input). See docs/adr/bond_yield_input.md.
+   * Units: decimal, 0-1 scale (e.g. 0.06 = 6.00% annual), the units of
+   * MeasureProto.YIELD_TO_MATURITY. Not a percentage: clean_price is a
+   * percentage of par, this is not (send 0.06, never 6).
+   * A price or a yield is required only for price-dependent measures: those
+   * whose catalog depends_on reaches CLEAN_PRICE, directly or through another
+   * measure (e.g. MARKET_VALUE, YIELD_TO_MATURITY, DIRTY_PRICE).
+   * A yield with no clean_price: the server solves the clean price from the
+   * yield, and that solved clean price is the price every price-dependent
+   * measure uses:
+   *   - CLEAN_PRICE returns the solved clean price.
+   *   - DIRTY_PRICE is the solved clean price plus accrued interest.
+   *   - ACCRUED_INTEREST is computed as before; it does not depend on price.
+   *     It is the gap between the solved clean price and DIRTY_PRICE.
+   *   - The risk measures, MACAULAY_DURATION, MODIFIED_DURATION, DV01 and
+   *     CONVEXITY, use the dirty price built on the solved clean price.
+   *   - Every other price-dependent measure (e.g. MARKET_VALUE,
+   *     CURRENT_YIELD) uses it too. YIELD_TO_MATURITY returns this yield.
+   * Both clean_price and yield_to_maturity set: INVALID_ARGUMENT. Neither one
+   * wins. The shared validator (check_product_input) reports it on
+   * product_input.bond.yield_to_maturity.
+   * yield_convention (30) governs both directions; there is no second
+   * convention field. COMPOUNDED inverts the MeasureProto YIELD_TO_MATURITY
+   * equation (w = DSC/E). STREET inverts the MSRB Rule G-33 final-period
+   * formula, for the CORP_BOND and AGENCY bonds it applies to.
+   * Absent when unset. Unset is not 0: a zero yield is a real input.
+   * </pre>
+   *
+   * <code>optional .fintekkers.models.util.DecimalValueProto yield_to_maturity = 3;</code>
+   * @return The yieldToMaturity.
+   */
+  fintekkers.models.util.DecimalValue.DecimalValueProto getYieldToMaturity();
+  /**
+   * <pre>
+   * Optional yield to price the bond from (LM-571; amends LM-400, under which
+   * CLEAN_PRICE was only ever an input). See docs/adr/bond_yield_input.md.
+   * Units: decimal, 0-1 scale (e.g. 0.06 = 6.00% annual), the units of
+   * MeasureProto.YIELD_TO_MATURITY. Not a percentage: clean_price is a
+   * percentage of par, this is not (send 0.06, never 6).
+   * A price or a yield is required only for price-dependent measures: those
+   * whose catalog depends_on reaches CLEAN_PRICE, directly or through another
+   * measure (e.g. MARKET_VALUE, YIELD_TO_MATURITY, DIRTY_PRICE).
+   * A yield with no clean_price: the server solves the clean price from the
+   * yield, and that solved clean price is the price every price-dependent
+   * measure uses:
+   *   - CLEAN_PRICE returns the solved clean price.
+   *   - DIRTY_PRICE is the solved clean price plus accrued interest.
+   *   - ACCRUED_INTEREST is computed as before; it does not depend on price.
+   *     It is the gap between the solved clean price and DIRTY_PRICE.
+   *   - The risk measures, MACAULAY_DURATION, MODIFIED_DURATION, DV01 and
+   *     CONVEXITY, use the dirty price built on the solved clean price.
+   *   - Every other price-dependent measure (e.g. MARKET_VALUE,
+   *     CURRENT_YIELD) uses it too. YIELD_TO_MATURITY returns this yield.
+   * Both clean_price and yield_to_maturity set: INVALID_ARGUMENT. Neither one
+   * wins. The shared validator (check_product_input) reports it on
+   * product_input.bond.yield_to_maturity.
+   * yield_convention (30) governs both directions; there is no second
+   * convention field. COMPOUNDED inverts the MeasureProto YIELD_TO_MATURITY
+   * equation (w = DSC/E). STREET inverts the MSRB Rule G-33 final-period
+   * formula, for the CORP_BOND and AGENCY bonds it applies to.
+   * Absent when unset. Unset is not 0: a zero yield is a real input.
+   * </pre>
+   *
+   * <code>optional .fintekkers.models.util.DecimalValueProto yield_to_maturity = 3;</code>
+   */
+  fintekkers.models.util.DecimalValue.DecimalValueProtoOrBuilder getYieldToMaturityOrBuilder();
 
   /**
    * <pre>

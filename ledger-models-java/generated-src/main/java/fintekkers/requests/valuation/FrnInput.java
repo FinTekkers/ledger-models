@@ -15,6 +15,8 @@ package fintekkers.requests.valuation;
  * Settlement date is read from ValuationRequestProto.asof_datetime.
  * When ValuationRequestProto.settlement_convention is set, the settlement date
  * is the effective settlement date it derives instead (LM-509).
+ * By design, accepts no yield input (LM-571): price this from clean_price
+ * only. BondInput.yield_to_maturity has no counterpart here.
  * ═══════════════════════════════════════════════════════════════════════════
  * </pre>
  *
@@ -638,6 +640,8 @@ private static final long serialVersionUID = 0L;
    * Settlement date is read from ValuationRequestProto.asof_datetime.
    * When ValuationRequestProto.settlement_convention is set, the settlement date
    * is the effective settlement date it derives instead (LM-509).
+   * By design, accepts no yield input (LM-571): price this from clean_price
+   * only. BondInput.yield_to_maturity has no counterpart here.
    * ═══════════════════════════════════════════════════════════════════════════
    * </pre>
    *

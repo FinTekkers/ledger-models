@@ -1,0 +1,20 @@
+{
+  "item": "LM-571",
+  "note": "Snapshot from main (2c95c0f3) before LM-571. lm571_undo swaps each proto_swaps 'after' text in measure.proto (as LM-571 left it) back to 'before' (main's text), and sets each catalog_swaps key back to 'before'. test_lm571_bond_yield_input.py checks the undo gives back main's measure.proto byte for byte and its catalog canonically.",
+  "main_measure_proto_sha256": "2bedeb88c890fd16a3ccab058b9752473cc341a6cd4300da1eb6d554959698e1",
+  "main_catalog_canonical_sha256": "5e26e8c3a55183744765c7179a8897569fefc38daa76837a9cef043e19ce6f14",
+  "proto_swaps": [
+    {
+      "after": "  // An input, never computed: valuation-service returns UNIMPLEMENTED for it.\n  //\n  // LM-571 amends LM-400 for BondInput only:\n  //   - With clean_price, unchanged: an input, and UNIMPLEMENTED as above.\n  //   - With BondInput.yield_to_maturity and no clean_price: the solved clean\n  //     price, from the yield (same units as YIELD_TO_MATURITY) under\n  //     BondInput.yield_convention (30), which governs both directions.\n  //     CLEAN_PRICE, DIRTY_PRICE, ACCRUED_INTEREST and the risk measures\n  //     (MACAULAY_DURATION, MODIFIED_DURATION, DV01, CONVEXITY) use that\n  //     solved price, as does every other price-dependent measure.\n  //     ACCRUED_INTEREST itself is computed as before: it does not depend on\n  //     price.\n  //   - Both clean_price and yield_to_maturity set: INVALID_ARGUMENT. Neither\n  //     one wins.\n  //   TipsInput, FrnInput and MbsInput accept no yield (by design).\n  //\n",
+      "before": "  // An input, never computed: valuation-service returns UNIMPLEMENTED for it.\n  //\n"
+    }
+  ],
+  "catalog_swaps": [
+    {
+      "measure": "CLEAN_PRICE",
+      "key": "description",
+      "after": "The market clean price per 100 of face (excluding accrued interest), as supplied in the request — e.g. the FedInvest end-of-day price via price-service. An input, never computed: valuation-service returns UNIMPLEMENTED for it. LM-571 amends LM-400 for BondInput only: with clean_price it stays an input and UNIMPLEMENTED. With BondInput.yield_to_maturity and no clean_price, it is the solved clean price, from the yield (same units as YIELD_TO_MATURITY: decimal, 0-1 scale) under BondInput.yield_convention (30), which governs both directions. CLEAN_PRICE, DIRTY_PRICE, ACCRUED_INTEREST and the risk measures (MACAULAY_DURATION, MODIFIED_DURATION, DV01, CONVEXITY) use that solved price, as does every other price-dependent measure; ACCRUED_INTEREST itself is computed as before and does not depend on price. Both clean_price and yield_to_maturity set: INVALID_ARGUMENT, neither one wins. TipsInput, FrnInput and MbsInput accept no yield (by design).",
+      "before": "The market clean price per 100 of face (excluding accrued interest), as supplied in the request — e.g. the FedInvest end-of-day price via price-service. An input, never computed: valuation-service returns UNIMPLEMENTED for it."
+    }
+  ]
+}
