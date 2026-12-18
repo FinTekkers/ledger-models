@@ -277,6 +277,22 @@ pub enum MeasureProto {
     ///    maturity are treated as zero.
     /// Accrual start: from each lot's open_date plus the product's settlement lag
     ///    (e.g. T+1 for Treasuries).
+    /// Missing issue price (LM-573): a fixed-coupon lot with
+    ///    IssuanceProto.price_for_single_price_auction unset.
+    ///    Clean price per 100 (TaxLotProto.price) at or above 100: no issue price
+    ///      is needed. The lot takes the §171 premium path above (premium is 0 at
+    ///      exactly 100).
+    ///    Why OID cannot apply: under §1272(c)(1), §1272 does not apply to a
+    ///      holder who bought at a premium, and under §1272(a)(7) acquisition
+    ///      premium offsets the OID. A purchase at or above the stated redemption
+    ///      price (100) leaves no OID to accrete.
+    ///    Below 100: an unset issue price makes the request invalid, as today.
+    ///    Unset in practice: multiple-price auctions, reopenings, corporates and
+    ///      munis (see IssuanceProto).
+    ///    TBILL and STRIPS never read an issue price: their rules below use the
+    ///      lot price.
+    ///    Accrual within a period: unchanged, per the Premium and Market discount
+    ///      lines above.
     /// TIPS: amortise in real terms, then multiply by the index ratio
     ///    (INDEX_RATIO) at the valuation date, giving a figure per 100 original
     ///    face in nominal dollars:
@@ -301,6 +317,8 @@ pub enum MeasureProto {
     ///      result are not rounded further.
     ///    Deflation floor: not applied. It applies only to the principal row at
     ///      maturity in PRESENT_VALUE_CASHFLOWS, never to the basis.
+    ///    Missing issue price: by design, unchanged by LM-573. Each lot starts
+    ///      from its real purchase price.
     ///    Example: lots of 10000 at real_acb 99.00 and 5000 at 101.50, index
     ///      ratio 1.2 -> (10000*99.00 + 5000*101.50) / 15000 * 1.2 = 119.80.
     /// FRN: use the equivalent fixed rate from the fixing at settlement.
@@ -339,6 +357,7 @@ pub enum MeasureProto {
     ///        (9 decimals), about 4.2604%.
     ///    Missing data: no fixing strictly before a needed date (a lot's accrual
     ///      start, or the issue date) makes the request invalid.
+    ///    Missing issue price: by design, unchanged by LM-573.
     /// SOFR and FED_FUNDS FRNs (frn_extension.reference_rate_index SOFR or
     ///    FED_FUNDS, LM-536): a CORP_BOND or AGENCY with frn_extension.
     ///    Inputs: FrnInput.cost_basis (lots and elections) and FrnInput.fixings.
