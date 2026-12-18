@@ -72,8 +72,9 @@ def test_undo_gives_main_catalog(path):
 
 
 def test_chain_head_undoes_lm573_first():
-    # Every earlier freeze test reaches lm573_undo through lm569_undo: from
-    # today's files the chain head still gives main's text from before LM-569.
+    # Every earlier freeze test reaches lm573_undo through lm572_undo, which
+    # lm569_undo applies first: from today's files the chain still gives
+    # main's text from before LM-569.
     text = MEASURE_PROTO.read_text()
     assert lm569_undo.undo_proto(text) == lm569_undo.undo_proto(lm573_undo.undo_proto(text))
     assert _sha(lm569_undo.undo_proto(text)) == lm569_undo.BEFORE["main_measure_proto_sha256"]

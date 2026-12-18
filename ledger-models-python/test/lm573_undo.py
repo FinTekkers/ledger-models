@@ -6,8 +6,10 @@ IssuanceProto.price_for_single_price_auction: a lot at or above 100 takes the
 before, and the TIPS and FRN gaps are by design. It is in the
 ADJUSTED_COST_BASIS text of measure.proto and the catalogs. Earlier items
 freeze that text; their tests swap it back to the snapshot in
-test-fixtures/catalog/lm-573-before.json (main at 2c95c0f3) and then run
-their own check unchanged. lm569_undo applies this first.
+test-fixtures/catalog/lm-573-before.json (main at 62614898) and then run
+their own check unchanged. lm572_undo applies this first, and lm569_undo and
+lm560_undo reach it through lm572_undo, so it can run twice on one text: a
+swap already made is left alone.
 test_lm573_missing_issue_price.py checks the swap gives back main's
 measure.proto and catalogs byte for byte.
 """
@@ -34,11 +36,16 @@ def undo_proto(text: str) -> str:
 
 def undo_catalog(catalog: dict) -> dict:
     """A copy of a parsed measures.json with LM-573's text set back to main's.
-    Each changed key must hold LM-573's text: a drifted entry fails here."""
+    A key that still holds any LM-573 line must hold LM-573's text exactly: a
+    drifted entry fails here. A key with no LM-573 line was already undone
+    (and maybe since swapped by an earlier item's undo) and is left alone."""
     undone = copy.deepcopy(catalog)
     for swap in BEFORE["catalog_swaps"]:
         matches = [m for m in undone["measures"] if m["name"] == swap["measure"]]
         assert len(matches) == 1, (swap["measure"], len(matches))
+        added = [line for line in swap["after"] if line not in swap["before"]]
+        if not any(line in matches[0][swap["key"]] for line in added):
+            continue
         assert matches[0][swap["key"]] == swap["after"], (swap["measure"], swap["key"])
         matches[0][swap["key"]] = copy.deepcopy(swap["before"])
     return undone

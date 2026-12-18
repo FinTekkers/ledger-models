@@ -1,8 +1,8 @@
 {
   "item": "LM-573",
-  "note": "Snapshot from main (2c95c0f3) before LM-573. lm573_undo swaps each proto_swaps 'after' text in measure.proto (as LM-573 left it) back to 'before' (main's text), and sets each catalog_swaps key back to 'before'. test_lm573_missing_issue_price.py checks the undo, run from the lm569_undo chain head, gives back main's measure.proto byte for byte and its catalog canonically.",
-  "main_measure_proto_sha256": "2bedeb88c890fd16a3ccab058b9752473cc341a6cd4300da1eb6d554959698e1",
-  "main_catalog_canonical_sha256": "5e26e8c3a55183744765c7179a8897569fefc38daa76837a9cef043e19ce6f14",
+  "note": "Snapshot from main (62614898) before LM-573. lm573_undo swaps each proto_swaps 'after' text in measure.proto (as LM-573 left it) back to 'before' (main's text), and sets each catalog_swaps key back to 'before'. test_lm573_missing_issue_price.py checks the undo, run through lm572_undo from the lm569_undo chain head, gives back main's measure.proto byte for byte and its catalog canonically.",
+  "main_measure_proto_sha256": "c73df2fa5225e20d26c182742dec27777f293222fb36a3e903378d48bd6d0d93",
+  "main_catalog_canonical_sha256": "0df2e8643037db62ae1f3e31dd5ae27e1fc5502f5c96cdc1fbcfc1c0e985d33e",
   "proto_swaps": [
     {
       "after": "  //   (e.g. T+1 for Treasuries).\n  // Missing issue price (LM-573): a fixed-coupon lot with\n  //   IssuanceProto.price_for_single_price_auction unset.\n  //   Clean price per 100 (TaxLotProto.price) at or above 100: no issue price\n  //     is needed. The lot takes the §171 premium path above (premium is 0 at\n  //     exactly 100).\n  //   Why OID cannot apply: under §1272(c)(1), §1272 does not apply to a\n  //     holder who bought at a premium, and under §1272(a)(7) acquisition\n  //     premium offsets the OID. A purchase at or above the stated redemption\n  //     price (100) leaves no OID to accrete.\n  //   Below 100: an unset issue price makes the request invalid, as today.\n  //   Unset in practice: multiple-price auctions, reopenings, corporates and\n  //     munis (see IssuanceProto).\n  //   TBILL and STRIPS never read an issue price: their rules below use the\n  //     lot price.\n  //   Accrual within a period: unchanged, per the Premium and Market discount\n  //     lines above.\n",
