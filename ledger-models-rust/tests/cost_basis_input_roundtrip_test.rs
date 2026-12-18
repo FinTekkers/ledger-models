@@ -10,6 +10,10 @@
 //! LM-536 — a BondInput (TBILL) with short_term_discount_accrual (13) set to
 //! CONSTANT_YIELD round-trips unchanged; elections without field 13 decode it
 //! as UNSPECIFIED_ACCRUAL_METHOD, which means RATABLE.
+//!
+//! LM-574 — a BondInput with include_lot_breakdown (3) set round-trips
+//! unchanged and the flag defaults to false; a ValuationResponseProto with a
+//! two-entry lot_cost_basis (80) breakdown round-trips unchanged.
 
 mod common;
 use common::{decimal, Canonical};
@@ -21,8 +25,8 @@ use ledger_models::fintekkers::models::portfolio::{
 use ledger_models::fintekkers::models::position::TaxLotProto;
 use ledger_models::fintekkers::models::util::{LocalDateProto, LocalTimestampProto};
 use ledger_models::fintekkers::requests::valuation::{
-    inflation_index_input, product_input, BondInput, CostBasisInput, InflationIndexInput, MonthlyIndexReading,
-    MonthlyIndexReadings, ProductInput, TipsInput, ValuationRequestProto,
+    inflation_index_input, product_input, BondInput, CostBasisInput, InflationIndexInput, LotCostBasisProto,
+    MonthlyIndexReading, MonthlyIndexReadings, ProductInput, TipsInput, ValuationRequestProto, ValuationResponseProto,
 };
 use prost::Message;
 
@@ -54,6 +58,7 @@ fn tips_input_cost_basis_round_trips_unchanged() {
                 ..Default::default()
             }),
             lots: vec![lot(date(2024, 1, 15), "10000", "98.25"), lot(date(2025, 6, 2), "5000", "101.50")],
+            ..Default::default()
         }),
         ..Default::default()
     };
@@ -187,6 +192,7 @@ fn bond_input_short_term_discount_accrual_round_trips_unchanged() {
                 ..Default::default()
             }),
             lots: vec![lot(date(2026, 9, 1), "10000", "98.90")],
+            ..Default::default()
         }),
         ..Default::default()
     };
@@ -218,4 +224,66 @@ fn elections_without_short_term_discount_accrual_decode_as_unspecified() {
     let decoded = AmortisationElectionsProto::decode(elections.encode_to_vec().as_slice()).expect("decode");
     assert_eq!(decoded.short_term_discount_accrual(), MarketDiscountAccrualMethodProto::UnspecifiedAccrualMethod);
     assert_eq!(decoded.market_discount_accrual(), MarketDiscountAccrualMethodProto::ConstantYield);
+}
+
+#[test]
+fn include_lot_breakdown_round_trips_and_defaults_to_false() {
+    assert!(!CostBasisInput::default().include_lot_breakdown);
+    let bond = BondInput {
+        clean_price: Some(decimal("99.75")),
+        cost_basis: Some(CostBasisInput {
+            lots: vec![lot(date(2025, 1, 10), "10000", "99.00"), lot(date(2025, 6, 15), "5000", "101.50")],
+            include_lot_breakdown: true,
+            ..Default::default()
+        }),
+        ..Default::default()
+    };
+    let request = ValuationRequestProto {
+        product_input: Some(ProductInput {
+            input: Some(product_input::Input::Bond(bond.clone())),
+        }),
+        ..Default::default()
+    };
+
+    let decoded = ValuationRequestProto::decode(request.encode_to_vec().as_slice()).expect("decode");
+    let parsed = match decoded.product_input.and_then(|p| p.input) {
+        Some(product_input::Input::Bond(b)) => b,
+        other => panic!("Expected Bond, got {:?}", other),
+    };
+    assert_eq!(parsed, bond);
+    assert!(parsed.cost_basis.expect("cost_basis missing").include_lot_breakdown);
+}
+
+#[test]
+fn lot_cost_basis_breakdown_round_trips_unchanged() {
+    let entry = |lot_index: u32, adjusted: &str, unadjusted: &str| LotCostBasisProto {
+        lot_index,
+        adjusted_cost_basis: Some(decimal(adjusted)),
+        unadjusted_cost_basis: Some(decimal(unadjusted)),
+    };
+    let response = ValuationResponseProto {
+        lot_cost_basis: vec![entry(0, "99.12", "99.00"), entry(1, "101.31", "101.50")],
+        ..Default::default()
+    };
+
+    let decoded = ValuationResponseProto::decode(response.encode_to_vec().as_slice()).expect("decode");
+    assert_eq!(decoded, response);
+    let got: Vec<(u32, String, String)> = decoded
+        .lot_cost_basis
+        .iter()
+        .map(|e| {
+            (
+                e.lot_index,
+                e.adjusted_cost_basis.as_ref().expect("adjusted_cost_basis").canonical(),
+                e.unadjusted_cost_basis.as_ref().expect("unadjusted_cost_basis").canonical(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        got,
+        vec![
+            (0, "99.12".to_string(), "99.00".to_string()),
+            (1, "101.31".to_string(), "101.50".to_string()),
+        ]
+    );
 }

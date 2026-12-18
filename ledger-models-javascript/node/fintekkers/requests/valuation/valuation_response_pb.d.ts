@@ -53,6 +53,38 @@ export namespace CallYieldProto {
     }
 }
 
+export class LotCostBasisProto extends jspb.Message { 
+    getLotIndex(): number;
+    setLotIndex(value: number): LotCostBasisProto;
+
+    hasAdjustedCostBasis(): boolean;
+    clearAdjustedCostBasis(): void;
+    getAdjustedCostBasis(): fintekkers_models_util_decimal_value_pb.DecimalValueProto | undefined;
+    setAdjustedCostBasis(value?: fintekkers_models_util_decimal_value_pb.DecimalValueProto): LotCostBasisProto;
+
+    hasUnadjustedCostBasis(): boolean;
+    clearUnadjustedCostBasis(): void;
+    getUnadjustedCostBasis(): fintekkers_models_util_decimal_value_pb.DecimalValueProto | undefined;
+    setUnadjustedCostBasis(value?: fintekkers_models_util_decimal_value_pb.DecimalValueProto): LotCostBasisProto;
+
+    serializeBinary(): Uint8Array;
+    toObject(includeInstance?: boolean): LotCostBasisProto.AsObject;
+    static toObject(includeInstance: boolean, msg: LotCostBasisProto): LotCostBasisProto.AsObject;
+    static extensions: {[key: number]: jspb.ExtensionFieldInfo<jspb.Message>};
+    static extensionsBinary: {[key: number]: jspb.ExtensionFieldBinaryInfo<jspb.Message>};
+    static serializeBinaryToWriter(message: LotCostBasisProto, writer: jspb.BinaryWriter): void;
+    static deserializeBinary(bytes: Uint8Array): LotCostBasisProto;
+    static deserializeBinaryFromReader(message: LotCostBasisProto, reader: jspb.BinaryReader): LotCostBasisProto;
+}
+
+export namespace LotCostBasisProto {
+    export type AsObject = {
+        lotIndex: number,
+        adjustedCostBasis?: fintekkers_models_util_decimal_value_pb.DecimalValueProto.AsObject,
+        unadjustedCostBasis?: fintekkers_models_util_decimal_value_pb.DecimalValueProto.AsObject,
+    }
+}
+
 export class ValuationResponseProto extends jspb.Message { 
     getObjectType(): fintekkers_models_util_object_type_pb.ObjectTypeProto;
     setObjectType(value: fintekkers_models_util_object_type_pb.ObjectTypeProto): ValuationResponseProto;
@@ -98,6 +130,10 @@ export class ValuationResponseProto extends jspb.Message {
     clearYieldToWorstDate(): void;
     getYieldToWorstDate(): fintekkers_models_util_local_date_pb.LocalDateProto | undefined;
     setYieldToWorstDate(value?: fintekkers_models_util_local_date_pb.LocalDateProto): ValuationResponseProto;
+    clearLotCostBasisList(): void;
+    getLotCostBasisList(): Array<LotCostBasisProto>;
+    setLotCostBasisList(value: Array<LotCostBasisProto>): ValuationResponseProto;
+    addLotCostBasis(value?: LotCostBasisProto, index?: number): LotCostBasisProto;
 
     serializeBinary(): Uint8Array;
     toObject(includeInstance?: boolean): ValuationResponseProto.AsObject;
@@ -121,5 +157,6 @@ export namespace ValuationResponseProto {
         measureAsofDate?: fintekkers_models_util_local_date_pb.LocalDateProto.AsObject,
         callYieldsList: Array<CallYieldProto.AsObject>,
         yieldToWorstDate?: fintekkers_models_util_local_date_pb.LocalDateProto.AsObject,
+        lotCostBasisList: Array<LotCostBasisProto.AsObject>,
     }
 }
