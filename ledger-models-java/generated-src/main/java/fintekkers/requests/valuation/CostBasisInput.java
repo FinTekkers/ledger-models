@@ -147,6 +147,28 @@ private static final long serialVersionUID = 0L;
     return lots_.get(index);
   }
 
+  public static final int INCLUDE_LOT_BREAKDOWN_FIELD_NUMBER = 3;
+  private boolean includeLotBreakdown_ = false;
+  /**
+   * <pre>
+   * Opt-in per-lot breakdown of ADJUSTED_COST_BASIS (LM-574).
+   * false (the default): ValuationResponseProto.lot_cost_basis stays empty,
+   * and the request serializes exactly as before.
+   * true: valuation-service adds one LotCostBasisProto per open lot.
+   * Products: Bond (TREASURY_NOTE, TREASURY_BOND, SOVEREIGN_BOND, CORP_BOND,
+   * AGENCY, MUNI_BOND, TBILL, STRIPS), TIPS, and FRN (TREASURY_FRN; SOFR and
+   * FED_FUNDS FRNs). Ignored on MbsInput: MBS has no ADJUSTED_COST_BASIS.
+   * See docs/adr/per_lot_cost_basis.md.
+   * </pre>
+   *
+   * <code>bool include_lot_breakdown = 3;</code>
+   * @return The includeLotBreakdown.
+   */
+  @java.lang.Override
+  public boolean getIncludeLotBreakdown() {
+    return includeLotBreakdown_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -167,6 +189,9 @@ private static final long serialVersionUID = 0L;
     for (int i = 0; i < lots_.size(); i++) {
       output.writeMessage(2, lots_.get(i));
     }
+    if (includeLotBreakdown_ != false) {
+      output.writeBool(3, includeLotBreakdown_);
+    }
     getUnknownFields().writeTo(output);
   }
 
@@ -183,6 +208,10 @@ private static final long serialVersionUID = 0L;
     for (int i = 0; i < lots_.size(); i++) {
       size += com.google.protobuf.CodedOutputStream
         .computeMessageSize(2, lots_.get(i));
+    }
+    if (includeLotBreakdown_ != false) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeBoolSize(3, includeLotBreakdown_);
     }
     size += getUnknownFields().getSerializedSize();
     memoizedSize = size;
@@ -206,6 +235,8 @@ private static final long serialVersionUID = 0L;
     }
     if (!getLotsList()
         .equals(other.getLotsList())) return false;
+    if (getIncludeLotBreakdown()
+        != other.getIncludeLotBreakdown()) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -225,6 +256,9 @@ private static final long serialVersionUID = 0L;
       hash = (37 * hash) + LOTS_FIELD_NUMBER;
       hash = (53 * hash) + getLotsList().hashCode();
     }
+    hash = (37 * hash) + INCLUDE_LOT_BREAKDOWN_FIELD_NUMBER;
+    hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
+        getIncludeLotBreakdown());
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -370,6 +404,7 @@ private static final long serialVersionUID = 0L;
         lotsBuilder_.clear();
       }
       bitField0_ = (bitField0_ & ~0x00000002);
+      includeLotBreakdown_ = false;
       return this;
     }
 
@@ -420,6 +455,9 @@ private static final long serialVersionUID = 0L;
         result.elections_ = electionsBuilder_ == null
             ? elections_
             : electionsBuilder_.build();
+      }
+      if (((from_bitField0_ & 0x00000004) != 0)) {
+        result.includeLotBreakdown_ = includeLotBreakdown_;
       }
     }
 
@@ -496,6 +534,9 @@ private static final long serialVersionUID = 0L;
           }
         }
       }
+      if (other.getIncludeLotBreakdown() != false) {
+        setIncludeLotBreakdown(other.getIncludeLotBreakdown());
+      }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
       return this;
@@ -542,6 +583,11 @@ private static final long serialVersionUID = 0L;
               }
               break;
             } // case 18
+            case 24: {
+              includeLotBreakdown_ = input.readBool();
+              bitField0_ |= 0x00000004;
+              break;
+            } // case 24
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -1024,6 +1070,71 @@ private static final long serialVersionUID = 0L;
         lots_ = null;
       }
       return lotsBuilder_;
+    }
+
+    private boolean includeLotBreakdown_ ;
+    /**
+     * <pre>
+     * Opt-in per-lot breakdown of ADJUSTED_COST_BASIS (LM-574).
+     * false (the default): ValuationResponseProto.lot_cost_basis stays empty,
+     * and the request serializes exactly as before.
+     * true: valuation-service adds one LotCostBasisProto per open lot.
+     * Products: Bond (TREASURY_NOTE, TREASURY_BOND, SOVEREIGN_BOND, CORP_BOND,
+     * AGENCY, MUNI_BOND, TBILL, STRIPS), TIPS, and FRN (TREASURY_FRN; SOFR and
+     * FED_FUNDS FRNs). Ignored on MbsInput: MBS has no ADJUSTED_COST_BASIS.
+     * See docs/adr/per_lot_cost_basis.md.
+     * </pre>
+     *
+     * <code>bool include_lot_breakdown = 3;</code>
+     * @return The includeLotBreakdown.
+     */
+    @java.lang.Override
+    public boolean getIncludeLotBreakdown() {
+      return includeLotBreakdown_;
+    }
+    /**
+     * <pre>
+     * Opt-in per-lot breakdown of ADJUSTED_COST_BASIS (LM-574).
+     * false (the default): ValuationResponseProto.lot_cost_basis stays empty,
+     * and the request serializes exactly as before.
+     * true: valuation-service adds one LotCostBasisProto per open lot.
+     * Products: Bond (TREASURY_NOTE, TREASURY_BOND, SOVEREIGN_BOND, CORP_BOND,
+     * AGENCY, MUNI_BOND, TBILL, STRIPS), TIPS, and FRN (TREASURY_FRN; SOFR and
+     * FED_FUNDS FRNs). Ignored on MbsInput: MBS has no ADJUSTED_COST_BASIS.
+     * See docs/adr/per_lot_cost_basis.md.
+     * </pre>
+     *
+     * <code>bool include_lot_breakdown = 3;</code>
+     * @param value The includeLotBreakdown to set.
+     * @return This builder for chaining.
+     */
+    public Builder setIncludeLotBreakdown(boolean value) {
+      
+      includeLotBreakdown_ = value;
+      bitField0_ |= 0x00000004;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * Opt-in per-lot breakdown of ADJUSTED_COST_BASIS (LM-574).
+     * false (the default): ValuationResponseProto.lot_cost_basis stays empty,
+     * and the request serializes exactly as before.
+     * true: valuation-service adds one LotCostBasisProto per open lot.
+     * Products: Bond (TREASURY_NOTE, TREASURY_BOND, SOVEREIGN_BOND, CORP_BOND,
+     * AGENCY, MUNI_BOND, TBILL, STRIPS), TIPS, and FRN (TREASURY_FRN; SOFR and
+     * FED_FUNDS FRNs). Ignored on MbsInput: MBS has no ADJUSTED_COST_BASIS.
+     * See docs/adr/per_lot_cost_basis.md.
+     * </pre>
+     *
+     * <code>bool include_lot_breakdown = 3;</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearIncludeLotBreakdown() {
+      bitField0_ = (bitField0_ & ~0x00000004);
+      includeLotBreakdown_ = false;
+      onChanged();
+      return this;
     }
     @java.lang.Override
     public final Builder setUnknownFields(

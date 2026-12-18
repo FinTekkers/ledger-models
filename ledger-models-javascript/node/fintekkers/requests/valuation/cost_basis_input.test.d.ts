@@ -9,6 +9,10 @@
  * CONSTANT_YIELD round-trips unchanged; elections without field 13 decode it
  * as UNSPECIFIED_ACCRUAL_METHOD, which means RATABLE.
  *
+ * LM-574 — a BondInput with include_lot_breakdown (3) set round-trips
+ * unchanged and the flag defaults to false; a ValuationResponseProto with a
+ * two-entry lot_cost_basis (80) breakdown round-trips unchanged.
+ *
  * The enum values are all non-zero: value 0 is not written on the wire.
  */
 export {};

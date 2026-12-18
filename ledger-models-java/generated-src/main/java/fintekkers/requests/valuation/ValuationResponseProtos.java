@@ -20,6 +20,11 @@ public final class ValuationResponseProtos {
     com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
       internal_static_fintekkers_requests_valuation_CallYieldProto_fieldAccessorTable;
   static final com.google.protobuf.Descriptors.Descriptor
+    internal_static_fintekkers_requests_valuation_LotCostBasisProto_descriptor;
+  static final 
+    com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
+      internal_static_fintekkers_requests_valuation_LotCostBasisProto_fieldAccessorTable;
+  static final com.google.protobuf.Descriptors.Descriptor
     internal_static_fintekkers_requests_valuation_ValuationResponseProto_descriptor;
   static final 
     com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
@@ -52,25 +57,32 @@ public final class ValuationResponseProtos {
       "o\022A\n\tcall_type\030\003 \001(\0162..fintekkers.models" +
       ".security.bond.CallTypeProto\022C\n\020redempti" +
       "on_yield\030\004 \001(\0132).fintekkers.models.util." +
-      "DecimalValueProto\"\260\005\n\026ValuationResponseP" +
-      "roto\022<\n\013object_type\030\001 \001(\0162\'.fintekkers.m" +
-      "odels.util.ObjectTypeProto\0225\n\007version\030\002 " +
-      "\001(\0132$.fintekkers.models.util.VersionProt" +
-      "o\022O\n\021valuation_request\030\024 \001(\01324.fintekker" +
-      "s.requests.valuation.ValuationRequestPro" +
-      "to\022D\n\017measure_results\030\036 \003(\0132+.fintekkers" +
-      ".models.position.MeasureMapEntry\022>\n\007summ" +
-      "ary\030( \001(\0132-.fintekkers.requests.util.err" +
-      "ors.SummaryProto\022=\n\tcashflows\0302 \003(\0132*.fi" +
-      "ntekkers.models.valuation.CashflowProto\022" +
-      "?\n\017settlement_date\030< \001(\0132&.fintekkers.mo" +
-      "dels.util.LocalDateProto\022A\n\021measure_asof" +
-      "_date\030= \001(\0132&.fintekkers.models.util.Loc" +
-      "alDateProto\022B\n\013call_yields\030F \003(\0132-.finte" +
-      "kkers.requests.valuation.CallYieldProto\022" +
-      "C\n\023yield_to_worst_date\030G \001(\0132&.fintekker" +
-      "s.models.util.LocalDateProtoB\033B\027Valuatio" +
-      "nResponseProtosP\001b\006proto3"
+      "DecimalValueProto\"\270\001\n\021LotCostBasisProto\022" +
+      "\021\n\tlot_index\030\001 \001(\r\022F\n\023adjusted_cost_basi" +
+      "s\030\002 \001(\0132).fintekkers.models.util.Decimal" +
+      "ValueProto\022H\n\025unadjusted_cost_basis\030\003 \001(" +
+      "\0132).fintekkers.models.util.DecimalValueP" +
+      "roto\"\372\005\n\026ValuationResponseProto\022<\n\013objec" +
+      "t_type\030\001 \001(\0162\'.fintekkers.models.util.Ob" +
+      "jectTypeProto\0225\n\007version\030\002 \001(\0132$.fintekk" +
+      "ers.models.util.VersionProto\022O\n\021valuatio" +
+      "n_request\030\024 \001(\01324.fintekkers.requests.va" +
+      "luation.ValuationRequestProto\022D\n\017measure" +
+      "_results\030\036 \003(\0132+.fintekkers.models.posit" +
+      "ion.MeasureMapEntry\022>\n\007summary\030( \001(\0132-.f" +
+      "intekkers.requests.util.errors.SummaryPr" +
+      "oto\022=\n\tcashflows\0302 \003(\0132*.fintekkers.mode" +
+      "ls.valuation.CashflowProto\022?\n\017settlement" +
+      "_date\030< \001(\0132&.fintekkers.models.util.Loc" +
+      "alDateProto\022A\n\021measure_asof_date\030= \001(\0132&" +
+      ".fintekkers.models.util.LocalDateProto\022B" +
+      "\n\013call_yields\030F \003(\0132-.fintekkers.request" +
+      "s.valuation.CallYieldProto\022C\n\023yield_to_w" +
+      "orst_date\030G \001(\0132&.fintekkers.models.util" +
+      ".LocalDateProto\022H\n\016lot_cost_basis\030P \003(\0132" +
+      "0.fintekkers.requests.valuation.LotCostB" +
+      "asisProtoB\033B\027ValuationResponseProtosP\001b\006" +
+      "proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -91,12 +103,18 @@ public final class ValuationResponseProtos {
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_fintekkers_requests_valuation_CallYieldProto_descriptor,
         new java.lang.String[] { "RedemptionDate", "Price", "CallType", "RedemptionYield", });
-    internal_static_fintekkers_requests_valuation_ValuationResponseProto_descriptor =
+    internal_static_fintekkers_requests_valuation_LotCostBasisProto_descriptor =
       getDescriptor().getMessageTypes().get(1);
+    internal_static_fintekkers_requests_valuation_LotCostBasisProto_fieldAccessorTable = new
+      com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
+        internal_static_fintekkers_requests_valuation_LotCostBasisProto_descriptor,
+        new java.lang.String[] { "LotIndex", "AdjustedCostBasis", "UnadjustedCostBasis", });
+    internal_static_fintekkers_requests_valuation_ValuationResponseProto_descriptor =
+      getDescriptor().getMessageTypes().get(2);
     internal_static_fintekkers_requests_valuation_ValuationResponseProto_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_fintekkers_requests_valuation_ValuationResponseProto_descriptor,
-        new java.lang.String[] { "ObjectType", "Version", "ValuationRequest", "MeasureResults", "Summary", "Cashflows", "SettlementDate", "MeasureAsofDate", "CallYields", "YieldToWorstDate", });
+        new java.lang.String[] { "ObjectType", "Version", "ValuationRequest", "MeasureResults", "Summary", "Cashflows", "SettlementDate", "MeasureAsofDate", "CallYields", "YieldToWorstDate", "LotCostBasis", });
     fintekkers.models.position.PositionUtilProtos.getDescriptor();
     fintekkers.models.security.bond.CallScheduleProtos.getDescriptor();
     fintekkers.models.util.DecimalValue.getDescriptor();

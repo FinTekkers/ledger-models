@@ -126,6 +126,15 @@ echo "== missing issue price (LM-573)"
 scripts/checks/lm573-proto-comments.sh
 scripts/checks/lm573-proto-comments.test.sh
 
+echo "== lot cost basis comments (LM-574)"
+# lot_index is zero-based in request lot order, closed lots (open_quantity
+# unset or zero) are left out, the products are named and MbsInput is
+# ignored, the weighted sum and the all-or-nothing rule are stated, the ADR
+# says why lots are keyed by index, and, until LM-574 is on the merge base,
+# the ADJUSTED_COST_BASIS block is the merge base's.
+scripts/checks/lm574-proto-comments.sh
+scripts/checks/lm574-proto-comments.test.sh
+
 echo "== rust"
 (
   cd ledger-models-rust

@@ -10,12 +10,17 @@
  * CONSTANT_YIELD round-trips unchanged; elections without field 13 decode it
  * as UNSPECIFIED_ACCRUAL_METHOD, which means RATABLE.
  *
+ * LM-574 — a BondInput with include_lot_breakdown (3) set round-trips
+ * unchanged and the flag defaults to false; a ValuationResponseProto with a
+ * two-entry lot_cost_basis (80) breakdown round-trips unchanged.
+ *
  * The enum values are all non-zero: value 0 is not written on the wire.
  */
 Object.defineProperty(exports, "__esModule", { value: true });
 const timestamp_pb_1 = require("google-protobuf/google/protobuf/timestamp_pb");
 const product_inputs_pb_1 = require("./product_inputs_pb");
 const valuation_request_pb_1 = require("./valuation_request_pb");
+const valuation_response_pb_1 = require("./valuation_response_pb");
 const amortisation_elections_pb_1 = require("../../../fintekkers/models/portfolio/amortisation_elections_pb");
 const tax_lot_pb_1 = require("../../../fintekkers/models/position/tax_lot_pb");
 const local_date_pb_1 = require("../../../fintekkers/models/util/local_date_pb");
@@ -152,6 +157,51 @@ describe('AmortisationElectionsProto short_term_discount_accrual (13)', () => {
         const decoded = amortisation_elections_pb_1.AmortisationElectionsProto.deserializeBinary(elections.serializeBinary());
         expect(decoded.getShortTermDiscountAccrual()).toBe(amortisation_elections_pb_1.MarketDiscountAccrualMethodProto.UNSPECIFIED_ACCRUAL_METHOD);
         expect(decoded.getMarketDiscountAccrual()).toBe(amortisation_elections_pb_1.MarketDiscountAccrualMethodProto.CONSTANT_YIELD);
+    });
+});
+describe('CostBasisInput include_lot_breakdown (3)', () => {
+    test('defaults to false', () => {
+        expect(new product_inputs_pb_1.CostBasisInput().getIncludeLotBreakdown()).toBe(false);
+    });
+    test('set on a BondInput round-trips unchanged', () => {
+        const costBasis = new product_inputs_pb_1.CostBasisInput();
+        costBasis.addLots(lot(date(2025, 1, 10), '10000', '99.00'));
+        costBasis.addLots(lot(date(2025, 6, 15), '5000', '101.50'));
+        costBasis.setIncludeLotBreakdown(true);
+        const bond = new product_inputs_pb_1.BondInput();
+        bond.setCleanPrice(decimal('99.75'));
+        bond.setCostBasis(costBasis);
+        const productInput = new product_inputs_pb_1.ProductInput();
+        productInput.setBond(bond);
+        const request = new valuation_request_pb_1.ValuationRequestProto();
+        request.setProductInput(productInput);
+        const decoded = valuation_request_pb_1.ValuationRequestProto.deserializeBinary(request.serializeBinary()).getProductInput().getBond();
+        expect(decoded.toObject()).toEqual(bond.toObject());
+        expect(decoded.getCostBasis().getIncludeLotBreakdown()).toBe(true);
+    });
+});
+describe('ValuationResponseProto lot_cost_basis (80)', () => {
+    function entry(lotIndex, adjusted, unadjusted) {
+        const e = new valuation_response_pb_1.LotCostBasisProto();
+        e.setLotIndex(lotIndex);
+        e.setAdjustedCostBasis(decimal(adjusted));
+        e.setUnadjustedCostBasis(decimal(unadjusted));
+        return e;
+    }
+    test('a two-entry breakdown round-trips unchanged', () => {
+        const response = new valuation_response_pb_1.ValuationResponseProto();
+        response.addLotCostBasis(entry(0, '99.12', '99.00'));
+        response.addLotCostBasis(entry(1, '101.31', '101.50'));
+        const decoded = valuation_response_pb_1.ValuationResponseProto.deserializeBinary(response.serializeBinary());
+        expect(decoded.toObject()).toEqual(response.toObject());
+        expect(decoded.getLotCostBasisList().map((e) => [
+            e.getLotIndex(),
+            (0, decimal_1.toCanonicalString)((0, decimal_1.decodeDecimal)(e.getAdjustedCostBasis())),
+            (0, decimal_1.toCanonicalString)((0, decimal_1.decodeDecimal)(e.getUnadjustedCostBasis())),
+        ])).toEqual([
+            [0, '99.12', '99.00'],
+            [1, '101.31', '101.50'],
+        ]);
     });
 });
 //# sourceMappingURL=cost_basis_input.test.js.map

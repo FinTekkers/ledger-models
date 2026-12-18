@@ -204,13 +204,24 @@ message TipsInput {
 //
 // Carried as cost_basis (20) on BondInput, TipsInput, FrnInput and MbsInput,
 // never on the root of ValuationRequestProto. See
-// docs/adr/amortisation_elections.md.
+// docs/adr/amortisation_elections.md. The opt-in per-lot breakdown
+// (include_lot_breakdown, LM-574): docs/adr/per_lot_cost_basis.md.
 // ═══════════════════════════════════════════════════════════════════════════
 
 // Inputs for ADJUSTED_COST_BASIS, reused by every typed input that supports it.
 message CostBasisInput {
   fintekkers.models.portfolio.AmortisationElectionsProto elections = 1;  // copied from the portfolio; unset = every default
   repeated fintekkers.models.position.TaxLotProto lots = 2;              // the holding's open lots
+
+  // Opt-in per-lot breakdown of ADJUSTED_COST_BASIS (LM-574).
+  // false (the default): ValuationResponseProto.lot_cost_basis stays empty,
+  // and the request serializes exactly as before.
+  // true: valuation-service adds one LotCostBasisProto per open lot.
+  // Products: Bond (TREASURY_NOTE, TREASURY_BOND, SOVEREIGN_BOND, CORP_BOND,
+  // AGENCY, MUNI_BOND, TBILL, STRIPS), TIPS, and FRN (TREASURY_FRN; SOFR and
+  // FED_FUNDS FRNs). Ignored on MbsInput: MBS has no ADJUSTED_COST_BASIS.
+  // See docs/adr/per_lot_cost_basis.md.
+  bool include_lot_breakdown = 3;
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
