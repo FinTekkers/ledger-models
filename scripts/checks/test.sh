@@ -117,6 +117,15 @@ echo "== call yields comments and no yield logic (LM-551)"
 scripts/checks/lm551-proto-comments.sh
 scripts/checks/lm551-proto-comments.test.sh
 
+echo "== missing issue price (LM-573)"
+# A fixed-coupon lot with no issue price: at or above 100 takes the §171
+# premium path (§1272(c)(1), §1272(a)(7)), below 100 fails as today. The block
+# names the four unset cases and says TBILL and STRIPS never read an issue
+# price; TIPS and the Treasury FRN record the gap as by design; the ADR states
+# the ruling and no longer says "not yet ruled".
+scripts/checks/lm573-proto-comments.sh
+scripts/checks/lm573-proto-comments.test.sh
+
 echo "== rust"
 (
   cd ledger-models-rust
