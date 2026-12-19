@@ -1,0 +1,83 @@
+{
+  "item": "LM-580",
+  "note": "Snapshot from main (b7bf67c8) before LM-580. lm580_undo swaps each proto_swaps 'after' text in measure.proto (as LM-580 left it) back to 'before' (main's text), and sets each catalog_swaps key back to 'before'. test_lm580_text_only.py checks the undo gives back main's measure.proto byte for byte and its catalog canonically. main_code_without_comments_sha256 hashes main's valuation_request.proto and tax_lot.proto with every // comment and blank line removed: the test shows LM-580 changed only their comments.",
+  "main_measure_proto_sha256": "81ecc72567a5c12d7b74f81f0234437591618365cbfeae673028ac408120603c",
+  "main_catalog_canonical_sha256": "e00997eebd4999cab6c2b443a88638e194c2d1ea906e0bdaaff17e83cef9cc56",
+  "main_code_without_comments_sha256": {
+    "ledger-models-protos/fintekkers/requests/valuation/valuation_request.proto": "167eb0b709b16083a70aa8f90943a24d987f0e4195501c0abe123b0d3d7304df",
+    "ledger-models-protos/fintekkers/models/position/tax_lot.proto": "edbece3edb8d4267a7e8ed04d7c33c8db9b5f9773fe284d98316e750da49744f"
+  },
+  "proto_swaps": [
+    {
+      "after": "  //   For TIPS the left side is also scaled by index_ratio (see REAL_YIELD).\n  //\n  // Formula (zero-coupon bonds: TBILL, STRIPS) (LM-580):\n  //   YTM = (F/P)^(365/t) − 1\n  //   Where F = face (par), P = price (no accrued on a zero, so clean = dirty),\n  //   t = days from settlement to maturity. Annual compounding, as the\n  //   DISCOUNT_YIELD comment says.\n  //   For the bill quoting conventions see BOND_EQUIVALENT_YIELD and\n  //   DISCOUNT_YIELD.\n",
+      "before": "  //   For TIPS the left side is also scaled by index_ratio (see REAL_YIELD).\n"
+    },
+    {
+      "after": "  //\n  // Formula (zero-coupon bonds: TBILL, STRIPS and other no-coupon bonds)\n  // (LM-580, owner ruling 18 Dec 2026):\n  //   The compounding is simple, not (1 + YTM): do not divide Macaulay\n  //   duration by (1 + YIELD_TO_MATURITY).\n  //   ModifiedDuration = (t/365) × (P/F) = (t/365) / (1 + i × t/365)\n  //   Where i = (F/P − 1) × 365/t is the simple (bond-equivalent) yield,\n  //   F = face (par), P = price, t = days from settlement to maturity.\n  //   This is the money-market basis bills are quoted on, and matches\n  //   BOND_EQUIVALENT_YIELD for bills of up to a half-year.\n  //\n",
+      "before": "  //\n"
+    },
+    {
+      "after": "  //     The price input is the clean price.\n  //   - Zero-coupon bonds: sensitivity to the simple (bond-equivalent) yield i,\n  //     not to the annually compounded YIELD_TO_MATURITY.\n",
+      "before": "  //     The price input is the clean price.\n"
+    },
+    {
+      "after": "  //     The price input is the clean price.\n  //   - Zero-coupon bonds (TBILL, STRIPS and other no-coupon bonds) (LM-580):\n  //     per 1 bp of the simple (bond-equivalent) yield\n  //     i = (F/P − 1) × 365/t, not of the annually compounded\n  //     YIELD_TO_MATURITY. ModifiedDuration is the zero-coupon form in\n  //     MODIFIED_DURATION, (t/365) / (1 + i × t/365).\n",
+      "before": "  //     The price input is the clean price.\n"
+    }
+  ],
+  "catalog_swaps": [
+    {
+      "measure": "YIELD_TO_MATURITY",
+      "key": "formula",
+      "before": "Solve for y: dirty price × face / 100 = Σ_{k=1}^{N} CF_k / (1 + y/f)^(k−1+w), where dirty price = clean price + accrued per 100 face on the bond's day count (BondDetails.day_count, else its hierarchy default), CF_k = the k-th remaining coupon (plus the principal F at k = N), f = coupon frequency, N = number of remaining flows",
+      "after": "Solve for y: dirty price × face / 100 = Σ_{k=1}^{N} CF_k / (1 + y/f)^(k−1+w), where dirty price = clean price + accrued per 100 face on the bond's day count (BondDetails.day_count, else its hierarchy default), CF_k = the k-th remaining coupon (plus the principal F at k = N), f = coupon frequency, N = number of remaining flows. Zero-coupon bonds (TBILL, STRIPS): YTM = (F/P)^(365/t) − 1, where F = face (par), P = price and t = days from settlement to maturity, with annual compounding"
+    },
+    {
+      "measure": "YIELD_TO_MATURITY",
+      "key": "model_assumptions",
+      "before": [
+        "Coupon reinvestment at the YTM rate (standard bond math assumption)",
+        "For TIPS: returns the same value as REAL_YIELD, with the response summary warning \"YIELD_TO_MATURITY for TIPS is the real yield (same as REAL_YIELD); a nominal yield needs an inflation forecast\"",
+        "Street/SIFMA stub convention: w = DSC/E, the stub fraction to the next coupon (DSC = days from settlement to the next coupon, E = days in the coupon period); flow k falls at k−1+w periods; the yield is solved so the discounted flows equal the dirty price (clean + accrued on the bond's day count (BondDetails.day_count, else its hierarchy default)). The price input is the clean price.",
+        "Day count: the bond's day count (BondDetails.day_count, else its hierarchy default) for accrued and for w",
+        "Solver: Newton-Raphson iteration with linear approximation initial guess"
+      ],
+      "after": [
+        "Coupon reinvestment at the YTM rate (standard bond math assumption)",
+        "For TIPS: returns the same value as REAL_YIELD, with the response summary warning \"YIELD_TO_MATURITY for TIPS is the real yield (same as REAL_YIELD); a nominal yield needs an inflation forecast\"",
+        "Street/SIFMA stub convention: w = DSC/E, the stub fraction to the next coupon (DSC = days from settlement to the next coupon, E = days in the coupon period); flow k falls at k−1+w periods; the yield is solved so the discounted flows equal the dirty price (clean + accrued on the bond's day count (BondDetails.day_count, else its hierarchy default)). The price input is the clean price.",
+        "Day count: the bond's day count (BondDetails.day_count, else its hierarchy default) for accrued and for w",
+        "Solver: Newton-Raphson iteration with linear approximation initial guess",
+        "Zero-coupon bonds: for the bill quoting conventions see BOND_EQUIVALENT_YIELD and DISCOUNT_YIELD"
+      ]
+    },
+    {
+      "measure": "MODIFIED_DURATION",
+      "key": "formula",
+      "before": "ModifiedDuration = MacaulayDuration / (1 + ytm/n), where ytm = yield to maturity (annual), n = coupon periods per year. For TIPS, ytm = REAL_YIELD (on the inflation-adjusted cash flows)",
+      "after": "ModifiedDuration = MacaulayDuration / (1 + ytm/n), where ytm = yield to maturity (annual), n = coupon periods per year. For TIPS, ytm = REAL_YIELD (on the inflation-adjusted cash flows). Zero-coupon bonds (TBILL, STRIPS and other no-coupon bonds): the compounding is simple, so do not divide Macaulay duration by (1 + YIELD_TO_MATURITY); ModifiedDuration = (t/365) × (P/F) = (t/365) / (1 + i × t/365), where i = (F/P − 1) × 365/t is the simple (bond-equivalent) yield, F = face (par), P = price and t = days from settlement to maturity"
+    },
+    {
+      "measure": "MODIFIED_DURATION",
+      "key": "model_assumptions",
+      "before": [
+        "Street/SIFMA stub convention: w = DSC/E, the stub fraction to the next coupon (DSC = days from settlement to the next coupon, E = days in the coupon period); flow k falls at k−1+w periods; the yield is solved so the discounted flows equal the dirty price (clean + accrued on the bond's day count (BondDetails.day_count, else its hierarchy default)). The price input is the clean price."
+      ],
+      "after": [
+        "Street/SIFMA stub convention: w = DSC/E, the stub fraction to the next coupon (DSC = days from settlement to the next coupon, E = days in the coupon period); flow k falls at k−1+w periods; the yield is solved so the discounted flows equal the dirty price (clean + accrued on the bond's day count (BondDetails.day_count, else its hierarchy default)). The price input is the clean price.",
+        "Zero-coupon bonds: sensitivity to the simple (bond-equivalent) yield i, not to the annually compounded YIELD_TO_MATURITY (owner ruling, 18 Dec 2026). This is the money-market basis bills are quoted on, and matches BOND_EQUIVALENT_YIELD for bills of up to a half-year"
+      ]
+    },
+    {
+      "measure": "DV01",
+      "key": "model_assumptions",
+      "before": [
+        "Street/SIFMA stub convention: w = DSC/E, the stub fraction to the next coupon (DSC = days from settlement to the next coupon, E = days in the coupon period); flow k falls at k−1+w periods; the yield is solved so the discounted flows equal the dirty price (clean + accrued on the bond's day count (BondDetails.day_count, else its hierarchy default)). The price input is the clean price."
+      ],
+      "after": [
+        "Street/SIFMA stub convention: w = DSC/E, the stub fraction to the next coupon (DSC = days from settlement to the next coupon, E = days in the coupon period); flow k falls at k−1+w periods; the yield is solved so the discounted flows equal the dirty price (clean + accrued on the bond's day count (BondDetails.day_count, else its hierarchy default)). The price input is the clean price.",
+        "Zero-coupon bonds (TBILL, STRIPS and other no-coupon bonds): per 1 bp of the simple (bond-equivalent) yield i = (F/P − 1) × 365/t, not of the annually compounded YIELD_TO_MATURITY; ModifiedDuration is the zero-coupon form in MODIFIED_DURATION, (t/365) / (1 + i × t/365)"
+      ]
+    }
+  ]
+}

@@ -42,6 +42,7 @@ from fintekkers.wrappers.models.security.product_inputs import _measures_for_inp
 import lm529_undo
 import lm561_undo
 import lm562_undo
+import lm580_undo
 from lm519_undo import undone_catalog, undone_proto
 
 _PYTHON = Path(__file__).resolve().parents[1]
@@ -566,13 +567,13 @@ def test_lm496_october_2025_example_recomputes_to_treasury_figure():
 
 
 # LM-509 appended measure 31 to every catalog; LM-514 removed it. The DV01 (25)
-# entry is unchanged.
+# entry is unchanged, with LM-580's zero-coupon line swapped back (lm580_undo).
 LM509_DV01_BEFORE = json.loads((_REPO / "test-fixtures" / "catalog" / "lm-509-dv01-before.json").read_text())
 
 
 @pytest.mark.parametrize("path", CATALOGS.values(), ids=CATALOGS.keys())
 def test_lm509_dv01_catalog_entry_unchanged(path):
-    measures = json.loads(path.read_text())["measures"]
+    measures = lm580_undo.undo_catalog(json.loads(path.read_text()))["measures"]
     assert not [m for m in measures if m["enum_value"] == 31]
     # The removed name, split so the LM-514 grep finds it only in measure.proto.
     assert "DV01" "_PER_MILLION" not in [m["name"] for m in measures]

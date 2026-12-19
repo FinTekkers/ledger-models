@@ -9,7 +9,9 @@ public interface TaxLotProtoOrBuilder extends
 
   /**
    * <pre>
-   * the opening trade date
+   * The opening trade date, not the settlement date (LM-580). The lot settles
+   * at open_date plus the product's settlement lag, which valuation-service
+   * owns. Do not send a settlement date here: the lag would be counted twice.
    * </pre>
    *
    * <code>.fintekkers.models.util.LocalDateProto open_date = 1;</code>
@@ -18,7 +20,9 @@ public interface TaxLotProtoOrBuilder extends
   boolean hasOpenDate();
   /**
    * <pre>
-   * the opening trade date
+   * The opening trade date, not the settlement date (LM-580). The lot settles
+   * at open_date plus the product's settlement lag, which valuation-service
+   * owns. Do not send a settlement date here: the lag would be counted twice.
    * </pre>
    *
    * <code>.fintekkers.models.util.LocalDateProto open_date = 1;</code>
@@ -27,7 +31,9 @@ public interface TaxLotProtoOrBuilder extends
   fintekkers.models.util.LocalDate.LocalDateProto getOpenDate();
   /**
    * <pre>
-   * the opening trade date
+   * The opening trade date, not the settlement date (LM-580). The lot settles
+   * at open_date plus the product's settlement lag, which valuation-service
+   * owns. Do not send a settlement date here: the lag would be counted twice.
    * </pre>
    *
    * <code>.fintekkers.models.util.LocalDateProto open_date = 1;</code>

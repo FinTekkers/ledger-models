@@ -14,6 +14,7 @@ import json
 import subprocess
 from pathlib import Path
 
+import lm580_undo
 from fintekkers.models.position.measure_pb2 import MeasureProto
 from lm519_undo import undone_proto
 
@@ -66,4 +67,5 @@ def _dv01_block() -> str:
 
 def test_dv01_comment_found_by_name_is_unchanged():
     assert MeasureProto.Value("DV01") == 25
-    assert _dv01_block() == DV01_BEFORE["proto_block"]
+    # LM-580's zero-coupon line is swapped back first.
+    assert lm580_undo.undo_proto(_dv01_block()) == DV01_BEFORE["proto_block"]

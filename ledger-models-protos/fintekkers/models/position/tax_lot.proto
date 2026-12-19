@@ -16,6 +16,9 @@ option java_outer_classname = "TaxLotProtos";
 // MeasureProto.ADJUSTED_COST_BASIS (LM-364).
 // See docs/adr/amortisation_elections.md.
 message TaxLotProto {
+  // The opening trade date, not the settlement date (LM-580). The lot settles
+  // at open_date plus the product's settlement lag, which valuation-service
+  // owns. Do not send a settlement date here: the lag would be counted twice.
   fintekkers.models.util.LocalDateProto open_date = 1;         // the opening trade date
   fintekkers.models.util.DecimalValueProto open_quantity = 2;  // quantity still open, in the position's units (face value for bonds; TIPS: original face, not inflation-adjusted)
   fintekkers.models.util.DecimalValueProto price = 3;          // purchase price per 100 face, clean; TIPS: the real (unadjusted) price
