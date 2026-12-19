@@ -10,10 +10,15 @@ earlier undo reaches it through lm573_undo, so it can run twice on one text:
 a swap already made is left alone.
 test_lm580_text_only.py checks the swap gives back main's measure.proto and
 catalogs byte for byte.
+
+LM-581's later settlement-lag text is swapped back first (lm581_undo), so
+these helpers still give the text as LM-580 left it.
 """
 import copy
 import json
 from pathlib import Path
+
+import lm581_undo
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 # A missing file fails at import: never skipped.
@@ -24,6 +29,7 @@ def undo_proto(text: str) -> str:
     """measure.proto text with LM-580's comment lines swapped back to main's.
     Earlier tests also pass a single block: each swap is applied only when
     its text is present, and never more than once."""
+    text = lm581_undo.undo_proto(text)
     for swap in BEFORE["proto_swaps"]:
         count = text.count(swap["after"])
         assert count <= 1, swap["after"]
@@ -36,7 +42,7 @@ def undo_catalog(catalog: dict) -> dict:
     """A copy of a parsed measures.json with LM-580's text set back to main's.
     Each changed key must hold LM-580's text or main's: a drifted entry fails
     here. A catalog without the entry is returned unchanged."""
-    undone = copy.deepcopy(catalog)
+    undone = lm581_undo.undo_catalog(catalog)
     for swap in BEFORE["catalog_swaps"]:
         for entry in undone["measures"]:
             if entry["name"] == swap["measure"]:
