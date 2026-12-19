@@ -2,7 +2,13 @@
 
 ## Status
 
-Proposed (draft PR — enum addition only; consumer wiring follow-on).
+Accepted (LM-589; Plan LM-354). The proto values shipped with the enum-only branch `feat/principal-paydown-tx-type`, already in `main`; LM-589 supersedes that branch rather than merging it again. LM-589 adds:
+
+- Java `TransactionType.PRINCIPAL_PAYDOWN` and `PRINCIPAL_PAYDOWN_OFFSET`, round-tripping 7 and 8. A Java build now decodes them to these constants instead of keeping the raw wire number. `Transaction.addCashImpact` books a paydown's cash child as a `DEPOSIT` of the face returned, and its offset's as a `WITHDRAWAL`, as for the maturation pair.
+- The shared paydown-amount helper in all four languages (below).
+- The generator and the record-date rule (below).
+
+Additive only: no existing `TransactionTypeProto` value changes number.
 
 ## Context
 
@@ -53,16 +59,56 @@ The cost-basis behavior is the load-bearing distinction:
 - After a `SELL` of half a position, average unit cost may shift (FIFO/LIFO/average dictate which lots were closed).
 - After a `PRINCIPAL_PAYDOWN` of half the face, the average unit cost is unchanged — every remaining unit cost the same as before, since principal was returned at par.
 
+### Paydown amount
+
+The face returned when a security's factor drops from `F_old` to `F_new` is:
+
+```
+amount = current_face × (F_old − F_new) / F_old      (= current_face × (1 − F_new / F_old))
+```
+
+- `current_face` is the face held before the paydown (original face × `F_old`).
+- Decimal maths only. The product is exact; the one division is rounded to 12 decimal places, HALF_EVEN, then trailing zeros are stripped. The order is fixed so every language rounds once, at the same place.
+- Typed input errors, never a default: a missing input, `F_old <= 0`, `F_new < 0` or `F_new > F_old` raises the language's input error naming `current_face`, `old_factor` or `new_factor`. Services map it to `INVALID_ARGUMENT`.
+
+The formula lives only in this helper; services call it and never copy it:
+
+| Language | Helper | Input error |
+|---|---|---|
+| Java | `common.models.transaction.PrincipalPaydown.amount` | `InvalidFieldException` |
+| Python | `fintekkers.wrappers.models.principal_paydown.principal_paydown_amount` | `ModelValidationError` |
+| Rust | `fintekkers::wrappers::models::principal_paydown::principal_paydown_amount` | `Error::Validation` |
+| JS | `node/wrappers/models/transaction/principal_paydown.ts` `principalPaydownAmount` | `ModelValidationError` |
+
+Golden cases, worked by hand and shared by all four test suites: `ledger-models-protos/fixtures/principal_paydown_golden_cases.json`. Example: 1,000,000 face, factor 0.85 to 0.80, returns 1,000,000 / 17 = `58823.529411764706`.
+
+### Generator
+
+The **factor-change paydown generator** is the one producer of `PRINCIPAL_PAYDOWN` transactions. When a security's published factor moves from `F_old` to `F_new` (for MBS, `MbsExtensionProto.current_factor`), it emits, for each position in the security:
+
+1. A `PRINCIPAL_PAYDOWN` whose `quantity` is the helper's amount for that position's `current_face`, `F_old` and `F_new`, with price 100 (par).
+2. Its `PRINCIPAL_PAYDOWN_OFFSET` cash child for the same amount.
+
+The generator needs positions, so it runs in the service that owns them (ledger-service), as a follow-on item. It calls the helper; it never recomputes the amount. A factor change with any input missing (no `F_old`, no `F_new`, no record date) emits nothing and returns `INVALID_ARGUMENT`; it never falls back to a bullet (pay-at-maturity) schedule. Loaders stop emitting `SELL` for paydowns and leave the transactions to the generator.
+
+### Record-date rule
+
+A paydown belongs to the holder of record:
+
+- `current_face` is the position's **settled** face at the close of the factor's **record date**. A trade that settles after the record date does not share in that paydown; one that settles on or before it does.
+- The `PRINCIPAL_PAYDOWN` has `trade_date` = the record date (the face drops then) and `settlement_date` = the payment date (the cash arrives then). Its offset carries the same dates.
+- The record date and the payment date come with the factor. If either is missing the generator returns `INVALID_ARGUMENT`; neither is derived from a default lag.
+
 ### Consumer obligations
 
 Implementations across services must, at minimum:
 
 1. **P&L paths** must treat `PRINCIPAL_PAYDOWN` as a zero-P&L event and reduce the position's face by the transaction's `quantity` without triggering tax-lot realization.
 2. **Position aggregators** must subtract `PRINCIPAL_PAYDOWN.quantity` from the security's net face, mirroring how they subtract `SELL.quantity`.
-3. **Cost-basis calculators** must reduce total cost basis proportionally (`new_cost = old_cost * (1 - paydown_face / pre_paydown_face)`), preserving per-unit cost.
+3. **Cost-basis calculators** must reduce total cost basis proportionally (`new_cost = old_cost * (1 - paydown_face / pre_paydown_face)`), preserving per-unit cost. The paydown face itself comes from the shared helper above.
 4. **Cash accounting** must treat the paired `PRINCIPAL_PAYDOWN_OFFSET` as the cash inflow, same way they treat `MATURATION_OFFSET`.
 
-These behaviors are not enforced by this ADR's enum change alone — consumer wiring is the follow-on. Until consumers implement the type, loaders should not emit it: a `PRINCIPAL_PAYDOWN` written today would be ignored or mishandled by downstream code paths.
+These behaviors are not enforced by the enum or the helper alone — consumer wiring and the generator are follow-ons. Until consumers implement the type, loaders should not emit it: a `PRINCIPAL_PAYDOWN` written today would be ignored or mishandled by downstream code paths.
 
 ## Consequences
 
@@ -80,7 +126,7 @@ These behaviors are not enforced by this ADR's enum change alone — consumer wi
 
 ## Out of scope
 
-- Consumer wiring (ledger-service P&L, position aggregators, cash accounting). Separate PRs per service.
+- Consumer wiring (ledger-service P&L, position aggregators, cash accounting) and the generator itself. Separate PRs per service.
 - Migration of historical `SELL`-tagged paydowns to `PRINCIPAL_PAYDOWN`. Separate one-shot.
 - Loader changes (MBS, amortizing bonds, PE distributions). [#321](https://github.com/FinTekkers/second-brain/issues/321) covers the MBS case.
 - Catalog hierarchy.json updates if any product type's tagging changes — not believed to be required.

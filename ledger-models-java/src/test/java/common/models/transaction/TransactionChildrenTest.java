@@ -225,4 +225,26 @@ class TransactionChildrenTest {
             assertArrayEquals(golden, actual, name);
         }
     }
+
+    /**
+     * LM-589: a principal paydown's cash child is a DEPOSIT of the face returned
+     * (principal comes back at par), and its offset's is a WITHDRAWAL, as for
+     * the maturation pair. Before LM-589 this hit "SHOULDN'T GET HERE".
+     */
+    @Test
+    void addCashImpact_principalPaydownPair_depositsAndWithdrawsTheFaceAtPar() {
+        BigDecimal face = new BigDecimal("58823.529411764706");
+        Transaction paydown = trade(bond(), TransactionType.PRINCIPAL_PAYDOWN, face, null);
+        Transaction offset = trade(bond(), TransactionType.PRINCIPAL_PAYDOWN_OFFSET, face, null);
+
+        Transaction.addCashImpact(paydown);
+        Transaction.addCashImpact(offset);
+
+        Transaction cashIn = paydown.getCashTransaction();
+        assertEquals(TransactionType.DEPOSIT, cashIn.getTransactionType());
+        assertEquals(0, face.compareTo(cashIn.getQuantity()));
+        Transaction cashOut = offset.getCashTransaction();
+        assertEquals(TransactionType.WITHDRAWAL, cashOut.getTransactionType());
+        assertEquals(0, face.compareTo(cashOut.getQuantity()));
+    }
 }
