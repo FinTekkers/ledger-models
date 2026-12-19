@@ -63,6 +63,14 @@ echo "== python"
 )
 # No wire change beyond the ones an item allowed in wire-diff.py (LM-318).
 ledger-models-python/.venv/bin/python scripts/checks/wire-diff.py
+# And none since the latest release tag (LM-585): what consumers have is the
+# base. No tag means a shallow or tagless checkout: fail, never skip.
+release_base="$(git tag --list 'v*' --sort=-v:refname | head -1)"
+if [ -z "$release_base" ]; then
+  echo "wire-diff: no v* release tag in this checkout; fetch tags (git fetch --tags) and rerun" >&2
+  exit 1
+fi
+ledger-models-python/.venv/bin/python scripts/checks/wire-diff.py "$release_base"
 
 echo "== no arm term (LM-418)"
 # "input type", never "arm", outside the deprecated aliases (allowlisted).

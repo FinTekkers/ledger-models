@@ -151,7 +151,10 @@ public enum Measure {
             "See MeasureProto.YIELD_TO_WORST for the spec; computed by valuation-service. CREDIT_BOND."),
 
     YIELD_TO_NEXT_CALL("Callable bond: the yield to the first non-make-whole call after settlement. " +
-            "See MeasureProto.YIELD_TO_NEXT_CALL for the spec; computed by valuation-service. CREDIT_BOND.");
+            "See MeasureProto.YIELD_TO_NEXT_CALL for the spec; computed by valuation-service. CREDIT_BOND."),
+
+    REALIZED_PROFIT_LOSS("Realised gain or loss on a position's sales, clean FIFO. " +
+            "See MeasureProto.REALIZED_PROFIT_LOSS for the spec; computed by ledger-service.");
 
     static {
         Set<String> measureNames = Arrays.stream(Measure.values())

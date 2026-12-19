@@ -114,8 +114,9 @@ test('every pre-LM-529 product type x measure answer is unchanged', () => {
   const products = ProductTypeProto as unknown as Record<string, ProductTypeProto>;
   const measures = MeasureProto as unknown as Record<string, MeasureProto>;
   for (const [product, row] of Object.entries(before)) {
-    // LM-540 adds TAX_PROFIT_LOSS and LM-551 YIELD_TO_WORST and YIELD_TO_NEXT_CALL after the snapshot; tested below.
-    const added = ['TAX_PROFIT_LOSS', 'YIELD_TO_WORST', 'YIELD_TO_NEXT_CALL'];
+    // LM-540 adds TAX_PROFIT_LOSS, LM-551 YIELD_TO_WORST and YIELD_TO_NEXT_CALL, and LM-585
+    // REALIZED_PROFIT_LOSS after the snapshot; tested below.
+    const added = ['TAX_PROFIT_LOSS', 'YIELD_TO_WORST', 'YIELD_TO_NEXT_CALL', 'REALIZED_PROFIT_LOSS'];
     expect(Object.keys(row).sort()).toEqual(ALL_MEASURES.map(([n]) => n).filter((n) => !added.includes(n)).sort());
     for (const [name, expected] of Object.entries(row)) {
       if (name === 'ADJUSTED_COST_BASIS' && LM536_ACB_LEAVES.includes(product)) continue;
@@ -229,4 +230,26 @@ test.each([
     const expected = credit.includes(leaf) ? MeasureSupport.SUPPORTED : MeasureSupport.NOT_APPLICABLE;
     expect([leaf, measureSupport(measure, product)]).toEqual([leaf, expected]);
   }
+});
+
+// ---------- LM-585: REALIZED_PROFIT_LOSS is specified, not yet implemented ----------
+
+// NOT_IMPLEMENTED on every leaf PROFIT_LOSS applies to (it ships implemented
+// false), NOT_APPLICABLE on every other leaf, a product_type error on every
+// non-leaf.
+test('REALIZED_PROFIT_LOSS is NOT_IMPLEMENTED where PROFIT_LOSS applies', () => {
+  const leafNames = leaves();
+  const notImplemented: string[] = [];
+  for (const [name, product] of ALL_PRODUCT_TYPES) {
+    const actual = status(MeasureProto.REALIZED_PROFIT_LOSS, product);
+    if (!leafNames.has(name)) {
+      expect([name, actual]).toEqual([name, ['product_type']]);
+    } else if (status(MeasureProto.PROFIT_LOSS, product) === MeasureSupport.SUPPORTED) {
+      expect([name, actual]).toEqual([name, MeasureSupport.NOT_IMPLEMENTED]);
+      notImplemented.push(name);
+    } else {
+      expect([name, actual]).toEqual([name, MeasureSupport.NOT_APPLICABLE]);
+    }
+  }
+  expect(notImplemented.length).toBeGreaterThan(0);
 });

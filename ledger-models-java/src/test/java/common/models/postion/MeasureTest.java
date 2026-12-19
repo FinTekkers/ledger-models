@@ -79,7 +79,8 @@ class MeasureTest {
         assertEquals(MeasureProto.TAX_PROFIT_LOSS, MeasureProto.forNumber(32));
         assertEquals(MeasureProto.YIELD_TO_WORST, MeasureProto.forNumber(33));
         assertEquals(MeasureProto.YIELD_TO_NEXT_CALL, MeasureProto.forNumber(34));
-        assertEquals(null, MeasureProto.forNumber(35));
+        // Later items take the numbers after 34 (LM-585: REALIZED_PROFIT_LOSS).
+        assertTrue(MeasureProto.REALIZED_PROFIT_LOSS.getNumber() > 34);
         assertTrue(MeasureProto.getDescriptor().isReservedNumber(31));
     }
 

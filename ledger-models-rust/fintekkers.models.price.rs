@@ -1,51 +1,3 @@
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
-#[repr(i32)]
-pub enum PriceTypeProto {
-    /// Unset. The ledger-models create-transaction wrappers never emit it on a
-    /// trade price: they use the caller's price_type, else the default for the
-    /// security's product_type in hierarchy.json default_price_types (bonds
-    /// PERCENTAGE, stocks ABSOLUTE), else raise a typed input error. See
-    /// docs/adr/default_price_types.md (LM-461).
-    UnknownPriceType = 0,
-    /// Price in local currency (e.g. equity prices, futures)
-    Absolute = 1,
-    /// Price as a percentage (e.g. bond prices quoted as % of par)
-    Percentage = 2,
-    /// Price in basis points (e.g. spreads)
-    BasisPoints = 3,
-    /// Index level (e.g. CPI readings)
-    IndexLevel = 4,
-    /// Reference-rate fixing (e.g. SOFR, 13-week T-bill). Unit is the one ReferenceRateFixingProto.rate defines for the security's index.
-    Rate = 5,
-}
-impl PriceTypeProto {
-    /// String value of the enum field names used in the ProtoBuf definition.
-    ///
-    /// The values are not transformed in any way and thus are considered stable
-    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
-    pub fn as_str_name(&self) -> &'static str {
-        match self {
-            PriceTypeProto::UnknownPriceType => "UNKNOWN_PRICE_TYPE",
-            PriceTypeProto::Absolute => "ABSOLUTE",
-            PriceTypeProto::Percentage => "PERCENTAGE",
-            PriceTypeProto::BasisPoints => "BASIS_POINTS",
-            PriceTypeProto::IndexLevel => "INDEX_LEVEL",
-            PriceTypeProto::Rate => "RATE",
-        }
-    }
-    /// Creates an enum from field names used in the ProtoBuf definition.
-    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
-        match value {
-            "UNKNOWN_PRICE_TYPE" => Some(Self::UnknownPriceType),
-            "ABSOLUTE" => Some(Self::Absolute),
-            "PERCENTAGE" => Some(Self::Percentage),
-            "BASIS_POINTS" => Some(Self::BasisPoints),
-            "INDEX_LEVEL" => Some(Self::IndexLevel),
-            "RATE" => Some(Self::Rate),
-            _ => None,
-        }
-    }
-}
 /// Where a price came from. Independent of PriceProto.price_kind (open,
 /// close or intraday): see price_kind.proto. See docs/adr/price_source.md and
 /// docs/adr/price_kind_and_trade_reports.md.
@@ -100,6 +52,54 @@ impl PriceSourceProto {
             "QUOTE" => Some(Self::Quote),
             "TRADE_REPORT" => Some(Self::TradeReport),
             "EVALUATED" => Some(Self::Evaluated),
+            _ => None,
+        }
+    }
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum PriceTypeProto {
+    /// Unset. The ledger-models create-transaction wrappers never emit it on a
+    /// trade price: they use the caller's price_type, else the default for the
+    /// security's product_type in hierarchy.json default_price_types (bonds
+    /// PERCENTAGE, stocks ABSOLUTE), else raise a typed input error. See
+    /// docs/adr/default_price_types.md (LM-461).
+    UnknownPriceType = 0,
+    /// Price in local currency (e.g. equity prices, futures)
+    Absolute = 1,
+    /// Price as a percentage (e.g. bond prices quoted as % of par)
+    Percentage = 2,
+    /// Price in basis points (e.g. spreads)
+    BasisPoints = 3,
+    /// Index level (e.g. CPI readings)
+    IndexLevel = 4,
+    /// Reference-rate fixing (e.g. SOFR, 13-week T-bill). Unit is the one ReferenceRateFixingProto.rate defines for the security's index.
+    Rate = 5,
+}
+impl PriceTypeProto {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            PriceTypeProto::UnknownPriceType => "UNKNOWN_PRICE_TYPE",
+            PriceTypeProto::Absolute => "ABSOLUTE",
+            PriceTypeProto::Percentage => "PERCENTAGE",
+            PriceTypeProto::BasisPoints => "BASIS_POINTS",
+            PriceTypeProto::IndexLevel => "INDEX_LEVEL",
+            PriceTypeProto::Rate => "RATE",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "UNKNOWN_PRICE_TYPE" => Some(Self::UnknownPriceType),
+            "ABSOLUTE" => Some(Self::Absolute),
+            "PERCENTAGE" => Some(Self::Percentage),
+            "BASIS_POINTS" => Some(Self::BasisPoints),
+            "INDEX_LEVEL" => Some(Self::IndexLevel),
+            "RATE" => Some(Self::Rate),
             _ => None,
         }
     }
