@@ -141,7 +141,13 @@ fn pre_lm529_answers_are_unchanged() {
         let row = row.as_object().expect("row");
         // LM-540 adds TAX_PROFIT_LOSS after the snapshot; see tax_profit_loss_matches_adjusted_cost_basis.
         // LM-551 adds YIELD_TO_WORST and YIELD_TO_NEXT_CALL; see call_yield_measures_supported_for_credit_bond.
-        let added = [MeasureProto::TaxProfitLoss, MeasureProto::YieldToWorst, MeasureProto::YieldToNextCall];
+        // LM-585 adds REALIZED_PROFIT_LOSS; see realized_profit_loss_not_implemented_where_profit_loss_applies.
+        let added = [
+            MeasureProto::TaxProfitLoss,
+            MeasureProto::YieldToWorst,
+            MeasureProto::YieldToNextCall,
+            MeasureProto::RealizedProfitLoss,
+        ];
         let measures = all_measures().into_iter().filter(|m| !added.contains(m)).count();
         assert_eq!(row.len(), measures, "{product}");
         for (name, expected) in row {
@@ -285,4 +291,28 @@ fn call_yield_measures_supported_for_credit_bond() {
             assert_eq!(measure_support(measure, product), Ok(expected), "{} {leaf}", measure.as_str_name());
         }
     }
+}
+
+// ---------- LM-585: REALIZED_PROFIT_LOSS is specified, not yet implemented ----------
+
+/// NotImplemented on every leaf PROFIT_LOSS applies to (it ships implemented
+/// false), NotApplicable on every other leaf, a product_type error on every
+/// non-leaf.
+#[test]
+fn realized_profit_loss_not_implemented_where_profit_loss_applies() {
+    let leaves = leaves();
+    let mut not_implemented = HashSet::new();
+    for product in all_product_types() {
+        let name = product.as_str_name();
+        let actual = measure_support(MeasureProto::RealizedProfitLoss, product);
+        if !leaves.contains(name) {
+            assert_product_type_error(actual, name);
+        } else if measure_support(MeasureProto::ProfitLoss, product) == Ok(MeasureSupport::Supported) {
+            assert_eq!(actual, Ok(MeasureSupport::NotImplemented), "{name}");
+            not_implemented.insert(name);
+        } else {
+            assert_eq!(actual, Ok(MeasureSupport::NotApplicable), "{name}");
+        }
+    }
+    assert!(!not_implemented.is_empty(), "no product type is NotImplemented");
 }

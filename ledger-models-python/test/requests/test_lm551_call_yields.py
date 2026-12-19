@@ -20,6 +20,7 @@ from pathlib import Path
 import lm551_undo
 import lm556_undo
 import lm569_undo
+import lm585_undo
 import pytest
 from google.protobuf.descriptor import FieldDescriptor
 
@@ -295,7 +296,8 @@ def test_undo_gives_main_catalog(path):
 
 @pytest.mark.parametrize("path", CATALOGS, ids=CATALOG_IDS)
 def test_catalog_entries_are_appended_for_credit_bond(path):
-    measures = json.loads(path.read_text())["measures"]
+    # LM-585's later REALIZED_PROFIT_LOSS entry and edits are undone first.
+    measures = lm585_undo.undo_catalog(json.loads(path.read_text()))["measures"]
     assert [(m["name"], m["enum_value"]) for m in measures[-2:]] == [("YIELD_TO_WORST", 33), ("YIELD_TO_NEXT_CALL", 34)]
     for entry in measures[-2:]:
         assert entry["applies_to"] == ["CREDIT_BOND"]

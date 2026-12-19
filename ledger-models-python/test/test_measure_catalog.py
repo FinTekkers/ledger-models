@@ -230,24 +230,29 @@ def test_lm425_changes_per_input_type_are_only_the_listed_ones():
     }
     # LM-543: TAX_PROFIT_LOSS is implemented wherever ADJUSTED_COST_BASIS is
     # (valuation-service computes it from VS-195).
+    # LM-585: PROFIT_LOSS and PROFIT_LOSS_PERCENT are computed_by
+    # ledger-service (LS-131), so no input type lists them.
+    pnl = {"PROFIT_LOSS", "PROFIT_LOSS_PERCENT"}
     assert changes == {
         "frn": ({"YIELD_TO_MATURITY", "MACAULAY_DURATION", "PRESENT_VALUE",
-                 "CONVEXITY", "MODIFIED_DURATION", "DV01", "PROFIT_LOSS_PERCENT"},
+                 "CONVEXITY", "MODIFIED_DURATION", "DV01"} | pnl,
                 {"ADJUSTED_COST_BASIS", "TAX_PROFIT_LOSS"}),
-        "tips": (set(), {"REFERENCE_CPI", "INDEX_RATIO", "ADJUSTED_COST_BASIS", "INFLATION_COMPENSATION",
-                         "TAX_PROFIT_LOSS"}),
+        "tips": (pnl, {"REFERENCE_CPI", "INDEX_RATIO", "ADJUSTED_COST_BASIS", "INFLATION_COMPENSATION",
+                       "TAX_PROFIT_LOSS"}),
         # LM-551: YIELD_TO_WORST and YIELD_TO_NEXT_CALL for CREDIT_BOND.
-        "bond": (set(), {"ADJUSTED_COST_BASIS", "TAX_PROFIT_LOSS", "YIELD_TO_WORST", "YIELD_TO_NEXT_CALL"}),
+        "bond": (pnl, {"ADJUSTED_COST_BASIS", "TAX_PROFIT_LOSS", "YIELD_TO_WORST", "YIELD_TO_NEXT_CALL"}),
         # LM-536: equity ADJUSTED_COST_BASIS is UNADJUSTED_COST_BASIS; the
         # STOCK leaves joined applies_to (awaits valuation-service).
-        "equity": (set(), {"ADJUSTED_COST_BASIS", "TAX_PROFIT_LOSS"}),
+        "equity": (pnl, {"ADJUSTED_COST_BASIS", "TAX_PROFIT_LOSS"}),
+        "mbs": (pnl, set()),
+        "cash": (pnl, set()),
     }
     # What src/engine/frn.rs computes, ADJUSTED_COST_BASIS included (LM-429:
     # VS-123). PROFIT_LOSS_PERCENT is gone: frn.rs returns UNIMPLEMENTED for
     # it (LM-427, owner ruling 31 Oct).
     assert after["frn"] == {
         "MARKET_VALUE", "CURRENT_YIELD", "PRESENT_VALUE_CASHFLOWS", "DISCOUNT_MARGIN",
-        "SPREAD_DURATION", "PROFIT_LOSS", "ACCRUED_INTEREST", "DIRTY_PRICE",
+        "SPREAD_DURATION", "ACCRUED_INTEREST", "DIRTY_PRICE",
         "ADJUSTED_COST_BASIS", "TAX_PROFIT_LOSS",
     }
 
@@ -579,3 +584,31 @@ def test_lm509_dv01_catalog_entry_unchanged(path):
     assert "DV01" "_PER_MILLION" not in [m["name"] for m in measures]
     dv01 = next(m for m in measures if m["name"] == "DV01")
     assert dv01 == LM509_DV01_BEFORE["entry"]
+
+
+# LM-585 metric 1: the P&L labels, and every P&L measure computed by
+# ledger-service (LS-131). Entries are found by name; REALIZED_PROFIT_LOSS's
+# number is read from MeasureProto, never written here.
+LM585_LABELS = {
+    "PROFIT_LOSS": "Unrealized P&L",
+    "PROFIT_LOSS_PERCENT": "P&L %",
+    "REALIZED_PROFIT_LOSS": "Realized P&L",
+}
+
+
+@pytest.mark.parametrize("path", CATALOGS.values(), ids=CATALOGS.keys())
+def test_lm585_pnl_labels_and_computed_by(path):
+    entries = {m["name"]: m for m in json.loads(path.read_text())["measures"]}
+    assert entries["PROFIT_LOSS"]["enum_value"] == measure_pb2.MeasureProto.PROFIT_LOSS == 18
+    assert entries["PROFIT_LOSS_PERCENT"]["enum_value"] == measure_pb2.MeasureProto.PROFIT_LOSS_PERCENT == 19
+    for name, label in LM585_LABELS.items():
+        assert entries[name]["display_name"] == label, name
+        assert entries[name]["computed_by"] == "ledger-service", name
+
+
+@pytest.mark.parametrize("path", CATALOGS.values(), ids=CATALOGS.keys())
+def test_lm585_realized_entry_number_matches_the_proto(path):
+    # R1: a rebase that moves the proto number must move the catalog's too.
+    matches = [m for m in json.loads(path.read_text())["measures"] if m["name"] == "REALIZED_PROFIT_LOSS"]
+    assert len(matches) == 1
+    assert matches[0]["enum_value"] == measure_pb2.MeasureProto.Value("REALIZED_PROFIT_LOSS")
