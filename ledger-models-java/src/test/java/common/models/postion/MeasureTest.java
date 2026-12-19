@@ -108,7 +108,6 @@ class MeasureTest {
         }
         assertNull(MeasureProto.forNumber(31));
         assertTrue(MeasureProto.getDescriptor().isReservedNumber(31));
-        assertTrue(MeasureProto.getDescriptor().isReservedName("DV01_PER_MILLION"));
         assertNull(MeasureProto.forNumber(38));
     }
 

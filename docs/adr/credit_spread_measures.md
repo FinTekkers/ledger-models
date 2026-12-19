@@ -22,7 +22,7 @@ measures with `implemented: false` until valuation-service computes them.
 
 `MeasureProto` gains `Z_SPREAD = 35`, `G_SPREAD = 36` and `CS01 = 37`,
 appended after `YIELD_TO_NEXT_CALL = 34`. No existing value changes, and
-`31` stays reserved with the name `DV01_PER_MILLION` (LM-514). The wire change
+`31` stays reserved (LM-514). The wire change
 is these three values only; `wire-diff.py` rule `lm584` allows exactly them.
 `YIELD_TO_MATURITY`, `DV01`, `DISCOUNT_MARGIN` and `SPREAD_DURATION` keep
 their meaning and values.

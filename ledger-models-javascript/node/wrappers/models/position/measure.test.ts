@@ -93,7 +93,6 @@ describe('Z_SPREAD, G_SPREAD and CS01 (LM-584)', () => {
         expect(Object.values(values)).not.toContain(31);
         const proto = fs.readFileSync(MEASURE_PROTO, 'utf8');
         expect(proto).toMatch(/^\s*reserved 31;$/m);
-        expect(proto).toMatch(/^\s*reserved "DV01_PER_MILLION";$/m);
     });
 });
 

@@ -3,7 +3,7 @@ entries. ledger-models only carries the contract; valuation-service computes
 the measures, so every entry is implemented: false.
 
 - Metric 1: the three numbers; every value 1-34 keeps its number and name;
-  31 maps to no name and stays reserved with DV01_PER_MILLION.
+  31 maps to no name and stays reserved (LM-514 guards its reserved name).
 - Metric 2: each entry once, applies_to exactly CORP_BOND, MUNI_BOND and
   AGENCY, implemented false, depends_on exactly DIRTY_PRICE and
   TREASURY_PRICES. model_assumptions state the callable rule and that
@@ -89,7 +89,6 @@ def test_31_maps_to_no_name_and_stays_reserved():
     proto = descriptor_pb2.FileDescriptorProto.FromString(measure_pb2.DESCRIPTOR.serialized_pb)
     (enum,) = [e for e in proto.enum_type if e.name == "MeasureProto"]
     assert [(r.start, r.end) for r in enum.reserved_range] == [(31, 31)]
-    assert list(enum.reserved_name) == ["DV01_PER_MILLION"]
 
 
 # ---------- metric 2 and 5: the catalog entries ----------
