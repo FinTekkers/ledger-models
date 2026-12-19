@@ -458,6 +458,14 @@ pub enum MeasureProto {
     ///    remaining flows, w = DSC/E (see the stub convention below).
     ///    For TIPS the left side is also scaled by index_ratio (see REAL_YIELD).
     ///
+    /// Formula (zero-coupon bonds: TBILL, STRIPS) (LM-580):
+    ///    YTM = (F/P)^(365/t) − 1
+    ///    Where F = face (par), P = price (no accrued on a zero, so clean = dirty),
+    ///    t = days from settlement to maturity. Annual compounding, as the
+    ///    DISCOUNT_YIELD comment says.
+    ///    For the bill quoting conventions see BOND_EQUIVALENT_YIELD and
+    ///    DISCOUNT_YIELD.
+    ///
     /// Solver: Newton-Raphson iteration (ytm_solver.rs) with the linear approximation
     ///    YTM ≈ (annual_coupon + (F - P) / years) / ((F + P) / 2)
     ///    as the initial guess. Converges to the exact YTM where PV = price.
@@ -1002,6 +1010,16 @@ pub enum MeasureProto {
     ///    where ytm = yield to maturity (annual), n = coupon periods per year.
     ///    For TIPS, ytm = REAL_YIELD (on the inflation-adjusted cash flows).
     ///
+    /// Formula (zero-coupon bonds: TBILL, STRIPS and other no-coupon bonds)
+    /// (LM-580, owner ruling 18 Dec 2026):
+    ///    The compounding is simple, not (1 + YTM): do not divide Macaulay
+    ///    duration by (1 + YIELD_TO_MATURITY).
+    ///    ModifiedDuration = (t/365) × (P/F) = (t/365) / (1 + i × t/365)
+    ///    Where i = (F/P − 1) × 365/t is the simple (bond-equivalent) yield,
+    ///    F = face (par), P = price, t = days from settlement to maturity.
+    ///    This is the money-market basis bills are quoted on, and matches
+    ///    BOND_EQUIVALENT_YIELD for bills of up to a half-year.
+    ///
     /// Model assumptions:
     ///    - Street/SIFMA stub convention: w = DSC/E, the stub fraction to the next
     ///      coupon (DSC = days from settlement to the next coupon, E = days in the
@@ -1009,6 +1027,8 @@ pub enum MeasureProto {
     ///      the discounted flows equal the dirty price (clean + accrued on
     ///      the bond's day count (BondDetails.day_count, else its hierarchy default)).
     ///      The price input is the clean price.
+    ///    - Zero-coupon bonds: sensitivity to the simple (bond-equivalent) yield i,
+    ///      not to the annually compounded YIELD_TO_MATURITY.
     ///
     /// Applicability: Bond, TIPS, FRN. UNIMPLEMENTED for Equity and Cash.
     /// Units: Years (dimensionally equivalent to years, interpreted as % per 100bp).
@@ -1030,6 +1050,11 @@ pub enum MeasureProto {
     ///      the discounted flows equal the dirty price (clean + accrued on
     ///      the bond's day count (BondDetails.day_count, else its hierarchy default)).
     ///      The price input is the clean price.
+    ///    - Zero-coupon bonds (TBILL, STRIPS and other no-coupon bonds) (LM-580):
+    ///      per 1 bp of the simple (bond-equivalent) yield
+    ///      i = (F/P − 1) × 365/t, not of the annually compounded
+    ///      YIELD_TO_MATURITY. ModifiedDuration is the zero-coupon form in
+    ///      MODIFIED_DURATION, (t/365) / (1 + i × t/365).
     ///
     /// Applicability: Bond, TIPS, FRN. UNIMPLEMENTED for Equity and Cash.
     /// Units: Dollars per basis point.
@@ -1618,6 +1643,10 @@ impl PositionStatusProto {
 #[allow(clippy::derive_partial_eq_without_eq)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct TaxLotProto {
+    /// The opening trade date, not the settlement date (LM-580). The lot settles
+    /// at open_date plus the product's settlement lag, which valuation-service
+    /// owns. Do not send a settlement date here: the lag would be counted twice.
+    ///
     /// the opening trade date
     #[prost(message, optional, tag = "1")]
     pub open_date: ::core::option::Option<super::util::LocalDateProto>,
