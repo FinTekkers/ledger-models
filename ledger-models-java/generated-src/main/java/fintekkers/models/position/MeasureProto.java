@@ -152,7 +152,17 @@ public enum MeasureProto
    * De minimis: OID and market discount below 0.25% × complete years to
    *   maturity are treated as zero.
    * Accrual start: from each lot's open_date plus the product's settlement lag
-   *   (e.g. T+1 for Treasuries).
+   *   for that trade date. The lag depends on the product and the trade date
+   *   (TaxLotProto.open_date):
+   *     Treasuries: T+1 business day at every trade date.
+   *     Corporate, municipal and equity products: T+2 business days for trade
+   *       dates before 2024-05-28, T+1 on or after.
+   *   SEC Release 34-96930 (88 FR 13872) amended Rule 15c6-1 from T+2 to T+1,
+   *     compliance date 2024-05-28; municipal securities moved on the same
+   *     date under MSRB rules. Example: a corporate traded Friday 2024-05-24
+   *     settled T+2 on Wednesday 2024-05-29 (after Memorial Day), the same
+   *     day as a T+1 trade on Tuesday 2024-05-28. valuation-service owns the
+   *     lag; lots carry no settlement field.
    * Missing issue price (LM-573): a fixed-coupon lot with
    *   IssuanceProto.price_for_single_price_auction unset.
    *   Clean price per 100 (TaxLotProto.price) at or above 100: no issue price
@@ -666,8 +676,12 @@ public enum MeasureProto
    *   price_i: the lot's clean purchase price per 100 face (TaxLotProto.price).
    *   face_i: the open lot's remaining quantity (TaxLotProto.open_quantity).
    *   S_i: the lot's settlement date, TaxLotProto.open_date plus the product's
-   *     settlement lag (T+1 business day for Treasuries). valuation-service
-   *     owns the lag; lots carry no settlement field.
+   *     settlement lag for that trade date: T+1 business day for Treasuries at
+   *     every trade date; T+2 for corporate, municipal and equity products
+   *     traded before 2024-05-28 and T+1 on or after (SEC Release 34-96930,
+   *     88 FR 13872, amended Rule 15c6-1; munis under MSRB rules from the same
+   *     date), as in ADJUSTED_COST_BASIS. valuation-service owns the lag;
+   *     lots carry no settlement field.
    *   AccruedInterest(S_i, face_i): the accrued interest paid at purchase:
    *     ACCRUED_INTEREST for face_i settling on S_i, on the bond's day count
    *     (BondDetails.day_count, else its hierarchy default). FRN: from the
@@ -688,8 +702,10 @@ public enum MeasureProto
    *   face_i: the open lot's remaining quantity (TaxLotProto.open_quantity),
    *     in original (unadjusted) face units.
    *   S_i: the lot's settlement date, TaxLotProto.open_date plus the product's
-   *     settlement lag (T+1 business day for Treasuries). valuation-service
-   *     owns the lag; lots carry no settlement field.
+   *     settlement lag: T+1 business day for Treasuries, TIPS included, at
+   *     every trade date (the 2024-05-28 move to T+1 under SEC Release
+   *     34-96930 did not change it). valuation-service owns the lag; lots
+   *     carry no settlement field.
    *   IndexRatio(S_i): REFERENCE_CPI's daily interpolation with S_i as the
    *     settlement date, from the CPI-U readings for months L-3 and L-2 of
    *     S_i's month L in TipsInput.cpi.readings, divided by base_cpi, and
@@ -1388,7 +1404,17 @@ public enum MeasureProto
    * De minimis: OID and market discount below 0.25% × complete years to
    *   maturity are treated as zero.
    * Accrual start: from each lot's open_date plus the product's settlement lag
-   *   (e.g. T+1 for Treasuries).
+   *   for that trade date. The lag depends on the product and the trade date
+   *   (TaxLotProto.open_date):
+   *     Treasuries: T+1 business day at every trade date.
+   *     Corporate, municipal and equity products: T+2 business days for trade
+   *       dates before 2024-05-28, T+1 on or after.
+   *   SEC Release 34-96930 (88 FR 13872) amended Rule 15c6-1 from T+2 to T+1,
+   *     compliance date 2024-05-28; municipal securities moved on the same
+   *     date under MSRB rules. Example: a corporate traded Friday 2024-05-24
+   *     settled T+2 on Wednesday 2024-05-29 (after Memorial Day), the same
+   *     day as a T+1 trade on Tuesday 2024-05-28. valuation-service owns the
+   *     lag; lots carry no settlement field.
    * Missing issue price (LM-573): a fixed-coupon lot with
    *   IssuanceProto.price_for_single_price_auction unset.
    *   Clean price per 100 (TaxLotProto.price) at or above 100: no issue price
@@ -1902,8 +1928,12 @@ public enum MeasureProto
    *   price_i: the lot's clean purchase price per 100 face (TaxLotProto.price).
    *   face_i: the open lot's remaining quantity (TaxLotProto.open_quantity).
    *   S_i: the lot's settlement date, TaxLotProto.open_date plus the product's
-   *     settlement lag (T+1 business day for Treasuries). valuation-service
-   *     owns the lag; lots carry no settlement field.
+   *     settlement lag for that trade date: T+1 business day for Treasuries at
+   *     every trade date; T+2 for corporate, municipal and equity products
+   *     traded before 2024-05-28 and T+1 on or after (SEC Release 34-96930,
+   *     88 FR 13872, amended Rule 15c6-1; munis under MSRB rules from the same
+   *     date), as in ADJUSTED_COST_BASIS. valuation-service owns the lag;
+   *     lots carry no settlement field.
    *   AccruedInterest(S_i, face_i): the accrued interest paid at purchase:
    *     ACCRUED_INTEREST for face_i settling on S_i, on the bond's day count
    *     (BondDetails.day_count, else its hierarchy default). FRN: from the
@@ -1924,8 +1954,10 @@ public enum MeasureProto
    *   face_i: the open lot's remaining quantity (TaxLotProto.open_quantity),
    *     in original (unadjusted) face units.
    *   S_i: the lot's settlement date, TaxLotProto.open_date plus the product's
-   *     settlement lag (T+1 business day for Treasuries). valuation-service
-   *     owns the lag; lots carry no settlement field.
+   *     settlement lag: T+1 business day for Treasuries, TIPS included, at
+   *     every trade date (the 2024-05-28 move to T+1 under SEC Release
+   *     34-96930 did not change it). valuation-service owns the lag; lots
+   *     carry no settlement field.
    *   IndexRatio(S_i): REFERENCE_CPI's daily interpolation with S_i as the
    *     settlement date, from the CPI-U readings for months L-3 and L-2 of
    *     S_i's month L in TipsInput.cpi.readings, divided by base_cpi, and

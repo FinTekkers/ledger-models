@@ -22,6 +22,7 @@ import subprocess
 from pathlib import Path
 
 import lm572_undo
+import lm581_undo
 import pytest
 
 from lm519_undo import block
@@ -165,9 +166,12 @@ def test_pnl_does_not_use_it(source):
 
 @pytest.mark.parametrize("name", list(BEFORE["measure_proto_blocks"]))
 def test_other_lm519_blocks_unchanged(name):
-    assert block(MEASURE_PROTO.read_text(), name) == BEFORE["measure_proto_blocks"][name]
+    # LM-581's later settlement-lag text in PROFIT_LOSS is undone first.
+    assert block(lm581_undo.undo_proto(MEASURE_PROTO.read_text()), name) == BEFORE["measure_proto_blocks"][name]
     for source, path in CATALOGS.items():
-        assert _entry(path, name) == BEFORE["catalog"][name], (source, name)
+        catalog = lm581_undo.undo_catalog(json.loads(path.read_text()))
+        entries = [m for m in catalog["measures"] if m["name"] == name]
+        assert entries == [BEFORE["catalog"][name]], (source, name)
 
 
 def test_snapshot_covers_the_blocks_lm519_undo_hides():

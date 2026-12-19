@@ -15,6 +15,7 @@ import re
 from pathlib import Path
 
 import lm540_undo
+import lm581_undo
 import pytest
 
 from fintekkers.models.position.measure_pb2 import MeasureProto
@@ -46,7 +47,8 @@ def _entry(path: Path, name: str = NAME) -> dict:
 
 
 def _block(name: str) -> str:
-    return lm540_undo.block(MEASURE_PROTO.read_text(), name)
+    # LM-581's later settlement-lag text is undone first.
+    return lm540_undo.block(lm581_undo.undo_proto(MEASURE_PROTO.read_text()), name)
 
 
 def _comment(name: str) -> str:
