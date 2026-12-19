@@ -40,6 +40,7 @@ public final class Error {
      * MAKE_WHOLE entries (make-whole calls are not yield-to-worst candidates).
      * YIELD_TO_WORST and YIELD_TO_NEXT_CALL are absent and call_yields is
      * empty: never a silent yield to maturity.
+     * Z_SPREAD, G_SPREAD and CS01 are absent too (LM-584).
      * </pre>
      *
      * <code>CALLABLE_WITHOUT_SCHEDULE = 2;</code>
@@ -52,6 +53,7 @@ public final class Error {
      * or before settlement, or an open window ends within the notice period.
      * YIELD_TO_WORST and YIELD_TO_NEXT_CALL equal YIELD_TO_MATURITY and
      * call_yields holds only the maturity entry.
+     * Z_SPREAD, G_SPREAD and CS01 use the maturity flows (LM-584).
      * </pre>
      *
      * <code>NO_CALL_AFTER_SETTLEMENT = 3;</code>
@@ -75,6 +77,7 @@ public final class Error {
      * MAKE_WHOLE entries (make-whole calls are not yield-to-worst candidates).
      * YIELD_TO_WORST and YIELD_TO_NEXT_CALL are absent and call_yields is
      * empty: never a silent yield to maturity.
+     * Z_SPREAD, G_SPREAD and CS01 are absent too (LM-584).
      * </pre>
      *
      * <code>CALLABLE_WITHOUT_SCHEDULE = 2;</code>
@@ -87,6 +90,7 @@ public final class Error {
      * or before settlement, or an open window ends within the notice period.
      * YIELD_TO_WORST and YIELD_TO_NEXT_CALL equal YIELD_TO_MATURITY and
      * call_yields holds only the maturity entry.
+     * Z_SPREAD, G_SPREAD and CS01 use the maturity flows (LM-584).
      * </pre>
      *
      * <code>NO_CALL_AFTER_SETTLEMENT = 3;</code>

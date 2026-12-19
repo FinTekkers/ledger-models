@@ -151,7 +151,16 @@ public enum Measure {
             "See MeasureProto.YIELD_TO_WORST for the spec; computed by valuation-service. CREDIT_BOND."),
 
     YIELD_TO_NEXT_CALL("Callable bond: the yield to the first non-make-whole call after settlement. " +
-            "See MeasureProto.YIELD_TO_NEXT_CALL for the spec; computed by valuation-service. CREDIT_BOND.");
+            "See MeasureProto.YIELD_TO_NEXT_CALL for the spec; computed by valuation-service. CREDIT_BOND."),
+
+    Z_SPREAD("The constant spread over the Treasury zero curve that reprices the workout flows to the dirty price. " +
+            "See MeasureProto.Z_SPREAD for the spec; computed by valuation-service. CORP_BOND, MUNI_BOND, AGENCY."),
+
+    G_SPREAD("Yield to worst over the Treasury curve's zero rate at the workout date. " +
+            "See MeasureProto.G_SPREAD for the spec; computed by valuation-service. CORP_BOND, MUNI_BOND, AGENCY."),
+
+    CS01("Dollar change in value for a 1bp change in Z_SPREAD. " +
+            "See MeasureProto.CS01 for the spec; computed by valuation-service. CORP_BOND, MUNI_BOND, AGENCY.");
 
     static {
         Set<String> measureNames = Arrays.stream(Measure.values())

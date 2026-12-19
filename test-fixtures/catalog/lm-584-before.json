@@ -1,0 +1,6 @@
+{
+  "item": "LM-584",
+  "note": "Snapshot from main (2072cdb7, after LM-581) before LM-584. lm584_undo drops the Z_SPREAD, G_SPREAD and CS01 blocks and catalog entries, and must give main's measure.proto and catalogs byte for byte (guardrail 1: every existing MeasureProto value and comment unchanged; the hashes are of main's measure.proto, raw bytes, and of main's catalog, json.dumps(sort_keys=True, ensure_ascii=False) of the parsed file). Never edit an entry.",
+  "main_measure_proto_sha256": "be428e0a51025ea45058adc7f2e319f5e9ae1971235495139d35b656440f684a",
+  "main_catalog_canonical_sha256": "c5b2a06bab6d9cfb5081ec897446bf51845d1566806ceef9a3fd7e2026674cbb"
+}

@@ -11,6 +11,7 @@ import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -79,8 +80,44 @@ class MeasureTest {
         assertEquals(MeasureProto.TAX_PROFIT_LOSS, MeasureProto.forNumber(32));
         assertEquals(MeasureProto.YIELD_TO_WORST, MeasureProto.forNumber(33));
         assertEquals(MeasureProto.YIELD_TO_NEXT_CALL, MeasureProto.forNumber(34));
-        assertEquals(null, MeasureProto.forNumber(35));
+        // LM-584 takes 35 for Z_SPREAD; see lm584NumbersAreAppendedAfterEveryExistingValue.
+        assertEquals(MeasureProto.Z_SPREAD, MeasureProto.forNumber(35));
         assertTrue(MeasureProto.getDescriptor().isReservedNumber(31));
+    }
+
+    /** Every MeasureProto value before LM-584, by number (31 is reserved). */
+    private static final String[] PRE_LM584 = {
+            "UNKNOWN_MEASURE", "DIRECTED_QUANTITY", "MARKET_VALUE", "UNADJUSTED_COST_BASIS", "ADJUSTED_COST_BASIS",
+            "CURRENT_YIELD", null, "YIELD_TO_MATURITY", "MACAULAY_DURATION", "PRESENT_VALUE", "REAL_YIELD",
+            "INFLATION_ADJUSTED_PRINCIPAL", "PRESENT_VALUE_CASHFLOWS", "DISCOUNT_MARGIN", "SPREAD_DURATION",
+            "PAR_YIELD", "SPOT_YIELD", "FORWARD_YIELD", "PROFIT_LOSS", "PROFIT_LOSS_PERCENT", "ACCRUED_INTEREST",
+            "CONVEXITY", "DIRTY_PRICE", "CLEAN_PRICE", "MODIFIED_DURATION", "DV01", "DISCOUNT_YIELD",
+            "BOND_EQUIVALENT_YIELD", "REFERENCE_CPI", "INDEX_RATIO", "INFLATION_COMPENSATION", null,
+            "TAX_PROFIT_LOSS", "YIELD_TO_WORST", "YIELD_TO_NEXT_CALL"};
+
+    @Test
+    void lm584NumbersAreAppendedAfterEveryExistingValue() {
+        // LM-584 metric 1: Z_SPREAD = 35, G_SPREAD = 36, CS01 = 37; 0-34 keep
+        // their number and name, and 31 (like 6) maps to no value.
+        assertEquals(35, MeasureProto.Z_SPREAD.getNumber());
+        assertEquals(36, MeasureProto.G_SPREAD.getNumber());
+        assertEquals(37, MeasureProto.CS01.getNumber());
+        for (int number = 0; number < PRE_LM584.length; number++) {
+            MeasureProto value = MeasureProto.forNumber(number);
+            assertEquals(PRE_LM584[number], value == null ? null : value.name(), "number " + number);
+        }
+        assertNull(MeasureProto.forNumber(31));
+        assertTrue(MeasureProto.getDescriptor().isReservedNumber(31));
+        assertTrue(MeasureProto.getDescriptor().isReservedName("DV01_PER_MILLION"));
+        assertNull(MeasureProto.forNumber(38));
+    }
+
+    @Test
+    void creditSpreadMeasuresResolveFromProtoAndPointToTheSpec() {
+        for (MeasureProto proto : new MeasureProto[]{MeasureProto.Z_SPREAD, MeasureProto.G_SPREAD, MeasureProto.CS01}) {
+            Measure measure = Measure.valueOf(proto.name());
+            assertTrue(measure.getDescription().contains("See MeasureProto." + proto.name()), proto.name());
+        }
     }
 
     @Test

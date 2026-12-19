@@ -72,6 +72,31 @@ describe('YIELD_TO_WORST and YIELD_TO_NEXT_CALL (LM-551)', () => {
     });
 });
 
+describe('Z_SPREAD, G_SPREAD and CS01 (LM-584)', () => {
+    // Every MeasureProto value before LM-584 (31 is reserved).
+    const PRE_LM584: Record<string, number> = {
+        UNKNOWN_MEASURE: 0, DIRECTED_QUANTITY: 1, MARKET_VALUE: 2, UNADJUSTED_COST_BASIS: 3, ADJUSTED_COST_BASIS: 4,
+        CURRENT_YIELD: 5, YIELD_TO_MATURITY: 7, MACAULAY_DURATION: 8, PRESENT_VALUE: 9, REAL_YIELD: 10,
+        INFLATION_ADJUSTED_PRINCIPAL: 11, PRESENT_VALUE_CASHFLOWS: 12, DISCOUNT_MARGIN: 13, SPREAD_DURATION: 14,
+        PAR_YIELD: 15, SPOT_YIELD: 16, FORWARD_YIELD: 17, PROFIT_LOSS: 18, PROFIT_LOSS_PERCENT: 19,
+        ACCRUED_INTEREST: 20, CONVEXITY: 21, DIRTY_PRICE: 22, CLEAN_PRICE: 23, MODIFIED_DURATION: 24, DV01: 25,
+        DISCOUNT_YIELD: 26, BOND_EQUIVALENT_YIELD: 27, REFERENCE_CPI: 28, INDEX_RATIO: 29,
+        INFLATION_COMPENSATION: 30, TAX_PROFIT_LOSS: 32, YIELD_TO_WORST: 33, YIELD_TO_NEXT_CALL: 34,
+    };
+
+    test('the new measures are 35, 36 and 37; 0-34 unchanged; 31 maps to no name', () => {
+        const values = MeasureProto as unknown as Record<string, number>;
+        expect(Measure.fromName('Z_SPREAD')).toBe(35);
+        expect(Measure.fromName('G_SPREAD')).toBe(36);
+        expect(Measure.fromName('CS01')).toBe(37);
+        expect(values).toEqual({ ...PRE_LM584, Z_SPREAD: 35, G_SPREAD: 36, CS01: 37 });
+        expect(Object.values(values)).not.toContain(31);
+        const proto = fs.readFileSync(MEASURE_PROTO, 'utf8');
+        expect(proto).toMatch(/^\s*reserved 31;$/m);
+        expect(proto).toMatch(/^\s*reserved "DV01_PER_MILLION";$/m);
+    });
+});
+
 describe('Measure.getAllTypeNames', () => {
     test('returns the expected set in proto-declaration order, excluding UNKNOWN_MEASURE', () => {
         // Proto-declared order in measure.proto (post-PR #192 additions):
@@ -109,6 +134,9 @@ describe('Measure.getAllTypeNames', () => {
         //   TAX_PROFIT_LOSS = 32;         (LM-540 — tax P&L against the adjusted basis)
         //   YIELD_TO_WORST = 33;          (LM-551 — callable bonds)
         //   YIELD_TO_NEXT_CALL = 34;      (LM-551)
+        //   Z_SPREAD = 35;                (LM-584 — credit spreads over Treasuries)
+        //   G_SPREAD = 36;                (LM-584)
+        //   CS01 = 37;                    (LM-584)
         expect(Measure.getAllTypeNames()).toEqual([
             'DIRECTED_QUANTITY',
             'MARKET_VALUE',
@@ -142,6 +170,9 @@ describe('Measure.getAllTypeNames', () => {
             'TAX_PROFIT_LOSS',
             'YIELD_TO_WORST',
             'YIELD_TO_NEXT_CALL',
+            'Z_SPREAD',
+            'G_SPREAD',
+            'CS01',
         ]);
     });
 

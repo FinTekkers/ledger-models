@@ -58,7 +58,10 @@ proto.fintekkers.models.position.MeasureProto = {
   INFLATION_COMPENSATION: 30,
   TAX_PROFIT_LOSS: 32,
   YIELD_TO_WORST: 33,
-  YIELD_TO_NEXT_CALL: 34
+  YIELD_TO_NEXT_CALL: 34,
+  Z_SPREAD: 35,
+  G_SPREAD: 36,
+  CS01: 37
 };
 
 goog.object.extend(exports, proto.fintekkers.models.position);
