@@ -1,0 +1,23 @@
+{
+  "item": "LM-587",
+  "note": "Additions only. IndexConstituentProto shares_held = 4, QueryPositionRequestProto lookthrough = 34 (bool), message PositionLookthroughProto, enum LookthroughLineKindProto and PositionProto lookthrough = 23. IndexConstituentProto keeps fields 1-3; index_security = 10 only changes its comment.",
+  "added_messages": [
+    ".fintekkers.models.position.PositionLookthroughProto"
+  ],
+  "added": [
+    {"message": ".fintekkers.models.security.IndexConstituentProto", "number": 4, "name": "shares_held", "type": ".fintekkers.models.util.DecimalValueProto"},
+    {"message": ".fintekkers.requests.position.QueryPositionRequestProto", "number": 34, "name": "lookthrough", "type": "bool"},
+    {"message": ".fintekkers.models.position.PositionLookthroughProto", "number": 1, "name": "via_security", "type": ".fintekkers.models.security.SecurityProto"},
+    {"message": ".fintekkers.models.position.PositionLookthroughProto", "number": 2, "name": "line_kind", "type": ".fintekkers.models.position.LookthroughLineKindProto"},
+    {"message": ".fintekkers.models.position.PositionProto", "number": 23, "name": "lookthrough", "type": ".fintekkers.models.position.PositionLookthroughProto"}
+  ],
+  "added_enums": [
+    {"enum": ".fintekkers.models.position.LookthroughLineKindProto", "values": [
+      {"number": 0, "name": "UNKNOWN_LINE_KIND"},
+      {"number": 1, "name": "DIRECT"},
+      {"number": 2, "name": "DERIVED"},
+      {"number": 3, "name": "CASH_AND_OTHER"},
+      {"number": 4, "name": "PREMIUM_DISCOUNT"}
+    ]}
+  ]
+}

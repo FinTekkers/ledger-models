@@ -135,4 +135,43 @@ public interface PositionProtoOrBuilder extends
    * <code>.fintekkers.models.security.SecurityProto reporting_currency = 22;</code>
    */
   fintekkers.models.security.SecurityProtoOrBuilder getReportingCurrencyOrBuilder();
+
+  /**
+   * <pre>
+   * ETF look-through tag (LM-587). Set on every row only when the request has
+   * QueryPositionRequestProto.lookthrough = true; unset otherwise, so
+   * responses without look-through are unchanged. Derived lines never carry
+   * P&amp;L or cost basis: they belong to the ETF lot. See
+   * QueryPositionRequestProto.lookthrough for the method.
+   * </pre>
+   *
+   * <code>.fintekkers.models.position.PositionLookthroughProto lookthrough = 23;</code>
+   * @return Whether the lookthrough field is set.
+   */
+  boolean hasLookthrough();
+  /**
+   * <pre>
+   * ETF look-through tag (LM-587). Set on every row only when the request has
+   * QueryPositionRequestProto.lookthrough = true; unset otherwise, so
+   * responses without look-through are unchanged. Derived lines never carry
+   * P&amp;L or cost basis: they belong to the ETF lot. See
+   * QueryPositionRequestProto.lookthrough for the method.
+   * </pre>
+   *
+   * <code>.fintekkers.models.position.PositionLookthroughProto lookthrough = 23;</code>
+   * @return The lookthrough.
+   */
+  fintekkers.models.position.PositionLookthroughProto getLookthrough();
+  /**
+   * <pre>
+   * ETF look-through tag (LM-587). Set on every row only when the request has
+   * QueryPositionRequestProto.lookthrough = true; unset otherwise, so
+   * responses without look-through are unchanged. Derived lines never carry
+   * P&amp;L or cost basis: they belong to the ETF lot. See
+   * QueryPositionRequestProto.lookthrough for the method.
+   * </pre>
+   *
+   * <code>.fintekkers.models.position.PositionLookthroughProto lookthrough = 23;</code>
+   */
+  fintekkers.models.position.PositionLookthroughProtoOrBuilder getLookthroughOrBuilder();
 }

@@ -27,6 +27,13 @@ option java_outer_classname = "IndexCompositionProtos";
 // The effective_date field marks the business date the new composition took effect.
 // To find the composition active on a given date D, query for the most recent
 // record where effective_date <= D.
+//
+// ETF holdings (LM-587): the same message holds a fund's holdings when
+// index_security is an ETF. Each constituent then sets shares_held, the
+// shares the fund held at effective_date, and the same effective_date <= D
+// lookup finds the holdings for a position date D. Position look-through
+// (QueryPositionRequestProto.lookthrough) reads it; see
+// docs/adr/etf_lookthrough.md.
 message IndexCompositionProto {
   fintekkers.models.util.ObjectTypeProto object_type = 1;
   fintekkers.models.util.VersionProto version = 2;
@@ -38,7 +45,8 @@ message IndexCompositionProto {
   fintekkers.models.util.LocalTimestampProto valid_from = 8;
   fintekkers.models.util.LocalTimestampProto valid_to   = 9;
 
-  // The index security this composition belongs to (EQUITY_INDEX type).
+  // The security this composition belongs to: an index (EQUITY_INDEX type),
+  // or a fund (ETF type, ProductTypeProto.ETF), whose holdings it lists.
   // Typically is_link = true; resolve via SecurityService.GetByIds.
   fintekkers.models.security.SecurityProto index_security = 10;
 
@@ -73,4 +81,11 @@ message IndexConstituentProto {
   // Number of shares used in price-weighted index calculation (e.g. DJIA).
   // For non-price-weighted indices, leave unset; use weight instead.
   fintekkers.models.util.DecimalValueProto shares_in_index = 3;
+
+  // ETF owners only (LM-587). Shares of this constituent the fund held at the
+  // composition's effective_date. Look-through derived qty =
+  // ETF qty × shares_held ÷ SHARES_OUTSTANDING, where SHARES_OUTSTANDING is
+  // the ETF's metric read at the composition's effective_date, not the
+  // position date. Leave unset for index owners.
+  fintekkers.models.util.DecimalValueProto shares_held = 4;
 }

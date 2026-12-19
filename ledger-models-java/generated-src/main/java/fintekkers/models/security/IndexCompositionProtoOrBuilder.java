@@ -113,7 +113,8 @@ public interface IndexCompositionProtoOrBuilder extends
 
   /**
    * <pre>
-   * The index security this composition belongs to (EQUITY_INDEX type).
+   * The security this composition belongs to: an index (EQUITY_INDEX type),
+   * or a fund (ETF type, ProductTypeProto.ETF), whose holdings it lists.
    * Typically is_link = true; resolve via SecurityService.GetByIds.
    * </pre>
    *
@@ -123,7 +124,8 @@ public interface IndexCompositionProtoOrBuilder extends
   boolean hasIndexSecurity();
   /**
    * <pre>
-   * The index security this composition belongs to (EQUITY_INDEX type).
+   * The security this composition belongs to: an index (EQUITY_INDEX type),
+   * or a fund (ETF type, ProductTypeProto.ETF), whose holdings it lists.
    * Typically is_link = true; resolve via SecurityService.GetByIds.
    * </pre>
    *
@@ -133,7 +135,8 @@ public interface IndexCompositionProtoOrBuilder extends
   fintekkers.models.security.SecurityProto getIndexSecurity();
   /**
    * <pre>
-   * The index security this composition belongs to (EQUITY_INDEX type).
+   * The security this composition belongs to: an index (EQUITY_INDEX type),
+   * or a fund (ETF type, ProductTypeProto.ETF), whose holdings it lists.
    * Typically is_link = true; resolve via SecurityService.GetByIds.
    * </pre>
    *

@@ -19,6 +19,11 @@ public final class PositionProtos {
   static final 
     com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
       internal_static_fintekkers_models_position_PositionProto_fieldAccessorTable;
+  static final com.google.protobuf.Descriptors.Descriptor
+    internal_static_fintekkers_models_position_PositionLookthroughProto_descriptor;
+  static final 
+    com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
+      internal_static_fintekkers_models_position_PositionLookthroughProto_fieldAccessorTable;
 
   public static com.google.protobuf.Descriptors.FileDescriptor
       getDescriptor() {
@@ -34,7 +39,7 @@ public final class PositionProtos {
       ")fintekkers/models/security/security.pro" +
       "to\032(fintekkers/models/util/object_type.p" +
       "roto\032$fintekkers/models/util/version.pro" +
-      "to\"\321\003\n\rPositionProto\022<\n\013object_type\030\001 \001(" +
+      "to\"\234\004\n\rPositionProto\022<\n\013object_type\030\001 \001(" +
       "\0162\'.fintekkers.models.util.ObjectTypePro" +
       "to\0225\n\007version\030\002 \001(\0132$.fintekkers.models." +
       "util.VersionProto\022D\n\rposition_view\030\n \001(\016" +
@@ -45,11 +50,20 @@ public final class PositionProtos {
       "tion.MeasureMapEntry\0229\n\006fields\030\025 \003(\0132).f" +
       "intekkers.models.position.FieldMapEntry\022" +
       "E\n\022reporting_currency\030\026 \001(\0132).fintekkers" +
-      ".models.security.SecurityProto*S\n\021Positi" +
-      "onViewProto\022\031\n\025UNKNOWN_POSITION_VIEW\020\000\022\020" +
-      "\n\014DEFAULT_VIEW\020\001\022\021\n\rSTRATEGY_VIEW\020\002*L\n\021P" +
-      "ositionTypeProto\022\031\n\025UNKNOWN_POSITION_TYP" +
-      "E\020\000\022\017\n\013TRANSACTION\020\001\022\013\n\007TAX_LOT\020\002B\022B\016Pos" +
+      ".models.security.SecurityProto\022I\n\013lookth" +
+      "rough\030\027 \001(\01324.fintekkers.models.position" +
+      ".PositionLookthroughProto\"\244\001\n\030PositionLo" +
+      "okthroughProto\022?\n\014via_security\030\001 \001(\0132).f" +
+      "intekkers.models.security.SecurityProto\022" +
+      "G\n\tline_kind\030\002 \001(\01624.fintekkers.models.p" +
+      "osition.LookthroughLineKindProto*S\n\021Posi" +
+      "tionViewProto\022\031\n\025UNKNOWN_POSITION_VIEW\020\000" +
+      "\022\020\n\014DEFAULT_VIEW\020\001\022\021\n\rSTRATEGY_VIEW\020\002*L\n" +
+      "\021PositionTypeProto\022\031\n\025UNKNOWN_POSITION_T" +
+      "YPE\020\000\022\017\n\013TRANSACTION\020\001\022\013\n\007TAX_LOT\020\002*t\n\030L" +
+      "ookthroughLineKindProto\022\025\n\021UNKNOWN_LINE_" +
+      "KIND\020\000\022\n\n\006DIRECT\020\001\022\013\n\007DERIVED\020\002\022\022\n\016CASH_" +
+      "AND_OTHER\020\003\022\024\n\020PREMIUM_DISCOUNT\020\004B\022B\016Pos" +
       "itionProtosP\001b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
@@ -65,7 +79,13 @@ public final class PositionProtos {
     internal_static_fintekkers_models_position_PositionProto_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_fintekkers_models_position_PositionProto_descriptor,
-        new java.lang.String[] { "ObjectType", "Version", "PositionView", "PositionType", "Measures", "Fields", "ReportingCurrency", });
+        new java.lang.String[] { "ObjectType", "Version", "PositionView", "PositionType", "Measures", "Fields", "ReportingCurrency", "Lookthrough", });
+    internal_static_fintekkers_models_position_PositionLookthroughProto_descriptor =
+      getDescriptor().getMessageTypes().get(1);
+    internal_static_fintekkers_models_position_PositionLookthroughProto_fieldAccessorTable = new
+      com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
+        internal_static_fintekkers_models_position_PositionLookthroughProto_descriptor,
+        new java.lang.String[] { "ViaSecurity", "LineKind", });
     fintekkers.models.position.PositionUtilProtos.getDescriptor();
     fintekkers.models.security.SecurityProtos.getDescriptor();
     fintekkers.models.util.ObjectTypeProtos.getDescriptor();

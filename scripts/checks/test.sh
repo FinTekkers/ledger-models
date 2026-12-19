@@ -135,6 +135,16 @@ echo "== lot cost basis comments (LM-574)"
 scripts/checks/lm574-proto-comments.sh
 scripts/checks/lm574-proto-comments.test.sh
 
+echo "== ETF look-through comments (LM-587)"
+# lookthrough = 34 is off by default and states the method: derived qty,
+# SHARES_OUTSTANDING read at effective_date (not the position date), cent
+# rounding, both reconciling lines, the NAV fallback, no P&L or cost basis on
+# look-through lines (absent, not zero) and every warning text; the line kinds
+# state their formulas and identity; the ADR has the fund composition and line
+# identity sections.
+scripts/checks/lm587-proto-comments.sh
+scripts/checks/lm587-proto-comments.test.sh
+
 echo "== rust"
 (
   cd ledger-models-rust
