@@ -1,8 +1,8 @@
 {
   "item": "LM-581",
-  "note": "Snapshot from main (b7bf67c8) before LM-581. lm581_undo swaps each proto_swaps 'after' text in measure.proto (as LM-581 left it) back to 'before' (main's text), and sets each catalog_swaps key back to 'before'. test_lm581_settlement_lag.py checks the undo gives back main's measure.proto byte for byte and its catalog canonically.",
-  "main_measure_proto_sha256": "81ecc72567a5c12d7b74f81f0234437591618365cbfeae673028ac408120603c",
-  "main_catalog_canonical_sha256": "e00997eebd4999cab6c2b443a88638e194c2d1ea906e0bdaaff17e83cef9cc56",
+  "note": "Snapshot from main (d725cd34, after LM-580) before LM-581. lm581_undo swaps each proto_swaps 'after' text in measure.proto (as LM-581 left it) back to 'before' (main's text), and sets each catalog_swaps key back to 'before'. test_lm581_settlement_lag.py checks the undo gives back main's measure.proto byte for byte and its catalog canonically.",
+  "main_measure_proto_sha256": "5678d6009f75b75b1ee12dd2a52efa32a7a4d80c02a532fa0d085cb224f9fece",
+  "main_catalog_canonical_sha256": "0c3194d6854059c6ffdf44ceeb54bfed2b6edfe06f7698bee8c0087091636779",
   "proto_swaps": [
     {
       "after": "  // Accrual start: from each lot's open_date plus the product's settlement lag\n  //   for that trade date. The lag depends on the product and the trade date\n  //   (TaxLotProto.open_date):\n  //     Treasuries: T+1 business day at every trade date.\n  //     Corporate, municipal and equity products: T+2 business days for trade\n  //       dates before 2024-05-28, T+1 on or after.\n  //   SEC Release 34-96930 (88 FR 13872) amended Rule 15c6-1 from T+2 to T+1,\n  //     compliance date 2024-05-28; municipal securities moved on the same\n  //     date under MSRB rules. Example: a corporate traded Friday 2024-05-24\n  //     settled T+2 on Wednesday 2024-05-29 (after Memorial Day), the same\n  //     day as a T+1 trade on Tuesday 2024-05-28. valuation-service owns the\n  //     lag; lots carry no settlement field.\n",

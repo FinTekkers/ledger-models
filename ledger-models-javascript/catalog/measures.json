@@ -134,7 +134,7 @@
       "enum_value": 7,
       "display_name": "Yield to Maturity",
       "description": "The annualized rate of return assuming the bond is held to maturity and all coupons are reinvested at the same rate. This is the internal rate of return that equates the present value of all future cashflows to the current price.",
-      "formula": "Solve for y: dirty price × face / 100 = Σ_{k=1}^{N} CF_k / (1 + y/f)^(k−1+w), where dirty price = clean price + accrued per 100 face on the bond's day count (BondDetails.day_count, else its hierarchy default), CF_k = the k-th remaining coupon (plus the principal F at k = N), f = coupon frequency, N = number of remaining flows",
+      "formula": "Solve for y: dirty price × face / 100 = Σ_{k=1}^{N} CF_k / (1 + y/f)^(k−1+w), where dirty price = clean price + accrued per 100 face on the bond's day count (BondDetails.day_count, else its hierarchy default), CF_k = the k-th remaining coupon (plus the principal F at k = N), f = coupon frequency, N = number of remaining flows. Zero-coupon bonds (TBILL, STRIPS): YTM = (F/P)^(365/t) − 1, where F = face (par), P = price and t = days from settlement to maturity, with annual compounding",
       "units": "Decimal (0-1 scale; e.g. 0.06 = 6.00% annual)",
       "category": "yield",
       "applies_to": ["TBILL", "TREASURY_NOTE", "TREASURY_BOND", "STRIPS", "SOVEREIGN_BOND", "CREDIT_BOND", "STRUCTURED_BOND", "TIPS"],
@@ -143,7 +143,8 @@
         "For TIPS: returns the same value as REAL_YIELD, with the response summary warning \"YIELD_TO_MATURITY for TIPS is the real yield (same as REAL_YIELD); a nominal yield needs an inflation forecast\"",
         "Street/SIFMA stub convention: w = DSC/E, the stub fraction to the next coupon (DSC = days from settlement to the next coupon, E = days in the coupon period); flow k falls at k−1+w periods; the yield is solved so the discounted flows equal the dirty price (clean + accrued on the bond's day count (BondDetails.day_count, else its hierarchy default)). The price input is the clean price.",
         "Day count: the bond's day count (BondDetails.day_count, else its hierarchy default) for accrued and for w",
-        "Solver: Newton-Raphson iteration with linear approximation initial guess"
+        "Solver: Newton-Raphson iteration with linear approximation initial guess",
+        "Zero-coupon bonds: for the bill quoting conventions see BOND_EQUIVALENT_YIELD and DISCOUNT_YIELD"
       ],
       "implemented": true,
       "computed_by": "valuation-service",
@@ -454,12 +455,13 @@
       "enum_value": 24,
       "display_name": "Modified Duration",
       "description": "Measures the percentage price change of a bond for a 1% (100bp) change in yield. Unlike Macaulay Duration (which is expressed in years), Modified Duration is a direct measure of price sensitivity: a bond with ModifiedDuration=5 will move approximately 5% in price for a 100bp parallel shift in yield.",
-      "formula": "ModifiedDuration = MacaulayDuration / (1 + ytm/n), where ytm = yield to maturity (annual), n = coupon periods per year. For TIPS, ytm = REAL_YIELD (on the inflation-adjusted cash flows)",
+      "formula": "ModifiedDuration = MacaulayDuration / (1 + ytm/n), where ytm = yield to maturity (annual), n = coupon periods per year. For TIPS, ytm = REAL_YIELD (on the inflation-adjusted cash flows). Zero-coupon bonds (TBILL, STRIPS and other no-coupon bonds): the compounding is simple, so do not divide Macaulay duration by (1 + YIELD_TO_MATURITY); ModifiedDuration = (t/365) × (P/F) = (t/365) / (1 + i × t/365), where i = (F/P − 1) × 365/t is the simple (bond-equivalent) yield, F = face (par), P = price and t = days from settlement to maturity",
       "units": "Years (dimensionally equivalent to years, interpreted as % per 100bp)",
       "category": "risk",
       "applies_to": ["TBILL", "TREASURY_NOTE", "TREASURY_BOND", "STRIPS", "SOVEREIGN_BOND", "CREDIT_BOND", "STRUCTURED_BOND", "TIPS"],
       "model_assumptions": [
-        "Street/SIFMA stub convention: w = DSC/E, the stub fraction to the next coupon (DSC = days from settlement to the next coupon, E = days in the coupon period); flow k falls at k−1+w periods; the yield is solved so the discounted flows equal the dirty price (clean + accrued on the bond's day count (BondDetails.day_count, else its hierarchy default)). The price input is the clean price."
+        "Street/SIFMA stub convention: w = DSC/E, the stub fraction to the next coupon (DSC = days from settlement to the next coupon, E = days in the coupon period); flow k falls at k−1+w periods; the yield is solved so the discounted flows equal the dirty price (clean + accrued on the bond's day count (BondDetails.day_count, else its hierarchy default)). The price input is the clean price.",
+        "Zero-coupon bonds: sensitivity to the simple (bond-equivalent) yield i, not to the annually compounded YIELD_TO_MATURITY (owner ruling, 18 Dec 2026). This is the money-market basis bills are quoted on, and matches BOND_EQUIVALENT_YIELD for bills of up to a half-year"
       ],
       "implemented": true,
       "computed_by": "valuation-service",
@@ -475,7 +477,8 @@
       "category": "risk",
       "applies_to": ["TBILL", "TREASURY_NOTE", "TREASURY_BOND", "STRIPS", "SOVEREIGN_BOND", "CREDIT_BOND", "STRUCTURED_BOND", "TIPS"],
       "model_assumptions": [
-        "Street/SIFMA stub convention: w = DSC/E, the stub fraction to the next coupon (DSC = days from settlement to the next coupon, E = days in the coupon period); flow k falls at k−1+w periods; the yield is solved so the discounted flows equal the dirty price (clean + accrued on the bond's day count (BondDetails.day_count, else its hierarchy default)). The price input is the clean price."
+        "Street/SIFMA stub convention: w = DSC/E, the stub fraction to the next coupon (DSC = days from settlement to the next coupon, E = days in the coupon period); flow k falls at k−1+w periods; the yield is solved so the discounted flows equal the dirty price (clean + accrued on the bond's day count (BondDetails.day_count, else its hierarchy default)). The price input is the clean price.",
+        "Zero-coupon bonds (TBILL, STRIPS and other no-coupon bonds): per 1 bp of the simple (bond-equivalent) yield i = (F/P − 1) × 365/t, not of the annually compounded YIELD_TO_MATURITY; ModifiedDuration is the zero-coupon form in MODIFIED_DURATION, (t/365) / (1 + i × t/365)"
       ],
       "implemented": true,
       "computed_by": "valuation-service",

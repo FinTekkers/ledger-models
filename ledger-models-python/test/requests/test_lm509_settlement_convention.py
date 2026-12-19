@@ -18,6 +18,7 @@ import re
 from decimal import Decimal
 from pathlib import Path
 
+import lm580_undo
 import pytest
 from google.protobuf import descriptor_pb2
 from google.protobuf.descriptor import FieldDescriptor
@@ -137,7 +138,8 @@ def test_dv01_stays_25_and_31_is_reserved():
 
 
 def test_dv01_proto_comment_and_declaration_unchanged():
-    assert _block(MEASURE, "DV01") + "\n" == DV01_BEFORE["proto_block"]
+    # LM-580's zero-coupon line is swapped back first.
+    assert lm580_undo.undo_proto(_block(MEASURE, "DV01") + "\n") == DV01_BEFORE["proto_block"]
 
 
 # --- Round trip (metric line 2, R1) -----------------------------------------

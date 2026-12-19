@@ -14,6 +14,7 @@ from pathlib import Path
 
 import lm569_undo
 import lm573_undo
+import lm580_undo
 import lm581_undo
 import pytest
 
@@ -54,11 +55,12 @@ def test_undo_gives_main_catalog(path):
 
 
 def test_chain_head_undoes_lm581_first():
-    # lm573_undo applies lm581_undo first, and every earlier freeze test
-    # reaches lm573_undo: from today's files the chain still gives main's
-    # text from before LM-569 and before LM-573.
+    # lm580_undo applies lm581_undo first, and every earlier freeze test
+    # reaches lm580_undo through lm573_undo: from today's files the chain
+    # still gives main's text from before LM-580, LM-573 and LM-569.
     text = MEASURE_PROTO.read_text()
-    assert lm573_undo.undo_proto(text) == lm573_undo.undo_proto(lm581_undo.undo_proto(text))
+    assert lm580_undo.undo_proto(text) == lm580_undo.undo_proto(lm581_undo.undo_proto(text))
+    assert _sha(lm580_undo.undo_proto(text)) == lm580_undo.BEFORE["main_measure_proto_sha256"]
     assert _sha(lm573_undo.undo_proto(text)) == lm573_undo.BEFORE["main_measure_proto_sha256"]
     assert _sha(lm569_undo.undo_proto(text)) == lm569_undo.BEFORE["main_measure_proto_sha256"]
     for path in CATALOGS:

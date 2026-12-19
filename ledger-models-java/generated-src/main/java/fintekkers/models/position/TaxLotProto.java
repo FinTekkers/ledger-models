@@ -56,7 +56,9 @@ private static final long serialVersionUID = 0L;
   private fintekkers.models.util.LocalDate.LocalDateProto openDate_;
   /**
    * <pre>
-   * the opening trade date
+   * The opening trade date, not the settlement date (LM-580). The lot settles
+   * at open_date plus the product's settlement lag, which valuation-service
+   * owns. Do not send a settlement date here: the lag would be counted twice.
    * </pre>
    *
    * <code>.fintekkers.models.util.LocalDateProto open_date = 1;</code>
@@ -68,7 +70,9 @@ private static final long serialVersionUID = 0L;
   }
   /**
    * <pre>
-   * the opening trade date
+   * The opening trade date, not the settlement date (LM-580). The lot settles
+   * at open_date plus the product's settlement lag, which valuation-service
+   * owns. Do not send a settlement date here: the lag would be counted twice.
    * </pre>
    *
    * <code>.fintekkers.models.util.LocalDateProto open_date = 1;</code>
@@ -80,7 +84,9 @@ private static final long serialVersionUID = 0L;
   }
   /**
    * <pre>
-   * the opening trade date
+   * The opening trade date, not the settlement date (LM-580). The lot settles
+   * at open_date plus the product's settlement lag, which valuation-service
+   * owns. Do not send a settlement date here: the lag would be counted twice.
    * </pre>
    *
    * <code>.fintekkers.models.util.LocalDateProto open_date = 1;</code>
@@ -588,7 +594,9 @@ private static final long serialVersionUID = 0L;
         fintekkers.models.util.LocalDate.LocalDateProto, fintekkers.models.util.LocalDate.LocalDateProto.Builder, fintekkers.models.util.LocalDate.LocalDateProtoOrBuilder> openDateBuilder_;
     /**
      * <pre>
-     * the opening trade date
+     * The opening trade date, not the settlement date (LM-580). The lot settles
+     * at open_date plus the product's settlement lag, which valuation-service
+     * owns. Do not send a settlement date here: the lag would be counted twice.
      * </pre>
      *
      * <code>.fintekkers.models.util.LocalDateProto open_date = 1;</code>
@@ -599,7 +607,9 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * the opening trade date
+     * The opening trade date, not the settlement date (LM-580). The lot settles
+     * at open_date plus the product's settlement lag, which valuation-service
+     * owns. Do not send a settlement date here: the lag would be counted twice.
      * </pre>
      *
      * <code>.fintekkers.models.util.LocalDateProto open_date = 1;</code>
@@ -614,7 +624,9 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * the opening trade date
+     * The opening trade date, not the settlement date (LM-580). The lot settles
+     * at open_date plus the product's settlement lag, which valuation-service
+     * owns. Do not send a settlement date here: the lag would be counted twice.
      * </pre>
      *
      * <code>.fintekkers.models.util.LocalDateProto open_date = 1;</code>
@@ -634,7 +646,9 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * the opening trade date
+     * The opening trade date, not the settlement date (LM-580). The lot settles
+     * at open_date plus the product's settlement lag, which valuation-service
+     * owns. Do not send a settlement date here: the lag would be counted twice.
      * </pre>
      *
      * <code>.fintekkers.models.util.LocalDateProto open_date = 1;</code>
@@ -652,7 +666,9 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * the opening trade date
+     * The opening trade date, not the settlement date (LM-580). The lot settles
+     * at open_date plus the product's settlement lag, which valuation-service
+     * owns. Do not send a settlement date here: the lag would be counted twice.
      * </pre>
      *
      * <code>.fintekkers.models.util.LocalDateProto open_date = 1;</code>
@@ -675,7 +691,9 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * the opening trade date
+     * The opening trade date, not the settlement date (LM-580). The lot settles
+     * at open_date plus the product's settlement lag, which valuation-service
+     * owns. Do not send a settlement date here: the lag would be counted twice.
      * </pre>
      *
      * <code>.fintekkers.models.util.LocalDateProto open_date = 1;</code>
@@ -692,7 +710,9 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * the opening trade date
+     * The opening trade date, not the settlement date (LM-580). The lot settles
+     * at open_date plus the product's settlement lag, which valuation-service
+     * owns. Do not send a settlement date here: the lag would be counted twice.
      * </pre>
      *
      * <code>.fintekkers.models.util.LocalDateProto open_date = 1;</code>
@@ -704,7 +724,9 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * the opening trade date
+     * The opening trade date, not the settlement date (LM-580). The lot settles
+     * at open_date plus the product's settlement lag, which valuation-service
+     * owns. Do not send a settlement date here: the lag would be counted twice.
      * </pre>
      *
      * <code>.fintekkers.models.util.LocalDateProto open_date = 1;</code>
@@ -719,7 +741,9 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * the opening trade date
+     * The opening trade date, not the settlement date (LM-580). The lot settles
+     * at open_date plus the product's settlement lag, which valuation-service
+     * owns. Do not send a settlement date here: the lag would be counted twice.
      * </pre>
      *
      * <code>.fintekkers.models.util.LocalDateProto open_date = 1;</code>

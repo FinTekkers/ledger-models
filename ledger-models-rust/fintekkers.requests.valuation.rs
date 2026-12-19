@@ -826,6 +826,9 @@ pub struct ValuationRequestProto {
     ///      ValuationResponseProto.settlement_date.
     /// asof_datetime still selects the market data either way.
     /// A message field, so unset is distinct from a lag of 0.
+    /// Lots are not covered (LM-580): a lot's settlement date is always its
+    /// TaxLotProto.open_date (the trade date) plus the product's settlement lag,
+    /// not this convention.
     #[prost(message, optional, tag = "80")]
     pub settlement_convention: ::core::option::Option<SettlementConventionProto>,
 }

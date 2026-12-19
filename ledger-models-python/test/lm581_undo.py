@@ -6,10 +6,10 @@ corporate, municipal and equity products are T+2 for trade dates before
 Treasuries are T+1 throughout. It is in the ADJUSTED_COST_BASIS accrual start
 and the PROFIT_LOSS S_i text of measure.proto and the catalogs. Earlier items
 freeze that text; their tests swap it back to the snapshot in
-test-fixtures/catalog/lm-581-before.json (main at b7bf67c8) and then run
-their own check unchanged. lm573_undo applies this first, and every earlier
-undo reaches it through lm573_undo, so it can run twice on one text: a swap
-already made is left alone.
+test-fixtures/catalog/lm-581-before.json (main at d725cd34, after LM-580)
+and then run their own check unchanged. lm580_undo applies this first, and
+every earlier undo reaches it through lm573_undo and lm580_undo, so it can
+run twice on one text: a swap already made is left alone.
 test_lm581_settlement_lag.py checks the swap gives back main's measure.proto
 and catalogs byte for byte.
 """
