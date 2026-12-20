@@ -199,7 +199,7 @@ describe('POOL_* month-start rule (LM-593)', () => {
       console.log(JSON.stringify({
         utcDate: new Date(2026, 2, 1).getUTCDate(),
         first: run(new Date(2026, 2, 1)),
-        mid: run(new Date(2026, 2, 15)),
+        midMonth: run(new Date(2026, 2, 15)),
       }));`;
         const out = JSON.parse((0, child_process_1.execFileSync)(process.execPath, ['-e', script], {
             env: Object.assign(Object.assign({}, process.env), { TZ: 'Pacific/Auckland' }),
@@ -207,8 +207,8 @@ describe('POOL_* month-start rule (LM-593)', () => {
         }));
         expect(out.utcDate).toBe(28);
         expect(out.first).toEqual({ dates: [1] });
-        expect(out.mid.violations).toEqual([{ date: '2026-03-15', reason: security_metric_1.NOT_MONTH_START }]);
-        expect(out.mid.message).toContain('2026-03-15');
+        expect(out.midMonth.violations).toEqual([{ date: '2026-03-15', reason: security_metric_1.NOT_MONTH_START }]);
+        expect(out.midMonth.message).toContain('2026-03-15');
     });
 });
 describe('security metric core (LM-485)', () => {
