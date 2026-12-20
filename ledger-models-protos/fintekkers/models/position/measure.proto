@@ -85,13 +85,38 @@ enum MeasureProto {
   //
   // Formula: Returns the input price as-is (quoted as % of par for bonds).
   //   Over time this may incorporate adjustments such as stock splits.
+  //   The input price is UNADJUSTED_COST_BASIS in
+  //   ValuationRequestProto.position_input.
+  // From the open lots (LM-572): when cost_basis.lots is sent and no input
+  //   price is, the value is the quantity-weighted price of the open lots:
+  //     UnadjustedCostBasis = sum(open_quantity_i*price_i)/sum(open_quantity_i)
+  //   where open_quantity_i and price_i are TaxLotProto.open_quantity and
+  //   .price of open lot i. It is computed by the shared weighted-average
+  //   helper (docs/adr/measure_semantics_and_purchase_price.md) at 12 dp,
+  //   half-even. Lots with open_quantity <= 0 add nothing.
+  //   cost_basis is on BondInput (incl. TBILL, STRIPS), TipsInput, FrnInput
+  //   and MbsInput. Equities and cash have no lots: only the input price
+  //   applies to them.
+  // Precedence: when lots and an input price are both sent, the input price
+  //   wins. Every request that succeeds today keeps its result.
+  // Still fails:
+  //   Neither lots nor an input price: fails as today.
+  //   No open lot with open_quantity > 0 (e.g. every open lot is at zero, so
+  //   they sum to zero quantity): the helper returns empty, and the valuation
+  //   request turns that into a typed input error, never a divide-by-zero.
+  //   Lots of +100 and -100 also sum to zero, but give the +100 lot's price.
+  // Scope: this rule applies to valuation requests.
   //
-  // Model assumptions: None — pass-through of the input price.
+  // Model assumptions: pass-through of the input price when it is sent.
   //   It is a per-100 clean price, not the full cost: it carries no accrued
   //   interest. PROFIT_LOSS for Bond, TIPS and FRN does not use it; it uses
   //   the full cost from the lots (LM-519). Equity and cash still use it.
+  // Position views (LM-585): in the TAX_LOT view it is the lot's clean price
+  //   (TaxLotProto.price). In the TRANSACTION view it is the quantity-weighted
+  //   average over the open lots, as in "From the open lots" above.
   // Applicability: Bond, TIPS, FRN, Equity, Cash.
-  // Units: Quoted price (% of par for bonds; dollar price for equities).
+  // Units: Quoted price, per product (% of par for bonds; dollar price for
+  //   equities).
   UNADJUSTED_COST_BASIS = 3;
 
   // Tax amortised cost, per 100 face, quantity-weighted over the open lots
@@ -120,7 +145,33 @@ enum MeasureProto {
   // De minimis: OID and market discount below 0.25% × complete years to
   //   maturity are treated as zero.
   // Accrual start: from each lot's open_date plus the product's settlement lag
-  //   (e.g. T+1 for Treasuries).
+  //   for that trade date. The lag depends on the product and the trade date
+  //   (TaxLotProto.open_date):
+  //     Treasuries: T+1 business day at every trade date.
+  //     Corporate, municipal and equity products: T+2 business days for trade
+  //       dates before 2024-05-28, T+1 on or after.
+  //   SEC Release 34-96930 (88 FR 13872) amended Rule 15c6-1 from T+2 to T+1,
+  //     compliance date 2024-05-28; municipal securities moved on the same
+  //     date under MSRB rules. Example: a corporate traded Friday 2024-05-24
+  //     settled T+2 on Wednesday 2024-05-29 (after Memorial Day), the same
+  //     day as a T+1 trade on Tuesday 2024-05-28. valuation-service owns the
+  //     lag; lots carry no settlement field.
+  // Missing issue price (LM-573): a fixed-coupon lot with
+  //   IssuanceProto.price_for_single_price_auction unset.
+  //   Clean price per 100 (TaxLotProto.price) at or above 100: no issue price
+  //     is needed. The lot takes the §171 premium path above (premium is 0 at
+  //     exactly 100).
+  //   Why OID cannot apply: under §1272(c)(1), §1272 does not apply to a
+  //     holder who bought at a premium, and under §1272(a)(7) acquisition
+  //     premium offsets the OID. A purchase at or above the stated redemption
+  //     price (100) leaves no OID to accrete.
+  //   Below 100: an unset issue price makes the request invalid, as today.
+  //   Unset in practice: multiple-price auctions, reopenings, corporates and
+  //     munis (see IssuanceProto).
+  //   TBILL and STRIPS never read an issue price: their rules below use the
+  //     lot price.
+  //   Accrual within a period: unchanged, per the Premium and Market discount
+  //     lines above.
   // TIPS: amortise in real terms, then multiply by the index ratio
   //   (INDEX_RATIO) at the valuation date, giving a figure per 100 original
   //   face in nominal dollars:
@@ -145,6 +196,8 @@ enum MeasureProto {
   //     result are not rounded further.
   //   Deflation floor: not applied. It applies only to the principal row at
   //     maturity in PRESENT_VALUE_CASHFLOWS, never to the basis.
+  //   Missing issue price: by design, unchanged by LM-573. Each lot starts
+  //     from its real purchase price.
   //   Example: lots of 10000 at real_acb 99.00 and 5000 at 101.50, index
   //     ratio 1.2 -> (10000*99.00 + 5000*101.50) / 15000 * 1.2 = 119.80.
   // FRN: use the equivalent fixed rate from the fixing at settlement.
@@ -183,6 +236,7 @@ enum MeasureProto {
   //       (9 decimals), about 4.2604%.
   //   Missing data: no fixing strictly before a needed date (a lot's accrual
   //     start, or the issue date) makes the request invalid.
+  //   Missing issue price: by design, unchanged by LM-573.
   // SOFR and FED_FUNDS FRNs (frn_extension.reference_rate_index SOFR or
   //   FED_FUNDS, LM-536): a CORP_BOND or AGENCY with frn_extension.
   //   Inputs: FrnInput.cost_basis (lots and elections) and FrnInput.fixings.
@@ -284,6 +338,14 @@ enum MeasureProto {
   //   inflation-adjusted, at k = N), f = coupon frequency, N = number of
   //   remaining flows, w = DSC/E (see the stub convention below).
   //   For TIPS the left side is also scaled by index_ratio (see REAL_YIELD).
+  //
+  // Formula (zero-coupon bonds: TBILL, STRIPS) (LM-580):
+  //   YTM = (F/P)^(365/t) − 1
+  //   Where F = face (par), P = price (no accrued on a zero, so clean = dirty),
+  //   t = days from settlement to maturity. Annual compounding, as the
+  //   DISCOUNT_YIELD comment says.
+  //   For the bill quoting conventions see BOND_EQUIVALENT_YIELD and
+  //   DISCOUNT_YIELD.
   //
   // Solver: Newton-Raphson iteration (ytm_solver.rs) with the linear approximation
   //   YTM ≈ (annual_coupon + (F - P) / years) / ((F + P) / 2)
@@ -599,8 +661,12 @@ enum MeasureProto {
   //   price_i: the lot's clean purchase price per 100 face (TaxLotProto.price).
   //   face_i: the open lot's remaining quantity (TaxLotProto.open_quantity).
   //   S_i: the lot's settlement date, TaxLotProto.open_date plus the product's
-  //     settlement lag (T+1 business day for Treasuries). valuation-service
-  //     owns the lag; lots carry no settlement field.
+  //     settlement lag for that trade date: T+1 business day for Treasuries at
+  //     every trade date; T+2 for corporate, municipal and equity products
+  //     traded before 2024-05-28 and T+1 on or after (SEC Release 34-96930,
+  //     88 FR 13872, amended Rule 15c6-1; munis under MSRB rules from the same
+  //     date), as in ADJUSTED_COST_BASIS. valuation-service owns the lag;
+  //     lots carry no settlement field.
   //   AccruedInterest(S_i, face_i): the accrued interest paid at purchase:
   //     ACCRUED_INTEREST for face_i settling on S_i, on the bond's day count
   //     (BondDetails.day_count, else its hierarchy default). FRN: from the
@@ -622,8 +688,10 @@ enum MeasureProto {
   //   face_i: the open lot's remaining quantity (TaxLotProto.open_quantity),
   //     in original (unadjusted) face units.
   //   S_i: the lot's settlement date, TaxLotProto.open_date plus the product's
-  //     settlement lag (T+1 business day for Treasuries). valuation-service
-  //     owns the lag; lots carry no settlement field.
+  //     settlement lag: T+1 business day for Treasuries, TIPS included, at
+  //     every trade date (the 2024-05-28 move to T+1 under SEC Release
+  //     34-96930 did not change it). valuation-service owns the lag; lots
+  //     carry no settlement field.
   //   IndexRatio(S_i): REFERENCE_CPI's daily interpolation with S_i as the
   //     settlement date, from the CPI-U readings for months L-3 and L-2 of
   //     S_i's month L in TipsInput.cpi.readings, divided by base_cpi, and
@@ -673,6 +741,11 @@ enum MeasureProto {
   //     MarketSide = 96,159.37 + 214.45 = 96,373.82.
   //   ProfitLoss = 96,373.82 - 97,442.16 = -1,068.34.
   //
+  // Warnings (LM-585), on position responses: unrealised P&L. NO_PRICE makes
+  //   the measure absent; STALE_PRICE keeps the value, computed at the price
+  //   in PositionProto.price_used. Each WarningProto names the position and
+  //   this measure (position_warning). See docs/adr/pnl_contract.md.
+  //
   // Applicability: All security types.
   // Units: Dollars (or settlement currency).
   PROFIT_LOSS = 18;
@@ -717,6 +790,12 @@ enum MeasureProto {
   // Example (TIPS): 912810RL4 (see PROFIT_LOSS): cost 97,442.16,
   //   market 96,373.82, P&L -1,068.34 →
   //   ProfitLossPercent = -1,068.34 / 97,442.16 = -0.0109638 (rounded here only).
+  //
+  // Warnings (LM-585), on position responses: NO_PRICE and ZERO_COST (the
+  //   cost is zero) make the measure absent; STALE_PRICE keeps the value,
+  //   computed at the price in PositionProto.price_used. Each WarningProto
+  //   names the position and this measure (position_warning). See
+  //   docs/adr/pnl_contract.md.
   //
   // Applicability: All security types.
   // Units: Decimal (0-1 scale; e.g. 0.05 = 5.00% gain).
@@ -860,6 +939,16 @@ enum MeasureProto {
   //   where ytm = yield to maturity (annual), n = coupon periods per year.
   //   For TIPS, ytm = REAL_YIELD (on the inflation-adjusted cash flows).
   //
+  // Formula (zero-coupon bonds: TBILL, STRIPS and other no-coupon bonds)
+  // (LM-580, owner ruling 18 Dec 2026):
+  //   The compounding is simple, not (1 + YTM): do not divide Macaulay
+  //   duration by (1 + YIELD_TO_MATURITY).
+  //   ModifiedDuration = (t/365) × (P/F) = (t/365) / (1 + i × t/365)
+  //   Where i = (F/P − 1) × 365/t is the simple (bond-equivalent) yield,
+  //   F = face (par), P = price, t = days from settlement to maturity.
+  //   This is the money-market basis bills are quoted on, and matches
+  //   BOND_EQUIVALENT_YIELD for bills of up to a half-year.
+  //
   // Model assumptions:
   //   - Street/SIFMA stub convention: w = DSC/E, the stub fraction to the next
   //     coupon (DSC = days from settlement to the next coupon, E = days in the
@@ -867,6 +956,8 @@ enum MeasureProto {
   //     the discounted flows equal the dirty price (clean + accrued on
   //     the bond's day count (BondDetails.day_count, else its hierarchy default)).
   //     The price input is the clean price.
+  //   - Zero-coupon bonds: sensitivity to the simple (bond-equivalent) yield i,
+  //     not to the annually compounded YIELD_TO_MATURITY.
   //
   // Applicability: Bond, TIPS, FRN. UNIMPLEMENTED for Equity and Cash.
   // Units: Years (dimensionally equivalent to years, interpreted as % per 100bp).
@@ -889,6 +980,11 @@ enum MeasureProto {
   //     the discounted flows equal the dirty price (clean + accrued on
   //     the bond's day count (BondDetails.day_count, else its hierarchy default)).
   //     The price input is the clean price.
+  //   - Zero-coupon bonds (TBILL, STRIPS and other no-coupon bonds) (LM-580):
+  //     per 1 bp of the simple (bond-equivalent) yield
+  //     i = (F/P − 1) × 365/t, not of the annually compounded
+  //     YIELD_TO_MATURITY. ModifiedDuration is the zero-coupon form in
+  //     MODIFIED_DURATION, (t/365) / (1 + i × t/365).
   //
   // Applicability: Bond, TIPS, FRN. UNIMPLEMENTED for Equity and Cash.
   // Units: Dollars per basis point.
@@ -1194,4 +1290,34 @@ enum MeasureProto {
   // Units: Decimal (0-1 scale; e.g. 0.06 = 6.00% annual), compounded at the
   //   coupon frequency, as YIELD_TO_MATURITY.
   YIELD_TO_NEXT_CALL = 34;
+
+  // Realised P&L (LM-585): the gain or loss on the sales of a position, as
+  // opposed to PROFIT_LOSS, which is the unrealised P&L on what is still
+  // held. See docs/adr/pnl_contract.md. ledger-models only carries the
+  // result; ledger-service computes it.
+  //
+  // Formula: clean FIFO. Each sale is matched against the position's lots
+  //   first in, first out, and
+  //     RealizedProfitLoss = sum over the matched sales j of
+  //                          (sale_price_j / d - lot_price_j / d) * matched_quantity_j
+  //   sale_price_j: the sale's clean price; lot_price_j: the matched lot's
+  //     clean purchase price (TaxLotProto.price); matched_quantity_j: the
+  //     quantity the sale closes from that lot.
+  //   d = 100 for bonds (prices per 100 face), 1 for equities (per share).
+  // Clean, unlike PROFIT_LOSS: accrued interest is on neither side. Accrued
+  //   paid or received on a trade is income, not part of this measure.
+  //   PROFIT_LOSS for Bond, TIPS and FRN uses the full cost from the lots
+  //   (LM-519); this difference is deliberate.
+  // TIPS: includes the inflation accretion on the matched principal: each
+  //   side is scaled by IndexRatio at its own settlement date (the lot's and
+  //   the sale's), as PROFIT_LOSS scales the lots.
+  // No sales: 0, a computed value, not absent.
+  // Zero position quantity: absent, with no warning.
+  // TAX_LOT view: absent, with a WarningProto whose code is
+  //   UNSUPPORTED_IN_VIEW and whose position_warning names the position and
+  //   this measure. Defined in the TRANSACTION view only.
+  //
+  // Applicability: as PROFIT_LOSS.
+  // Units: Dollars (or settlement currency), signed like PROFIT_LOSS.
+  REALIZED_PROFIT_LOSS = 35;
 }

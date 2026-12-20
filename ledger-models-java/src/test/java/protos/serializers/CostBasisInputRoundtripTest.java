@@ -12,11 +12,13 @@ import fintekkers.models.util.LocalTimestamp.LocalTimestampProto;
 import fintekkers.requests.valuation.BondInput;
 import fintekkers.requests.valuation.CostBasisInput;
 import fintekkers.requests.valuation.InflationIndexInput;
+import fintekkers.requests.valuation.LotCostBasisProto;
 import fintekkers.requests.valuation.MonthlyIndexReading;
 import fintekkers.requests.valuation.MonthlyIndexReadings;
 import fintekkers.requests.valuation.ProductInput;
 import fintekkers.requests.valuation.TipsInput;
 import fintekkers.requests.valuation.ValuationRequestProto;
+import fintekkers.requests.valuation.ValuationResponseProto;
 import org.junit.jupiter.api.Test;
 import testutil.Decimals;
 
@@ -32,6 +34,10 @@ import static org.junit.jupiter.api.Assertions.*;
  * LM-536 — a BondInput (TBILL) with short_term_discount_accrual (13) set to
  * CONSTANT_YIELD round-trips unchanged; elections without field 13 decode it
  * as UNSPECIFIED_ACCRUAL_METHOD, which means RATABLE.
+ *
+ * LM-574 — a BondInput with include_lot_breakdown (3) set round-trips
+ * unchanged and the flag defaults to false; a ValuationResponseProto with a
+ * two-entry lot_cost_basis (80) breakdown round-trips unchanged.
  *
  * The enum values are all non-zero: value 0 is not written on the wire.
  */
@@ -173,5 +179,52 @@ class CostBasisInputRoundtripTest {
         AmortisationElectionsProto decoded = AmortisationElectionsProto.parseFrom(elections.toByteArray());
         assertEquals(MarketDiscountAccrualMethodProto.UNSPECIFIED_ACCRUAL_METHOD, decoded.getShortTermDiscountAccrual());
         assertEquals(MarketDiscountAccrualMethodProto.CONSTANT_YIELD, decoded.getMarketDiscountAccrual());
+    }
+
+    @Test
+    void includeLotBreakdownRoundTripsAndDefaultsToFalse() throws InvalidProtocolBufferException {
+        assertFalse(CostBasisInput.getDefaultInstance().getIncludeLotBreakdown());
+        BondInput bond = BondInput.newBuilder()
+                .setCleanPrice(Decimals.decimal("99.75"))
+                .setCostBasis(CostBasisInput.newBuilder()
+                        .addLots(lot(date(2025, 1, 10), "10000", "99.00"))
+                        .addLots(lot(date(2025, 6, 15), "5000", "101.50"))
+                        .setIncludeLotBreakdown(true))
+                .build();
+        ValuationRequestProto request = ValuationRequestProto.newBuilder()
+                .setProductInput(ProductInput.newBuilder().setBond(bond))
+                .build();
+
+        BondInput decoded = ValuationRequestProto.parseFrom(request.toByteArray()).getProductInput().getBond();
+        assertEquals(bond, decoded);
+        assertTrue(decoded.getCostBasis().getIncludeLotBreakdown());
+    }
+
+    private static LotCostBasisProto entry(int lotIndex, String adjusted, String unadjusted) {
+        return LotCostBasisProto.newBuilder()
+                .setLotIndex(lotIndex)
+                .setAdjustedCostBasis(Decimals.decimal(adjusted))
+                .setUnadjustedCostBasis(Decimals.decimal(unadjusted))
+                .build();
+    }
+
+    @Test
+    void lotCostBasisBreakdownRoundTripsUnchanged() throws InvalidProtocolBufferException {
+        ValuationResponseProto response = ValuationResponseProto.newBuilder()
+                .addLotCostBasis(entry(0, "99.12", "99.00"))
+                .addLotCostBasis(entry(1, "101.31", "101.50"))
+                .build();
+
+        ValuationResponseProto decoded = ValuationResponseProto.parseFrom(response.toByteArray());
+        assertEquals(response, decoded);
+        assertEquals(2, decoded.getLotCostBasisCount());
+        LotCostBasisProto first = decoded.getLotCostBasis(0);
+        assertEquals(0, first.getLotIndex());
+        assertEquals("99.12", Decimals.text(first.getAdjustedCostBasis()));
+        assertEquals("99.00", Decimals.text(first.getUnadjustedCostBasis()));
+        LotCostBasisProto second = decoded.getLotCostBasis(1);
+        assertEquals(1, second.getLotIndex());
+        assertEquals("101.31", Decimals.text(second.getAdjustedCostBasis()));
+        assertEquals("101.50", Decimals.text(second.getUnadjustedCostBasis()));
     }
 }

@@ -510,6 +510,7 @@ _PRODUCT_HIERARCHY_LOOKUPS = (
 # Qualified name (relative to ROOT) -> why it is not a builder.
 NOT_BUILDERS = {
     "models.cost_basis.weighted_average_purchase_price": "returns a Decimal",
+    "models.principal_paydown.principal_paydown_amount": "returns a Decimal",
     "models.errors.ModelValidationError": "exception type; its violations come from errors.violation (a builder)",
     "models.errors.UnmappedProductTypeError": "exception type",
     "models.errors.InvalidRegistryError": "exception type",

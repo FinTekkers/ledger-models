@@ -63,6 +63,9 @@ message ValuationRequestProto {
   //     ValuationResponseProto.settlement_date.
   // asof_datetime still selects the market data either way.
   // A message field, so unset is distinct from a lag of 0.
+  // Lots are not covered (LM-580): a lot's settlement date is always its
+  // TaxLotProto.open_date (the trade date) plus the product's settlement lag,
+  // not this convention.
   SettlementConventionProto settlement_convention = 80;
 
   //Removed in LM-527 (owner ruling, 28 Nov 2026). The yield convention is a

@@ -1605,7 +1605,8 @@ proto.fintekkers.requests.valuation.CostBasisInput.toObject = function(includeIn
   var f, obj = {
     elections: (f = msg.getElections()) && fintekkers_models_portfolio_amortisation_elections_pb.AmortisationElectionsProto.toObject(includeInstance, f),
     lotsList: jspb.Message.toObjectList(msg.getLotsList(),
-    fintekkers_models_position_tax_lot_pb.TaxLotProto.toObject, includeInstance)
+    fintekkers_models_position_tax_lot_pb.TaxLotProto.toObject, includeInstance),
+    includeLotBreakdown: jspb.Message.getBooleanFieldWithDefault(msg, 3, false)
   };
 
   if (includeInstance) {
@@ -1652,6 +1653,10 @@ proto.fintekkers.requests.valuation.CostBasisInput.deserializeBinaryFromReader =
       reader.readMessage(value,fintekkers_models_position_tax_lot_pb.TaxLotProto.deserializeBinaryFromReader);
       msg.addLots(value);
       break;
+    case 3:
+      var value = /** @type {boolean} */ (reader.readBool());
+      msg.setIncludeLotBreakdown(value);
+      break;
     default:
       reader.skipField();
       break;
@@ -1695,6 +1700,13 @@ proto.fintekkers.requests.valuation.CostBasisInput.serializeBinaryToWriter = fun
       2,
       f,
       fintekkers_models_position_tax_lot_pb.TaxLotProto.serializeBinaryToWriter
+    );
+  }
+  f = message.getIncludeLotBreakdown();
+  if (f) {
+    writer.writeBool(
+      3,
+      f
     );
   }
 };
@@ -1772,6 +1784,24 @@ proto.fintekkers.requests.valuation.CostBasisInput.prototype.addLots = function(
  */
 proto.fintekkers.requests.valuation.CostBasisInput.prototype.clearLotsList = function() {
   return this.setLotsList([]);
+};
+
+
+/**
+ * optional bool include_lot_breakdown = 3;
+ * @return {boolean}
+ */
+proto.fintekkers.requests.valuation.CostBasisInput.prototype.getIncludeLotBreakdown = function() {
+  return /** @type {boolean} */ (jspb.Message.getBooleanFieldWithDefault(this, 3, false));
+};
+
+
+/**
+ * @param {boolean} value
+ * @return {!proto.fintekkers.requests.valuation.CostBasisInput} returns this
+ */
+proto.fintekkers.requests.valuation.CostBasisInput.prototype.setIncludeLotBreakdown = function(value) {
+  return jspb.Message.setProto3BooleanField(this, 3, value);
 };
 
 

@@ -67,12 +67,14 @@ class TipsInput(_message.Message):
     def __init__(self, security: _Optional[_Union[_security_pb2.SecurityProto, _Mapping]] = ..., clean_price: _Optional[_Union[_decimal_value_pb2.DecimalValueProto, _Mapping]] = ..., cpi: _Optional[_Union[InflationIndexInput, _Mapping]] = ..., assumed_inflation_rate: _Optional[_Union[_decimal_value_pb2.DecimalValueProto, _Mapping]] = ..., cost_basis: _Optional[_Union[CostBasisInput, _Mapping]] = ...) -> None: ...
 
 class CostBasisInput(_message.Message):
-    __slots__ = ("elections", "lots")
+    __slots__ = ("elections", "lots", "include_lot_breakdown")
     ELECTIONS_FIELD_NUMBER: _ClassVar[int]
     LOTS_FIELD_NUMBER: _ClassVar[int]
+    INCLUDE_LOT_BREAKDOWN_FIELD_NUMBER: _ClassVar[int]
     elections: _amortisation_elections_pb2.AmortisationElectionsProto
     lots: _containers.RepeatedCompositeFieldContainer[_tax_lot_pb2.TaxLotProto]
-    def __init__(self, elections: _Optional[_Union[_amortisation_elections_pb2.AmortisationElectionsProto, _Mapping]] = ..., lots: _Optional[_Iterable[_Union[_tax_lot_pb2.TaxLotProto, _Mapping]]] = ...) -> None: ...
+    include_lot_breakdown: bool
+    def __init__(self, elections: _Optional[_Union[_amortisation_elections_pb2.AmortisationElectionsProto, _Mapping]] = ..., lots: _Optional[_Iterable[_Union[_tax_lot_pb2.TaxLotProto, _Mapping]]] = ..., include_lot_breakdown: bool = ...) -> None: ...
 
 class InflationIndexInput(_message.Message):
     __slots__ = ("index", "readings", "reference_cpi")

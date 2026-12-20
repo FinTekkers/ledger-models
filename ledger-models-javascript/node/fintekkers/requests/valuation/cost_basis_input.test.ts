@@ -9,6 +9,10 @@
  * CONSTANT_YIELD round-trips unchanged; elections without field 13 decode it
  * as UNSPECIFIED_ACCRUAL_METHOD, which means RATABLE.
  *
+ * LM-574 — a BondInput with include_lot_breakdown (3) set round-trips
+ * unchanged and the flag defaults to false; a ValuationResponseProto with a
+ * two-entry lot_cost_basis (80) breakdown round-trips unchanged.
+ *
  * The enum values are all non-zero: value 0 is not written on the wire.
  */
 
@@ -17,6 +21,7 @@ import {
     BondInput, CostBasisInput, InflationIndexInput, MonthlyIndexReading, MonthlyIndexReadings, ProductInput, TipsInput,
 } from './product_inputs_pb';
 import { ValuationRequestProto } from './valuation_request_pb';
+import { LotCostBasisProto, ValuationResponseProto } from './valuation_response_pb';
 import {
     AmortisationElectionsProto, MarketDiscountAccrualMethodProto, MarketDiscountInclusionProto,
     PremiumAmortisationElectionProto,
@@ -172,5 +177,56 @@ describe('AmortisationElectionsProto short_term_discount_accrual (13)', () => {
         const decoded = AmortisationElectionsProto.deserializeBinary(elections.serializeBinary());
         expect(decoded.getShortTermDiscountAccrual()).toBe(MarketDiscountAccrualMethodProto.UNSPECIFIED_ACCRUAL_METHOD);
         expect(decoded.getMarketDiscountAccrual()).toBe(MarketDiscountAccrualMethodProto.CONSTANT_YIELD);
+    });
+});
+
+describe('CostBasisInput include_lot_breakdown (3)', () => {
+    test('defaults to false', () => {
+        expect(new CostBasisInput().getIncludeLotBreakdown()).toBe(false);
+    });
+
+    test('set on a BondInput round-trips unchanged', () => {
+        const costBasis = new CostBasisInput();
+        costBasis.addLots(lot(date(2025, 1, 10), '10000', '99.00'));
+        costBasis.addLots(lot(date(2025, 6, 15), '5000', '101.50'));
+        costBasis.setIncludeLotBreakdown(true);
+        const bond = new BondInput();
+        bond.setCleanPrice(decimal('99.75'));
+        bond.setCostBasis(costBasis);
+        const productInput = new ProductInput();
+        productInput.setBond(bond);
+        const request = new ValuationRequestProto();
+        request.setProductInput(productInput);
+
+        const decoded = ValuationRequestProto.deserializeBinary(request.serializeBinary()).getProductInput()!.getBond()!;
+        expect(decoded.toObject()).toEqual(bond.toObject());
+        expect(decoded.getCostBasis()!.getIncludeLotBreakdown()).toBe(true);
+    });
+});
+
+describe('ValuationResponseProto lot_cost_basis (80)', () => {
+    function entry(lotIndex: number, adjusted: string, unadjusted: string): LotCostBasisProto {
+        const e = new LotCostBasisProto();
+        e.setLotIndex(lotIndex);
+        e.setAdjustedCostBasis(decimal(adjusted));
+        e.setUnadjustedCostBasis(decimal(unadjusted));
+        return e;
+    }
+
+    test('a two-entry breakdown round-trips unchanged', () => {
+        const response = new ValuationResponseProto();
+        response.addLotCostBasis(entry(0, '99.12', '99.00'));
+        response.addLotCostBasis(entry(1, '101.31', '101.50'));
+
+        const decoded = ValuationResponseProto.deserializeBinary(response.serializeBinary());
+        expect(decoded.toObject()).toEqual(response.toObject());
+        expect(decoded.getLotCostBasisList().map((e) => [
+            e.getLotIndex(),
+            toCanonicalString(decodeDecimal(e.getAdjustedCostBasis()!)),
+            toCanonicalString(decodeDecimal(e.getUnadjustedCostBasis()!)),
+        ])).toEqual([
+            [0, '99.12', '99.00'],
+            [1, '101.31', '101.50'],
+        ]);
     });
 });

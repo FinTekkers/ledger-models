@@ -1,0 +1,14 @@
+{
+  "item": "LM-574",
+  "note": "Additions only. CostBasisInput include_lot_breakdown = 3 (bool), message LotCostBasisProto and ValuationResponseProto lot_cost_basis = 80 (repeated). TaxLotProto keeps exactly fields 1-3 (lm364) and MeasureProto is not touched.",
+  "added_messages": [
+    ".fintekkers.requests.valuation.LotCostBasisProto"
+  ],
+  "added": [
+    {"message": ".fintekkers.requests.valuation.CostBasisInput", "number": 3, "name": "include_lot_breakdown", "type": "bool"},
+    {"message": ".fintekkers.requests.valuation.LotCostBasisProto", "number": 1, "name": "lot_index", "type": "uint32"},
+    {"message": ".fintekkers.requests.valuation.LotCostBasisProto", "number": 2, "name": "adjusted_cost_basis", "type": ".fintekkers.models.util.DecimalValueProto"},
+    {"message": ".fintekkers.requests.valuation.LotCostBasisProto", "number": 3, "name": "unadjusted_cost_basis", "type": ".fintekkers.models.util.DecimalValueProto"},
+    {"message": ".fintekkers.requests.valuation.ValuationResponseProto", "number": 80, "name": "lot_cost_basis", "type": ".fintekkers.requests.valuation.LotCostBasisProto", "repeated": true}
+  ]
+}

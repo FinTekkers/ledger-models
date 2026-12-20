@@ -339,4 +339,118 @@ public interface ValuationResponseProtoOrBuilder extends
    * <code>.fintekkers.models.util.LocalDateProto yield_to_worst_date = 71;</code>
    */
   fintekkers.models.util.LocalDate.LocalDateProtoOrBuilder getYieldToWorstDateOrBuilder();
+
+  /**
+   * <pre>
+   * Per-lot breakdown of ADJUSTED_COST_BASIS (LM-574), one entry per open lot
+   * in ascending lot_index order. lot_index is zero-based in request lot
+   * order (CostBasisInput.lots). Closed lots (open_quantity unset or zero)
+   * are left out.
+   * Products: Bond (TREASURY_NOTE, TREASURY_BOND, SOVEREIGN_BOND, CORP_BOND,
+   * AGENCY, MUNI_BOND, TBILL, STRIPS), TIPS, and FRN (TREASURY_FRN; SOFR and
+   * FED_FUNDS FRNs). Ignored on MbsInput: MBS has no ADJUSTED_COST_BASIS.
+   * ADJUSTED_COST_BASIS in measure_results equals the quantity-weighted sum
+   * of the entries: sum(open_quantity_i * adjusted_cost_basis_i) /
+   * sum(open_quantity_i), with open_quantity_i read from
+   * CostBasisInput.lots[lot_index].
+   * All-or-nothing: every open lot when ADJUSTED_COST_BASIS is present, never
+   * partial. Empty when include_lot_breakdown is false, for MBS, or when
+   * ADJUSTED_COST_BASIS is absent (no open lots, missing data).
+   * Join entries to lots through the request echoed in valuation_request.
+   * </pre>
+   *
+   * <code>repeated .fintekkers.requests.valuation.LotCostBasisProto lot_cost_basis = 80;</code>
+   */
+  java.util.List<fintekkers.requests.valuation.LotCostBasisProto> 
+      getLotCostBasisList();
+  /**
+   * <pre>
+   * Per-lot breakdown of ADJUSTED_COST_BASIS (LM-574), one entry per open lot
+   * in ascending lot_index order. lot_index is zero-based in request lot
+   * order (CostBasisInput.lots). Closed lots (open_quantity unset or zero)
+   * are left out.
+   * Products: Bond (TREASURY_NOTE, TREASURY_BOND, SOVEREIGN_BOND, CORP_BOND,
+   * AGENCY, MUNI_BOND, TBILL, STRIPS), TIPS, and FRN (TREASURY_FRN; SOFR and
+   * FED_FUNDS FRNs). Ignored on MbsInput: MBS has no ADJUSTED_COST_BASIS.
+   * ADJUSTED_COST_BASIS in measure_results equals the quantity-weighted sum
+   * of the entries: sum(open_quantity_i * adjusted_cost_basis_i) /
+   * sum(open_quantity_i), with open_quantity_i read from
+   * CostBasisInput.lots[lot_index].
+   * All-or-nothing: every open lot when ADJUSTED_COST_BASIS is present, never
+   * partial. Empty when include_lot_breakdown is false, for MBS, or when
+   * ADJUSTED_COST_BASIS is absent (no open lots, missing data).
+   * Join entries to lots through the request echoed in valuation_request.
+   * </pre>
+   *
+   * <code>repeated .fintekkers.requests.valuation.LotCostBasisProto lot_cost_basis = 80;</code>
+   */
+  fintekkers.requests.valuation.LotCostBasisProto getLotCostBasis(int index);
+  /**
+   * <pre>
+   * Per-lot breakdown of ADJUSTED_COST_BASIS (LM-574), one entry per open lot
+   * in ascending lot_index order. lot_index is zero-based in request lot
+   * order (CostBasisInput.lots). Closed lots (open_quantity unset or zero)
+   * are left out.
+   * Products: Bond (TREASURY_NOTE, TREASURY_BOND, SOVEREIGN_BOND, CORP_BOND,
+   * AGENCY, MUNI_BOND, TBILL, STRIPS), TIPS, and FRN (TREASURY_FRN; SOFR and
+   * FED_FUNDS FRNs). Ignored on MbsInput: MBS has no ADJUSTED_COST_BASIS.
+   * ADJUSTED_COST_BASIS in measure_results equals the quantity-weighted sum
+   * of the entries: sum(open_quantity_i * adjusted_cost_basis_i) /
+   * sum(open_quantity_i), with open_quantity_i read from
+   * CostBasisInput.lots[lot_index].
+   * All-or-nothing: every open lot when ADJUSTED_COST_BASIS is present, never
+   * partial. Empty when include_lot_breakdown is false, for MBS, or when
+   * ADJUSTED_COST_BASIS is absent (no open lots, missing data).
+   * Join entries to lots through the request echoed in valuation_request.
+   * </pre>
+   *
+   * <code>repeated .fintekkers.requests.valuation.LotCostBasisProto lot_cost_basis = 80;</code>
+   */
+  int getLotCostBasisCount();
+  /**
+   * <pre>
+   * Per-lot breakdown of ADJUSTED_COST_BASIS (LM-574), one entry per open lot
+   * in ascending lot_index order. lot_index is zero-based in request lot
+   * order (CostBasisInput.lots). Closed lots (open_quantity unset or zero)
+   * are left out.
+   * Products: Bond (TREASURY_NOTE, TREASURY_BOND, SOVEREIGN_BOND, CORP_BOND,
+   * AGENCY, MUNI_BOND, TBILL, STRIPS), TIPS, and FRN (TREASURY_FRN; SOFR and
+   * FED_FUNDS FRNs). Ignored on MbsInput: MBS has no ADJUSTED_COST_BASIS.
+   * ADJUSTED_COST_BASIS in measure_results equals the quantity-weighted sum
+   * of the entries: sum(open_quantity_i * adjusted_cost_basis_i) /
+   * sum(open_quantity_i), with open_quantity_i read from
+   * CostBasisInput.lots[lot_index].
+   * All-or-nothing: every open lot when ADJUSTED_COST_BASIS is present, never
+   * partial. Empty when include_lot_breakdown is false, for MBS, or when
+   * ADJUSTED_COST_BASIS is absent (no open lots, missing data).
+   * Join entries to lots through the request echoed in valuation_request.
+   * </pre>
+   *
+   * <code>repeated .fintekkers.requests.valuation.LotCostBasisProto lot_cost_basis = 80;</code>
+   */
+  java.util.List<? extends fintekkers.requests.valuation.LotCostBasisProtoOrBuilder> 
+      getLotCostBasisOrBuilderList();
+  /**
+   * <pre>
+   * Per-lot breakdown of ADJUSTED_COST_BASIS (LM-574), one entry per open lot
+   * in ascending lot_index order. lot_index is zero-based in request lot
+   * order (CostBasisInput.lots). Closed lots (open_quantity unset or zero)
+   * are left out.
+   * Products: Bond (TREASURY_NOTE, TREASURY_BOND, SOVEREIGN_BOND, CORP_BOND,
+   * AGENCY, MUNI_BOND, TBILL, STRIPS), TIPS, and FRN (TREASURY_FRN; SOFR and
+   * FED_FUNDS FRNs). Ignored on MbsInput: MBS has no ADJUSTED_COST_BASIS.
+   * ADJUSTED_COST_BASIS in measure_results equals the quantity-weighted sum
+   * of the entries: sum(open_quantity_i * adjusted_cost_basis_i) /
+   * sum(open_quantity_i), with open_quantity_i read from
+   * CostBasisInput.lots[lot_index].
+   * All-or-nothing: every open lot when ADJUSTED_COST_BASIS is present, never
+   * partial. Empty when include_lot_breakdown is false, for MBS, or when
+   * ADJUSTED_COST_BASIS is absent (no open lots, missing data).
+   * Join entries to lots through the request echoed in valuation_request.
+   * </pre>
+   *
+   * <code>repeated .fintekkers.requests.valuation.LotCostBasisProto lot_cost_basis = 80;</code>
+   */
+  fintekkers.requests.valuation.LotCostBasisProtoOrBuilder getLotCostBasisOrBuilder(
+      int index);
 }

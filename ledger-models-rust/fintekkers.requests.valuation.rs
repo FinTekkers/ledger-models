@@ -411,6 +411,16 @@ pub struct CostBasisInput {
     /// the holding's open lots
     #[prost(message, repeated, tag = "2")]
     pub lots: ::prost::alloc::vec::Vec<super::super::models::position::TaxLotProto>,
+    /// Opt-in per-lot breakdown of ADJUSTED_COST_BASIS (LM-574).
+    /// false (the default): ValuationResponseProto.lot_cost_basis stays empty,
+    /// and the request serializes exactly as before.
+    /// true: valuation-service adds one LotCostBasisProto per open lot.
+    /// Products: Bond (TREASURY_NOTE, TREASURY_BOND, SOVEREIGN_BOND, CORP_BOND,
+    /// AGENCY, MUNI_BOND, TBILL, STRIPS), TIPS, and FRN (TREASURY_FRN; SOFR and
+    /// FED_FUNDS FRNs). Ignored on MbsInput: MBS has no ADJUSTED_COST_BASIS.
+    /// See docs/adr/per_lot_cost_basis.md.
+    #[prost(bool, tag = "3")]
+    pub include_lot_breakdown: bool,
 }
 /// ═══════════════════════════════════════════════════════════════════════════
 /// InflationIndexInput — the inflation index a TIPS is linked to, and its CPI.
@@ -866,6 +876,9 @@ pub struct ValuationRequestProto {
     ///      ValuationResponseProto.settlement_date.
     /// asof_datetime still selects the market data either way.
     /// A message field, so unset is distinct from a lag of 0.
+    /// Lots are not covered (LM-580): a lot's settlement date is always its
+    /// TaxLotProto.open_date (the trade date) plus the product's settlement lag,
+    /// not this convention.
     #[prost(message, optional, tag = "80")]
     pub settlement_convention: ::core::option::Option<SettlementConventionProto>,
 }
@@ -940,6 +953,34 @@ pub struct CallYieldProto {
         super::super::models::util::DecimalValueProto,
     >,
 }
+/// One open lot's cost basis (LM-574): an entry of
+/// ValuationResponseProto.lot_cost_basis, filled only when
+/// CostBasisInput.include_lot_breakdown is true. See
+/// docs/adr/per_lot_cost_basis.md.
+#[allow(clippy::derive_partial_eq_without_eq)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct LotCostBasisProto {
+    /// Zero-based position of the lot in CostBasisInput.lots, in request lot
+    /// order. Closed lots (open_quantity unset or zero) are left out, so
+    /// indices can have gaps.
+    #[prost(uint32, tag = "1")]
+    pub lot_index: u32,
+    /// The lot's acb_i from MeasureProto.ADJUSTED_COST_BASIS, in the same units
+    /// (per 100 face, clean). TIPS: nominal, real_acb_i * IndexRatio(valuation
+    /// date).
+    #[prost(message, optional, tag = "2")]
+    pub adjusted_cost_basis: ::core::option::Option<
+        super::super::models::util::DecimalValueProto,
+    >,
+    /// The lot's TaxLotProto.price, passed through unchanged. TIPS: the real
+    /// (unadjusted) price, not nominal. Not reconciled to the
+    /// UNADJUSTED_COST_BASIS measure: that passes through the input price when
+    /// one is sent, and only otherwise weights the open lots' prices (LM-572).
+    #[prost(message, optional, tag = "3")]
+    pub unadjusted_cost_basis: ::core::option::Option<
+        super::super::models::util::DecimalValueProto,
+    >,
+}
 #[allow(clippy::derive_partial_eq_without_eq)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ValuationResponseProto {
@@ -998,4 +1039,21 @@ pub struct ValuationResponseProto {
     pub yield_to_worst_date: ::core::option::Option<
         super::super::models::util::LocalDateProto,
     >,
+    /// Per-lot breakdown of ADJUSTED_COST_BASIS (LM-574), one entry per open lot
+    /// in ascending lot_index order. lot_index is zero-based in request lot
+    /// order (CostBasisInput.lots). Closed lots (open_quantity unset or zero)
+    /// are left out.
+    /// Products: Bond (TREASURY_NOTE, TREASURY_BOND, SOVEREIGN_BOND, CORP_BOND,
+    /// AGENCY, MUNI_BOND, TBILL, STRIPS), TIPS, and FRN (TREASURY_FRN; SOFR and
+    /// FED_FUNDS FRNs). Ignored on MbsInput: MBS has no ADJUSTED_COST_BASIS.
+    /// ADJUSTED_COST_BASIS in measure_results equals the quantity-weighted sum
+    /// of the entries: sum(open_quantity_i * adjusted_cost_basis_i) /
+    /// sum(open_quantity_i), with open_quantity_i read from
+    /// CostBasisInput.lots\[lot_index\].
+    /// All-or-nothing: every open lot when ADJUSTED_COST_BASIS is present, never
+    /// partial. Empty when include_lot_breakdown is false, for MBS, or when
+    /// ADJUSTED_COST_BASIS is absent (no open lots, missing data).
+    /// Join entries to lots through the request echoed in valuation_request.
+    #[prost(message, repeated, tag = "80")]
+    pub lot_cost_basis: ::prost::alloc::vec::Vec<LotCostBasisProto>,
 }

@@ -77,4 +77,21 @@ public interface CostBasisInputOrBuilder extends
    */
   fintekkers.models.position.TaxLotProtoOrBuilder getLotsOrBuilder(
       int index);
+
+  /**
+   * <pre>
+   * Opt-in per-lot breakdown of ADJUSTED_COST_BASIS (LM-574).
+   * false (the default): ValuationResponseProto.lot_cost_basis stays empty,
+   * and the request serializes exactly as before.
+   * true: valuation-service adds one LotCostBasisProto per open lot.
+   * Products: Bond (TREASURY_NOTE, TREASURY_BOND, SOVEREIGN_BOND, CORP_BOND,
+   * AGENCY, MUNI_BOND, TBILL, STRIPS), TIPS, and FRN (TREASURY_FRN; SOFR and
+   * FED_FUNDS FRNs). Ignored on MbsInput: MBS has no ADJUSTED_COST_BASIS.
+   * See docs/adr/per_lot_cost_basis.md.
+   * </pre>
+   *
+   * <code>bool include_lot_breakdown = 3;</code>
+   * @return The includeLotBreakdown.
+   */
+  boolean getIncludeLotBreakdown();
 }

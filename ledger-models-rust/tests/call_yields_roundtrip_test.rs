@@ -83,6 +83,7 @@ fn cb7_response() -> ValuationResponseProto {
             warnings: vec![WarningProto {
                 code: ErrorCode::NoCallAfterSettlement as i32,
                 detail: None,
+                ..Default::default()
             }],
             ..Default::default()
         }),

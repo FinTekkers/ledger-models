@@ -123,12 +123,12 @@ class TransactionGoldenBytesTest {
 
     /**
      * A row Java cannot fully decode re-serialises unchanged, as under the
-     * wrapper: a transaction_type with no Java constant (PRINCIPAL_PAYDOWN),
-     * enum numbers this build does not know, an unset quantity, an all-zero
+     * wrapper: a transaction_type with no proto or Java constant, enum
+     * numbers this build does not know, an unset quantity, an all-zero
      * trade_date and an invalid settlement_date.
      */
     @ParameterizedTest
-    @ValueSource(ints = {7, 8})
+    @ValueSource(ints = 99)
     void rowJavaCannotDecode_serialisesToItself(int transactionType) throws IOException {
         TransactionProto.Builder b = TransactionProto.parseFrom(fixture("txn_buy_lm444.bin")).toBuilder()
                 .setTransactionTypeValue(transactionType)
@@ -138,7 +138,7 @@ class TransactionGoldenBytesTest {
                 .setTradeDate(LocalDateProto.getDefaultInstance())
                 .setSettlementDate(LocalDateProto.newBuilder().setYear(2026).setMonth(13).setDay(1));
         byte[] row = b.build().toByteArray();
-        assertEquals(TransactionTypeProto.forNumber(transactionType), b.getTransactionType());
+        assertEquals(TransactionTypeProto.UNRECOGNIZED, b.getTransactionType());
 
         Transaction loaded = Transaction.fromProto(TransactionProto.parseFrom(row));
 
@@ -155,7 +155,7 @@ class TransactionGoldenBytesTest {
 
     /** A setter replaces a kept wire value. */
     @ParameterizedTest
-    @ValueSource(ints = 7)
+    @ValueSource(ints = 99)
     void setterReplacesTheKeptWireValue(int transactionType) throws IOException {
         TransactionProto row = TransactionProto.parseFrom(fixture("txn_buy_lm444.bin")).toBuilder()
                 .setTransactionTypeValue(transactionType)
@@ -169,5 +169,32 @@ class TransactionGoldenBytesTest {
         TransactionProto out = loaded.getProto();
         assertEquals(TransactionTypeProto.UNKNOWN, out.getTransactionType());
         assertFalse(out.hasTradeDate());
+    }
+
+    /**
+     * LM-589 metric 2: PRINCIPAL_PAYDOWN (7) and PRINCIPAL_PAYDOWN_OFFSET (8)
+     * decode to their Java constants and write back the same number and bytes.
+     */
+    @ParameterizedTest
+    @MethodSource("paydownTypes")
+    void principalPaydownTypes_roundTripThroughTheProto(TransactionType type, int number) throws IOException {
+        assertEquals(number, type.getProto().getNumber());
+        byte[] row = TransactionProto.parseFrom(fixture("txn_buy_lm444.bin")).toBuilder()
+                .setTransactionTypeValue(number)
+                .build().toByteArray();
+
+        Transaction loaded = Transaction.fromProto(TransactionProto.parseFrom(row));
+
+        assertEquals(type, loaded.getTransactionType());
+        TransactionProto out = loaded.getProto();
+        assertEquals(number, out.getTransactionTypeValue());
+        assertEquals(type.getProto(), out.getTransactionType());
+        assertArrayEquals(row, out.toByteArray());
+    }
+
+    static Stream<Arguments> paydownTypes() {
+        return Stream.of(
+                Arguments.of(TransactionType.PRINCIPAL_PAYDOWN, 7),
+                Arguments.of(TransactionType.PRINCIPAL_PAYDOWN_OFFSET, 8));
     }
 }

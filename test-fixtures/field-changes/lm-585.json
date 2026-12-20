@@ -1,0 +1,25 @@
+{
+  "item": "LM-585",
+  "note": "Additions only. MeasureProto REALIZED_PROFIT_LOSS at the next free number when LM-585 merges (never 31, which is reserved, or 32, which is TAX_PROFIT_LOSS): the rule matches it by name, at any number with no value or reservation at the base. Message PriceUsedProto and PositionProto.price_used = 23; message PositionWarningProto and WarningProto.position_warning = 3; ErrorCode 4 to 8. No existing field or value is renumbered, renamed or removed.",
+  "added_measure": {"enum": ".fintekkers.models.position.MeasureProto", "name": "REALIZED_PROFIT_LOSS"},
+  "added_messages": [
+    ".fintekkers.models.position.PriceUsedProto",
+    ".fintekkers.requests.util.errors.PositionWarningProto"
+  ],
+  "added": [
+    {"message": ".fintekkers.models.position.PriceUsedProto", "number": 1, "name": "price", "type": ".fintekkers.models.util.DecimalValueProto"},
+    {"message": ".fintekkers.models.position.PriceUsedProto", "number": 2, "name": "business_date", "type": ".fintekkers.models.util.LocalDateProto"},
+    {"message": ".fintekkers.models.position.PriceUsedProto", "number": 3, "name": "source", "type": ".fintekkers.models.price.PriceSourceProto"},
+    {"message": ".fintekkers.models.position.PositionProto", "number": 23, "name": "price_used", "type": ".fintekkers.models.position.PriceUsedProto"},
+    {"message": ".fintekkers.requests.util.errors.PositionWarningProto", "number": 1, "name": "position_index", "type": "int32"},
+    {"message": ".fintekkers.requests.util.errors.PositionWarningProto", "number": 2, "name": "measure", "type": ".fintekkers.models.position.MeasureProto"},
+    {"message": ".fintekkers.requests.util.errors.WarningProto", "number": 3, "name": "position_warning", "type": ".fintekkers.requests.util.errors.PositionWarningProto"}
+  ],
+  "added_values": [
+    {"enum": ".fintekkers.requests.util.errors.ErrorCode", "number": 4, "name": "STALE_PRICE"},
+    {"enum": ".fintekkers.requests.util.errors.ErrorCode", "number": 5, "name": "NO_PRICE"},
+    {"enum": ".fintekkers.requests.util.errors.ErrorCode", "number": 6, "name": "ZERO_COST"},
+    {"enum": ".fintekkers.requests.util.errors.ErrorCode", "number": 7, "name": "UNSUPPORTED_IN_VIEW"},
+    {"enum": ".fintekkers.requests.util.errors.ErrorCode", "number": 8, "name": "TIPS_NO_CPI"}
+  ]
+}

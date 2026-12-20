@@ -40,4 +40,5 @@ export enum MeasureProto {
     TAX_PROFIT_LOSS = 32,
     YIELD_TO_WORST = 33,
     YIELD_TO_NEXT_CALL = 34,
+    REALIZED_PROFIT_LOSS = 35,
 }

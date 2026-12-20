@@ -3,7 +3,10 @@ syntax = "proto3";
 package fintekkers.models.position;
 
 import "fintekkers/models/position/position_util.proto";
+import "fintekkers/models/price/price_source.proto";
 import "fintekkers/models/security/security.proto";
+import "fintekkers/models/util/decimal_value.proto";
+import "fintekkers/models/util/local_date.proto";
 import "fintekkers/models/util/object_type.proto";
 import "fintekkers/models/util/version.proto";
 
@@ -36,4 +39,24 @@ message PositionProto {
   // Set to the portfolio's base currency (e.g. USD cash security).
   // Allows the UI to display the currency alongside MARKET_VALUE and other measures.
   fintekkers.models.security.SecurityProto reporting_currency = 22;
+
+  // LM-585: the price this position's P&L measures (PROFIT_LOSS,
+  // PROFIT_LOSS_PERCENT) were valued at. Unset when no price was found: the
+  // response then carries a NO_PRICE warning for this position (see
+  // ErrorCode). Unset on messages written before LM-585.
+  // See docs/adr/pnl_contract.md.
+  PriceUsedProto price_used = 23;
+}
+
+// LM-585: the price behind a position's P&L measures, with its business date
+// and source. See docs/adr/pnl_contract.md.
+message PriceUsedProto {
+  // The clean price used. Units: quoted price (% of par for bonds; dollar
+  // price for equities), as UNADJUSTED_COST_BASIS.
+  fintekkers.models.util.DecimalValueProto price = 1;
+  // The business date the price is for. Earlier than the valuation date when
+  // the response carries a STALE_PRICE warning for this position.
+  fintekkers.models.util.LocalDateProto business_date = 2;
+  // Where the price came from (PriceProto.price_source's vocabulary).
+  fintekkers.models.price.PriceSourceProto source = 3;
 }

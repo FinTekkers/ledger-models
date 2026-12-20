@@ -5,8 +5,10 @@ no clean_price, CLEAN_PRICE is the solved clean price; both set is
 INVALID_ARGUMENT. It is in the CLEAN_PRICE comment of measure.proto and the
 CLEAN_PRICE description of the catalogs. Earlier items freeze that text; their
 tests swap it back to the snapshot in test-fixtures/catalog/lm-571-before.json
-(main at 2c95c0f3) and then run their own check unchanged. lm569_undo applies
-this first. test_lm571_bond_yield_input.py checks the swap gives back main's
+(main at 33592d96, after LM-585) and then run their own check unchanged.
+lm585_undo applies this first, and every earlier undo reaches it through
+lm585_undo, so it can run twice on one text: a swap already made is left
+alone. test_lm571_bond_yield_input.py checks the swap gives back main's
 measure.proto and catalogs.
 """
 import copy
@@ -32,11 +34,14 @@ def undo_proto(text: str) -> str:
 
 def undo_catalog(catalog: dict) -> dict:
     """A copy of a parsed measures.json with LM-571's text set back to main's.
-    Each changed key must hold LM-571's text: a drifted entry fails here."""
+    A changed key must hold LM-571's text or main's: a drifted entry fails
+    here. A key that holds main's text was already undone and is left alone."""
     undone = copy.deepcopy(catalog)
     for swap in BEFORE["catalog_swaps"]:
         matches = [m for m in undone["measures"] if m["name"] == swap["measure"]]
         assert len(matches) == 1, (swap["measure"], len(matches))
+        if matches[0][swap["key"]] == swap["before"]:
+            continue
         assert matches[0][swap["key"]] == swap["after"], (swap["measure"], swap["key"])
         matches[0][swap["key"]] = copy.deepcopy(swap["before"])
     return undone

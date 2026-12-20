@@ -185,6 +185,8 @@ export class CostBasisInput extends jspb.Message {
     getLotsList(): Array<fintekkers_models_position_tax_lot_pb.TaxLotProto>;
     setLotsList(value: Array<fintekkers_models_position_tax_lot_pb.TaxLotProto>): CostBasisInput;
     addLots(value?: fintekkers_models_position_tax_lot_pb.TaxLotProto, index?: number): fintekkers_models_position_tax_lot_pb.TaxLotProto;
+    getIncludeLotBreakdown(): boolean;
+    setIncludeLotBreakdown(value: boolean): CostBasisInput;
 
     serializeBinary(): Uint8Array;
     toObject(includeInstance?: boolean): CostBasisInput.AsObject;
@@ -200,6 +202,7 @@ export namespace CostBasisInput {
     export type AsObject = {
         elections?: fintekkers_models_portfolio_amortisation_elections_pb.AmortisationElectionsProto.AsObject,
         lotsList: Array<fintekkers_models_position_tax_lot_pb.TaxLotProto.AsObject>,
+        includeLotBreakdown: boolean,
     }
 }
 

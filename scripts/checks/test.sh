@@ -63,6 +63,14 @@ echo "== python"
 )
 # No wire change beyond the ones an item allowed in wire-diff.py (LM-318).
 ledger-models-python/.venv/bin/python scripts/checks/wire-diff.py
+# And none since the latest release tag (LM-585): what consumers have is the
+# base. No tag means a shallow or tagless checkout: fail, never skip.
+release_base="$(git tag --list 'v*' --sort=-v:refname | head -1)"
+if [ -z "$release_base" ]; then
+  echo "wire-diff: no v* release tag in this checkout; fetch tags (git fetch --tags) and rerun" >&2
+  exit 1
+fi
+ledger-models-python/.venv/bin/python scripts/checks/wire-diff.py "$release_base"
 
 echo "== no arm term (LM-418)"
 # "input type", never "arm", outside the deprecated aliases (allowlisted).
@@ -116,6 +124,24 @@ echo "== call yields comments and no yield logic (LM-551)"
 # and 71, and no wrapper names the new measures or fields (VS-199 owns them).
 scripts/checks/lm551-proto-comments.sh
 scripts/checks/lm551-proto-comments.test.sh
+
+echo "== missing issue price (LM-573)"
+# A fixed-coupon lot with no issue price: at or above 100 takes the §171
+# premium path (§1272(c)(1), §1272(a)(7)), below 100 fails as today. The block
+# names the four unset cases and says TBILL and STRIPS never read an issue
+# price; TIPS and the Treasury FRN record the gap as by design; the ADR states
+# the ruling and no longer says "not yet ruled".
+scripts/checks/lm573-proto-comments.sh
+scripts/checks/lm573-proto-comments.test.sh
+
+echo "== lot cost basis comments (LM-574)"
+# lot_index is zero-based in request lot order, closed lots (open_quantity
+# unset or zero) are left out, the products are named and MbsInput is
+# ignored, the weighted sum and the all-or-nothing rule are stated, the ADR
+# says why lots are keyed by index, and, until LM-574 is on the merge base,
+# the ADJUSTED_COST_BASIS block is the merge base's.
+scripts/checks/lm574-proto-comments.sh
+scripts/checks/lm574-proto-comments.test.sh
 
 echo "== rust"
 (

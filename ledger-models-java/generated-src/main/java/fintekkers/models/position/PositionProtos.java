@@ -19,6 +19,11 @@ public final class PositionProtos {
   static final 
     com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
       internal_static_fintekkers_models_position_PositionProto_fieldAccessorTable;
+  static final com.google.protobuf.Descriptors.Descriptor
+    internal_static_fintekkers_models_position_PriceUsedProto_descriptor;
+  static final 
+    com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
+      internal_static_fintekkers_models_position_PriceUsedProto_fieldAccessorTable;
 
   public static com.google.protobuf.Descriptors.FileDescriptor
       getDescriptor() {
@@ -31,32 +36,45 @@ public final class PositionProtos {
       "\n)fintekkers/models/position/position.pr" +
       "oto\022\032fintekkers.models.position\032.fintekk" +
       "ers/models/position/position_util.proto\032" +
-      ")fintekkers/models/security/security.pro" +
-      "to\032(fintekkers/models/util/object_type.p" +
-      "roto\032$fintekkers/models/util/version.pro" +
-      "to\"\321\003\n\rPositionProto\022<\n\013object_type\030\001 \001(" +
-      "\0162\'.fintekkers.models.util.ObjectTypePro" +
-      "to\0225\n\007version\030\002 \001(\0132$.fintekkers.models." +
-      "util.VersionProto\022D\n\rposition_view\030\n \001(\016" +
-      "2-.fintekkers.models.position.PositionVi" +
-      "ewProto\022D\n\rposition_type\030\013 \001(\0162-.fintekk" +
-      "ers.models.position.PositionTypeProto\022=\n" +
-      "\010measures\030\024 \003(\0132+.fintekkers.models.posi" +
-      "tion.MeasureMapEntry\0229\n\006fields\030\025 \003(\0132).f" +
-      "intekkers.models.position.FieldMapEntry\022" +
-      "E\n\022reporting_currency\030\026 \001(\0132).fintekkers" +
-      ".models.security.SecurityProto*S\n\021Positi" +
-      "onViewProto\022\031\n\025UNKNOWN_POSITION_VIEW\020\000\022\020" +
-      "\n\014DEFAULT_VIEW\020\001\022\021\n\rSTRATEGY_VIEW\020\002*L\n\021P" +
-      "ositionTypeProto\022\031\n\025UNKNOWN_POSITION_TYP" +
-      "E\020\000\022\017\n\013TRANSACTION\020\001\022\013\n\007TAX_LOT\020\002B\022B\016Pos" +
-      "itionProtosP\001b\006proto3"
+      "*fintekkers/models/price/price_source.pr" +
+      "oto\032)fintekkers/models/security/security" +
+      ".proto\032*fintekkers/models/util/decimal_v" +
+      "alue.proto\032\'fintekkers/models/util/local" +
+      "_date.proto\032(fintekkers/models/util/obje" +
+      "ct_type.proto\032$fintekkers/models/util/ve" +
+      "rsion.proto\"\221\004\n\rPositionProto\022<\n\013object_" +
+      "type\030\001 \001(\0162\'.fintekkers.models.util.Obje" +
+      "ctTypeProto\0225\n\007version\030\002 \001(\0132$.fintekker" +
+      "s.models.util.VersionProto\022D\n\rposition_v" +
+      "iew\030\n \001(\0162-.fintekkers.models.position.P" +
+      "ositionViewProto\022D\n\rposition_type\030\013 \001(\0162" +
+      "-.fintekkers.models.position.PositionTyp" +
+      "eProto\022=\n\010measures\030\024 \003(\0132+.fintekkers.mo" +
+      "dels.position.MeasureMapEntry\0229\n\006fields\030" +
+      "\025 \003(\0132).fintekkers.models.position.Field" +
+      "MapEntry\022E\n\022reporting_currency\030\026 \001(\0132).f" +
+      "intekkers.models.security.SecurityProto\022" +
+      ">\n\nprice_used\030\027 \001(\0132*.fintekkers.models." +
+      "position.PriceUsedProto\"\304\001\n\016PriceUsedPro" +
+      "to\0228\n\005price\030\001 \001(\0132).fintekkers.models.ut" +
+      "il.DecimalValueProto\022=\n\rbusiness_date\030\002 " +
+      "\001(\0132&.fintekkers.models.util.LocalDatePr" +
+      "oto\0229\n\006source\030\003 \001(\0162).fintekkers.models." +
+      "price.PriceSourceProto*S\n\021PositionViewPr" +
+      "oto\022\031\n\025UNKNOWN_POSITION_VIEW\020\000\022\020\n\014DEFAUL" +
+      "T_VIEW\020\001\022\021\n\rSTRATEGY_VIEW\020\002*L\n\021PositionT" +
+      "ypeProto\022\031\n\025UNKNOWN_POSITION_TYPE\020\000\022\017\n\013T" +
+      "RANSACTION\020\001\022\013\n\007TAX_LOT\020\002B\022B\016PositionPro" +
+      "tosP\001b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
         new com.google.protobuf.Descriptors.FileDescriptor[] {
           fintekkers.models.position.PositionUtilProtos.getDescriptor(),
+          fintekkers.models.price.PriceSourceProtos.getDescriptor(),
           fintekkers.models.security.SecurityProtos.getDescriptor(),
+          fintekkers.models.util.DecimalValue.getDescriptor(),
+          fintekkers.models.util.LocalDate.getDescriptor(),
           fintekkers.models.util.ObjectTypeProtos.getDescriptor(),
           fintekkers.models.util.VersionProtos.getDescriptor(),
         });
@@ -65,9 +83,18 @@ public final class PositionProtos {
     internal_static_fintekkers_models_position_PositionProto_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_fintekkers_models_position_PositionProto_descriptor,
-        new java.lang.String[] { "ObjectType", "Version", "PositionView", "PositionType", "Measures", "Fields", "ReportingCurrency", });
+        new java.lang.String[] { "ObjectType", "Version", "PositionView", "PositionType", "Measures", "Fields", "ReportingCurrency", "PriceUsed", });
+    internal_static_fintekkers_models_position_PriceUsedProto_descriptor =
+      getDescriptor().getMessageTypes().get(1);
+    internal_static_fintekkers_models_position_PriceUsedProto_fieldAccessorTable = new
+      com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
+        internal_static_fintekkers_models_position_PriceUsedProto_descriptor,
+        new java.lang.String[] { "Price", "BusinessDate", "Source", });
     fintekkers.models.position.PositionUtilProtos.getDescriptor();
+    fintekkers.models.price.PriceSourceProtos.getDescriptor();
     fintekkers.models.security.SecurityProtos.getDescriptor();
+    fintekkers.models.util.DecimalValue.getDescriptor();
+    fintekkers.models.util.LocalDate.getDescriptor();
     fintekkers.models.util.ObjectTypeProtos.getDescriptor();
     fintekkers.models.util.VersionProtos.getDescriptor();
   }
