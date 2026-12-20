@@ -173,6 +173,56 @@ private static final long serialVersionUID = 0L;
     return sharesInIndex_ == null ? fintekkers.models.util.DecimalValue.DecimalValueProto.getDefaultInstance() : sharesInIndex_;
   }
 
+  public static final int SHARES_HELD_FIELD_NUMBER = 4;
+  private fintekkers.models.util.DecimalValue.DecimalValueProto sharesHeld_;
+  /**
+   * <pre>
+   * ETF owners only (LM-587). Shares of this constituent the fund held at the
+   * composition's effective_date. Look-through derived qty =
+   * ETF qty × shares_held ÷ SHARES_OUTSTANDING, where SHARES_OUTSTANDING is
+   * the ETF's metric read at the composition's effective_date, not the
+   * position date. Leave unset for index owners.
+   * </pre>
+   *
+   * <code>.fintekkers.models.util.DecimalValueProto shares_held = 4;</code>
+   * @return Whether the sharesHeld field is set.
+   */
+  @java.lang.Override
+  public boolean hasSharesHeld() {
+    return sharesHeld_ != null;
+  }
+  /**
+   * <pre>
+   * ETF owners only (LM-587). Shares of this constituent the fund held at the
+   * composition's effective_date. Look-through derived qty =
+   * ETF qty × shares_held ÷ SHARES_OUTSTANDING, where SHARES_OUTSTANDING is
+   * the ETF's metric read at the composition's effective_date, not the
+   * position date. Leave unset for index owners.
+   * </pre>
+   *
+   * <code>.fintekkers.models.util.DecimalValueProto shares_held = 4;</code>
+   * @return The sharesHeld.
+   */
+  @java.lang.Override
+  public fintekkers.models.util.DecimalValue.DecimalValueProto getSharesHeld() {
+    return sharesHeld_ == null ? fintekkers.models.util.DecimalValue.DecimalValueProto.getDefaultInstance() : sharesHeld_;
+  }
+  /**
+   * <pre>
+   * ETF owners only (LM-587). Shares of this constituent the fund held at the
+   * composition's effective_date. Look-through derived qty =
+   * ETF qty × shares_held ÷ SHARES_OUTSTANDING, where SHARES_OUTSTANDING is
+   * the ETF's metric read at the composition's effective_date, not the
+   * position date. Leave unset for index owners.
+   * </pre>
+   *
+   * <code>.fintekkers.models.util.DecimalValueProto shares_held = 4;</code>
+   */
+  @java.lang.Override
+  public fintekkers.models.util.DecimalValue.DecimalValueProtoOrBuilder getSharesHeldOrBuilder() {
+    return sharesHeld_ == null ? fintekkers.models.util.DecimalValue.DecimalValueProto.getDefaultInstance() : sharesHeld_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -196,6 +246,9 @@ private static final long serialVersionUID = 0L;
     if (sharesInIndex_ != null) {
       output.writeMessage(3, getSharesInIndex());
     }
+    if (sharesHeld_ != null) {
+      output.writeMessage(4, getSharesHeld());
+    }
     getUnknownFields().writeTo(output);
   }
 
@@ -216,6 +269,10 @@ private static final long serialVersionUID = 0L;
     if (sharesInIndex_ != null) {
       size += com.google.protobuf.CodedOutputStream
         .computeMessageSize(3, getSharesInIndex());
+    }
+    if (sharesHeld_ != null) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeMessageSize(4, getSharesHeld());
     }
     size += getUnknownFields().getSerializedSize();
     memoizedSize = size;
@@ -247,6 +304,11 @@ private static final long serialVersionUID = 0L;
       if (!getSharesInIndex()
           .equals(other.getSharesInIndex())) return false;
     }
+    if (hasSharesHeld() != other.hasSharesHeld()) return false;
+    if (hasSharesHeld()) {
+      if (!getSharesHeld()
+          .equals(other.getSharesHeld())) return false;
+    }
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -269,6 +331,10 @@ private static final long serialVersionUID = 0L;
     if (hasSharesInIndex()) {
       hash = (37 * hash) + SHARES_IN_INDEX_FIELD_NUMBER;
       hash = (53 * hash) + getSharesInIndex().hashCode();
+    }
+    if (hasSharesHeld()) {
+      hash = (37 * hash) + SHARES_HELD_FIELD_NUMBER;
+      hash = (53 * hash) + getSharesHeld().hashCode();
     }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
@@ -418,6 +484,11 @@ private static final long serialVersionUID = 0L;
         sharesInIndexBuilder_.dispose();
         sharesInIndexBuilder_ = null;
       }
+      sharesHeld_ = null;
+      if (sharesHeldBuilder_ != null) {
+        sharesHeldBuilder_.dispose();
+        sharesHeldBuilder_ = null;
+      }
       return this;
     }
 
@@ -465,6 +536,11 @@ private static final long serialVersionUID = 0L;
         result.sharesInIndex_ = sharesInIndexBuilder_ == null
             ? sharesInIndex_
             : sharesInIndexBuilder_.build();
+      }
+      if (((from_bitField0_ & 0x00000008) != 0)) {
+        result.sharesHeld_ = sharesHeldBuilder_ == null
+            ? sharesHeld_
+            : sharesHeldBuilder_.build();
       }
     }
 
@@ -521,6 +597,9 @@ private static final long serialVersionUID = 0L;
       if (other.hasSharesInIndex()) {
         mergeSharesInIndex(other.getSharesInIndex());
       }
+      if (other.hasSharesHeld()) {
+        mergeSharesHeld(other.getSharesHeld());
+      }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
       return this;
@@ -568,6 +647,13 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000004;
               break;
             } // case 26
+            case 34: {
+              input.readMessage(
+                  getSharesHeldFieldBuilder().getBuilder(),
+                  extensionRegistry);
+              bitField0_ |= 0x00000008;
+              break;
+            } // case 34
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -1084,6 +1170,197 @@ private static final long serialVersionUID = 0L;
         sharesInIndex_ = null;
       }
       return sharesInIndexBuilder_;
+    }
+
+    private fintekkers.models.util.DecimalValue.DecimalValueProto sharesHeld_;
+    private com.google.protobuf.SingleFieldBuilderV3<
+        fintekkers.models.util.DecimalValue.DecimalValueProto, fintekkers.models.util.DecimalValue.DecimalValueProto.Builder, fintekkers.models.util.DecimalValue.DecimalValueProtoOrBuilder> sharesHeldBuilder_;
+    /**
+     * <pre>
+     * ETF owners only (LM-587). Shares of this constituent the fund held at the
+     * composition's effective_date. Look-through derived qty =
+     * ETF qty × shares_held ÷ SHARES_OUTSTANDING, where SHARES_OUTSTANDING is
+     * the ETF's metric read at the composition's effective_date, not the
+     * position date. Leave unset for index owners.
+     * </pre>
+     *
+     * <code>.fintekkers.models.util.DecimalValueProto shares_held = 4;</code>
+     * @return Whether the sharesHeld field is set.
+     */
+    public boolean hasSharesHeld() {
+      return ((bitField0_ & 0x00000008) != 0);
+    }
+    /**
+     * <pre>
+     * ETF owners only (LM-587). Shares of this constituent the fund held at the
+     * composition's effective_date. Look-through derived qty =
+     * ETF qty × shares_held ÷ SHARES_OUTSTANDING, where SHARES_OUTSTANDING is
+     * the ETF's metric read at the composition's effective_date, not the
+     * position date. Leave unset for index owners.
+     * </pre>
+     *
+     * <code>.fintekkers.models.util.DecimalValueProto shares_held = 4;</code>
+     * @return The sharesHeld.
+     */
+    public fintekkers.models.util.DecimalValue.DecimalValueProto getSharesHeld() {
+      if (sharesHeldBuilder_ == null) {
+        return sharesHeld_ == null ? fintekkers.models.util.DecimalValue.DecimalValueProto.getDefaultInstance() : sharesHeld_;
+      } else {
+        return sharesHeldBuilder_.getMessage();
+      }
+    }
+    /**
+     * <pre>
+     * ETF owners only (LM-587). Shares of this constituent the fund held at the
+     * composition's effective_date. Look-through derived qty =
+     * ETF qty × shares_held ÷ SHARES_OUTSTANDING, where SHARES_OUTSTANDING is
+     * the ETF's metric read at the composition's effective_date, not the
+     * position date. Leave unset for index owners.
+     * </pre>
+     *
+     * <code>.fintekkers.models.util.DecimalValueProto shares_held = 4;</code>
+     */
+    public Builder setSharesHeld(fintekkers.models.util.DecimalValue.DecimalValueProto value) {
+      if (sharesHeldBuilder_ == null) {
+        if (value == null) {
+          throw new NullPointerException();
+        }
+        sharesHeld_ = value;
+      } else {
+        sharesHeldBuilder_.setMessage(value);
+      }
+      bitField0_ |= 0x00000008;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * ETF owners only (LM-587). Shares of this constituent the fund held at the
+     * composition's effective_date. Look-through derived qty =
+     * ETF qty × shares_held ÷ SHARES_OUTSTANDING, where SHARES_OUTSTANDING is
+     * the ETF's metric read at the composition's effective_date, not the
+     * position date. Leave unset for index owners.
+     * </pre>
+     *
+     * <code>.fintekkers.models.util.DecimalValueProto shares_held = 4;</code>
+     */
+    public Builder setSharesHeld(
+        fintekkers.models.util.DecimalValue.DecimalValueProto.Builder builderForValue) {
+      if (sharesHeldBuilder_ == null) {
+        sharesHeld_ = builderForValue.build();
+      } else {
+        sharesHeldBuilder_.setMessage(builderForValue.build());
+      }
+      bitField0_ |= 0x00000008;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * ETF owners only (LM-587). Shares of this constituent the fund held at the
+     * composition's effective_date. Look-through derived qty =
+     * ETF qty × shares_held ÷ SHARES_OUTSTANDING, where SHARES_OUTSTANDING is
+     * the ETF's metric read at the composition's effective_date, not the
+     * position date. Leave unset for index owners.
+     * </pre>
+     *
+     * <code>.fintekkers.models.util.DecimalValueProto shares_held = 4;</code>
+     */
+    public Builder mergeSharesHeld(fintekkers.models.util.DecimalValue.DecimalValueProto value) {
+      if (sharesHeldBuilder_ == null) {
+        if (((bitField0_ & 0x00000008) != 0) &&
+          sharesHeld_ != null &&
+          sharesHeld_ != fintekkers.models.util.DecimalValue.DecimalValueProto.getDefaultInstance()) {
+          getSharesHeldBuilder().mergeFrom(value);
+        } else {
+          sharesHeld_ = value;
+        }
+      } else {
+        sharesHeldBuilder_.mergeFrom(value);
+      }
+      bitField0_ |= 0x00000008;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * ETF owners only (LM-587). Shares of this constituent the fund held at the
+     * composition's effective_date. Look-through derived qty =
+     * ETF qty × shares_held ÷ SHARES_OUTSTANDING, where SHARES_OUTSTANDING is
+     * the ETF's metric read at the composition's effective_date, not the
+     * position date. Leave unset for index owners.
+     * </pre>
+     *
+     * <code>.fintekkers.models.util.DecimalValueProto shares_held = 4;</code>
+     */
+    public Builder clearSharesHeld() {
+      bitField0_ = (bitField0_ & ~0x00000008);
+      sharesHeld_ = null;
+      if (sharesHeldBuilder_ != null) {
+        sharesHeldBuilder_.dispose();
+        sharesHeldBuilder_ = null;
+      }
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * ETF owners only (LM-587). Shares of this constituent the fund held at the
+     * composition's effective_date. Look-through derived qty =
+     * ETF qty × shares_held ÷ SHARES_OUTSTANDING, where SHARES_OUTSTANDING is
+     * the ETF's metric read at the composition's effective_date, not the
+     * position date. Leave unset for index owners.
+     * </pre>
+     *
+     * <code>.fintekkers.models.util.DecimalValueProto shares_held = 4;</code>
+     */
+    public fintekkers.models.util.DecimalValue.DecimalValueProto.Builder getSharesHeldBuilder() {
+      bitField0_ |= 0x00000008;
+      onChanged();
+      return getSharesHeldFieldBuilder().getBuilder();
+    }
+    /**
+     * <pre>
+     * ETF owners only (LM-587). Shares of this constituent the fund held at the
+     * composition's effective_date. Look-through derived qty =
+     * ETF qty × shares_held ÷ SHARES_OUTSTANDING, where SHARES_OUTSTANDING is
+     * the ETF's metric read at the composition's effective_date, not the
+     * position date. Leave unset for index owners.
+     * </pre>
+     *
+     * <code>.fintekkers.models.util.DecimalValueProto shares_held = 4;</code>
+     */
+    public fintekkers.models.util.DecimalValue.DecimalValueProtoOrBuilder getSharesHeldOrBuilder() {
+      if (sharesHeldBuilder_ != null) {
+        return sharesHeldBuilder_.getMessageOrBuilder();
+      } else {
+        return sharesHeld_ == null ?
+            fintekkers.models.util.DecimalValue.DecimalValueProto.getDefaultInstance() : sharesHeld_;
+      }
+    }
+    /**
+     * <pre>
+     * ETF owners only (LM-587). Shares of this constituent the fund held at the
+     * composition's effective_date. Look-through derived qty =
+     * ETF qty × shares_held ÷ SHARES_OUTSTANDING, where SHARES_OUTSTANDING is
+     * the ETF's metric read at the composition's effective_date, not the
+     * position date. Leave unset for index owners.
+     * </pre>
+     *
+     * <code>.fintekkers.models.util.DecimalValueProto shares_held = 4;</code>
+     */
+    private com.google.protobuf.SingleFieldBuilderV3<
+        fintekkers.models.util.DecimalValue.DecimalValueProto, fintekkers.models.util.DecimalValue.DecimalValueProto.Builder, fintekkers.models.util.DecimalValue.DecimalValueProtoOrBuilder> 
+        getSharesHeldFieldBuilder() {
+      if (sharesHeldBuilder_ == null) {
+        sharesHeldBuilder_ = new com.google.protobuf.SingleFieldBuilderV3<
+            fintekkers.models.util.DecimalValue.DecimalValueProto, fintekkers.models.util.DecimalValue.DecimalValueProto.Builder, fintekkers.models.util.DecimalValue.DecimalValueProtoOrBuilder>(
+                getSharesHeld(),
+                getParentForChildren(),
+                isClean());
+        sharesHeld_ = null;
+      }
+      return sharesHeldBuilder_;
     }
     @java.lang.Override
     public final Builder setUnknownFields(

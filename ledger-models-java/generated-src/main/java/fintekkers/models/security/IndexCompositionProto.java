@@ -16,6 +16,12 @@ package fintekkers.models.security;
  * The effective_date field marks the business date the new composition took effect.
  * To find the composition active on a given date D, query for the most recent
  * record where effective_date &lt;= D.
+ * ETF holdings (LM-587): the same message holds a fund's holdings when
+ * index_security is an ETF. Each constituent then sets shares_held, the
+ * shares the fund held at effective_date, and the same effective_date &lt;= D
+ * lookup finds the holdings for a position date D. Position look-through
+ * (QueryPositionRequestProto.lookthrough) reads it; see
+ * docs/adr/etf_lookthrough.md.
  * </pre>
  *
  * Protobuf type {@code fintekkers.models.security.IndexCompositionProto}
@@ -235,7 +241,8 @@ private static final long serialVersionUID = 0L;
   private fintekkers.models.security.SecurityProto indexSecurity_;
   /**
    * <pre>
-   * The index security this composition belongs to (EQUITY_INDEX type).
+   * The security this composition belongs to: an index (EQUITY_INDEX type),
+   * or a fund (ETF type, ProductTypeProto.ETF), whose holdings it lists.
    * Typically is_link = true; resolve via SecurityService.GetByIds.
    * </pre>
    *
@@ -248,7 +255,8 @@ private static final long serialVersionUID = 0L;
   }
   /**
    * <pre>
-   * The index security this composition belongs to (EQUITY_INDEX type).
+   * The security this composition belongs to: an index (EQUITY_INDEX type),
+   * or a fund (ETF type, ProductTypeProto.ETF), whose holdings it lists.
    * Typically is_link = true; resolve via SecurityService.GetByIds.
    * </pre>
    *
@@ -261,7 +269,8 @@ private static final long serialVersionUID = 0L;
   }
   /**
    * <pre>
-   * The index security this composition belongs to (EQUITY_INDEX type).
+   * The security this composition belongs to: an index (EQUITY_INDEX type),
+   * or a fund (ETF type, ProductTypeProto.ETF), whose holdings it lists.
    * Typically is_link = true; resolve via SecurityService.GetByIds.
    * </pre>
    *
@@ -798,6 +807,12 @@ private static final long serialVersionUID = 0L;
    * The effective_date field marks the business date the new composition took effect.
    * To find the composition active on a given date D, query for the most recent
    * record where effective_date &lt;= D.
+   * ETF holdings (LM-587): the same message holds a fund's holdings when
+   * index_security is an ETF. Each constituent then sets shares_held, the
+   * shares the fund held at effective_date, and the same effective_date &lt;= D
+   * lookup finds the holdings for a position date D. Position look-through
+   * (QueryPositionRequestProto.lookthrough) reads it; see
+   * docs/adr/etf_lookthrough.md.
    * </pre>
    *
    * Protobuf type {@code fintekkers.models.security.IndexCompositionProto}
@@ -1933,7 +1948,8 @@ private static final long serialVersionUID = 0L;
         fintekkers.models.security.SecurityProto, fintekkers.models.security.SecurityProto.Builder, fintekkers.models.security.SecurityProtoOrBuilder> indexSecurityBuilder_;
     /**
      * <pre>
-     * The index security this composition belongs to (EQUITY_INDEX type).
+     * The security this composition belongs to: an index (EQUITY_INDEX type),
+     * or a fund (ETF type, ProductTypeProto.ETF), whose holdings it lists.
      * Typically is_link = true; resolve via SecurityService.GetByIds.
      * </pre>
      *
@@ -1945,7 +1961,8 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The index security this composition belongs to (EQUITY_INDEX type).
+     * The security this composition belongs to: an index (EQUITY_INDEX type),
+     * or a fund (ETF type, ProductTypeProto.ETF), whose holdings it lists.
      * Typically is_link = true; resolve via SecurityService.GetByIds.
      * </pre>
      *
@@ -1961,7 +1978,8 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The index security this composition belongs to (EQUITY_INDEX type).
+     * The security this composition belongs to: an index (EQUITY_INDEX type),
+     * or a fund (ETF type, ProductTypeProto.ETF), whose holdings it lists.
      * Typically is_link = true; resolve via SecurityService.GetByIds.
      * </pre>
      *
@@ -1982,7 +2000,8 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The index security this composition belongs to (EQUITY_INDEX type).
+     * The security this composition belongs to: an index (EQUITY_INDEX type),
+     * or a fund (ETF type, ProductTypeProto.ETF), whose holdings it lists.
      * Typically is_link = true; resolve via SecurityService.GetByIds.
      * </pre>
      *
@@ -2001,7 +2020,8 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The index security this composition belongs to (EQUITY_INDEX type).
+     * The security this composition belongs to: an index (EQUITY_INDEX type),
+     * or a fund (ETF type, ProductTypeProto.ETF), whose holdings it lists.
      * Typically is_link = true; resolve via SecurityService.GetByIds.
      * </pre>
      *
@@ -2025,7 +2045,8 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The index security this composition belongs to (EQUITY_INDEX type).
+     * The security this composition belongs to: an index (EQUITY_INDEX type),
+     * or a fund (ETF type, ProductTypeProto.ETF), whose holdings it lists.
      * Typically is_link = true; resolve via SecurityService.GetByIds.
      * </pre>
      *
@@ -2043,7 +2064,8 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The index security this composition belongs to (EQUITY_INDEX type).
+     * The security this composition belongs to: an index (EQUITY_INDEX type),
+     * or a fund (ETF type, ProductTypeProto.ETF), whose holdings it lists.
      * Typically is_link = true; resolve via SecurityService.GetByIds.
      * </pre>
      *
@@ -2056,7 +2078,8 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The index security this composition belongs to (EQUITY_INDEX type).
+     * The security this composition belongs to: an index (EQUITY_INDEX type),
+     * or a fund (ETF type, ProductTypeProto.ETF), whose holdings it lists.
      * Typically is_link = true; resolve via SecurityService.GetByIds.
      * </pre>
      *
@@ -2072,7 +2095,8 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The index security this composition belongs to (EQUITY_INDEX type).
+     * The security this composition belongs to: an index (EQUITY_INDEX type),
+     * or a fund (ETF type, ProductTypeProto.ETF), whose holdings it lists.
      * Typically is_link = true; resolve via SecurityService.GetByIds.
      * </pre>
      *

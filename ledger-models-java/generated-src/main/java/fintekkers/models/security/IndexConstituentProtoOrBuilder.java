@@ -99,4 +99,43 @@ public interface IndexConstituentProtoOrBuilder extends
    * <code>.fintekkers.models.util.DecimalValueProto shares_in_index = 3;</code>
    */
   fintekkers.models.util.DecimalValue.DecimalValueProtoOrBuilder getSharesInIndexOrBuilder();
+
+  /**
+   * <pre>
+   * ETF owners only (LM-587). Shares of this constituent the fund held at the
+   * composition's effective_date. Look-through derived qty =
+   * ETF qty × shares_held ÷ SHARES_OUTSTANDING, where SHARES_OUTSTANDING is
+   * the ETF's metric read at the composition's effective_date, not the
+   * position date. Leave unset for index owners.
+   * </pre>
+   *
+   * <code>.fintekkers.models.util.DecimalValueProto shares_held = 4;</code>
+   * @return Whether the sharesHeld field is set.
+   */
+  boolean hasSharesHeld();
+  /**
+   * <pre>
+   * ETF owners only (LM-587). Shares of this constituent the fund held at the
+   * composition's effective_date. Look-through derived qty =
+   * ETF qty × shares_held ÷ SHARES_OUTSTANDING, where SHARES_OUTSTANDING is
+   * the ETF's metric read at the composition's effective_date, not the
+   * position date. Leave unset for index owners.
+   * </pre>
+   *
+   * <code>.fintekkers.models.util.DecimalValueProto shares_held = 4;</code>
+   * @return The sharesHeld.
+   */
+  fintekkers.models.util.DecimalValue.DecimalValueProto getSharesHeld();
+  /**
+   * <pre>
+   * ETF owners only (LM-587). Shares of this constituent the fund held at the
+   * composition's effective_date. Look-through derived qty =
+   * ETF qty × shares_held ÷ SHARES_OUTSTANDING, where SHARES_OUTSTANDING is
+   * the ETF's metric read at the composition's effective_date, not the
+   * position date. Leave unset for index owners.
+   * </pre>
+   *
+   * <code>.fintekkers.models.util.DecimalValueProto shares_held = 4;</code>
+   */
+  fintekkers.models.util.DecimalValue.DecimalValueProtoOrBuilder getSharesHeldOrBuilder();
 }

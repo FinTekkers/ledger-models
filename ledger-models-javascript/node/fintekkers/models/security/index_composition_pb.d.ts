@@ -109,6 +109,11 @@ export class IndexConstituentProto extends jspb.Message {
     getSharesInIndex(): fintekkers_models_util_decimal_value_pb.DecimalValueProto | undefined;
     setSharesInIndex(value?: fintekkers_models_util_decimal_value_pb.DecimalValueProto): IndexConstituentProto;
 
+    hasSharesHeld(): boolean;
+    clearSharesHeld(): void;
+    getSharesHeld(): fintekkers_models_util_decimal_value_pb.DecimalValueProto | undefined;
+    setSharesHeld(value?: fintekkers_models_util_decimal_value_pb.DecimalValueProto): IndexConstituentProto;
+
     serializeBinary(): Uint8Array;
     toObject(includeInstance?: boolean): IndexConstituentProto.AsObject;
     static toObject(includeInstance: boolean, msg: IndexConstituentProto): IndexConstituentProto.AsObject;
@@ -124,5 +129,6 @@ export namespace IndexConstituentProto {
         security?: fintekkers_models_security_security_pb.SecurityProto.AsObject,
         weight?: fintekkers_models_util_decimal_value_pb.DecimalValueProto.AsObject,
         sharesInIndex?: fintekkers_models_util_decimal_value_pb.DecimalValueProto.AsObject,
+        sharesHeld?: fintekkers_models_util_decimal_value_pb.DecimalValueProto.AsObject,
     }
 }

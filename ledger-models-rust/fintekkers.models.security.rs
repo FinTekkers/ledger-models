@@ -915,6 +915,13 @@ impl AssetClassProto {
 /// The effective_date field marks the business date the new composition took effect.
 /// To find the composition active on a given date D, query for the most recent
 /// record where effective_date <= D.
+///
+/// ETF holdings (LM-587): the same message holds a fund's holdings when
+/// index_security is an ETF. Each constituent then sets shares_held, the
+/// shares the fund held at effective_date, and the same effective_date <= D
+/// lookup finds the holdings for a position date D. Position look-through
+/// (QueryPositionRequestProto.lookthrough) reads it; see
+/// docs/adr/etf_lookthrough.md.
 #[allow(clippy::derive_partial_eq_without_eq)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct IndexCompositionProto {
@@ -933,7 +940,8 @@ pub struct IndexCompositionProto {
     pub valid_from: ::core::option::Option<super::util::LocalTimestampProto>,
     #[prost(message, optional, tag = "9")]
     pub valid_to: ::core::option::Option<super::util::LocalTimestampProto>,
-    /// The index security this composition belongs to (EQUITY_INDEX type).
+    /// The security this composition belongs to: an index (EQUITY_INDEX type),
+    /// or a fund (ETF type, ProductTypeProto.ETF), whose holdings it lists.
     /// Typically is_link = true; resolve via SecurityService.GetByIds.
     #[prost(message, optional, tag = "10")]
     pub index_security: ::core::option::Option<SecurityProto>,
@@ -971,6 +979,13 @@ pub struct IndexConstituentProto {
     /// For non-price-weighted indices, leave unset; use weight instead.
     #[prost(message, optional, tag = "3")]
     pub shares_in_index: ::core::option::Option<super::util::DecimalValueProto>,
+    /// ETF owners only (LM-587). Shares of this constituent the fund held at the
+    /// composition's effective_date. Look-through derived qty =
+    /// ETF qty × shares_held ÷ SHARES_OUTSTANDING, where SHARES_OUTSTANDING is
+    /// the ETF's metric read at the composition's effective_date, not the
+    /// position date. Leave unset for index owners.
+    #[prost(message, optional, tag = "4")]
+    pub shares_held: ::core::option::Option<super::util::DecimalValueProto>,
 }
 /// A per-security metric observed on a date, such as a fund's shares
 /// outstanding (LM-484). Each value's comment is the spec for its units. See

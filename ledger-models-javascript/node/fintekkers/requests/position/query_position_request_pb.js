@@ -106,7 +106,8 @@ proto.fintekkers.requests.position.QueryPositionRequestProto.toObject = function
     fieldsList: (f = jspb.Message.getRepeatedField(msg, 30)) == null ? undefined : f,
     measuresList: (f = jspb.Message.getRepeatedField(msg, 31)) == null ? undefined : f,
     filterFields: (f = msg.getFilterFields()) && fintekkers_models_position_position_filter_pb.PositionFilterProto.toObject(includeInstance, f),
-    asOf: (f = msg.getAsOf()) && fintekkers_models_util_local_timestamp_pb.LocalTimestampProto.toObject(includeInstance, f)
+    asOf: (f = msg.getAsOf()) && fintekkers_models_util_local_timestamp_pb.LocalTimestampProto.toObject(includeInstance, f),
+    lookthrough: jspb.Message.getBooleanFieldWithDefault(msg, 34, false)
   };
 
   if (includeInstance) {
@@ -185,6 +186,10 @@ proto.fintekkers.requests.position.QueryPositionRequestProto.deserializeBinaryFr
       var value = new fintekkers_models_util_local_timestamp_pb.LocalTimestampProto;
       reader.readMessage(value,fintekkers_models_util_local_timestamp_pb.LocalTimestampProto.deserializeBinaryFromReader);
       msg.setAsOf(value);
+      break;
+    case 34:
+      var value = /** @type {boolean} */ (reader.readBool());
+      msg.setLookthrough(value);
       break;
     default:
       reader.skipField();
@@ -279,6 +284,13 @@ proto.fintekkers.requests.position.QueryPositionRequestProto.serializeBinaryToWr
       33,
       f,
       fintekkers_models_util_local_timestamp_pb.LocalTimestampProto.serializeBinaryToWriter
+    );
+  }
+  f = message.getLookthrough();
+  if (f) {
+    writer.writeBool(
+      34,
+      f
     );
   }
 };
@@ -538,6 +550,24 @@ proto.fintekkers.requests.position.QueryPositionRequestProto.prototype.clearAsOf
  */
 proto.fintekkers.requests.position.QueryPositionRequestProto.prototype.hasAsOf = function() {
   return jspb.Message.getField(this, 33) != null;
+};
+
+
+/**
+ * optional bool lookthrough = 34;
+ * @return {boolean}
+ */
+proto.fintekkers.requests.position.QueryPositionRequestProto.prototype.getLookthrough = function() {
+  return /** @type {boolean} */ (jspb.Message.getBooleanFieldWithDefault(this, 34, false));
+};
+
+
+/**
+ * @param {boolean} value
+ * @return {!proto.fintekkers.requests.position.QueryPositionRequestProto} returns this
+ */
+proto.fintekkers.requests.position.QueryPositionRequestProto.prototype.setLookthrough = function(value) {
+  return jspb.Message.setProto3BooleanField(this, 34, value);
 };
 
 

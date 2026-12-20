@@ -38,7 +38,7 @@ public final class QueryPositionRequestProtos {
       "els/util/local_timestamp.proto\032(fintekke" +
       "rs/requests/util/operation.proto\032(fintek" +
       "kers/models/util/object_type.proto\032$fint" +
-      "ekkers/models/util/version.proto\"\341\004\n\031Que" +
+      "ekkers/models/util/version.proto\"\366\004\n\031Que" +
       "ryPositionRequestProto\022<\n\013object_type\030\001 " +
       "\001(\0162\'.fintekkers.models.util.ObjectTypeP" +
       "roto\0225\n\007version\030\002 \001(\0132$.fintekkers.model" +
@@ -54,8 +54,8 @@ public final class QueryPositionRequestProtos {
       "er_fields\030  \001(\0132/.fintekkers.models.posi" +
       "tion.PositionFilterProto\022:\n\005as_of\030! \001(\0132" +
       "+.fintekkers.models.util.LocalTimestampP" +
-      "rotoB\036B\032QueryPositionRequestProtosP\001b\006pr" +
-      "oto3"
+      "roto\022\023\n\013lookthrough\030\" \001(\010B\036B\032QueryPositi" +
+      "onRequestProtosP\001b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -74,7 +74,7 @@ public final class QueryPositionRequestProtos {
     internal_static_fintekkers_requests_position_QueryPositionRequestProto_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_fintekkers_requests_position_QueryPositionRequestProto_descriptor,
-        new java.lang.String[] { "ObjectType", "Version", "OperationType", "PositionType", "PositionView", "Fields", "Measures", "FilterFields", "AsOf", });
+        new java.lang.String[] { "ObjectType", "Version", "OperationType", "PositionType", "PositionView", "Fields", "Measures", "FilterFields", "AsOf", "Lookthrough", });
     fintekkers.models.position.FieldProtos.getDescriptor();
     fintekkers.models.position.MeasureProtos.getDescriptor();
     fintekkers.models.position.PositionProtos.getDescriptor();

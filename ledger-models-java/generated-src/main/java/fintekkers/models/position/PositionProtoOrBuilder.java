@@ -174,4 +174,46 @@ public interface PositionProtoOrBuilder extends
    * <code>.fintekkers.models.position.PriceUsedProto price_used = 23;</code>
    */
   fintekkers.models.position.PriceUsedProtoOrBuilder getPriceUsedOrBuilder();
+
+  /**
+   * <pre>
+   * ETF look-through tag (LM-587). Set on every row only when the request has
+   * QueryPositionRequestProto.lookthrough = true; unset otherwise, so
+   * responses without look-through are unchanged. Tag 24, because LM-585
+   * took 23 for price_used. Derived lines never carry
+   * P&amp;L or cost basis: they belong to the ETF lot. See
+   * QueryPositionRequestProto.lookthrough for the method.
+   * </pre>
+   *
+   * <code>.fintekkers.models.position.PositionLookthroughProto lookthrough = 24;</code>
+   * @return Whether the lookthrough field is set.
+   */
+  boolean hasLookthrough();
+  /**
+   * <pre>
+   * ETF look-through tag (LM-587). Set on every row only when the request has
+   * QueryPositionRequestProto.lookthrough = true; unset otherwise, so
+   * responses without look-through are unchanged. Tag 24, because LM-585
+   * took 23 for price_used. Derived lines never carry
+   * P&amp;L or cost basis: they belong to the ETF lot. See
+   * QueryPositionRequestProto.lookthrough for the method.
+   * </pre>
+   *
+   * <code>.fintekkers.models.position.PositionLookthroughProto lookthrough = 24;</code>
+   * @return The lookthrough.
+   */
+  fintekkers.models.position.PositionLookthroughProto getLookthrough();
+  /**
+   * <pre>
+   * ETF look-through tag (LM-587). Set on every row only when the request has
+   * QueryPositionRequestProto.lookthrough = true; unset otherwise, so
+   * responses without look-through are unchanged. Tag 24, because LM-585
+   * took 23 for price_used. Derived lines never carry
+   * P&amp;L or cost basis: they belong to the ETF lot. See
+   * QueryPositionRequestProto.lookthrough for the method.
+   * </pre>
+   *
+   * <code>.fintekkers.models.position.PositionLookthroughProto lookthrough = 24;</code>
+   */
+  fintekkers.models.position.PositionLookthroughProtoOrBuilder getLookthroughOrBuilder();
 }
