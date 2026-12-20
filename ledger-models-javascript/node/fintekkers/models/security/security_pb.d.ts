@@ -19,6 +19,7 @@ import * as fintekkers_models_security_security_quantity_type_pb from "../../../
 import * as fintekkers_models_security_coupon_frequency_pb from "../../../fintekkers/models/security/coupon_frequency_pb";
 import * as fintekkers_models_security_coupon_type_pb from "../../../fintekkers/models/security/coupon_type_pb";
 import * as fintekkers_models_security_day_count_convention_pb from "../../../fintekkers/models/security/day_count_convention_pb";
+import * as fintekkers_models_security_mbs_program_pb from "../../../fintekkers/models/security/mbs_program_pb";
 import * as fintekkers_models_security_index_index_type_pb from "../../../fintekkers/models/security/index/index_type_pb";
 import * as fintekkers_models_util_object_type_pb from "../../../fintekkers/models/util/object_type_pb";
 import * as fintekkers_models_util_version_pb from "../../../fintekkers/models/util/version_pb";
@@ -345,6 +346,8 @@ export class MbsExtensionProto extends jspb.Message {
     clearPsaSpeed(): void;
     getPsaSpeed(): fintekkers_models_util_decimal_value_pb.DecimalValueProto | undefined;
     setPsaSpeed(value?: fintekkers_models_util_decimal_value_pb.DecimalValueProto): MbsExtensionProto;
+    getProgram(): fintekkers_models_security_mbs_program_pb.MbsProgramProto;
+    setProgram(value: fintekkers_models_security_mbs_program_pb.MbsProgramProto): MbsExtensionProto;
 
     serializeBinary(): Uint8Array;
     toObject(includeInstance?: boolean): MbsExtensionProto.AsObject;
@@ -367,6 +370,7 @@ export namespace MbsExtensionProto {
         originalFaceValue?: fintekkers_models_util_decimal_value_pb.DecimalValueProto.AsObject,
         currentUpb?: fintekkers_models_util_decimal_value_pb.DecimalValueProto.AsObject,
         psaSpeed?: fintekkers_models_util_decimal_value_pb.DecimalValueProto.AsObject,
+        program: fintekkers_models_security_mbs_program_pb.MbsProgramProto,
     }
 }
 

@@ -6,6 +6,7 @@ import common.models.security.*;
 import fintekkers.models.security.CouponFrequencyProto;
 import fintekkers.models.security.CouponTypeProto;
 import fintekkers.models.security.MbsExtensionProto;
+import fintekkers.models.security.MbsProgramProto;
 import fintekkers.models.security.ProductTypeProto;
 import fintekkers.models.security.SecurityProto;
 import fintekkers.models.security.bond.AgencyProto;
@@ -65,6 +66,28 @@ public class MortgageBackedSecurity extends BondSecurity {
         SecurityProto proto = getSecurityProto();
         if (proto == null || !proto.hasMbsExtension()) return AgencyProto.AGENCY_UNKNOWN;
         return proto.getMbsExtension().getAgency();
+    }
+
+    /**
+     * Agency MBS program (UMBS / FNMA / FHLMC_GOLD / GNMA_I / GNMA_II, LM-588).
+     * Reads from the stashed proto's {@code mbs_extension.program};
+     * {@code UNKNOWN_MBS_PROGRAM} when unset. Never derived from the agency.
+     */
+    public MbsProgramProto getProgram() {
+        SecurityProto proto = getSecurityProto();
+        if (proto == null || !proto.hasMbsExtension()) return MbsProgramProto.UNKNOWN_MBS_PROGRAM;
+        return proto.getMbsExtension().getProgram();
+    }
+
+    /**
+     * The program's payment delay, record-date rule and day count from
+     * hierarchy.json, via {@link MbsPrograms#forSecurity}.
+     *
+     * @throws common.models.errors.ModelValidationException when the program
+     *         is unset, unknown or has no row; there is no agency fallback
+     */
+    public MbsPrograms.Convention getProgramConvention() {
+        return MbsPrograms.forSecurity(getSecurityProto());
     }
 
     /**

@@ -49,6 +49,8 @@ var fintekkers_models_security_coupon_type_pb = require('../../../fintekkers/mod
 goog.object.extend(proto, fintekkers_models_security_coupon_type_pb);
 var fintekkers_models_security_day_count_convention_pb = require('../../../fintekkers/models/security/day_count_convention_pb.js');
 goog.object.extend(proto, fintekkers_models_security_day_count_convention_pb);
+var fintekkers_models_security_mbs_program_pb = require('../../../fintekkers/models/security/mbs_program_pb.js');
+goog.object.extend(proto, fintekkers_models_security_mbs_program_pb);
 var fintekkers_models_security_index_index_type_pb = require('../../../fintekkers/models/security/index/index_type_pb.js');
 goog.object.extend(proto, fintekkers_models_security_index_index_type_pb);
 var fintekkers_models_util_object_type_pb = require('../../../fintekkers/models/util/object_type_pb.js');
@@ -2589,7 +2591,8 @@ proto.fintekkers.models.security.MbsExtensionProto.toObject = function(includeIn
     currentFactor: (f = msg.getCurrentFactor()) && fintekkers_models_util_decimal_value_pb.DecimalValueProto.toObject(includeInstance, f),
     originalFaceValue: (f = msg.getOriginalFaceValue()) && fintekkers_models_util_decimal_value_pb.DecimalValueProto.toObject(includeInstance, f),
     currentUpb: (f = msg.getCurrentUpb()) && fintekkers_models_util_decimal_value_pb.DecimalValueProto.toObject(includeInstance, f),
-    psaSpeed: (f = msg.getPsaSpeed()) && fintekkers_models_util_decimal_value_pb.DecimalValueProto.toObject(includeInstance, f)
+    psaSpeed: (f = msg.getPsaSpeed()) && fintekkers_models_util_decimal_value_pb.DecimalValueProto.toObject(includeInstance, f),
+    program: jspb.Message.getFieldWithDefault(msg, 10, 0)
   };
 
   if (includeInstance) {
@@ -2667,6 +2670,10 @@ proto.fintekkers.models.security.MbsExtensionProto.deserializeBinaryFromReader =
       var value = new fintekkers_models_util_decimal_value_pb.DecimalValueProto;
       reader.readMessage(value,fintekkers_models_util_decimal_value_pb.DecimalValueProto.deserializeBinaryFromReader);
       msg.setPsaSpeed(value);
+      break;
+    case 10:
+      var value = /** @type {!proto.fintekkers.models.security.MbsProgramProto} */ (reader.readEnum());
+      msg.setProgram(value);
       break;
     default:
       reader.skipField();
@@ -2764,6 +2771,13 @@ proto.fintekkers.models.security.MbsExtensionProto.serializeBinaryToWriter = fun
       9,
       f,
       fintekkers_models_util_decimal_value_pb.DecimalValueProto.serializeBinaryToWriter
+    );
+  }
+  f = message.getProgram();
+  if (f !== 0.0) {
+    writer.writeEnum(
+      10,
+      f
     );
   }
 };
@@ -3042,6 +3056,24 @@ proto.fintekkers.models.security.MbsExtensionProto.prototype.clearPsaSpeed = fun
  */
 proto.fintekkers.models.security.MbsExtensionProto.prototype.hasPsaSpeed = function() {
   return jspb.Message.getField(this, 9) != null;
+};
+
+
+/**
+ * optional MbsProgramProto program = 10;
+ * @return {!proto.fintekkers.models.security.MbsProgramProto}
+ */
+proto.fintekkers.models.security.MbsExtensionProto.prototype.getProgram = function() {
+  return /** @type {!proto.fintekkers.models.security.MbsProgramProto} */ (jspb.Message.getFieldWithDefault(this, 10, 0));
+};
+
+
+/**
+ * @param {!proto.fintekkers.models.security.MbsProgramProto} value
+ * @return {!proto.fintekkers.models.security.MbsExtensionProto} returns this
+ */
+proto.fintekkers.models.security.MbsExtensionProto.prototype.setProgram = function(value) {
+  return jspb.Message.setProto3EnumField(this, 10, value);
 };
 
 

@@ -25,6 +25,7 @@ private static final long serialVersionUID = 0L;
   private MbsExtensionProto() {
     poolNumber_ = "";
     agency_ = 0;
+    program_ = 0;
   }
 
   @java.lang.Override
@@ -368,6 +369,42 @@ private static final long serialVersionUID = 0L;
     return psaSpeed_ == null ? fintekkers.models.util.DecimalValue.DecimalValueProto.getDefaultInstance() : psaSpeed_;
   }
 
+  public static final int PROGRAM_FIELD_NUMBER = 10;
+  private int program_ = 0;
+  /**
+   * <pre>
+   * The agency MBS program of the pool (LM-588). It picks the payment delay,
+   * record date and day count from hierarchy.json mbs_program_conventions.
+   * Required: unset (UNKNOWN_MBS_PROGRAM) or a value with no table row is a
+   * typed input error. agency is never a fallback: UMBS has two issuers, and
+   * GNMA I and GNMA II have different delays. See
+   * docs/adr/mbs_program_conventions.md.
+   * </pre>
+   *
+   * <code>.fintekkers.models.security.MbsProgramProto program = 10;</code>
+   * @return The enum numeric value on the wire for program.
+   */
+  @java.lang.Override public int getProgramValue() {
+    return program_;
+  }
+  /**
+   * <pre>
+   * The agency MBS program of the pool (LM-588). It picks the payment delay,
+   * record date and day count from hierarchy.json mbs_program_conventions.
+   * Required: unset (UNKNOWN_MBS_PROGRAM) or a value with no table row is a
+   * typed input error. agency is never a fallback: UMBS has two issuers, and
+   * GNMA I and GNMA II have different delays. See
+   * docs/adr/mbs_program_conventions.md.
+   * </pre>
+   *
+   * <code>.fintekkers.models.security.MbsProgramProto program = 10;</code>
+   * @return The program.
+   */
+  @java.lang.Override public fintekkers.models.security.MbsProgramProto getProgram() {
+    fintekkers.models.security.MbsProgramProto result = fintekkers.models.security.MbsProgramProto.forNumber(program_);
+    return result == null ? fintekkers.models.security.MbsProgramProto.UNRECOGNIZED : result;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -408,6 +445,9 @@ private static final long serialVersionUID = 0L;
     }
     if (psaSpeed_ != null) {
       output.writeMessage(9, getPsaSpeed());
+    }
+    if (program_ != fintekkers.models.security.MbsProgramProto.UNKNOWN_MBS_PROGRAM.getNumber()) {
+      output.writeEnum(10, program_);
     }
     getUnknownFields().writeTo(output);
   }
@@ -452,6 +492,10 @@ private static final long serialVersionUID = 0L;
     if (psaSpeed_ != null) {
       size += com.google.protobuf.CodedOutputStream
         .computeMessageSize(9, getPsaSpeed());
+    }
+    if (program_ != fintekkers.models.security.MbsProgramProto.UNKNOWN_MBS_PROGRAM.getNumber()) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeEnumSize(10, program_);
     }
     size += getUnknownFields().getSerializedSize();
     memoizedSize = size;
@@ -503,6 +547,7 @@ private static final long serialVersionUID = 0L;
       if (!getPsaSpeed()
           .equals(other.getPsaSpeed())) return false;
     }
+    if (program_ != other.program_) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -544,6 +589,8 @@ private static final long serialVersionUID = 0L;
       hash = (37 * hash) + PSA_SPEED_FIELD_NUMBER;
       hash = (53 * hash) + getPsaSpeed().hashCode();
     }
+    hash = (37 * hash) + PROGRAM_FIELD_NUMBER;
+    hash = (53 * hash) + program_;
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -713,6 +760,7 @@ private static final long serialVersionUID = 0L;
         psaSpeedBuilder_.dispose();
         psaSpeedBuilder_ = null;
       }
+      program_ = 0;
       return this;
     }
 
@@ -784,6 +832,9 @@ private static final long serialVersionUID = 0L;
         result.psaSpeed_ = psaSpeedBuilder_ == null
             ? psaSpeed_
             : psaSpeedBuilder_.build();
+      }
+      if (((from_bitField0_ & 0x00000200) != 0)) {
+        result.program_ = program_;
       }
     }
 
@@ -859,6 +910,9 @@ private static final long serialVersionUID = 0L;
       }
       if (other.hasPsaSpeed()) {
         mergePsaSpeed(other.getPsaSpeed());
+      }
+      if (other.program_ != 0) {
+        setProgramValue(other.getProgramValue());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -943,6 +997,11 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000100;
               break;
             } // case 74
+            case 80: {
+              program_ = input.readEnum();
+              bitField0_ |= 0x00000200;
+              break;
+            } // case 80
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -2097,6 +2156,104 @@ private static final long serialVersionUID = 0L;
         psaSpeed_ = null;
       }
       return psaSpeedBuilder_;
+    }
+
+    private int program_ = 0;
+    /**
+     * <pre>
+     * The agency MBS program of the pool (LM-588). It picks the payment delay,
+     * record date and day count from hierarchy.json mbs_program_conventions.
+     * Required: unset (UNKNOWN_MBS_PROGRAM) or a value with no table row is a
+     * typed input error. agency is never a fallback: UMBS has two issuers, and
+     * GNMA I and GNMA II have different delays. See
+     * docs/adr/mbs_program_conventions.md.
+     * </pre>
+     *
+     * <code>.fintekkers.models.security.MbsProgramProto program = 10;</code>
+     * @return The enum numeric value on the wire for program.
+     */
+    @java.lang.Override public int getProgramValue() {
+      return program_;
+    }
+    /**
+     * <pre>
+     * The agency MBS program of the pool (LM-588). It picks the payment delay,
+     * record date and day count from hierarchy.json mbs_program_conventions.
+     * Required: unset (UNKNOWN_MBS_PROGRAM) or a value with no table row is a
+     * typed input error. agency is never a fallback: UMBS has two issuers, and
+     * GNMA I and GNMA II have different delays. See
+     * docs/adr/mbs_program_conventions.md.
+     * </pre>
+     *
+     * <code>.fintekkers.models.security.MbsProgramProto program = 10;</code>
+     * @param value The enum numeric value on the wire for program to set.
+     * @return This builder for chaining.
+     */
+    public Builder setProgramValue(int value) {
+      program_ = value;
+      bitField0_ |= 0x00000200;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * The agency MBS program of the pool (LM-588). It picks the payment delay,
+     * record date and day count from hierarchy.json mbs_program_conventions.
+     * Required: unset (UNKNOWN_MBS_PROGRAM) or a value with no table row is a
+     * typed input error. agency is never a fallback: UMBS has two issuers, and
+     * GNMA I and GNMA II have different delays. See
+     * docs/adr/mbs_program_conventions.md.
+     * </pre>
+     *
+     * <code>.fintekkers.models.security.MbsProgramProto program = 10;</code>
+     * @return The program.
+     */
+    @java.lang.Override
+    public fintekkers.models.security.MbsProgramProto getProgram() {
+      fintekkers.models.security.MbsProgramProto result = fintekkers.models.security.MbsProgramProto.forNumber(program_);
+      return result == null ? fintekkers.models.security.MbsProgramProto.UNRECOGNIZED : result;
+    }
+    /**
+     * <pre>
+     * The agency MBS program of the pool (LM-588). It picks the payment delay,
+     * record date and day count from hierarchy.json mbs_program_conventions.
+     * Required: unset (UNKNOWN_MBS_PROGRAM) or a value with no table row is a
+     * typed input error. agency is never a fallback: UMBS has two issuers, and
+     * GNMA I and GNMA II have different delays. See
+     * docs/adr/mbs_program_conventions.md.
+     * </pre>
+     *
+     * <code>.fintekkers.models.security.MbsProgramProto program = 10;</code>
+     * @param value The program to set.
+     * @return This builder for chaining.
+     */
+    public Builder setProgram(fintekkers.models.security.MbsProgramProto value) {
+      if (value == null) {
+        throw new NullPointerException();
+      }
+      bitField0_ |= 0x00000200;
+      program_ = value.getNumber();
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * The agency MBS program of the pool (LM-588). It picks the payment delay,
+     * record date and day count from hierarchy.json mbs_program_conventions.
+     * Required: unset (UNKNOWN_MBS_PROGRAM) or a value with no table row is a
+     * typed input error. agency is never a fallback: UMBS has two issuers, and
+     * GNMA I and GNMA II have different delays. See
+     * docs/adr/mbs_program_conventions.md.
+     * </pre>
+     *
+     * <code>.fintekkers.models.security.MbsProgramProto program = 10;</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearProgram() {
+      bitField0_ = (bitField0_ & ~0x00000200);
+      program_ = 0;
+      onChanged();
+      return this;
     }
     @java.lang.Override
     public final Builder setUnknownFields(

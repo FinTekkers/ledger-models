@@ -5,10 +5,12 @@ import BondSecurity, {
 } from './BondSecurity';
 import { SecurityProto, MbsExtensionProto } from '../../../fintekkers/models/security/security_pb';
 import { AgencyProto } from '../../../fintekkers/models/security/bond/agency_pb';
+import { MbsProgramProto } from '../../../fintekkers/models/security/mbs_program_pb';
 import { ProductTypeProto } from '../../../fintekkers/models/security/product_type_pb';
 import type { Decimal } from 'decimal.js';
 import { decodeDecimal, toDecimalJs, withField } from '../utils/decimal';
 import { stampOwn } from '../../util/object-types';
+import { conventionForSecurity, type MbsProgramConvention } from './mbs_program';
 
 /**
  * MBS-specific accessors layered on top of BondSecurity. Pool-level fields
@@ -35,6 +37,24 @@ class MortgageBackedSecurity extends BondSecurity {
   getAgency(): AgencyProto {
     const ext = this.getMbsExtension();
     return ext ? ext.getAgency() : AgencyProto.AGENCY_UNKNOWN;
+  }
+
+  /**
+   * Agency MBS program (UMBS / FNMA / FHLMC_GOLD / GNMA_I / GNMA_II, LM-588);
+   * UNKNOWN_MBS_PROGRAM when unset. Never derived from the agency.
+   */
+  getProgram(): MbsProgramProto {
+    const ext = this.getMbsExtension();
+    return ext ? ext.getProgram() : MbsProgramProto.UNKNOWN_MBS_PROGRAM;
+  }
+
+  /**
+   * The program's payment delay, record-date rule and day count from
+   * hierarchy.json. Throws ModelValidationError when the program is unset,
+   * unknown or has no row; there is no agency fallback.
+   */
+  getProgramConvention(): MbsProgramConvention {
+    return conventionForSecurity(this.proto);
   }
 
   /** Weighted Average Coupon across underlying loans. */

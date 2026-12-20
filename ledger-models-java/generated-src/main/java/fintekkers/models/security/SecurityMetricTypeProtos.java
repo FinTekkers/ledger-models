@@ -25,11 +25,13 @@ public final class SecurityMetricTypeProtos {
     java.lang.String[] descriptorData = {
       "\n5fintekkers/models/security/security_me" +
       "tric_type.proto\022\032fintekkers.models.secur" +
-      "ity*\212\001\n\027SecurityMetricTypeProto\022\033\n\027UNKNO" +
+      "ity*\327\001\n\027SecurityMetricTypeProto\022\033\n\027UNKNO" +
       "WN_SECURITY_METRIC\020\000\022\026\n\022SHARES_OUTSTANDI" +
       "NG\020\001\022\021\n\rNAV_PER_SHARE\020\002\022\024\n\020TOTAL_NET_ASS" +
-      "ETS\020\003\022\021\n\rEXPENSE_RATIO\020\004B\034B\030SecurityMetr" +
-      "icTypeProtosP\001b\006proto3"
+      "ETS\020\003\022\021\n\rEXPENSE_RATIO\020\004\022\017\n\013POOL_FACTOR\020" +
+      "\005\022\014\n\010POOL_WAC\020\006\022\014\n\010POOL_WAM\020\007\022\r\n\tPOOL_WA" +
+      "LA\020\010\022\017\n\013POOL_CPR_1M\020\tB\034B\030SecurityMetricT" +
+      "ypeProtosP\001b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,

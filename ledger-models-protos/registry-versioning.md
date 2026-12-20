@@ -39,6 +39,10 @@ The registry is loaded by every consumer language at startup (Java / Rust / Pyth
 | Add the `default_day_count` key itself (`schema_version` 1.6, LM-498) | Additive — loaders that don't know it ignore it | minor |
 | Add a `default_day_count` entry | Additive — a bond product whose day-count getter returned `UNKNOWN_DAY_COUNT` now resolves to a convention. Every loader fails at load on an unknown node or `DayCountConventionProto` name, or an `UNKNOWN_DAY_COUNT` value. Keep entries on leaf products. See [`docs/adr/day_count_convention.md`](../docs/adr/day_count_convention.md) | minor |
 | Change or remove a `default_day_count` entry | Breaking — accrued interest and yields change for every bond of that product with no explicit `day_count` | major |
+| Add the `mbs_program_conventions` key itself (`schema_version` 1.7, LM-588) | Additive — loaders that don't know it ignore it | minor |
+| Add an `mbs_program_conventions` row | Additive — an MBS whose `program` raised the typed input error now resolves. Every loader fails at load on a key that is not an `MbsProgramProto` name (or is `UNKNOWN_MBS_PROGRAM`), a non-positive delay, an unknown `record_date_rule` or an unknown or `UNKNOWN_DAY_COUNT` day count. See [`docs/adr/mbs_program_conventions.md`](../docs/adr/mbs_program_conventions.md) | minor |
+| Change or remove an `mbs_program_conventions` row | Breaking — payment dates, holders of record or accrual change for every pool of that program, or lookups start raising | major |
+| Add a field to an `mbs_program_conventions` row | Breaking — every loader rejects a row with a field it does not know | major |
 
 ## Asset-class aliases and labels must be unambiguous
 
