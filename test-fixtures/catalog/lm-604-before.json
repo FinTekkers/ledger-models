@@ -1,0 +1,149 @@
+{
+  "item": "LM-604",
+  "note": "Snapshot from main (56e93b3c, after LM-571) before LM-604. LM-604 edits applies_to only, in the 9 entries of applies_to_before, so that only MARKET_VALUE and YIELD_TO_MATURITY reach MORTGAGE_BACKED. lm604_undo sets each of those arrays back to 'before' and must give main's catalog (main_catalog_canonical_sha256: json.dumps(sort_keys=True, ensure_ascii=False) of the parsed file). input_types is measures_for_input_type on main for every input type, in catalog order. Never edit by hand.",
+  "main_catalog_canonical_sha256": "e9d0c7bdcf593dedd22153955624d7498d237e55d1952fa0713a7fe22cac0768",
+  "applies_to_before": {
+    "CURRENT_YIELD": [
+      "BOND",
+      "TIPS"
+    ],
+    "MACAULAY_DURATION": [
+      "TBILL",
+      "TREASURY_NOTE",
+      "TREASURY_BOND",
+      "STRIPS",
+      "SOVEREIGN_BOND",
+      "CREDIT_BOND",
+      "STRUCTURED_BOND",
+      "TIPS"
+    ],
+    "PRESENT_VALUE": [
+      "TBILL",
+      "TREASURY_NOTE",
+      "TREASURY_BOND",
+      "STRIPS",
+      "SOVEREIGN_BOND",
+      "CREDIT_BOND",
+      "STRUCTURED_BOND",
+      "TIPS"
+    ],
+    "PRESENT_VALUE_CASHFLOWS": [
+      "BOND",
+      "TIPS",
+      "TREASURY_FRN"
+    ],
+    "ACCRUED_INTEREST": [
+      "BOND",
+      "TIPS",
+      "TREASURY_FRN"
+    ],
+    "CONVEXITY": [
+      "TBILL",
+      "TREASURY_NOTE",
+      "TREASURY_BOND",
+      "STRIPS",
+      "SOVEREIGN_BOND",
+      "CREDIT_BOND",
+      "STRUCTURED_BOND",
+      "TIPS"
+    ],
+    "DIRTY_PRICE": [
+      "BOND",
+      "TIPS",
+      "TREASURY_FRN"
+    ],
+    "MODIFIED_DURATION": [
+      "TBILL",
+      "TREASURY_NOTE",
+      "TREASURY_BOND",
+      "STRIPS",
+      "SOVEREIGN_BOND",
+      "CREDIT_BOND",
+      "STRUCTURED_BOND",
+      "TIPS"
+    ],
+    "DV01": [
+      "TBILL",
+      "TREASURY_NOTE",
+      "TREASURY_BOND",
+      "STRIPS",
+      "SOVEREIGN_BOND",
+      "CREDIT_BOND",
+      "STRUCTURED_BOND",
+      "TIPS"
+    ]
+  },
+  "input_types": {
+    "bond": [
+      "MARKET_VALUE",
+      "ADJUSTED_COST_BASIS",
+      "CURRENT_YIELD",
+      "YIELD_TO_MATURITY",
+      "MACAULAY_DURATION",
+      "PRESENT_VALUE",
+      "PRESENT_VALUE_CASHFLOWS",
+      "ACCRUED_INTEREST",
+      "CONVEXITY",
+      "DIRTY_PRICE",
+      "MODIFIED_DURATION",
+      "DV01",
+      "DISCOUNT_YIELD",
+      "BOND_EQUIVALENT_YIELD",
+      "TAX_PROFIT_LOSS",
+      "YIELD_TO_WORST",
+      "YIELD_TO_NEXT_CALL"
+    ],
+    "tips": [
+      "MARKET_VALUE",
+      "ADJUSTED_COST_BASIS",
+      "CURRENT_YIELD",
+      "YIELD_TO_MATURITY",
+      "MACAULAY_DURATION",
+      "PRESENT_VALUE",
+      "REAL_YIELD",
+      "INFLATION_ADJUSTED_PRINCIPAL",
+      "PRESENT_VALUE_CASHFLOWS",
+      "ACCRUED_INTEREST",
+      "CONVEXITY",
+      "DIRTY_PRICE",
+      "MODIFIED_DURATION",
+      "DV01",
+      "REFERENCE_CPI",
+      "INDEX_RATIO",
+      "INFLATION_COMPENSATION",
+      "TAX_PROFIT_LOSS"
+    ],
+    "frn": [
+      "MARKET_VALUE",
+      "ADJUSTED_COST_BASIS",
+      "CURRENT_YIELD",
+      "PRESENT_VALUE_CASHFLOWS",
+      "DISCOUNT_MARGIN",
+      "SPREAD_DURATION",
+      "ACCRUED_INTEREST",
+      "DIRTY_PRICE",
+      "TAX_PROFIT_LOSS"
+    ],
+    "mbs": [
+      "MARKET_VALUE",
+      "CURRENT_YIELD",
+      "YIELD_TO_MATURITY",
+      "MACAULAY_DURATION",
+      "PRESENT_VALUE",
+      "PRESENT_VALUE_CASHFLOWS",
+      "ACCRUED_INTEREST",
+      "CONVEXITY",
+      "DIRTY_PRICE",
+      "MODIFIED_DURATION",
+      "DV01"
+    ],
+    "equity": [
+      "MARKET_VALUE",
+      "ADJUSTED_COST_BASIS",
+      "TAX_PROFIT_LOSS"
+    ],
+    "cash": [
+      "MARKET_VALUE"
+    ]
+  }
+}

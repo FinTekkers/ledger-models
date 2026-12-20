@@ -129,7 +129,35 @@ fn lm536_leaves_now_support_adjusted_cost_basis() {
     }
 }
 
-// Guardrail 2: every pre-LM-529 product type x measure answer is unchanged.
+// LM-604 narrows mbs to MARKET_VALUE and YIELD_TO_MATURITY: these 9 no longer
+// reach MORTGAGE_BACKED. Listed by name, never derived from the catalog.
+const LM604_NOT_APPLICABLE_FOR_MBS: [&str; 9] = [
+    "CURRENT_YIELD",
+    "MACAULAY_DURATION",
+    "PRESENT_VALUE",
+    "PRESENT_VALUE_CASHFLOWS",
+    "ACCRUED_INTEREST",
+    "CONVEXITY",
+    "DIRTY_PRICE",
+    "MODIFIED_DURATION",
+    "DV01",
+];
+
+#[test]
+fn lm604_mbs_answers_are_not_applicable() {
+    let before = read_json("../test-fixtures/catalog/lm-529-before.json")["measure_support"]["MORTGAGE_BACKED"].clone();
+    for name in LM604_NOT_APPLICABLE_FOR_MBS {
+        assert_eq!(before[name].as_str(), Some("SUPPORTED"), "{name}");
+        let measure = MeasureProto::from_str_name(name).unwrap_or_else(|| panic!("{name}"));
+        assert_eq!(measure_support(measure, ProductTypeProto::MortgageBacked), Ok(MeasureSupport::NotApplicable), "{name}");
+    }
+    for measure in [MeasureProto::MarketValue, MeasureProto::YieldToMaturity] {
+        assert_eq!(measure_support(measure, ProductTypeProto::MortgageBacked), Ok(MeasureSupport::Supported), "{measure:?}");
+    }
+}
+
+// Guardrail 2: every pre-LM-529 product type x measure answer is unchanged,
+// except the LM-604 MBS answers.
 #[test]
 fn pre_lm529_answers_are_unchanged() {
     let before = read_json("../test-fixtures/catalog/lm-529-before.json")["measure_support"].clone();
@@ -158,6 +186,9 @@ fn pre_lm529_answers_are_unchanged() {
         assert_eq!(row.len(), measures, "{product}");
         for (name, expected) in row {
             if name == "ADJUSTED_COST_BASIS" && LM536_ACB_LEAVES.contains(&product.as_str()) {
+                continue;
+            }
+            if product == "MORTGAGE_BACKED" && LM604_NOT_APPLICABLE_FOR_MBS.contains(&name.as_str()) {
                 continue;
             }
             let measure = MeasureProto::from_str_name(name).unwrap_or_else(|| panic!("{name}"));

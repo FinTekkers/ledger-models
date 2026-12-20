@@ -12,6 +12,7 @@ import json
 import re
 from pathlib import Path
 
+import lm604_undo
 import pytest
 from google.protobuf import descriptor_pb2
 
@@ -120,4 +121,7 @@ def test_catalog_keeps_implemented_depends_on_and_applies_to():
     entry = _entry("PRESENT_VALUE_CASHFLOWS")
     assert entry["implemented"] is True
     assert entry["depends_on"] == ["YIELD_TO_MATURITY", "YIELD_CURVE"]
-    assert entry["applies_to"] == ["BOND", "TIPS", "TREASURY_FRN"]
+    # LM-604 later narrows applies_to so the entry no longer reaches
+    # MORTGAGE_BACKED; main's array before that is in its snapshot.
+    assert lm604_undo.BEFORE["applies_to_before"]["PRESENT_VALUE_CASHFLOWS"] == ["BOND", "TIPS", "TREASURY_FRN"]
+    assert entry["applies_to"] == ["GOV_BOND", "CREDIT_BOND", "TIPS", "TREASURY_FRN"]
