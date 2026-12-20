@@ -460,6 +460,44 @@ pub mod security_client {
                 );
             self.inner.unary(req, path, codec).await
         }
+        /// LM-592: price series. See docs/adr/price_series.md. Unary, not a
+        /// stream. The closes, dividends and splits are gathered and passed to
+        /// Valuation.RunPriceSeries, which computes the series; this RPC does no
+        /// maths of its own.
+        pub async fn get_price_series(
+            &mut self,
+            request: impl tonic::IntoRequest<
+                super::super::super::requests::price::PriceSeriesRequestProto,
+            >,
+        ) -> std::result::Result<
+            tonic::Response<
+                super::super::super::requests::price::PriceSeriesResponseProto,
+            >,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::new(
+                        tonic::Code::Unknown,
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic::codec::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/fintekkers.services.security_service.Security/GetPriceSeries",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "fintekkers.services.security_service.Security",
+                        "GetPriceSeries",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
     }
 }
 /// Generated server implementations.
@@ -592,6 +630,21 @@ pub mod security_server {
         ) -> std::result::Result<
             tonic::Response<
                 super::super::super::requests::security::QueryCorporateActionsResponseProto,
+            >,
+            tonic::Status,
+        >;
+        /// LM-592: price series. See docs/adr/price_series.md. Unary, not a
+        /// stream. The closes, dividends and splits are gathered and passed to
+        /// Valuation.RunPriceSeries, which computes the series; this RPC does no
+        /// maths of its own.
+        async fn get_price_series(
+            &self,
+            request: tonic::Request<
+                super::super::super::requests::price::PriceSeriesRequestProto,
+            >,
+        ) -> std::result::Result<
+            tonic::Response<
+                super::super::super::requests::price::PriceSeriesResponseProto,
             >,
             tonic::Status,
         >;
@@ -1182,6 +1235,55 @@ pub mod security_server {
                     let fut = async move {
                         let inner = inner.0;
                         let method = SearchCorporateActionsSvc(inner);
+                        let codec = tonic::codec::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/fintekkers.services.security_service.Security/GetPriceSeries" => {
+                    #[allow(non_camel_case_types)]
+                    struct GetPriceSeriesSvc<T: Security>(pub Arc<T>);
+                    impl<
+                        T: Security,
+                    > tonic::server::UnaryService<
+                        super::super::super::requests::price::PriceSeriesRequestProto,
+                    > for GetPriceSeriesSvc<T> {
+                        type Response = super::super::super::requests::price::PriceSeriesResponseProto;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<
+                                super::super::super::requests::price::PriceSeriesRequestProto,
+                            >,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                (*inner).get_price_series(request).await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let inner = inner.0;
+                        let method = GetPriceSeriesSvc(inner);
                         let codec = tonic::codec::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(

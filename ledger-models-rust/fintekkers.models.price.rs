@@ -227,3 +227,71 @@ pub struct PriceProto {
     #[prost(message, optional, tag = "18")]
     pub trade_time: ::core::option::Option<super::util::LocalTimestampProto>,
 }
+/// One basis of one security's price series. Points ascend by date, at most
+/// one per date. It carries no security_id or as_of of its own: the
+/// enclosing PriceSeriesResponseProto has them.
+#[allow(clippy::derive_partial_eq_without_eq)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct PriceSeriesProto {
+    #[prost(enumeration = "PriceSeriesBasisProto", tag = "1")]
+    pub basis: i32,
+    #[prost(message, repeated, tag = "2")]
+    pub points: ::prost::alloc::vec::Vec<PriceSeriesPointProto>,
+}
+/// One point in a PriceSeriesProto: a date and a value only. The same compact
+/// shape as SecurityMetricPointProto (docs/adr/security_metric_series.md),
+/// kept as its own type: a price-series point is derived, never a stored
+/// observation (docs/adr/price_series.md).
+#[allow(clippy::derive_partial_eq_without_eq)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct PriceSeriesPointProto {
+    /// The business date of the close. Required.
+    #[prost(message, optional, tag = "1")]
+    pub date: ::core::option::Option<super::util::LocalDateProto>,
+    /// The value on date, in the security's price currency per share. Required:
+    /// a date with no value has no point, never a 0 or unset value.
+    #[prost(message, optional, tag = "2")]
+    pub value: ::core::option::Option<super::util::DecimalValueProto>,
+}
+/// Which price series of a security (LM-592). See docs/adr/price_series.md.
+/// The formulas for each basis are on PriceSeriesResponseProto
+/// (fintekkers/requests/price/price_series_response.proto).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum PriceSeriesBasisProto {
+    /// Unset. Never valid in a request: the server rejects it with
+    /// INVALID_ARGUMENT.
+    UnknownPriceSeriesBasis = 0,
+    /// The traded closes as stored, unadjusted.
+    Raw = 1,
+    /// The closes back-adjusted for splits.
+    PriceReturn = 2,
+    /// The closes back-adjusted for splits, with dividends reinvested.
+    TotalReturn = 3,
+}
+impl PriceSeriesBasisProto {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            PriceSeriesBasisProto::UnknownPriceSeriesBasis => {
+                "UNKNOWN_PRICE_SERIES_BASIS"
+            }
+            PriceSeriesBasisProto::Raw => "RAW",
+            PriceSeriesBasisProto::PriceReturn => "PRICE_RETURN",
+            PriceSeriesBasisProto::TotalReturn => "TOTAL_RETURN",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "UNKNOWN_PRICE_SERIES_BASIS" => Some(Self::UnknownPriceSeriesBasis),
+            "RAW" => Some(Self::Raw),
+            "PRICE_RETURN" => Some(Self::PriceReturn),
+            "TOTAL_RETURN" => Some(Self::TotalReturn),
+            _ => None,
+        }
+    }
+}

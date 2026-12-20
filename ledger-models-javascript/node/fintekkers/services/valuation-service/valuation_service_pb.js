@@ -29,3 +29,7 @@ var fintekkers_requests_valuation_curve_request_pb = require('../../../fintekker
 goog.object.extend(proto, fintekkers_requests_valuation_curve_request_pb);
 var fintekkers_requests_valuation_curve_response_pb = require('../../../fintekkers/requests/valuation/curve_response_pb.js');
 goog.object.extend(proto, fintekkers_requests_valuation_curve_response_pb);
+var fintekkers_requests_valuation_price_series_input_pb = require('../../../fintekkers/requests/valuation/price_series_input_pb.js');
+goog.object.extend(proto, fintekkers_requests_valuation_price_series_input_pb);
+var fintekkers_requests_price_price_series_response_pb = require('../../../fintekkers/requests/price/price_series_response_pb.js');
+goog.object.extend(proto, fintekkers_requests_price_price_series_response_pb);

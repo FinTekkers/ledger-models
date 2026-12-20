@@ -24,6 +24,99 @@ pub struct CreatePriceResponseProto {
         super::super::models::price::PriceProto,
     >,
 }
+/// Request for Security.GetPriceSeries (LM-592): one security's price series
+/// over a date range, one series per requested basis. See
+/// docs/adr/price_series.md; the formulas are on PriceSeriesResponseProto.
+///
+/// INVALID_ARGUMENT when security_id is unset, start_date or end_date is
+/// unset, start_date is after end_date, or bases is empty or contains
+/// UNKNOWN_PRICE_SERIES_BASIS. NOT_FOUND when security_id is unknown.
+#[allow(clippy::derive_partial_eq_without_eq)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct PriceSeriesRequestProto {
+    #[prost(enumeration = "super::super::models::util::ObjectTypeProto", tag = "1")]
+    pub object_type: i32,
+    #[prost(message, optional, tag = "2")]
+    pub version: ::core::option::Option<super::super::models::util::VersionProto>,
+    /// The security. Only its UUID. Required.
+    #[prost(message, optional, tag = "10")]
+    pub security_id: ::core::option::Option<super::super::models::util::UuidProto>,
+    /// First date of the series, inclusive. Required.
+    #[prost(message, optional, tag = "11")]
+    pub start_date: ::core::option::Option<super::super::models::util::LocalDateProto>,
+    /// Last date of the series, inclusive. Required. PRICE_RETURN and
+    /// TOTAL_RETURN are back-adjusted to this date.
+    #[prost(message, optional, tag = "12")]
+    pub end_date: ::core::option::Option<super::super::models::util::LocalDateProto>,
+    /// The series to return, at least one. A repeated basis is returned once.
+    #[prost(
+        enumeration = "super::super::models::price::PriceSeriesBasisProto",
+        repeated,
+        tag = "13"
+    )]
+    pub bases: ::prost::alloc::vec::Vec<i32>,
+    /// Knowledge time for the closes, dividends and splits read. Unset means
+    /// latest knowledge.
+    #[prost(message, optional, tag = "14")]
+    pub as_of: ::core::option::Option<super::super::models::util::LocalTimestampProto>,
+}
+/// Response of Valuation.RunPriceSeries and Security.GetPriceSeries (LM-592):
+/// one security's price series, one PriceSeriesProto per requested basis, as
+/// (date, value) points. See docs/adr/price_series.md. This comment is the
+/// spec: the only place the formulas are written down. Only
+/// Valuation.RunPriceSeries computes them; the ledger-models wrappers never do.
+///
+/// Terms, for one security from start_date to end_date:
+///    - t is a date with a raw close. Dates without a close have no point.
+///    - P_t is the raw traded close on t (PriceTypeProto.ABSOLUTE, never
+///      adjusted). P_{t-1} is the raw close of the previous point in the
+///      series, not of the previous calendar day.
+///    - D_t is the gross dividend per share with ex-date t, before withholding
+///      tax: DividendProto.amount, in the same currency and per-share unit as
+///      P_t. Otherwise 0.
+///    - r_t is the new/old ratio of a split effective on t:
+///      SplitProto.to_quantity / SplitProto.from_quantity. Otherwise 1.
+///    - A dividend or split whose ex-date has no close applies at the next
+///      close in the series: it adds to that date's D_t, or multiplies into
+///      that date's r_t. One with no later close up to end_date plays no part
+///      in TOTAL_RETURN. TR on the first point is S, so a dividend applied
+///      there plays no part.
+///
+/// RAW returns P_t.
+///
+/// PRICE_RETURN returns S_t, the close back-adjusted for splits:
+///    S_t = P_t / Π new/old
+/// where the product runs over the splits with an ex-date after t, up to
+/// end_date. The last S equals the last raw close.
+///
+/// TOTAL_RETURN returns TR_t, the split-adjusted close with dividends
+/// reinvested:
+///    TR_t = TR_{t-1} × (P_t + D_t) / (P_{t-1} / r_t)
+/// TR starts at S on the first date. With no dividends, TOTAL_RETURN equals
+/// PRICE_RETURN on every date.
+///
+/// Dividends reinvest at the ex-date close, gross of withholding tax. pay_date
+/// plays no part in the series. Back-adjustment is to end_date, so the same
+/// date can show a different S or TR when end_date changes.
+///
+/// There is one series per requested basis, in request order; a repeated
+/// basis is returned once. Points ascend by date. A date with no close has no
+/// point: absent never means 0. A range with no closes returns each requested
+/// series with no points.
+#[allow(clippy::derive_partial_eq_without_eq)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct PriceSeriesResponseProto {
+    #[prost(enumeration = "super::super::models::util::ObjectTypeProto", tag = "1")]
+    pub object_type: i32,
+    #[prost(message, optional, tag = "2")]
+    pub version: ::core::option::Option<super::super::models::util::VersionProto>,
+    /// The security, as requested.
+    #[prost(message, optional, tag = "10")]
+    pub security_id: ::core::option::Option<super::super::models::util::UuidProto>,
+    /// One series per requested basis, in request order.
+    #[prost(message, repeated, tag = "11")]
+    pub series: ::prost::alloc::vec::Vec<super::super::models::price::PriceSeriesProto>,
+}
 #[allow(clippy::derive_partial_eq_without_eq)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct QueryPriceRequestProto {

@@ -17,6 +17,8 @@ import * as fintekkers_requests_security_query_corporate_actions_request_pb from
 import * as fintekkers_requests_security_query_corporate_actions_response_pb from "../../../fintekkers/requests/security/query_corporate_actions_response_pb";
 import * as fintekkers_requests_security_get_field_values_request_pb from "../../../fintekkers/requests/security/get_field_values_request_pb";
 import * as fintekkers_requests_security_get_field_values_response_pb from "../../../fintekkers/requests/security/get_field_values_response_pb";
+import * as fintekkers_requests_price_price_series_request_pb from "../../../fintekkers/requests/price/price_series_request_pb";
+import * as fintekkers_requests_price_price_series_response_pb from "../../../fintekkers/requests/price/price_series_response_pb";
 import * as fintekkers_requests_util_errors_summary_pb from "../../../fintekkers/requests/util/errors/summary_pb";
 import * as fintekkers_requests_util_delete_request_pb from "../../../fintekkers/requests/util/delete_request_pb";
 import * as google_protobuf_empty_pb from "google-protobuf/google/protobuf/empty_pb";
@@ -33,6 +35,7 @@ interface ISecurityService extends grpc.ServiceDefinition<grpc.UntypedServiceImp
     getFieldValues: ISecurityService_IGetFieldValues;
     createOrUpdateCorporateActions: ISecurityService_ICreateOrUpdateCorporateActions;
     searchCorporateActions: ISecurityService_ISearchCorporateActions;
+    getPriceSeries: ISecurityService_IGetPriceSeries;
 }
 
 interface ISecurityService_ICreateOrUpdate extends grpc.MethodDefinition<fintekkers_requests_security_create_security_request_pb.CreateSecurityRequestProto, fintekkers_requests_security_create_security_response_pb.CreateSecurityResponseProto> {
@@ -134,6 +137,15 @@ interface ISecurityService_ISearchCorporateActions extends grpc.MethodDefinition
     responseSerialize: grpc.serialize<fintekkers_requests_security_query_corporate_actions_response_pb.QueryCorporateActionsResponseProto>;
     responseDeserialize: grpc.deserialize<fintekkers_requests_security_query_corporate_actions_response_pb.QueryCorporateActionsResponseProto>;
 }
+interface ISecurityService_IGetPriceSeries extends grpc.MethodDefinition<fintekkers_requests_price_price_series_request_pb.PriceSeriesRequestProto, fintekkers_requests_price_price_series_response_pb.PriceSeriesResponseProto> {
+    path: "/fintekkers.services.security_service.Security/GetPriceSeries";
+    requestStream: false;
+    responseStream: false;
+    requestSerialize: grpc.serialize<fintekkers_requests_price_price_series_request_pb.PriceSeriesRequestProto>;
+    requestDeserialize: grpc.deserialize<fintekkers_requests_price_price_series_request_pb.PriceSeriesRequestProto>;
+    responseSerialize: grpc.serialize<fintekkers_requests_price_price_series_response_pb.PriceSeriesResponseProto>;
+    responseDeserialize: grpc.deserialize<fintekkers_requests_price_price_series_response_pb.PriceSeriesResponseProto>;
+}
 
 export const SecurityService: ISecurityService;
 
@@ -149,6 +161,7 @@ export interface ISecurityServer extends grpc.UntypedServiceImplementation {
     getFieldValues: grpc.handleUnaryCall<fintekkers_requests_security_get_field_values_request_pb.GetFieldValuesRequestProto, fintekkers_requests_security_get_field_values_response_pb.GetFieldValuesResponseProto>;
     createOrUpdateCorporateActions: grpc.handleUnaryCall<fintekkers_requests_security_create_corporate_actions_request_pb.CreateCorporateActionsRequestProto, fintekkers_requests_security_create_corporate_actions_response_pb.CreateCorporateActionsResponseProto>;
     searchCorporateActions: grpc.handleUnaryCall<fintekkers_requests_security_query_corporate_actions_request_pb.QueryCorporateActionsRequestProto, fintekkers_requests_security_query_corporate_actions_response_pb.QueryCorporateActionsResponseProto>;
+    getPriceSeries: grpc.handleUnaryCall<fintekkers_requests_price_price_series_request_pb.PriceSeriesRequestProto, fintekkers_requests_price_price_series_response_pb.PriceSeriesResponseProto>;
 }
 
 export interface ISecurityClient {
@@ -184,6 +197,9 @@ export interface ISecurityClient {
     searchCorporateActions(request: fintekkers_requests_security_query_corporate_actions_request_pb.QueryCorporateActionsRequestProto, callback: (error: grpc.ServiceError | null, response: fintekkers_requests_security_query_corporate_actions_response_pb.QueryCorporateActionsResponseProto) => void): grpc.ClientUnaryCall;
     searchCorporateActions(request: fintekkers_requests_security_query_corporate_actions_request_pb.QueryCorporateActionsRequestProto, metadata: grpc.Metadata, callback: (error: grpc.ServiceError | null, response: fintekkers_requests_security_query_corporate_actions_response_pb.QueryCorporateActionsResponseProto) => void): grpc.ClientUnaryCall;
     searchCorporateActions(request: fintekkers_requests_security_query_corporate_actions_request_pb.QueryCorporateActionsRequestProto, metadata: grpc.Metadata, options: Partial<grpc.CallOptions>, callback: (error: grpc.ServiceError | null, response: fintekkers_requests_security_query_corporate_actions_response_pb.QueryCorporateActionsResponseProto) => void): grpc.ClientUnaryCall;
+    getPriceSeries(request: fintekkers_requests_price_price_series_request_pb.PriceSeriesRequestProto, callback: (error: grpc.ServiceError | null, response: fintekkers_requests_price_price_series_response_pb.PriceSeriesResponseProto) => void): grpc.ClientUnaryCall;
+    getPriceSeries(request: fintekkers_requests_price_price_series_request_pb.PriceSeriesRequestProto, metadata: grpc.Metadata, callback: (error: grpc.ServiceError | null, response: fintekkers_requests_price_price_series_response_pb.PriceSeriesResponseProto) => void): grpc.ClientUnaryCall;
+    getPriceSeries(request: fintekkers_requests_price_price_series_request_pb.PriceSeriesRequestProto, metadata: grpc.Metadata, options: Partial<grpc.CallOptions>, callback: (error: grpc.ServiceError | null, response: fintekkers_requests_price_price_series_response_pb.PriceSeriesResponseProto) => void): grpc.ClientUnaryCall;
 }
 
 export class SecurityClient extends grpc.Client implements ISecurityClient {
@@ -220,4 +236,7 @@ export class SecurityClient extends grpc.Client implements ISecurityClient {
     public searchCorporateActions(request: fintekkers_requests_security_query_corporate_actions_request_pb.QueryCorporateActionsRequestProto, callback: (error: grpc.ServiceError | null, response: fintekkers_requests_security_query_corporate_actions_response_pb.QueryCorporateActionsResponseProto) => void): grpc.ClientUnaryCall;
     public searchCorporateActions(request: fintekkers_requests_security_query_corporate_actions_request_pb.QueryCorporateActionsRequestProto, metadata: grpc.Metadata, callback: (error: grpc.ServiceError | null, response: fintekkers_requests_security_query_corporate_actions_response_pb.QueryCorporateActionsResponseProto) => void): grpc.ClientUnaryCall;
     public searchCorporateActions(request: fintekkers_requests_security_query_corporate_actions_request_pb.QueryCorporateActionsRequestProto, metadata: grpc.Metadata, options: Partial<grpc.CallOptions>, callback: (error: grpc.ServiceError | null, response: fintekkers_requests_security_query_corporate_actions_response_pb.QueryCorporateActionsResponseProto) => void): grpc.ClientUnaryCall;
+    public getPriceSeries(request: fintekkers_requests_price_price_series_request_pb.PriceSeriesRequestProto, callback: (error: grpc.ServiceError | null, response: fintekkers_requests_price_price_series_response_pb.PriceSeriesResponseProto) => void): grpc.ClientUnaryCall;
+    public getPriceSeries(request: fintekkers_requests_price_price_series_request_pb.PriceSeriesRequestProto, metadata: grpc.Metadata, callback: (error: grpc.ServiceError | null, response: fintekkers_requests_price_price_series_response_pb.PriceSeriesResponseProto) => void): grpc.ClientUnaryCall;
+    public getPriceSeries(request: fintekkers_requests_price_price_series_request_pb.PriceSeriesRequestProto, metadata: grpc.Metadata, options: Partial<grpc.CallOptions>, callback: (error: grpc.ServiceError | null, response: fintekkers_requests_price_price_series_response_pb.PriceSeriesResponseProto) => void): grpc.ClientUnaryCall;
 }

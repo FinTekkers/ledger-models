@@ -38,6 +38,21 @@ public final class ValuationService {
           fintekkers.requests.valuation.CurveRequestProto request,
           com.google.protobuf.RpcCallback<fintekkers.requests.valuation.CurveResponseProto> done);
 
+      /**
+       * <pre>
+       * LM-592: price series. See docs/adr/price_series.md. Unary and
+       * stateless: computes RAW, PRICE_RETURN and TOTAL_RETURN from the closes,
+       * dividends and splits in the input, by the formulas on
+       * PriceSeriesResponseProto. The only place that maths runs.
+       * </pre>
+       *
+       * <code>rpc RunPriceSeries(.fintekkers.requests.valuation.PriceSeriesInputProto) returns (.fintekkers.requests.price.PriceSeriesResponseProto);</code>
+       */
+      public abstract void runPriceSeries(
+          com.google.protobuf.RpcController controller,
+          fintekkers.requests.valuation.PriceSeriesInputProto request,
+          com.google.protobuf.RpcCallback<fintekkers.requests.price.PriceSeriesResponseProto> done);
+
     }
 
     public static com.google.protobuf.Service newReflectiveService(
@@ -57,6 +72,14 @@ public final class ValuationService {
             fintekkers.requests.valuation.CurveRequestProto request,
             com.google.protobuf.RpcCallback<fintekkers.requests.valuation.CurveResponseProto> done) {
           impl.runCurve(controller, request, done);
+        }
+
+        @java.lang.Override
+        public  void runPriceSeries(
+            com.google.protobuf.RpcController controller,
+            fintekkers.requests.valuation.PriceSeriesInputProto request,
+            com.google.protobuf.RpcCallback<fintekkers.requests.price.PriceSeriesResponseProto> done) {
+          impl.runPriceSeries(controller, request, done);
         }
 
       };
@@ -85,6 +108,8 @@ public final class ValuationService {
               return impl.runValuation(controller, (fintekkers.requests.valuation.ValuationRequestProto)request);
             case 1:
               return impl.runCurve(controller, (fintekkers.requests.valuation.CurveRequestProto)request);
+            case 2:
+              return impl.runPriceSeries(controller, (fintekkers.requests.valuation.PriceSeriesInputProto)request);
             default:
               throw new java.lang.AssertionError("Can't get here.");
           }
@@ -103,6 +128,8 @@ public final class ValuationService {
               return fintekkers.requests.valuation.ValuationRequestProto.getDefaultInstance();
             case 1:
               return fintekkers.requests.valuation.CurveRequestProto.getDefaultInstance();
+            case 2:
+              return fintekkers.requests.valuation.PriceSeriesInputProto.getDefaultInstance();
             default:
               throw new java.lang.AssertionError("Can't get here.");
           }
@@ -121,6 +148,8 @@ public final class ValuationService {
               return fintekkers.requests.valuation.ValuationResponseProto.getDefaultInstance();
             case 1:
               return fintekkers.requests.valuation.CurveResponseProto.getDefaultInstance();
+            case 2:
+              return fintekkers.requests.price.PriceSeriesResponseProto.getDefaultInstance();
             default:
               throw new java.lang.AssertionError("Can't get here.");
           }
@@ -144,6 +173,21 @@ public final class ValuationService {
         com.google.protobuf.RpcController controller,
         fintekkers.requests.valuation.CurveRequestProto request,
         com.google.protobuf.RpcCallback<fintekkers.requests.valuation.CurveResponseProto> done);
+
+    /**
+     * <pre>
+     * LM-592: price series. See docs/adr/price_series.md. Unary and
+     * stateless: computes RAW, PRICE_RETURN and TOTAL_RETURN from the closes,
+     * dividends and splits in the input, by the formulas on
+     * PriceSeriesResponseProto. The only place that maths runs.
+     * </pre>
+     *
+     * <code>rpc RunPriceSeries(.fintekkers.requests.valuation.PriceSeriesInputProto) returns (.fintekkers.requests.price.PriceSeriesResponseProto);</code>
+     */
+    public abstract void runPriceSeries(
+        com.google.protobuf.RpcController controller,
+        fintekkers.requests.valuation.PriceSeriesInputProto request,
+        com.google.protobuf.RpcCallback<fintekkers.requests.price.PriceSeriesResponseProto> done);
 
     public static final
         com.google.protobuf.Descriptors.ServiceDescriptor
@@ -177,6 +221,11 @@ public final class ValuationService {
             com.google.protobuf.RpcUtil.<fintekkers.requests.valuation.CurveResponseProto>specializeCallback(
               done));
           return;
+        case 2:
+          this.runPriceSeries(controller, (fintekkers.requests.valuation.PriceSeriesInputProto)request,
+            com.google.protobuf.RpcUtil.<fintekkers.requests.price.PriceSeriesResponseProto>specializeCallback(
+              done));
+          return;
         default:
           throw new java.lang.AssertionError("Can't get here.");
       }
@@ -195,6 +244,8 @@ public final class ValuationService {
           return fintekkers.requests.valuation.ValuationRequestProto.getDefaultInstance();
         case 1:
           return fintekkers.requests.valuation.CurveRequestProto.getDefaultInstance();
+        case 2:
+          return fintekkers.requests.valuation.PriceSeriesInputProto.getDefaultInstance();
         default:
           throw new java.lang.AssertionError("Can't get here.");
       }
@@ -213,6 +264,8 @@ public final class ValuationService {
           return fintekkers.requests.valuation.ValuationResponseProto.getDefaultInstance();
         case 1:
           return fintekkers.requests.valuation.CurveResponseProto.getDefaultInstance();
+        case 2:
+          return fintekkers.requests.price.PriceSeriesResponseProto.getDefaultInstance();
         default:
           throw new java.lang.AssertionError("Can't get here.");
       }
@@ -263,6 +316,21 @@ public final class ValuationService {
             fintekkers.requests.valuation.CurveResponseProto.class,
             fintekkers.requests.valuation.CurveResponseProto.getDefaultInstance()));
       }
+
+      public  void runPriceSeries(
+          com.google.protobuf.RpcController controller,
+          fintekkers.requests.valuation.PriceSeriesInputProto request,
+          com.google.protobuf.RpcCallback<fintekkers.requests.price.PriceSeriesResponseProto> done) {
+        channel.callMethod(
+          getDescriptor().getMethods().get(2),
+          controller,
+          request,
+          fintekkers.requests.price.PriceSeriesResponseProto.getDefaultInstance(),
+          com.google.protobuf.RpcUtil.generalizeCallback(
+            done,
+            fintekkers.requests.price.PriceSeriesResponseProto.class,
+            fintekkers.requests.price.PriceSeriesResponseProto.getDefaultInstance()));
+      }
     }
 
     public static BlockingInterface newBlockingStub(
@@ -279,6 +347,11 @@ public final class ValuationService {
       public fintekkers.requests.valuation.CurveResponseProto runCurve(
           com.google.protobuf.RpcController controller,
           fintekkers.requests.valuation.CurveRequestProto request)
+          throws com.google.protobuf.ServiceException;
+
+      public fintekkers.requests.price.PriceSeriesResponseProto runPriceSeries(
+          com.google.protobuf.RpcController controller,
+          fintekkers.requests.valuation.PriceSeriesInputProto request)
           throws com.google.protobuf.ServiceException;
     }
 
@@ -312,6 +385,18 @@ public final class ValuationService {
           fintekkers.requests.valuation.CurveResponseProto.getDefaultInstance());
       }
 
+
+      public fintekkers.requests.price.PriceSeriesResponseProto runPriceSeries(
+          com.google.protobuf.RpcController controller,
+          fintekkers.requests.valuation.PriceSeriesInputProto request)
+          throws com.google.protobuf.ServiceException {
+        return (fintekkers.requests.price.PriceSeriesResponseProto) channel.callBlockingMethod(
+          getDescriptor().getMethods().get(2),
+          controller,
+          request,
+          fintekkers.requests.price.PriceSeriesResponseProto.getDefaultInstance());
+      }
+
     }
 
     // @@protoc_insertion_point(class_scope:fintekkers.services.valuation_service.Valuation)
@@ -333,14 +418,20 @@ public final class ValuationService {
       "intekkers/requests/valuation/valuation_r" +
       "esponse.proto\0321fintekkers/requests/valua" +
       "tion/curve_request.proto\0322fintekkers/req" +
-      "uests/valuation/curve_response.proto2\371\001\n" +
-      "\tValuation\022{\n\014RunValuation\0224.fintekkers." +
-      "requests.valuation.ValuationRequestProto" +
-      "\0325.fintekkers.requests.valuation.Valuati" +
-      "onResponseProto\022o\n\010RunCurve\0220.fintekkers" +
-      ".requests.valuation.CurveRequestProto\0321." +
-      "fintekkers.requests.valuation.CurveRespo" +
-      "nseProtoB\006\210\001\001\220\001\001b\006proto3"
+      "uests/valuation/curve_response.proto\0326fi" +
+      "ntekkers/requests/valuation/price_series" +
+      "_input.proto\0325fintekkers/requests/price/" +
+      "price_series_response.proto2\366\002\n\tValuatio" +
+      "n\022{\n\014RunValuation\0224.fintekkers.requests." +
+      "valuation.ValuationRequestProto\0325.fintek" +
+      "kers.requests.valuation.ValuationRespons" +
+      "eProto\022o\n\010RunCurve\0220.fintekkers.requests" +
+      ".valuation.CurveRequestProto\0321.fintekker" +
+      "s.requests.valuation.CurveResponseProto\022" +
+      "{\n\016RunPriceSeries\0224.fintekkers.requests." +
+      "valuation.PriceSeriesInputProto\0323.fintek" +
+      "kers.requests.price.PriceSeriesResponseP" +
+      "rotoB\006\210\001\001\220\001\001b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -349,11 +440,15 @@ public final class ValuationService {
           fintekkers.requests.valuation.ValuationResponseProtos.getDescriptor(),
           fintekkers.requests.valuation.CurveRequestProtos.getDescriptor(),
           fintekkers.requests.valuation.CurveResponseProtos.getDescriptor(),
+          fintekkers.requests.valuation.PriceSeriesInputProtos.getDescriptor(),
+          fintekkers.requests.price.PriceSeriesResponseProtos.getDescriptor(),
         });
     fintekkers.requests.valuation.ValuationRequestProtos.getDescriptor();
     fintekkers.requests.valuation.ValuationResponseProtos.getDescriptor();
     fintekkers.requests.valuation.CurveRequestProtos.getDescriptor();
     fintekkers.requests.valuation.CurveResponseProtos.getDescriptor();
+    fintekkers.requests.valuation.PriceSeriesInputProtos.getDescriptor();
+    fintekkers.requests.price.PriceSeriesResponseProtos.getDescriptor();
   }
 
   // @@protoc_insertion_point(outer_class_scope)

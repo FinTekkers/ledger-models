@@ -150,6 +150,10 @@ object_typed! {
     crate::fintekkers::requests::security::CreateCorporateActionsResponseProto = "fintekkers.requests.security.CreateCorporateActionsResponseProto" => ObjectTypeCreateCorporateActionsResponse,
     crate::fintekkers::requests::security::QueryCorporateActionsRequestProto = "fintekkers.requests.security.QueryCorporateActionsRequestProto" => ObjectTypeQueryCorporateActionsRequest,
     crate::fintekkers::requests::security::QueryCorporateActionsResponseProto = "fintekkers.requests.security.QueryCorporateActionsResponseProto" => ObjectTypeQueryCorporateActionsResponse,
+    // LM-592: price series request, valuation input and response.
+    crate::fintekkers::requests::price::PriceSeriesRequestProto = "fintekkers.requests.price.PriceSeriesRequestProto" => ObjectTypePriceSeriesRequest,
+    crate::fintekkers::requests::valuation::PriceSeriesInputProto = "fintekkers.requests.valuation.PriceSeriesInputProto" => ObjectTypePriceSeriesInput,
+    crate::fintekkers::requests::price::PriceSeriesResponseProto = "fintekkers.requests.price.PriceSeriesResponseProto" => ObjectTypePriceSeriesResponse,
 }
 
 /// Sets `object_type` and `version` ([`SCHEMA_VERSION`]) on `message`; returns it.

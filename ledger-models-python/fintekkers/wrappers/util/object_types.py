@@ -86,6 +86,10 @@ _OWN_TYPES: Dict[str, int] = {
     "fintekkers.requests.security.CreateCorporateActionsResponseProto": ObjectTypeProto.OBJECT_TYPE_CREATE_CORPORATE_ACTIONS_RESPONSE,
     "fintekkers.requests.security.QueryCorporateActionsRequestProto": ObjectTypeProto.OBJECT_TYPE_QUERY_CORPORATE_ACTIONS_REQUEST,
     "fintekkers.requests.security.QueryCorporateActionsResponseProto": ObjectTypeProto.OBJECT_TYPE_QUERY_CORPORATE_ACTIONS_RESPONSE,
+    # LM-592: price series request, valuation input and response.
+    "fintekkers.requests.price.PriceSeriesRequestProto": ObjectTypeProto.OBJECT_TYPE_PRICE_SERIES_REQUEST,
+    "fintekkers.requests.valuation.PriceSeriesInputProto": ObjectTypeProto.OBJECT_TYPE_PRICE_SERIES_INPUT,
+    "fintekkers.requests.price.PriceSeriesResponseProto": ObjectTypeProto.OBJECT_TYPE_PRICE_SERIES_RESPONSE,
 }
 
 
