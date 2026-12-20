@@ -641,6 +641,68 @@ private static final long serialVersionUID = 0L;
     return lotCostBasis_.get(index);
   }
 
+  public static final int PSA_SPEED_USED_FIELD_NUMBER = 90;
+  private fintekkers.models.util.DecimalValue.DecimalValueProto psaSpeedUsed_;
+  /**
+   * <pre>
+   * PSA prepayment speed the MBS model ran at (LM-597), in percent of the
+   * PSA benchmark: 150 = 150% PSA. Clients label the model price with it.
+   * Set whenever the MBS model runs, including on a clean_price-only
+   * request: the model price and every model measure in measure_results
+   * (e.g. WEIGHTED_AVERAGE_LIFE, LM-595, in years) are at this speed. Equals
+   * MbsInput.psa_speed_override; never a default speed.
+   * Unset when no model price was produced (e.g. INVALID_ARGUMENT for a
+   * missing speed, factor, term or price). Always unset for products other
+   * than MBS. See docs/adr/mbs_prepayment_inputs.md.
+   * </pre>
+   *
+   * <code>.fintekkers.models.util.DecimalValueProto psa_speed_used = 90;</code>
+   * @return Whether the psaSpeedUsed field is set.
+   */
+  @java.lang.Override
+  public boolean hasPsaSpeedUsed() {
+    return psaSpeedUsed_ != null;
+  }
+  /**
+   * <pre>
+   * PSA prepayment speed the MBS model ran at (LM-597), in percent of the
+   * PSA benchmark: 150 = 150% PSA. Clients label the model price with it.
+   * Set whenever the MBS model runs, including on a clean_price-only
+   * request: the model price and every model measure in measure_results
+   * (e.g. WEIGHTED_AVERAGE_LIFE, LM-595, in years) are at this speed. Equals
+   * MbsInput.psa_speed_override; never a default speed.
+   * Unset when no model price was produced (e.g. INVALID_ARGUMENT for a
+   * missing speed, factor, term or price). Always unset for products other
+   * than MBS. See docs/adr/mbs_prepayment_inputs.md.
+   * </pre>
+   *
+   * <code>.fintekkers.models.util.DecimalValueProto psa_speed_used = 90;</code>
+   * @return The psaSpeedUsed.
+   */
+  @java.lang.Override
+  public fintekkers.models.util.DecimalValue.DecimalValueProto getPsaSpeedUsed() {
+    return psaSpeedUsed_ == null ? fintekkers.models.util.DecimalValue.DecimalValueProto.getDefaultInstance() : psaSpeedUsed_;
+  }
+  /**
+   * <pre>
+   * PSA prepayment speed the MBS model ran at (LM-597), in percent of the
+   * PSA benchmark: 150 = 150% PSA. Clients label the model price with it.
+   * Set whenever the MBS model runs, including on a clean_price-only
+   * request: the model price and every model measure in measure_results
+   * (e.g. WEIGHTED_AVERAGE_LIFE, LM-595, in years) are at this speed. Equals
+   * MbsInput.psa_speed_override; never a default speed.
+   * Unset when no model price was produced (e.g. INVALID_ARGUMENT for a
+   * missing speed, factor, term or price). Always unset for products other
+   * than MBS. See docs/adr/mbs_prepayment_inputs.md.
+   * </pre>
+   *
+   * <code>.fintekkers.models.util.DecimalValueProto psa_speed_used = 90;</code>
+   */
+  @java.lang.Override
+  public fintekkers.models.util.DecimalValue.DecimalValueProtoOrBuilder getPsaSpeedUsedOrBuilder() {
+    return psaSpeedUsed_ == null ? fintekkers.models.util.DecimalValue.DecimalValueProto.getDefaultInstance() : psaSpeedUsed_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -687,6 +749,9 @@ private static final long serialVersionUID = 0L;
     }
     for (int i = 0; i < lotCostBasis_.size(); i++) {
       output.writeMessage(80, lotCostBasis_.get(i));
+    }
+    if (psaSpeedUsed_ != null) {
+      output.writeMessage(90, getPsaSpeedUsed());
     }
     getUnknownFields().writeTo(output);
   }
@@ -740,6 +805,10 @@ private static final long serialVersionUID = 0L;
     for (int i = 0; i < lotCostBasis_.size(); i++) {
       size += com.google.protobuf.CodedOutputStream
         .computeMessageSize(80, lotCostBasis_.get(i));
+    }
+    if (psaSpeedUsed_ != null) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeMessageSize(90, getPsaSpeedUsed());
     }
     size += getUnknownFields().getSerializedSize();
     memoizedSize = size;
@@ -795,6 +864,11 @@ private static final long serialVersionUID = 0L;
     }
     if (!getLotCostBasisList()
         .equals(other.getLotCostBasisList())) return false;
+    if (hasPsaSpeedUsed() != other.hasPsaSpeedUsed()) return false;
+    if (hasPsaSpeedUsed()) {
+      if (!getPsaSpeedUsed()
+          .equals(other.getPsaSpeedUsed())) return false;
+    }
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -847,6 +921,10 @@ private static final long serialVersionUID = 0L;
     if (getLotCostBasisCount() > 0) {
       hash = (37 * hash) + LOT_COST_BASIS_FIELD_NUMBER;
       hash = (53 * hash) + getLotCostBasisList().hashCode();
+    }
+    if (hasPsaSpeedUsed()) {
+      hash = (37 * hash) + PSA_SPEED_USED_FIELD_NUMBER;
+      hash = (53 * hash) + getPsaSpeedUsed().hashCode();
     }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
@@ -1036,6 +1114,11 @@ private static final long serialVersionUID = 0L;
         lotCostBasisBuilder_.clear();
       }
       bitField0_ = (bitField0_ & ~0x00000400);
+      psaSpeedUsed_ = null;
+      if (psaSpeedUsedBuilder_ != null) {
+        psaSpeedUsedBuilder_.dispose();
+        psaSpeedUsedBuilder_ = null;
+      }
       return this;
     }
 
@@ -1141,6 +1224,11 @@ private static final long serialVersionUID = 0L;
         result.yieldToWorstDate_ = yieldToWorstDateBuilder_ == null
             ? yieldToWorstDate_
             : yieldToWorstDateBuilder_.build();
+      }
+      if (((from_bitField0_ & 0x00000800) != 0)) {
+        result.psaSpeedUsed_ = psaSpeedUsedBuilder_ == null
+            ? psaSpeedUsed_
+            : psaSpeedUsedBuilder_.build();
       }
     }
 
@@ -1313,6 +1401,9 @@ private static final long serialVersionUID = 0L;
           }
         }
       }
+      if (other.hasPsaSpeedUsed()) {
+        mergePsaSpeedUsed(other.getPsaSpeedUsed());
+      }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
       return this;
@@ -1438,6 +1529,13 @@ private static final long serialVersionUID = 0L;
               }
               break;
             } // case 642
+            case 722: {
+              input.readMessage(
+                  getPsaSpeedUsedFieldBuilder().getBuilder(),
+                  extensionRegistry);
+              bitField0_ |= 0x00000800;
+              break;
+            } // case 722
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -4062,6 +4160,233 @@ private static final long serialVersionUID = 0L;
         lotCostBasis_ = null;
       }
       return lotCostBasisBuilder_;
+    }
+
+    private fintekkers.models.util.DecimalValue.DecimalValueProto psaSpeedUsed_;
+    private com.google.protobuf.SingleFieldBuilderV3<
+        fintekkers.models.util.DecimalValue.DecimalValueProto, fintekkers.models.util.DecimalValue.DecimalValueProto.Builder, fintekkers.models.util.DecimalValue.DecimalValueProtoOrBuilder> psaSpeedUsedBuilder_;
+    /**
+     * <pre>
+     * PSA prepayment speed the MBS model ran at (LM-597), in percent of the
+     * PSA benchmark: 150 = 150% PSA. Clients label the model price with it.
+     * Set whenever the MBS model runs, including on a clean_price-only
+     * request: the model price and every model measure in measure_results
+     * (e.g. WEIGHTED_AVERAGE_LIFE, LM-595, in years) are at this speed. Equals
+     * MbsInput.psa_speed_override; never a default speed.
+     * Unset when no model price was produced (e.g. INVALID_ARGUMENT for a
+     * missing speed, factor, term or price). Always unset for products other
+     * than MBS. See docs/adr/mbs_prepayment_inputs.md.
+     * </pre>
+     *
+     * <code>.fintekkers.models.util.DecimalValueProto psa_speed_used = 90;</code>
+     * @return Whether the psaSpeedUsed field is set.
+     */
+    public boolean hasPsaSpeedUsed() {
+      return ((bitField0_ & 0x00000800) != 0);
+    }
+    /**
+     * <pre>
+     * PSA prepayment speed the MBS model ran at (LM-597), in percent of the
+     * PSA benchmark: 150 = 150% PSA. Clients label the model price with it.
+     * Set whenever the MBS model runs, including on a clean_price-only
+     * request: the model price and every model measure in measure_results
+     * (e.g. WEIGHTED_AVERAGE_LIFE, LM-595, in years) are at this speed. Equals
+     * MbsInput.psa_speed_override; never a default speed.
+     * Unset when no model price was produced (e.g. INVALID_ARGUMENT for a
+     * missing speed, factor, term or price). Always unset for products other
+     * than MBS. See docs/adr/mbs_prepayment_inputs.md.
+     * </pre>
+     *
+     * <code>.fintekkers.models.util.DecimalValueProto psa_speed_used = 90;</code>
+     * @return The psaSpeedUsed.
+     */
+    public fintekkers.models.util.DecimalValue.DecimalValueProto getPsaSpeedUsed() {
+      if (psaSpeedUsedBuilder_ == null) {
+        return psaSpeedUsed_ == null ? fintekkers.models.util.DecimalValue.DecimalValueProto.getDefaultInstance() : psaSpeedUsed_;
+      } else {
+        return psaSpeedUsedBuilder_.getMessage();
+      }
+    }
+    /**
+     * <pre>
+     * PSA prepayment speed the MBS model ran at (LM-597), in percent of the
+     * PSA benchmark: 150 = 150% PSA. Clients label the model price with it.
+     * Set whenever the MBS model runs, including on a clean_price-only
+     * request: the model price and every model measure in measure_results
+     * (e.g. WEIGHTED_AVERAGE_LIFE, LM-595, in years) are at this speed. Equals
+     * MbsInput.psa_speed_override; never a default speed.
+     * Unset when no model price was produced (e.g. INVALID_ARGUMENT for a
+     * missing speed, factor, term or price). Always unset for products other
+     * than MBS. See docs/adr/mbs_prepayment_inputs.md.
+     * </pre>
+     *
+     * <code>.fintekkers.models.util.DecimalValueProto psa_speed_used = 90;</code>
+     */
+    public Builder setPsaSpeedUsed(fintekkers.models.util.DecimalValue.DecimalValueProto value) {
+      if (psaSpeedUsedBuilder_ == null) {
+        if (value == null) {
+          throw new NullPointerException();
+        }
+        psaSpeedUsed_ = value;
+      } else {
+        psaSpeedUsedBuilder_.setMessage(value);
+      }
+      bitField0_ |= 0x00000800;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * PSA prepayment speed the MBS model ran at (LM-597), in percent of the
+     * PSA benchmark: 150 = 150% PSA. Clients label the model price with it.
+     * Set whenever the MBS model runs, including on a clean_price-only
+     * request: the model price and every model measure in measure_results
+     * (e.g. WEIGHTED_AVERAGE_LIFE, LM-595, in years) are at this speed. Equals
+     * MbsInput.psa_speed_override; never a default speed.
+     * Unset when no model price was produced (e.g. INVALID_ARGUMENT for a
+     * missing speed, factor, term or price). Always unset for products other
+     * than MBS. See docs/adr/mbs_prepayment_inputs.md.
+     * </pre>
+     *
+     * <code>.fintekkers.models.util.DecimalValueProto psa_speed_used = 90;</code>
+     */
+    public Builder setPsaSpeedUsed(
+        fintekkers.models.util.DecimalValue.DecimalValueProto.Builder builderForValue) {
+      if (psaSpeedUsedBuilder_ == null) {
+        psaSpeedUsed_ = builderForValue.build();
+      } else {
+        psaSpeedUsedBuilder_.setMessage(builderForValue.build());
+      }
+      bitField0_ |= 0x00000800;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * PSA prepayment speed the MBS model ran at (LM-597), in percent of the
+     * PSA benchmark: 150 = 150% PSA. Clients label the model price with it.
+     * Set whenever the MBS model runs, including on a clean_price-only
+     * request: the model price and every model measure in measure_results
+     * (e.g. WEIGHTED_AVERAGE_LIFE, LM-595, in years) are at this speed. Equals
+     * MbsInput.psa_speed_override; never a default speed.
+     * Unset when no model price was produced (e.g. INVALID_ARGUMENT for a
+     * missing speed, factor, term or price). Always unset for products other
+     * than MBS. See docs/adr/mbs_prepayment_inputs.md.
+     * </pre>
+     *
+     * <code>.fintekkers.models.util.DecimalValueProto psa_speed_used = 90;</code>
+     */
+    public Builder mergePsaSpeedUsed(fintekkers.models.util.DecimalValue.DecimalValueProto value) {
+      if (psaSpeedUsedBuilder_ == null) {
+        if (((bitField0_ & 0x00000800) != 0) &&
+          psaSpeedUsed_ != null &&
+          psaSpeedUsed_ != fintekkers.models.util.DecimalValue.DecimalValueProto.getDefaultInstance()) {
+          getPsaSpeedUsedBuilder().mergeFrom(value);
+        } else {
+          psaSpeedUsed_ = value;
+        }
+      } else {
+        psaSpeedUsedBuilder_.mergeFrom(value);
+      }
+      bitField0_ |= 0x00000800;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * PSA prepayment speed the MBS model ran at (LM-597), in percent of the
+     * PSA benchmark: 150 = 150% PSA. Clients label the model price with it.
+     * Set whenever the MBS model runs, including on a clean_price-only
+     * request: the model price and every model measure in measure_results
+     * (e.g. WEIGHTED_AVERAGE_LIFE, LM-595, in years) are at this speed. Equals
+     * MbsInput.psa_speed_override; never a default speed.
+     * Unset when no model price was produced (e.g. INVALID_ARGUMENT for a
+     * missing speed, factor, term or price). Always unset for products other
+     * than MBS. See docs/adr/mbs_prepayment_inputs.md.
+     * </pre>
+     *
+     * <code>.fintekkers.models.util.DecimalValueProto psa_speed_used = 90;</code>
+     */
+    public Builder clearPsaSpeedUsed() {
+      bitField0_ = (bitField0_ & ~0x00000800);
+      psaSpeedUsed_ = null;
+      if (psaSpeedUsedBuilder_ != null) {
+        psaSpeedUsedBuilder_.dispose();
+        psaSpeedUsedBuilder_ = null;
+      }
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * PSA prepayment speed the MBS model ran at (LM-597), in percent of the
+     * PSA benchmark: 150 = 150% PSA. Clients label the model price with it.
+     * Set whenever the MBS model runs, including on a clean_price-only
+     * request: the model price and every model measure in measure_results
+     * (e.g. WEIGHTED_AVERAGE_LIFE, LM-595, in years) are at this speed. Equals
+     * MbsInput.psa_speed_override; never a default speed.
+     * Unset when no model price was produced (e.g. INVALID_ARGUMENT for a
+     * missing speed, factor, term or price). Always unset for products other
+     * than MBS. See docs/adr/mbs_prepayment_inputs.md.
+     * </pre>
+     *
+     * <code>.fintekkers.models.util.DecimalValueProto psa_speed_used = 90;</code>
+     */
+    public fintekkers.models.util.DecimalValue.DecimalValueProto.Builder getPsaSpeedUsedBuilder() {
+      bitField0_ |= 0x00000800;
+      onChanged();
+      return getPsaSpeedUsedFieldBuilder().getBuilder();
+    }
+    /**
+     * <pre>
+     * PSA prepayment speed the MBS model ran at (LM-597), in percent of the
+     * PSA benchmark: 150 = 150% PSA. Clients label the model price with it.
+     * Set whenever the MBS model runs, including on a clean_price-only
+     * request: the model price and every model measure in measure_results
+     * (e.g. WEIGHTED_AVERAGE_LIFE, LM-595, in years) are at this speed. Equals
+     * MbsInput.psa_speed_override; never a default speed.
+     * Unset when no model price was produced (e.g. INVALID_ARGUMENT for a
+     * missing speed, factor, term or price). Always unset for products other
+     * than MBS. See docs/adr/mbs_prepayment_inputs.md.
+     * </pre>
+     *
+     * <code>.fintekkers.models.util.DecimalValueProto psa_speed_used = 90;</code>
+     */
+    public fintekkers.models.util.DecimalValue.DecimalValueProtoOrBuilder getPsaSpeedUsedOrBuilder() {
+      if (psaSpeedUsedBuilder_ != null) {
+        return psaSpeedUsedBuilder_.getMessageOrBuilder();
+      } else {
+        return psaSpeedUsed_ == null ?
+            fintekkers.models.util.DecimalValue.DecimalValueProto.getDefaultInstance() : psaSpeedUsed_;
+      }
+    }
+    /**
+     * <pre>
+     * PSA prepayment speed the MBS model ran at (LM-597), in percent of the
+     * PSA benchmark: 150 = 150% PSA. Clients label the model price with it.
+     * Set whenever the MBS model runs, including on a clean_price-only
+     * request: the model price and every model measure in measure_results
+     * (e.g. WEIGHTED_AVERAGE_LIFE, LM-595, in years) are at this speed. Equals
+     * MbsInput.psa_speed_override; never a default speed.
+     * Unset when no model price was produced (e.g. INVALID_ARGUMENT for a
+     * missing speed, factor, term or price). Always unset for products other
+     * than MBS. See docs/adr/mbs_prepayment_inputs.md.
+     * </pre>
+     *
+     * <code>.fintekkers.models.util.DecimalValueProto psa_speed_used = 90;</code>
+     */
+    private com.google.protobuf.SingleFieldBuilderV3<
+        fintekkers.models.util.DecimalValue.DecimalValueProto, fintekkers.models.util.DecimalValue.DecimalValueProto.Builder, fintekkers.models.util.DecimalValue.DecimalValueProtoOrBuilder> 
+        getPsaSpeedUsedFieldBuilder() {
+      if (psaSpeedUsedBuilder_ == null) {
+        psaSpeedUsedBuilder_ = new com.google.protobuf.SingleFieldBuilderV3<
+            fintekkers.models.util.DecimalValue.DecimalValueProto, fintekkers.models.util.DecimalValue.DecimalValueProto.Builder, fintekkers.models.util.DecimalValue.DecimalValueProtoOrBuilder>(
+                getPsaSpeedUsed(),
+                getParentForChildren(),
+                isClean());
+        psaSpeedUsed_ = null;
+      }
+      return psaSpeedUsedBuilder_;
     }
     @java.lang.Override
     public final Builder setUnknownFields(

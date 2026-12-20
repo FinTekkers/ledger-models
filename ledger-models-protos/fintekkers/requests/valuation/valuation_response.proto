@@ -118,6 +118,17 @@ message ValuationResponseProto {
   // ADJUSTED_COST_BASIS is absent (no open lots, missing data).
   // Join entries to lots through the request echoed in valuation_request.
   repeated LotCostBasisProto lot_cost_basis = 80;
+
+  // PSA prepayment speed the MBS model ran at (LM-597), in percent of the
+  // PSA benchmark: 150 = 150% PSA. Clients label the model price with it.
+  // Set whenever the MBS model runs, including on a clean_price-only
+  // request: the model price and every model measure in measure_results
+  // (e.g. WEIGHTED_AVERAGE_LIFE, LM-595, in years) are at this speed. Equals
+  // MbsInput.psa_speed_override; never a default speed.
+  // Unset when no model price was produced (e.g. INVALID_ARGUMENT for a
+  // missing speed, factor, term or price). Always unset for products other
+  // than MBS. See docs/adr/mbs_prepayment_inputs.md.
+  fintekkers.models.util.DecimalValueProto psa_speed_used = 90;
 }
 
 

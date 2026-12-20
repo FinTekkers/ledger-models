@@ -458,4 +458,55 @@ public interface ValuationResponseProtoOrBuilder extends
    */
   fintekkers.requests.valuation.LotCostBasisProtoOrBuilder getLotCostBasisOrBuilder(
       int index);
+
+  /**
+   * <pre>
+   * PSA prepayment speed the MBS model ran at (LM-597), in percent of the
+   * PSA benchmark: 150 = 150% PSA. Clients label the model price with it.
+   * Set whenever the MBS model runs, including on a clean_price-only
+   * request: the model price and every model measure in measure_results
+   * (e.g. WEIGHTED_AVERAGE_LIFE, LM-595, in years) are at this speed. Equals
+   * MbsInput.psa_speed_override; never a default speed.
+   * Unset when no model price was produced (e.g. INVALID_ARGUMENT for a
+   * missing speed, factor, term or price). Always unset for products other
+   * than MBS. See docs/adr/mbs_prepayment_inputs.md.
+   * </pre>
+   *
+   * <code>.fintekkers.models.util.DecimalValueProto psa_speed_used = 90;</code>
+   * @return Whether the psaSpeedUsed field is set.
+   */
+  boolean hasPsaSpeedUsed();
+  /**
+   * <pre>
+   * PSA prepayment speed the MBS model ran at (LM-597), in percent of the
+   * PSA benchmark: 150 = 150% PSA. Clients label the model price with it.
+   * Set whenever the MBS model runs, including on a clean_price-only
+   * request: the model price and every model measure in measure_results
+   * (e.g. WEIGHTED_AVERAGE_LIFE, LM-595, in years) are at this speed. Equals
+   * MbsInput.psa_speed_override; never a default speed.
+   * Unset when no model price was produced (e.g. INVALID_ARGUMENT for a
+   * missing speed, factor, term or price). Always unset for products other
+   * than MBS. See docs/adr/mbs_prepayment_inputs.md.
+   * </pre>
+   *
+   * <code>.fintekkers.models.util.DecimalValueProto psa_speed_used = 90;</code>
+   * @return The psaSpeedUsed.
+   */
+  fintekkers.models.util.DecimalValue.DecimalValueProto getPsaSpeedUsed();
+  /**
+   * <pre>
+   * PSA prepayment speed the MBS model ran at (LM-597), in percent of the
+   * PSA benchmark: 150 = 150% PSA. Clients label the model price with it.
+   * Set whenever the MBS model runs, including on a clean_price-only
+   * request: the model price and every model measure in measure_results
+   * (e.g. WEIGHTED_AVERAGE_LIFE, LM-595, in years) are at this speed. Equals
+   * MbsInput.psa_speed_override; never a default speed.
+   * Unset when no model price was produced (e.g. INVALID_ARGUMENT for a
+   * missing speed, factor, term or price). Always unset for products other
+   * than MBS. See docs/adr/mbs_prepayment_inputs.md.
+   * </pre>
+   *
+   * <code>.fintekkers.models.util.DecimalValueProto psa_speed_used = 90;</code>
+   */
+  fintekkers.models.util.DecimalValue.DecimalValueProtoOrBuilder getPsaSpeedUsedOrBuilder();
 }

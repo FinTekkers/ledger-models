@@ -62,7 +62,7 @@ public final class ValuationResponseProtos {
       "s\030\002 \001(\0132).fintekkers.models.util.Decimal" +
       "ValueProto\022H\n\025unadjusted_cost_basis\030\003 \001(" +
       "\0132).fintekkers.models.util.DecimalValueP" +
-      "roto\"\372\005\n\026ValuationResponseProto\022<\n\013objec" +
+      "roto\"\275\006\n\026ValuationResponseProto\022<\n\013objec" +
       "t_type\030\001 \001(\0162\'.fintekkers.models.util.Ob" +
       "jectTypeProto\0225\n\007version\030\002 \001(\0132$.fintekk" +
       "ers.models.util.VersionProto\022O\n\021valuatio" +
@@ -81,8 +81,9 @@ public final class ValuationResponseProtos {
       "orst_date\030G \001(\0132&.fintekkers.models.util" +
       ".LocalDateProto\022H\n\016lot_cost_basis\030P \003(\0132" +
       "0.fintekkers.requests.valuation.LotCostB" +
-      "asisProtoB\033B\027ValuationResponseProtosP\001b\006" +
-      "proto3"
+      "asisProto\022A\n\016psa_speed_used\030Z \001(\0132).fint" +
+      "ekkers.models.util.DecimalValueProtoB\033B\027" +
+      "ValuationResponseProtosP\001b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -114,7 +115,7 @@ public final class ValuationResponseProtos {
     internal_static_fintekkers_requests_valuation_ValuationResponseProto_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_fintekkers_requests_valuation_ValuationResponseProto_descriptor,
-        new java.lang.String[] { "ObjectType", "Version", "ValuationRequest", "MeasureResults", "Summary", "Cashflows", "SettlementDate", "MeasureAsofDate", "CallYields", "YieldToWorstDate", "LotCostBasis", });
+        new java.lang.String[] { "ObjectType", "Version", "ValuationRequest", "MeasureResults", "Summary", "Cashflows", "SettlementDate", "MeasureAsofDate", "CallYields", "YieldToWorstDate", "LotCostBasis", "PsaSpeedUsed", });
     fintekkers.models.position.PositionUtilProtos.getDescriptor();
     fintekkers.models.security.bond.CallScheduleProtos.getDescriptor();
     fintekkers.models.util.DecimalValue.getDescriptor();
