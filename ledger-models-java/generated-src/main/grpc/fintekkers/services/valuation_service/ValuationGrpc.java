@@ -74,6 +74,37 @@ public final class ValuationGrpc {
     return getRunCurveMethod;
   }
 
+  private static volatile io.grpc.MethodDescriptor<fintekkers.requests.valuation.PriceSeriesInputProto,
+      fintekkers.requests.price.PriceSeriesResponseProto> getRunPriceSeriesMethod;
+
+  @io.grpc.stub.annotations.RpcMethod(
+      fullMethodName = SERVICE_NAME + '/' + "RunPriceSeries",
+      requestType = fintekkers.requests.valuation.PriceSeriesInputProto.class,
+      responseType = fintekkers.requests.price.PriceSeriesResponseProto.class,
+      methodType = io.grpc.MethodDescriptor.MethodType.UNARY)
+  public static io.grpc.MethodDescriptor<fintekkers.requests.valuation.PriceSeriesInputProto,
+      fintekkers.requests.price.PriceSeriesResponseProto> getRunPriceSeriesMethod() {
+    io.grpc.MethodDescriptor<fintekkers.requests.valuation.PriceSeriesInputProto, fintekkers.requests.price.PriceSeriesResponseProto> getRunPriceSeriesMethod;
+    if ((getRunPriceSeriesMethod = ValuationGrpc.getRunPriceSeriesMethod) == null) {
+      synchronized (ValuationGrpc.class) {
+        if ((getRunPriceSeriesMethod = ValuationGrpc.getRunPriceSeriesMethod) == null) {
+          ValuationGrpc.getRunPriceSeriesMethod = getRunPriceSeriesMethod =
+              io.grpc.MethodDescriptor.<fintekkers.requests.valuation.PriceSeriesInputProto, fintekkers.requests.price.PriceSeriesResponseProto>newBuilder()
+              .setType(io.grpc.MethodDescriptor.MethodType.UNARY)
+              .setFullMethodName(generateFullMethodName(SERVICE_NAME, "RunPriceSeries"))
+              .setSampledToLocalTracing(true)
+              .setRequestMarshaller(io.grpc.protobuf.ProtoUtils.marshaller(
+                  fintekkers.requests.valuation.PriceSeriesInputProto.getDefaultInstance()))
+              .setResponseMarshaller(io.grpc.protobuf.ProtoUtils.marshaller(
+                  fintekkers.requests.price.PriceSeriesResponseProto.getDefaultInstance()))
+              .setSchemaDescriptor(new ValuationMethodDescriptorSupplier("RunPriceSeries"))
+              .build();
+        }
+      }
+    }
+    return getRunPriceSeriesMethod;
+  }
+
   /**
    * Creates a new async stub that supports all call types for the service
    */
@@ -150,6 +181,19 @@ public final class ValuationGrpc {
         io.grpc.stub.StreamObserver<fintekkers.requests.valuation.CurveResponseProto> responseObserver) {
       io.grpc.stub.ServerCalls.asyncUnimplementedUnaryCall(getRunCurveMethod(), responseObserver);
     }
+
+    /**
+     * <pre>
+     * LM-592: price series. See docs/adr/price_series.md. Unary and
+     * stateless: computes RAW, PRICE_RETURN and TOTAL_RETURN from the closes,
+     * dividends and splits in the input, by the formulas on
+     * PriceSeriesResponseProto. The only place that maths runs.
+     * </pre>
+     */
+    default void runPriceSeries(fintekkers.requests.valuation.PriceSeriesInputProto request,
+        io.grpc.stub.StreamObserver<fintekkers.requests.price.PriceSeriesResponseProto> responseObserver) {
+      io.grpc.stub.ServerCalls.asyncUnimplementedUnaryCall(getRunPriceSeriesMethod(), responseObserver);
+    }
   }
 
   /**
@@ -194,6 +238,20 @@ public final class ValuationGrpc {
       io.grpc.stub.ClientCalls.asyncUnaryCall(
           getChannel().newCall(getRunCurveMethod(), getCallOptions()), request, responseObserver);
     }
+
+    /**
+     * <pre>
+     * LM-592: price series. See docs/adr/price_series.md. Unary and
+     * stateless: computes RAW, PRICE_RETURN and TOTAL_RETURN from the closes,
+     * dividends and splits in the input, by the formulas on
+     * PriceSeriesResponseProto. The only place that maths runs.
+     * </pre>
+     */
+    public void runPriceSeries(fintekkers.requests.valuation.PriceSeriesInputProto request,
+        io.grpc.stub.StreamObserver<fintekkers.requests.price.PriceSeriesResponseProto> responseObserver) {
+      io.grpc.stub.ClientCalls.asyncUnaryCall(
+          getChannel().newCall(getRunPriceSeriesMethod(), getCallOptions()), request, responseObserver);
+    }
   }
 
   /**
@@ -225,6 +283,19 @@ public final class ValuationGrpc {
       return io.grpc.stub.ClientCalls.blockingV2UnaryCall(
           getChannel(), getRunCurveMethod(), getCallOptions(), request);
     }
+
+    /**
+     * <pre>
+     * LM-592: price series. See docs/adr/price_series.md. Unary and
+     * stateless: computes RAW, PRICE_RETURN and TOTAL_RETURN from the closes,
+     * dividends and splits in the input, by the formulas on
+     * PriceSeriesResponseProto. The only place that maths runs.
+     * </pre>
+     */
+    public fintekkers.requests.price.PriceSeriesResponseProto runPriceSeries(fintekkers.requests.valuation.PriceSeriesInputProto request) throws io.grpc.StatusException {
+      return io.grpc.stub.ClientCalls.blockingV2UnaryCall(
+          getChannel(), getRunPriceSeriesMethod(), getCallOptions(), request);
+    }
   }
 
   /**
@@ -255,6 +326,19 @@ public final class ValuationGrpc {
     public fintekkers.requests.valuation.CurveResponseProto runCurve(fintekkers.requests.valuation.CurveRequestProto request) {
       return io.grpc.stub.ClientCalls.blockingUnaryCall(
           getChannel(), getRunCurveMethod(), getCallOptions(), request);
+    }
+
+    /**
+     * <pre>
+     * LM-592: price series. See docs/adr/price_series.md. Unary and
+     * stateless: computes RAW, PRICE_RETURN and TOTAL_RETURN from the closes,
+     * dividends and splits in the input, by the formulas on
+     * PriceSeriesResponseProto. The only place that maths runs.
+     * </pre>
+     */
+    public fintekkers.requests.price.PriceSeriesResponseProto runPriceSeries(fintekkers.requests.valuation.PriceSeriesInputProto request) {
+      return io.grpc.stub.ClientCalls.blockingUnaryCall(
+          getChannel(), getRunPriceSeriesMethod(), getCallOptions(), request);
     }
   }
 
@@ -289,10 +373,25 @@ public final class ValuationGrpc {
       return io.grpc.stub.ClientCalls.futureUnaryCall(
           getChannel().newCall(getRunCurveMethod(), getCallOptions()), request);
     }
+
+    /**
+     * <pre>
+     * LM-592: price series. See docs/adr/price_series.md. Unary and
+     * stateless: computes RAW, PRICE_RETURN and TOTAL_RETURN from the closes,
+     * dividends and splits in the input, by the formulas on
+     * PriceSeriesResponseProto. The only place that maths runs.
+     * </pre>
+     */
+    public com.google.common.util.concurrent.ListenableFuture<fintekkers.requests.price.PriceSeriesResponseProto> runPriceSeries(
+        fintekkers.requests.valuation.PriceSeriesInputProto request) {
+      return io.grpc.stub.ClientCalls.futureUnaryCall(
+          getChannel().newCall(getRunPriceSeriesMethod(), getCallOptions()), request);
+    }
   }
 
   private static final int METHODID_RUN_VALUATION = 0;
   private static final int METHODID_RUN_CURVE = 1;
+  private static final int METHODID_RUN_PRICE_SERIES = 2;
 
   private static final class MethodHandlers<Req, Resp> implements
       io.grpc.stub.ServerCalls.UnaryMethod<Req, Resp>,
@@ -318,6 +417,10 @@ public final class ValuationGrpc {
         case METHODID_RUN_CURVE:
           serviceImpl.runCurve((fintekkers.requests.valuation.CurveRequestProto) request,
               (io.grpc.stub.StreamObserver<fintekkers.requests.valuation.CurveResponseProto>) responseObserver);
+          break;
+        case METHODID_RUN_PRICE_SERIES:
+          serviceImpl.runPriceSeries((fintekkers.requests.valuation.PriceSeriesInputProto) request,
+              (io.grpc.stub.StreamObserver<fintekkers.requests.price.PriceSeriesResponseProto>) responseObserver);
           break;
         default:
           throw new AssertionError();
@@ -351,6 +454,13 @@ public final class ValuationGrpc {
               fintekkers.requests.valuation.CurveRequestProto,
               fintekkers.requests.valuation.CurveResponseProto>(
                 service, METHODID_RUN_CURVE)))
+        .addMethod(
+          getRunPriceSeriesMethod(),
+          io.grpc.stub.ServerCalls.asyncUnaryCall(
+            new MethodHandlers<
+              fintekkers.requests.valuation.PriceSeriesInputProto,
+              fintekkers.requests.price.PriceSeriesResponseProto>(
+                service, METHODID_RUN_PRICE_SERIES)))
         .build();
   }
 
@@ -401,6 +511,7 @@ public final class ValuationGrpc {
               .setSchemaDescriptor(new ValuationFileDescriptorSupplier())
               .addMethod(getRunValuationMethod())
               .addMethod(getRunCurveMethod())
+              .addMethod(getRunPriceSeriesMethod())
               .build();
         }
       }

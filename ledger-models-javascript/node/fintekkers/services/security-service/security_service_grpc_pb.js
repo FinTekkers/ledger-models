@@ -13,9 +13,33 @@ var fintekkers_requests_security_query_corporate_actions_request_pb = require('.
 var fintekkers_requests_security_query_corporate_actions_response_pb = require('../../../fintekkers/requests/security/query_corporate_actions_response_pb.js');
 var fintekkers_requests_security_get_field_values_request_pb = require('../../../fintekkers/requests/security/get_field_values_request_pb.js');
 var fintekkers_requests_security_get_field_values_response_pb = require('../../../fintekkers/requests/security/get_field_values_response_pb.js');
+var fintekkers_requests_price_price_series_request_pb = require('../../../fintekkers/requests/price/price_series_request_pb.js');
+var fintekkers_requests_price_price_series_response_pb = require('../../../fintekkers/requests/price/price_series_response_pb.js');
 var fintekkers_requests_util_errors_summary_pb = require('../../../fintekkers/requests/util/errors/summary_pb.js');
 var fintekkers_requests_util_delete_request_pb = require('../../../fintekkers/requests/util/delete_request_pb.js');
 var google_protobuf_empty_pb = require('google-protobuf/google/protobuf/empty_pb.js');
+
+function serialize_fintekkers_requests_price_PriceSeriesRequestProto(arg) {
+  if (!(arg instanceof fintekkers_requests_price_price_series_request_pb.PriceSeriesRequestProto)) {
+    throw new Error('Expected argument of type fintekkers.requests.price.PriceSeriesRequestProto');
+  }
+  return Buffer.from(arg.serializeBinary());
+}
+
+function deserialize_fintekkers_requests_price_PriceSeriesRequestProto(buffer_arg) {
+  return fintekkers_requests_price_price_series_request_pb.PriceSeriesRequestProto.deserializeBinary(new Uint8Array(buffer_arg));
+}
+
+function serialize_fintekkers_requests_price_PriceSeriesResponseProto(arg) {
+  if (!(arg instanceof fintekkers_requests_price_price_series_response_pb.PriceSeriesResponseProto)) {
+    throw new Error('Expected argument of type fintekkers.requests.price.PriceSeriesResponseProto');
+  }
+  return Buffer.from(arg.serializeBinary());
+}
+
+function deserialize_fintekkers_requests_price_PriceSeriesResponseProto(buffer_arg) {
+  return fintekkers_requests_price_price_series_response_pb.PriceSeriesResponseProto.deserializeBinary(new Uint8Array(buffer_arg));
+}
 
 function serialize_fintekkers_requests_security_CreateCorporateActionsRequestProto(arg) {
   if (!(arg instanceof fintekkers_requests_security_create_corporate_actions_request_pb.CreateCorporateActionsRequestProto)) {
@@ -313,6 +337,21 @@ searchCorporateActions: {
     requestDeserialize: deserialize_fintekkers_requests_security_QueryCorporateActionsRequestProto,
     responseSerialize: serialize_fintekkers_requests_security_QueryCorporateActionsResponseProto,
     responseDeserialize: deserialize_fintekkers_requests_security_QueryCorporateActionsResponseProto,
+  },
+  // LM-592: price series. See docs/adr/price_series.md. Unary, not a
+// stream. The closes, dividends and splits are gathered and passed to
+// Valuation.RunPriceSeries, which computes the series; this RPC does no
+// maths of its own.
+getPriceSeries: {
+    path: '/fintekkers.services.security_service.Security/GetPriceSeries',
+    requestStream: false,
+    responseStream: false,
+    requestType: fintekkers_requests_price_price_series_request_pb.PriceSeriesRequestProto,
+    responseType: fintekkers_requests_price_price_series_response_pb.PriceSeriesResponseProto,
+    requestSerialize: serialize_fintekkers_requests_price_PriceSeriesRequestProto,
+    requestDeserialize: deserialize_fintekkers_requests_price_PriceSeriesRequestProto,
+    responseSerialize: serialize_fintekkers_requests_price_PriceSeriesResponseProto,
+    responseDeserialize: deserialize_fintekkers_requests_price_PriceSeriesResponseProto,
   },
 };
 

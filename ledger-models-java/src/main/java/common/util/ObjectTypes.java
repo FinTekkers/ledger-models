@@ -105,6 +105,10 @@ public final class ObjectTypes {
         own(fintekkers.requests.security.CreateCorporateActionsResponseProto.getDescriptor(), ObjectTypeProto.OBJECT_TYPE_CREATE_CORPORATE_ACTIONS_RESPONSE);
         own(fintekkers.requests.security.QueryCorporateActionsRequestProto.getDescriptor(), ObjectTypeProto.OBJECT_TYPE_QUERY_CORPORATE_ACTIONS_REQUEST);
         own(fintekkers.requests.security.QueryCorporateActionsResponseProto.getDescriptor(), ObjectTypeProto.OBJECT_TYPE_QUERY_CORPORATE_ACTIONS_RESPONSE);
+        // LM-592: price series request, valuation input and response.
+        own(fintekkers.requests.price.PriceSeriesRequestProto.getDescriptor(), ObjectTypeProto.OBJECT_TYPE_PRICE_SERIES_REQUEST);
+        own(fintekkers.requests.valuation.PriceSeriesInputProto.getDescriptor(), ObjectTypeProto.OBJECT_TYPE_PRICE_SERIES_INPUT);
+        own(fintekkers.requests.price.PriceSeriesResponseProto.getDescriptor(), ObjectTypeProto.OBJECT_TYPE_PRICE_SERIES_RESPONSE);
     }
 
     private static void own(Descriptor d, ObjectTypeProto type) {

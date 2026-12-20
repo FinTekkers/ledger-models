@@ -6,6 +6,19 @@ var fintekkers_requests_valuation_valuation_request_pb = require('../../../finte
 var fintekkers_requests_valuation_valuation_response_pb = require('../../../fintekkers/requests/valuation/valuation_response_pb.js');
 var fintekkers_requests_valuation_curve_request_pb = require('../../../fintekkers/requests/valuation/curve_request_pb.js');
 var fintekkers_requests_valuation_curve_response_pb = require('../../../fintekkers/requests/valuation/curve_response_pb.js');
+var fintekkers_requests_valuation_price_series_input_pb = require('../../../fintekkers/requests/valuation/price_series_input_pb.js');
+var fintekkers_requests_price_price_series_response_pb = require('../../../fintekkers/requests/price/price_series_response_pb.js');
+
+function serialize_fintekkers_requests_price_PriceSeriesResponseProto(arg) {
+  if (!(arg instanceof fintekkers_requests_price_price_series_response_pb.PriceSeriesResponseProto)) {
+    throw new Error('Expected argument of type fintekkers.requests.price.PriceSeriesResponseProto');
+  }
+  return Buffer.from(arg.serializeBinary());
+}
+
+function deserialize_fintekkers_requests_price_PriceSeriesResponseProto(buffer_arg) {
+  return fintekkers_requests_price_price_series_response_pb.PriceSeriesResponseProto.deserializeBinary(new Uint8Array(buffer_arg));
+}
 
 function serialize_fintekkers_requests_valuation_CurveRequestProto(arg) {
   if (!(arg instanceof fintekkers_requests_valuation_curve_request_pb.CurveRequestProto)) {
@@ -27,6 +40,17 @@ function serialize_fintekkers_requests_valuation_CurveResponseProto(arg) {
 
 function deserialize_fintekkers_requests_valuation_CurveResponseProto(buffer_arg) {
   return fintekkers_requests_valuation_curve_response_pb.CurveResponseProto.deserializeBinary(new Uint8Array(buffer_arg));
+}
+
+function serialize_fintekkers_requests_valuation_PriceSeriesInputProto(arg) {
+  if (!(arg instanceof fintekkers_requests_valuation_price_series_input_pb.PriceSeriesInputProto)) {
+    throw new Error('Expected argument of type fintekkers.requests.valuation.PriceSeriesInputProto');
+  }
+  return Buffer.from(arg.serializeBinary());
+}
+
+function deserialize_fintekkers_requests_valuation_PriceSeriesInputProto(buffer_arg) {
+  return fintekkers_requests_valuation_price_series_input_pb.PriceSeriesInputProto.deserializeBinary(new Uint8Array(buffer_arg));
 }
 
 function serialize_fintekkers_requests_valuation_ValuationRequestProto(arg) {
@@ -74,6 +98,21 @@ var ValuationService = exports.ValuationService = {
     requestDeserialize: deserialize_fintekkers_requests_valuation_CurveRequestProto,
     responseSerialize: serialize_fintekkers_requests_valuation_CurveResponseProto,
     responseDeserialize: deserialize_fintekkers_requests_valuation_CurveResponseProto,
+  },
+  // LM-592: price series. See docs/adr/price_series.md. Unary and
+// stateless: computes RAW, PRICE_RETURN and TOTAL_RETURN from the closes,
+// dividends and splits in the input, by the formulas on
+// PriceSeriesResponseProto. The only place that maths runs.
+runPriceSeries: {
+    path: '/fintekkers.services.valuation_service.Valuation/RunPriceSeries',
+    requestStream: false,
+    responseStream: false,
+    requestType: fintekkers_requests_valuation_price_series_input_pb.PriceSeriesInputProto,
+    responseType: fintekkers_requests_price_price_series_response_pb.PriceSeriesResponseProto,
+    requestSerialize: serialize_fintekkers_requests_valuation_PriceSeriesInputProto,
+    requestDeserialize: deserialize_fintekkers_requests_valuation_PriceSeriesInputProto,
+    responseSerialize: serialize_fintekkers_requests_price_PriceSeriesResponseProto,
+    responseDeserialize: deserialize_fintekkers_requests_price_PriceSeriesResponseProto,
   },
 };
 
