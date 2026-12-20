@@ -1,0 +1,447 @@
+{
+  "item": "LM-571",
+  "note": "The 22 golden cases approved by Admin for LM-571, copied verbatim. Expected values come from here, never from code under test. test_lm571_golden_cases.py evaluates each through the test-only spec oracle (ledger-models-python/test/golden/lm571_spec_oracle.py), which mirrors the proto comments; the proto text decides any disagreement. The valuation service item (VS-217) reuses this fixture against the real engine.",
+  "cases": [
+    {
+      "id": "we-icma-clean-from-yield",
+      "inputs": {
+        "product": "BondInput",
+        "coupon_rate": 0.0925,
+        "frequency": 2,
+        "maturity_date": "2030-06-01",
+        "issue_date": "2025-06-01",
+        "settlement_date": "2027-03-01",
+        "day_count": "ACT_ACT_ICMA",
+        "face": 100,
+        "yield": 0.152529,
+        "yield_convention": "street"
+      },
+      "measure": "CLEAN_PRICE",
+      "expected": 85,
+      "tolerance": {
+        "abs": 0.0005
+      },
+      "source": "fintekkers-horizon__farm-projects-fintekkers-knowledge-bond-maths-c8759be5f1#worked-example"
+    },
+    {
+      "id": "we-icma-dirty-from-yield",
+      "inputs": {
+        "product": "BondInput",
+        "coupon_rate": 0.0925,
+        "frequency": 2,
+        "maturity_date": "2030-06-01",
+        "issue_date": "2025-06-01",
+        "settlement_date": "2027-03-01",
+        "day_count": "ACT_ACT_ICMA",
+        "face": 100,
+        "yield": 0.152529,
+        "yield_convention": "street"
+      },
+      "measure": "DIRTY_PRICE",
+      "expected": 87.287088,
+      "tolerance": {
+        "abs": 0.0005
+      },
+      "source": "fintekkers-horizon__farm-projects-fintekkers-knowledge-bond-maths-c8759be5f1#worked-example"
+    },
+    {
+      "id": "we-icma-accrued-from-yield",
+      "inputs": {
+        "product": "BondInput",
+        "coupon_rate": 0.0925,
+        "frequency": 2,
+        "maturity_date": "2030-06-01",
+        "issue_date": "2025-06-01",
+        "settlement_date": "2027-03-01",
+        "day_count": "ACT_ACT_ICMA",
+        "face": 100,
+        "yield": 0.152529,
+        "yield_convention": "street"
+      },
+      "measure": "ACCRUED_INTEREST",
+      "expected": 2.287088,
+      "tolerance": {
+        "abs": 5e-7
+      },
+      "source": "fintekkers-horizon__farm-projects-fintekkers-knowledge-bond-maths-c8759be5f1#accrued"
+    },
+    {
+      "id": "we-icma-modified-duration-from-yield",
+      "inputs": {
+        "product": "BondInput",
+        "coupon_rate": 0.0925,
+        "frequency": 2,
+        "maturity_date": "2030-06-01",
+        "issue_date": "2025-06-01",
+        "settlement_date": "2027-03-01",
+        "day_count": "ACT_ACT_ICMA",
+        "face": 100,
+        "yield": 0.152529,
+        "yield_convention": "street"
+      },
+      "measure": "MODIFIED_DURATION",
+      "expected": 2.579,
+      "tolerance": {
+        "abs": 0.0001
+      },
+      "source": "fintekkers-horizon__farm-projects-fintekkers-knowledge-bond-maths-c8759be5f1#worked-example"
+    },
+    {
+      "id": "we-icma-macaulay-duration-from-yield",
+      "inputs": {
+        "product": "BondInput",
+        "coupon_rate": 0.0925,
+        "frequency": 2,
+        "maturity_date": "2030-06-01",
+        "issue_date": "2025-06-01",
+        "settlement_date": "2027-03-01",
+        "day_count": "ACT_ACT_ICMA",
+        "face": 100,
+        "yield": 0.152529,
+        "yield_convention": "street"
+      },
+      "measure": "MACAULAY_DURATION",
+      "expected": 2.7757,
+      "tolerance": {
+        "abs": 0.0001
+      },
+      "source": "fintekkers-horizon__farm-projects-fintekkers-knowledge-bond-maths-c8759be5f1#worked-example"
+    },
+    {
+      "id": "we-30360-clean-from-yield",
+      "inputs": {
+        "product": "BondInput",
+        "coupon_rate": 0.0925,
+        "frequency": 2,
+        "maturity_date": "2030-06-01",
+        "issue_date": "2025-06-01",
+        "settlement_date": "2027-03-01",
+        "day_count": "THIRTY_360_US",
+        "face": 100,
+        "yield": 0.152573,
+        "yield_convention": "street"
+      },
+      "measure": "CLEAN_PRICE",
+      "expected": 85,
+      "tolerance": {
+        "abs": 0.0005
+      },
+      "source": "fintekkers-horizon__farm-projects-fintekkers-knowledge-bond-maths-c8759be5f1#worked-example"
+    },
+    {
+      "id": "we-30360-accrued-from-yield",
+      "inputs": {
+        "product": "BondInput",
+        "coupon_rate": 0.0925,
+        "frequency": 2,
+        "maturity_date": "2030-06-01",
+        "issue_date": "2025-06-01",
+        "settlement_date": "2027-03-01",
+        "day_count": "THIRTY_360_US",
+        "face": 100,
+        "yield": 0.152573,
+        "yield_convention": "street"
+      },
+      "measure": "ACCRUED_INTEREST",
+      "expected": 2.3125,
+      "tolerance": {
+        "abs": 5e-7
+      },
+      "source": "fintekkers-horizon__farm-projects-fintekkers-knowledge-bond-maths-c8759be5f1#accrued"
+    },
+    {
+      "id": "we-30360-modified-duration-from-yield",
+      "inputs": {
+        "product": "BondInput",
+        "coupon_rate": 0.0925,
+        "frequency": 2,
+        "maturity_date": "2030-06-01",
+        "issue_date": "2025-06-01",
+        "settlement_date": "2027-03-01",
+        "day_count": "THIRTY_360_US",
+        "face": 100,
+        "yield": 0.152573,
+        "yield_convention": "street"
+      },
+      "measure": "MODIFIED_DURATION",
+      "expected": 2.5764,
+      "tolerance": {
+        "abs": 0.0001
+      },
+      "source": "fintekkers-horizon__farm-projects-fintekkers-knowledge-bond-maths-c8759be5f1#worked-example"
+    },
+    {
+      "id": "price-only-ytm-unchanged",
+      "inputs": {
+        "product": "BondInput",
+        "coupon_rate": 0.0925,
+        "frequency": 2,
+        "maturity_date": "2030-06-01",
+        "issue_date": "2025-06-01",
+        "settlement_date": "2027-03-01",
+        "day_count": "ACT_ACT_ICMA",
+        "face": 100,
+        "clean_price": 85,
+        "yield_convention": "street"
+      },
+      "measure": "YIELD_TO_MATURITY",
+      "expected": 0.152529,
+      "tolerance": {
+        "abs": 5e-7
+      },
+      "source": "fintekkers-horizon__farm-projects-fintekkers-knowledge-bond-maths-c8759be5f1#yield"
+    },
+    {
+      "id": "par-yield-on-coupon-date",
+      "inputs": {
+        "product": "BondInput",
+        "coupon_rate": 0.0925,
+        "frequency": 2,
+        "maturity_date": "2030-06-01",
+        "issue_date": "2025-06-01",
+        "settlement_date": "2026-12-01",
+        "day_count": "ACT_ACT_ICMA",
+        "face": 100,
+        "yield": 0.0925,
+        "yield_convention": "street"
+      },
+      "measure": "CLEAN_PRICE",
+      "expected": 100,
+      "tolerance": {
+        "abs": 0.000001
+      },
+      "source": "fintekkers-horizon__farm-projects-fintekkers-knowledge-bond-maths-c8759be5f1#price"
+    },
+    {
+      "id": "par-yield-mid-period-icma",
+      "inputs": {
+        "product": "BondInput",
+        "coupon_rate": 0.0925,
+        "frequency": 2,
+        "maturity_date": "2030-06-01",
+        "issue_date": "2025-06-01",
+        "settlement_date": "2027-03-01",
+        "day_count": "ACT_ACT_ICMA",
+        "face": 100,
+        "yield": 0.0925,
+        "yield_convention": "street"
+      },
+      "measure": "CLEAN_PRICE",
+      "expected": 99.973868,
+      "tolerance": {
+        "abs": 0.00001
+      },
+      "source": "fintekkers-horizon__farm-projects-fintekkers-knowledge-bond-maths-c8759be5f1#first-period-stub"
+    },
+    {
+      "id": "par-yield-mid-period-30360",
+      "inputs": {
+        "product": "BondInput",
+        "coupon_rate": 0.0925,
+        "frequency": 2,
+        "maturity_date": "2030-06-01",
+        "issue_date": "2025-06-01",
+        "settlement_date": "2027-03-01",
+        "day_count": "THIRTY_360_US",
+        "face": 100,
+        "yield": 0.0925,
+        "yield_convention": "street"
+      },
+      "measure": "CLEAN_PRICE",
+      "expected": 99.973863,
+      "tolerance": {
+        "abs": 0.00001
+      },
+      "source": "fintekkers-horizon__farm-projects-fintekkers-knowledge-bond-maths-c8759be5f1#first-period-stub"
+    },
+    {
+      "id": "par-yield-day-before-coupon",
+      "inputs": {
+        "product": "BondInput",
+        "coupon_rate": 0.0925,
+        "frequency": 2,
+        "maturity_date": "2030-06-01",
+        "issue_date": "2025-06-01",
+        "settlement_date": "2026-11-30",
+        "day_count": "ACT_ACT_ICMA",
+        "face": 100,
+        "yield": 0.0925,
+        "yield_convention": "street"
+      },
+      "measure": "CLEAN_PRICE",
+      "expected": 99.999428,
+      "tolerance": {
+        "abs": 0.00001
+      },
+      "source": "fintekkers-horizon__farm-projects-fintekkers-knowledge-bond-maths-c8759be5f1#coupon-schedule"
+    },
+    {
+      "id": "zero-yield-clean",
+      "inputs": {
+        "product": "BondInput",
+        "coupon_rate": 0.0925,
+        "frequency": 2,
+        "maturity_date": "2030-06-01",
+        "issue_date": "2025-06-01",
+        "settlement_date": "2027-03-01",
+        "day_count": "ACT_ACT_ICMA",
+        "face": 100,
+        "yield": 0,
+        "yield_convention": "street"
+      },
+      "measure": "CLEAN_PRICE",
+      "expected": 130.0879121,
+      "tolerance": {
+        "abs": 0.000001
+      },
+      "source": "fintekkers-horizon__farm-projects-fintekkers-knowledge-bond-maths-c8759be5f1#price"
+    },
+    {
+      "id": "zero-yield-modified-duration",
+      "inputs": {
+        "product": "BondInput",
+        "coupon_rate": 0.0925,
+        "frequency": 2,
+        "maturity_date": "2030-06-01",
+        "issue_date": "2025-06-01",
+        "settlement_date": "2027-03-01",
+        "day_count": "ACT_ACT_ICMA",
+        "face": 100,
+        "yield": 0,
+        "yield_convention": "street"
+      },
+      "measure": "MODIFIED_DURATION",
+      "expected": 2.8858917,
+      "tolerance": {
+        "abs": 0.00001
+      },
+      "source": "fintekkers-horizon__farm-projects-fintekkers-knowledge-bond-maths-c8759be5f1#modified-duration"
+    },
+    {
+      "id": "zero-yield-convexity",
+      "inputs": {
+        "product": "BondInput",
+        "coupon_rate": 0.0925,
+        "frequency": 2,
+        "maturity_date": "2030-06-01",
+        "issue_date": "2025-06-01",
+        "settlement_date": "2027-03-01",
+        "day_count": "ACT_ACT_ICMA",
+        "face": 100,
+        "yield": 0,
+        "yield_convention": "street"
+      },
+      "measure": "CONVEXITY",
+      "expected": 10.4315876,
+      "tolerance": {
+        "abs": 0.00001
+      },
+      "source": "fintekkers-horizon__farm-projects-fintekkers-knowledge-bond-maths-c8759be5f1#convexity"
+    },
+    {
+      "id": "zero-yield-dv01",
+      "inputs": {
+        "product": "BondInput",
+        "coupon_rate": 0.0925,
+        "frequency": 2,
+        "maturity_date": "2030-06-01",
+        "issue_date": "2025-06-01",
+        "settlement_date": "2027-03-01",
+        "day_count": "ACT_ACT_ICMA",
+        "face": 100,
+        "yield": 0,
+        "yield_convention": "street"
+      },
+      "measure": "DV01",
+      "expected": 0.0382019918,
+      "tolerance": {
+        "abs": 1e-7
+      },
+      "source": "fintekkers-horizon__farm-projects-fintekkers-knowledge-bond-maths-c8759be5f1#convexity"
+    },
+    {
+      "id": "negative-yield-clean",
+      "inputs": {
+        "product": "BondInput",
+        "coupon_rate": 0.0925,
+        "frequency": 2,
+        "maturity_date": "2030-06-01",
+        "issue_date": "2025-06-01",
+        "settlement_date": "2027-03-01",
+        "day_count": "ACT_ACT_ICMA",
+        "face": 100,
+        "yield": -0.005,
+        "yield_convention": "street"
+      },
+      "measure": "CLEAN_PRICE",
+      "expected": 132.0153935,
+      "tolerance": {
+        "abs": 0.0005
+      },
+      "source": "fintekkers-horizon__farm-projects-fintekkers-knowledge-bond-maths-c8759be5f1#price"
+    },
+    {
+      "id": "eom-leap-feb29-30360-clean",
+      "inputs": {
+        "product": "BondInput",
+        "coupon_rate": 0.04,
+        "frequency": 2,
+        "maturity_date": "2030-08-31",
+        "issue_date": "2027-08-31",
+        "settlement_date": "2028-03-31",
+        "day_count": "THIRTY_360_US",
+        "face": 100,
+        "yield": 0,
+        "yield_convention": "street"
+      },
+      "measure": "CLEAN_PRICE",
+      "expected": 109.6444444,
+      "tolerance": {
+        "abs": 0.000001
+      },
+      "source": "fintekkers-horizon__farm-projects-fintekkers-knowledge-day-counts-dcc4425492#month-end"
+    },
+    {
+      "id": "eom-leap-feb29-icma-clean",
+      "inputs": {
+        "product": "BondInput",
+        "coupon_rate": 0.04,
+        "frequency": 2,
+        "maturity_date": "2030-08-31",
+        "issue_date": "2027-08-31",
+        "settlement_date": "2028-03-31",
+        "day_count": "ACT_ACT_ICMA",
+        "face": 100,
+        "yield": 0,
+        "yield_convention": "street"
+      },
+      "measure": "CLEAN_PRICE",
+      "expected": 109.6630435,
+      "tolerance": {
+        "abs": 0.000001
+      },
+      "source": "fintekkers-horizon__farm-projects-fintekkers-knowledge-day-counts-dcc4425492#act-act-icma"
+    },
+    {
+      "id": "eom-feb28-30360-clean",
+      "inputs": {
+        "product": "BondInput",
+        "coupon_rate": 0.04,
+        "frequency": 2,
+        "maturity_date": "2030-08-31",
+        "issue_date": "2026-08-31",
+        "settlement_date": "2027-03-31",
+        "day_count": "THIRTY_360_US",
+        "face": 100,
+        "yield": 0,
+        "yield_convention": "street"
+      },
+      "measure": "CLEAN_PRICE",
+      "expected": 113.6333333,
+      "tolerance": {
+        "abs": 0.000001
+      },
+      "source": "fintekkers-horizon__farm-projects-fintekkers-knowledge-day-counts-dcc4425492#month-end"
+    }
+  ]
+}

@@ -75,7 +75,8 @@ public enum Measure {
             "Bond-specific; null for non-bonds."),
 
     CLEAN_PRICE("Bond quoted price excluding accrued interest, expressed as % of par. " +
-            "Computed by valuation-service as CleanPrice = DirtyPrice − (AccruedInterest / DirectedQuantity * 100). " +
+            "An input (clean_price), never computed; with BondInput.yield_to_maturity and no clean_price, " +
+            "the clean price solved from that yield (LM-571, amends LM-400). Both set is INVALID_ARGUMENT. " +
             "Bond-specific; null for non-bonds."),
 
     CONVEXITY("Second-order sensitivity of bond price to yield changes (curvature of the price-yield curve). " +

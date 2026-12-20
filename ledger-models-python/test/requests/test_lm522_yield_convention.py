@@ -118,7 +118,9 @@ def test_other_inputs_do_not_carry_the_field():
 
 
 def test_existing_bond_input_fields_are_unchanged():
-    fields = {f.number: (f.name, f.message_type.full_name) for f in BondInput.DESCRIPTOR.fields if f.number != 30}
+    # LM-571 added yield_to_maturity = 3; test_lm571_bond_yield_input.py checks it and this dict.
+    fields = {f.number: (f.name, f.message_type.full_name) for f in BondInput.DESCRIPTOR.fields
+              if f.number not in (3, 30)}
     assert fields == {
         1: ("security", "fintekkers.models.security.SecurityProto"),
         2: ("clean_price", "fintekkers.models.util.DecimalValueProto"),

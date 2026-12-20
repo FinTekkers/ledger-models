@@ -40,6 +40,10 @@ package fintekkers.requests.valuation;
  * When ValuationRequestProto.settlement_convention is set, the settlement date
  * is the effective settlement date it derives instead (LM-509).
  * See docs/adr/product_input_engine_input_types.md.
+ * By design, accepts no yield_to_maturity input (LM-571):
+ * BondInput.yield_to_maturity has no counterpart here. model_yield (15,
+ * LM-590) is a different input: a monthly-compounded cash-flow yield in
+ * percent, not a YIELD_TO_MATURITY input.
  * ═══════════════════════════════════════════════════════════════════════════
  * </pre>
  *
@@ -794,6 +798,10 @@ private static final long serialVersionUID = 0L;
    * When ValuationRequestProto.settlement_convention is set, the settlement date
    * is the effective settlement date it derives instead (LM-509).
    * See docs/adr/product_input_engine_input_types.md.
+   * By design, accepts no yield_to_maturity input (LM-571):
+   * BondInput.yield_to_maturity has no counterpart here. model_yield (15,
+   * LM-590) is a different input: a monthly-compounded cash-flow yield in
+   * percent, not a YIELD_TO_MATURITY input.
    * ═══════════════════════════════════════════════════════════════════════════
    * </pre>
    *

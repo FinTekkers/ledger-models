@@ -91,6 +91,11 @@ export class BondInput extends jspb.Message {
     getCleanPrice(): fintekkers_models_util_decimal_value_pb.DecimalValueProto | undefined;
     setCleanPrice(value?: fintekkers_models_util_decimal_value_pb.DecimalValueProto): BondInput;
 
+    hasYieldToMaturity(): boolean;
+    clearYieldToMaturity(): void;
+    getYieldToMaturity(): fintekkers_models_util_decimal_value_pb.DecimalValueProto | undefined;
+    setYieldToMaturity(value?: fintekkers_models_util_decimal_value_pb.DecimalValueProto): BondInput;
+
     hasBenchmarkCurve(): boolean;
     clearBenchmarkCurve(): void;
     getBenchmarkCurve(): SecurityBasedCurveInput | undefined;
@@ -117,6 +122,7 @@ export namespace BondInput {
     export type AsObject = {
         security?: fintekkers_models_security_security_pb.SecurityProto.AsObject,
         cleanPrice?: fintekkers_models_util_decimal_value_pb.DecimalValueProto.AsObject,
+        yieldToMaturity?: fintekkers_models_util_decimal_value_pb.DecimalValueProto.AsObject,
         benchmarkCurve?: SecurityBasedCurveInput.AsObject,
         costBasis?: CostBasisInput.AsObject,
         yieldConvention: YieldConventionProto,

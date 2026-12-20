@@ -8,11 +8,15 @@ earlier undo reaches lm591_undo, so it can run twice on one text: an undo
 already made is left alone. test_lm590_undo.py checks the undo gives back
 main's measure.proto and catalogs byte for byte
 (test-fixtures/catalog/lm-590-before.json, main at 2660cf62, after LM-591).
+
+LM-571's later CLEAN_PRICE text is swapped back first (lm571_undo), so these
+helpers still give the text as LM-590 left it.
 """
-import copy
 import json
 import re
 from pathlib import Path
+
+import lm571_undo
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 # A missing file fails at import: never skipped.
@@ -44,6 +48,7 @@ def undo_proto(text: str) -> str:
     """measure.proto text without the WEIGHTED_AVERAGE_LIFE block (and the
     blank line above it). Earlier tests also pass a single other block: the
     block is dropped only when the text declares it."""
+    text = lm571_undo.undo_proto(text)
     for name in NAMES:
         if _declares(text, name):
             added = "\n" + _block(text, name)
@@ -56,7 +61,7 @@ def undo_catalog(catalog: dict) -> dict:
     """A copy of a parsed measures.json without the LM-590 entry and with
     main's _doc. An entry already dropped is left alone; a name listed twice
     fails."""
-    undone = copy.deepcopy(catalog)
+    undone = lm571_undo.undo_catalog(catalog)
     swap = BEFORE["catalog_doc_swap"]
     if undone.get("_doc") == swap["after"]:
         undone["_doc"] = swap["before"]

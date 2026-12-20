@@ -906,6 +906,7 @@ proto.fintekkers.requests.valuation.BondInput.toObject = function(includeInstanc
   var f, obj = {
     security: (f = msg.getSecurity()) && fintekkers_models_security_security_pb.SecurityProto.toObject(includeInstance, f),
     cleanPrice: (f = msg.getCleanPrice()) && fintekkers_models_util_decimal_value_pb.DecimalValueProto.toObject(includeInstance, f),
+    yieldToMaturity: (f = msg.getYieldToMaturity()) && fintekkers_models_util_decimal_value_pb.DecimalValueProto.toObject(includeInstance, f),
     benchmarkCurve: (f = msg.getBenchmarkCurve()) && proto.fintekkers.requests.valuation.SecurityBasedCurveInput.toObject(includeInstance, f),
     costBasis: (f = msg.getCostBasis()) && proto.fintekkers.requests.valuation.CostBasisInput.toObject(includeInstance, f),
     yieldConvention: jspb.Message.getFieldWithDefault(msg, 30, 0)
@@ -954,6 +955,11 @@ proto.fintekkers.requests.valuation.BondInput.deserializeBinaryFromReader = func
       var value = new fintekkers_models_util_decimal_value_pb.DecimalValueProto;
       reader.readMessage(value,fintekkers_models_util_decimal_value_pb.DecimalValueProto.deserializeBinaryFromReader);
       msg.setCleanPrice(value);
+      break;
+    case 3:
+      var value = new fintekkers_models_util_decimal_value_pb.DecimalValueProto;
+      reader.readMessage(value,fintekkers_models_util_decimal_value_pb.DecimalValueProto.deserializeBinaryFromReader);
+      msg.setYieldToMaturity(value);
       break;
     case 10:
       var value = new proto.fintekkers.requests.valuation.SecurityBasedCurveInput;
@@ -1010,6 +1016,14 @@ proto.fintekkers.requests.valuation.BondInput.serializeBinaryToWriter = function
   if (f != null) {
     writer.writeMessage(
       2,
+      f,
+      fintekkers_models_util_decimal_value_pb.DecimalValueProto.serializeBinaryToWriter
+    );
+  }
+  f = message.getYieldToMaturity();
+  if (f != null) {
+    writer.writeMessage(
+      3,
       f,
       fintekkers_models_util_decimal_value_pb.DecimalValueProto.serializeBinaryToWriter
     );
@@ -1111,6 +1125,43 @@ proto.fintekkers.requests.valuation.BondInput.prototype.clearCleanPrice = functi
  */
 proto.fintekkers.requests.valuation.BondInput.prototype.hasCleanPrice = function() {
   return jspb.Message.getField(this, 2) != null;
+};
+
+
+/**
+ * optional fintekkers.models.util.DecimalValueProto yield_to_maturity = 3;
+ * @return {?proto.fintekkers.models.util.DecimalValueProto}
+ */
+proto.fintekkers.requests.valuation.BondInput.prototype.getYieldToMaturity = function() {
+  return /** @type{?proto.fintekkers.models.util.DecimalValueProto} */ (
+    jspb.Message.getWrapperField(this, fintekkers_models_util_decimal_value_pb.DecimalValueProto, 3));
+};
+
+
+/**
+ * @param {?proto.fintekkers.models.util.DecimalValueProto|undefined} value
+ * @return {!proto.fintekkers.requests.valuation.BondInput} returns this
+*/
+proto.fintekkers.requests.valuation.BondInput.prototype.setYieldToMaturity = function(value) {
+  return jspb.Message.setWrapperField(this, 3, value);
+};
+
+
+/**
+ * Clears the message field making it undefined.
+ * @return {!proto.fintekkers.requests.valuation.BondInput} returns this
+ */
+proto.fintekkers.requests.valuation.BondInput.prototype.clearYieldToMaturity = function() {
+  return this.setYieldToMaturity(undefined);
+};
+
+
+/**
+ * Returns whether this field is set.
+ * @return {boolean}
+ */
+proto.fintekkers.requests.valuation.BondInput.prototype.hasYieldToMaturity = function() {
+  return jspb.Message.getField(this, 3) != null;
 };
 
 

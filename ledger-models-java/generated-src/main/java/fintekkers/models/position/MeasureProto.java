@@ -939,6 +939,19 @@ public enum MeasureProto
    * The market clean price per 100 of face (excluding accrued interest), as
    * supplied in the request — e.g. the FedInvest end-of-day price via price-service.
    * An input, never computed: valuation-service returns UNIMPLEMENTED for it.
+   * LM-571 amends LM-400 for BondInput only:
+   *   - With clean_price, unchanged: an input, and UNIMPLEMENTED as above.
+   *   - With BondInput.yield_to_maturity and no clean_price: the solved clean
+   *     price, from the yield (same units as YIELD_TO_MATURITY) under
+   *     BondInput.yield_convention (30), which governs both directions.
+   *     CLEAN_PRICE, DIRTY_PRICE, ACCRUED_INTEREST and the risk measures
+   *     (MACAULAY_DURATION, MODIFIED_DURATION, DV01, CONVEXITY) use that
+   *     solved price, as does every other price-dependent measure.
+   *     ACCRUED_INTEREST itself is computed as before: it does not depend on
+   *     price.
+   *   - Both clean_price and yield_to_maturity set: INVALID_ARGUMENT. Neither
+   *     one wins.
+   *   TipsInput, FrnInput and MbsInput accept no yield_to_maturity (by design).
    * Units: Percentage of par (e.g. 98.75 = 98.75% of par).
    * </pre>
    *
@@ -2423,6 +2436,19 @@ public enum MeasureProto
    * The market clean price per 100 of face (excluding accrued interest), as
    * supplied in the request — e.g. the FedInvest end-of-day price via price-service.
    * An input, never computed: valuation-service returns UNIMPLEMENTED for it.
+   * LM-571 amends LM-400 for BondInput only:
+   *   - With clean_price, unchanged: an input, and UNIMPLEMENTED as above.
+   *   - With BondInput.yield_to_maturity and no clean_price: the solved clean
+   *     price, from the yield (same units as YIELD_TO_MATURITY) under
+   *     BondInput.yield_convention (30), which governs both directions.
+   *     CLEAN_PRICE, DIRTY_PRICE, ACCRUED_INTEREST and the risk measures
+   *     (MACAULAY_DURATION, MODIFIED_DURATION, DV01, CONVEXITY) use that
+   *     solved price, as does every other price-dependent measure.
+   *     ACCRUED_INTEREST itself is computed as before: it does not depend on
+   *     price.
+   *   - Both clean_price and yield_to_maturity set: INVALID_ARGUMENT. Neither
+   *     one wins.
+   *   TipsInput, FrnInput and MbsInput accept no yield_to_maturity (by design).
    * Units: Percentage of par (e.g. 98.75 = 98.75% of par).
    * </pre>
    *

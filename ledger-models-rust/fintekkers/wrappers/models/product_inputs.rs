@@ -719,7 +719,8 @@ fn build(security: &SecurityProto, price: &PriceProto, market_data: &MarketData)
 
 /// Checks `product_input` is the input type [`input_type_for`] picks for its
 /// security, and holds every market-data kind that input type requires.
-/// `Err(Validation)` when no input type is set or it is the wrong input type,
+/// `Err(Validation)` when no input type is set, it is the wrong input type, or
+/// a bond has both `clean_price` and `yield_to_maturity` set (LM-571),
 /// `Err(Unmapped)`, or
 /// `Err(MissingMarketData)`. An `mbs` input must then also pass the LM-590
 /// field rules: `Err(Validation)` with one violation per bad field.
@@ -752,6 +753,16 @@ pub fn check_product_input(product_input: &ProductInput) -> Result<(), ProductIn
                 product_type_of(&security)
             ),
         }]));
+    }
+    // LM-571: a price or a yield, never both; presence, not value, decides.
+    if let Input::Bond(b) = input {
+        if b.clean_price.is_some() && b.yield_to_maturity.is_some() {
+            return Err(ProductInputError::Validation(vec![FieldViolationProto {
+                field: "product_input.bond.yield_to_maturity".to_string(),
+                object_id,
+                message: "clean_price and yield_to_maturity are both set; send one".to_string(),
+            }]));
+        }
     }
     match resolved.requires.iter().find(|kind| !has(product_input, **kind)) {
         #[allow(deprecated)]

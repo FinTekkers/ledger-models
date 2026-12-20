@@ -176,7 +176,8 @@ export interface MbsInputs {
 /**
  * Checks `productInput` is the input type inputTypeFor picks for its security, and holds
  * every market-data kind that input type requires. Throws ModelValidationError (no
- * input type, or the wrong input type), UnmappedProductTypeError or MissingMarketDataError.
+ * input type, the wrong input type, or a bond with both clean_price and yield_to_maturity
+ * set, LM-571), UnmappedProductTypeError or MissingMarketDataError.
  * An mbs input must then also pass the LM-590 field rules: ModelValidationError
  * with one violation per bad field.
  */

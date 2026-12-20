@@ -411,7 +411,8 @@ public final class ProductInputs {
      * {@code mbs} input must then also pass the LM-590 field rules, with one
      * violation per bad field.
      *
-     * @throws ModelValidationException  when no input type is set, or the wrong input type
+     * @throws ModelValidationException  when no input type is set, the wrong input type, or a bond
+     *                                   with both clean_price and yield_to_maturity set (LM-571)
      * @throws UnmappedProductTypeError  when the security's type has no input type
      * @throws MissingMarketDataError    when a required kind is missing
      */
@@ -430,6 +431,13 @@ public final class ProductInputs {
             throw new ModelValidationException(List.of(ModelValidationException.violation("product_input." + inputType,
                     uuidOf(security), "input type " + inputType + " does not match input type " + resolved.inputType
                             + " for product_type " + productType)));
+        }
+        // LM-571: a price or a yield, never both; presence, not value, decides.
+        if (productInput.hasBond() && productInput.getBond().hasCleanPrice()
+                && productInput.getBond().hasYieldToMaturity()) {
+            throw new ModelValidationException(List.of(ModelValidationException.violation(
+                    "product_input.bond.yield_to_maturity", uuidOf(security),
+                    "clean_price and yield_to_maturity are both set; send one")));
         }
         for (MarketDataKind kind : resolved.requires) {
             if (!has(productInput, kind)) {

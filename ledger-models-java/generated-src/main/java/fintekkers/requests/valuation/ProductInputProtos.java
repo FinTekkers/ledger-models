@@ -132,115 +132,118 @@ public final class ProductInputProtos {
       "on.MbsInputH\000\022<\n\006equity\030\016 \001(\0132*.fintekke" +
       "rs.requests.valuation.EquityInputH\000\0228\n\004c" +
       "ash\030\017 \001(\0132(.fintekkers.requests.valuatio" +
-      "n.CashInputH\000B\007\n\005input\"\353\002\n\tBondInput\022;\n\010" +
+      "n.CashInputH\000B\007\n\005input\"\314\003\n\tBondInput\022;\n\010" +
       "security\030\001 \001(\0132).fintekkers.models.secur" +
       "ity.SecurityProto\022>\n\013clean_price\030\002 \001(\0132)" +
       ".fintekkers.models.util.DecimalValueProt" +
-      "o\022O\n\017benchmark_curve\030\n \001(\01326.fintekkers." +
-      "requests.valuation.SecurityBasedCurveInp" +
-      "ut\022A\n\ncost_basis\030\024 \001(\0132-.fintekkers.requ" +
-      "ests.valuation.CostBasisInput\022M\n\020yield_c" +
-      "onvention\030\036 \001(\01623.fintekkers.requests.va" +
-      "luation.YieldConventionProto\"\212\003\n\tTipsInp" +
-      "ut\022;\n\010security\030\001 \001(\0132).fintekkers.models" +
-      ".security.SecurityProto\022>\n\013clean_price\030\002" +
-      " \001(\0132).fintekkers.models.util.DecimalVal" +
-      "ueProto\022?\n\003cpi\030\004 \001(\01322.fintekkers.reques" +
-      "ts.valuation.InflationIndexInput\022N\n\026assu" +
-      "med_inflation_rate\030\005 \001(\0132).fintekkers.mo" +
-      "dels.util.DecimalValueProtoH\000\210\001\001\022A\n\ncost" +
-      "_basis\030\024 \001(\0132-.fintekkers.requests.valua" +
-      "tion.CostBasisInputB\031\n\027_assumed_inflatio" +
-      "n_rateJ\004\010\003\020\004R\013current_cpi\"\262\001\n\016CostBasisI" +
-      "nput\022J\n\telections\030\001 \001(\01327.fintekkers.mod" +
-      "els.portfolio.AmortisationElectionsProto" +
-      "\0225\n\004lots\030\002 \003(\0132\'.fintekkers.models.posit" +
-      "ion.TaxLotProto\022\035\n\025include_lot_breakdown" +
-      "\030\003 \001(\010\"\343\001\n\023InflationIndexInput\0228\n\005index\030" +
-      "\001 \001(\0132).fintekkers.models.security.Secur" +
-      "ityProto\022G\n\010readings\030\002 \001(\01323.fintekkers." +
-      "requests.valuation.MonthlyIndexReadingsH" +
-      "\000\022B\n\rreference_cpi\030\003 \001(\0132).fintekkers.mo" +
-      "dels.util.DecimalValueProtoH\000B\005\n\003cpi\"\\\n\024" +
-      "MonthlyIndexReadings\022D\n\010readings\030\001 \003(\01322" +
-      ".fintekkers.requests.valuation.MonthlyIn" +
-      "dexReading\"l\n\023MonthlyIndexReading\022\014\n\004yea" +
-      "r\030\001 \001(\005\022\r\n\005month\030\002 \001(\005\0228\n\005value\030\003 \001(\0132)." +
-      "fintekkers.models.util.DecimalValueProto" +
-      "\"\323\002\n\010FrnInput\022;\n\010security\030\001 \001(\0132).fintek" +
-      "kers.models.security.SecurityProto\022>\n\013cl" +
-      "ean_price\030\002 \001(\0132).fintekkers.models.util" +
-      ".DecimalValueProto\022=\n\005curve\030\n \001(\0132..fint" +
-      "ekkers.requests.valuation.YieldCurveInpu" +
-      "t\022H\n\007fixings\030\013 \003(\01327.fintekkers.requests" +
-      ".valuation.ReferenceRateFixingProto\022A\n\nc" +
-      "ost_basis\030\024 \001(\0132-.fintekkers.requests.va" +
-      "luation.CostBasisInput\"\326\002\n\030ReferenceRate" +
-      "FixingProto\022?\n\005index\030\001 \001(\01620.fintekkers." +
-      "models.security.index.IndexTypeProto\022;\n\013" +
-      "fixing_date\030\002 \001(\0132&.fintekkers.models.ut" +
-      "il.LocalDateProto\0227\n\004rate\030\003 \001(\0132).fintek" +
-      "kers.models.util.DecimalValueProto\022B\n\022bi" +
-      "ll_maturity_date\030\004 \001(\0132&.fintekkers.mode" +
-      "ls.util.LocalDateProto\022?\n\017bill_issue_dat" +
-      "e\030\005 \001(\0132&.fintekkers.models.util.LocalDa" +
-      "teProto\"\324\004\n\010MbsInput\022;\n\010security\030\001 \001(\0132)" +
-      ".fintekkers.models.security.SecurityProt" +
-      "o\022>\n\013clean_price\030\002 \001(\0132).fintekkers.mode" +
-      "ls.util.DecimalValueProto\022>\n\007history\030\n \003" +
-      "(\0132-.fintekkers.requests.valuation.PoolM" +
-      "onthProto\022L\n\nprepayment\030\013 \001(\01328.fintekke" +
-      "rs.requests.valuation.PrepaymentAssumpti" +
-      "onProto\022D\n\021pass_through_rate\030\014 \001(\0132).fin" +
-      "tekkers.models.util.DecimalValueProto\022\037\n" +
-      "\022payment_delay_days\030\r \001(\005H\000\210\001\001\022<\n\007progra" +
-      "m\030\016 \001(\0162+.fintekkers.models.security.Mbs" +
-      "ProgramProto\022>\n\013model_yield\030\017 \001(\0132).fint" +
-      "ekkers.models.util.DecimalValueProto\022A\n\n" +
-      "cost_basis\030\024 \001(\0132-.fintekkers.requests.v" +
-      "aluation.CostBasisInputB\025\n\023_payment_dela" +
-      "y_days\"\310\001\n\016PoolMonthProto\0225\n\005month\030\001 \001(\013" +
-      "2&.fintekkers.models.util.LocalDateProto" +
-      "\0229\n\006factor\030\002 \001(\0132).fintekkers.models.uti" +
-      "l.DecimalValueProto\0226\n\003cpr\030\003 \001(\0132).finte" +
-      "kkers.models.util.DecimalValueProto\022\014\n\004w" +
-      "ala\030\004 \001(\005\"\351\001\n\031PrepaymentAssumptionProto\022" +
-      "L\n\nconvention\030\001 \001(\01628.fintekkers.request" +
-      "s.valuation.PrepaymentConventionProto\0228\n" +
-      "\005speed\030\002 \001(\0132).fintekkers.models.util.De" +
-      "cimalValueProto\022D\n\006source\030\003 \001(\01624.fintek" +
-      "kers.requests.valuation.PrepaymentSource" +
-      "Proto\"\211\001\n\013EquityInput\022;\n\010security\030\001 \001(\0132" +
-      ").fintekkers.models.security.SecurityPro" +
-      "to\022=\n\nunit_price\030\002 \001(\0132).fintekkers.mode" +
-      "ls.util.DecimalValueProto\"\207\001\n\tCashInput\022" +
-      ";\n\010security\030\001 \001(\0132).fintekkers.models.se" +
-      "curity.SecurityProto\022=\n\nunit_price\030\002 \001(\013" +
-      "2).fintekkers.models.util.DecimalValuePr" +
-      "oto\"\315\001\n\017YieldCurveInput\022?\n\005index\030\001 \001(\01620" +
-      ".fintekkers.models.security.index.IndexT" +
-      "ypeProto\022>\n\016reference_date\030\002 \001(\0132&.finte" +
-      "kkers.models.util.LocalDateProto\0229\n\006poin" +
-      "ts\030\003 \003(\0132).fintekkers.requests.valuation" +
-      ".CurvePoint\"\177\n\nCurvePoint\0228\n\005tenor\030\001 \001(\013" +
-      "2).fintekkers.models.util.DecimalValuePr" +
-      "oto\0227\n\004rate\030\002 \001(\0132).fintekkers.models.ut" +
-      "il.DecimalValueProto\"\335\001\n\027SecurityBasedCu" +
-      "rveInput\022?\n\005index\030\001 \001(\01620.fintekkers.mod" +
-      "els.security.index.IndexTypeProto\022>\n\016ref" +
-      "erence_date\030\002 \001(\0132&.fintekkers.models.ut" +
-      "il.LocalDateProto\022A\n\006points\030\003 \003(\01321.fint" +
-      "ekkers.requests.valuation.SecurityCurveP" +
-      "oint\"\221\001\n\022SecurityCurvePoint\022;\n\010security\030" +
-      "\001 \001(\0132).fintekkers.models.security.Secur" +
-      "ityProto\022>\n\013clean_price\030\002 \001(\0132).fintekke" +
-      "rs.models.util.DecimalValueProto*2\n\024Yiel" +
-      "dConventionProto\022\016\n\nCOMPOUNDED\020\000\022\n\n\006STRE" +
-      "ET\020\001*P\n\031PrepaymentConventionProto\022!\n\035UNK" +
-      "NOWN_PREPAYMENT_CONVENTION\020\000\022\007\n\003PSA\020\001\022\007\n" +
-      "\003CPR\020\002*M\n\025PrepaymentSourceProto\022\035\n\031UNKNO" +
-      "WN_PREPAYMENT_SOURCE\020\000\022\013\n\007DERIVED\020\001\022\010\n\004U" +
-      "SER\020\002B\026B\022ProductInputProtosP\001b\006proto3"
+      "o\022I\n\021yield_to_maturity\030\003 \001(\0132).fintekker" +
+      "s.models.util.DecimalValueProtoH\000\210\001\001\022O\n\017" +
+      "benchmark_curve\030\n \001(\01326.fintekkers.reque" +
+      "sts.valuation.SecurityBasedCurveInput\022A\n" +
+      "\ncost_basis\030\024 \001(\0132-.fintekkers.requests." +
+      "valuation.CostBasisInput\022M\n\020yield_conven" +
+      "tion\030\036 \001(\01623.fintekkers.requests.valuati" +
+      "on.YieldConventionProtoB\024\n\022_yield_to_mat" +
+      "urity\"\212\003\n\tTipsInput\022;\n\010security\030\001 \001(\0132)." +
+      "fintekkers.models.security.SecurityProto" +
+      "\022>\n\013clean_price\030\002 \001(\0132).fintekkers.model" +
+      "s.util.DecimalValueProto\022?\n\003cpi\030\004 \001(\01322." +
+      "fintekkers.requests.valuation.InflationI" +
+      "ndexInput\022N\n\026assumed_inflation_rate\030\005 \001(" +
+      "\0132).fintekkers.models.util.DecimalValueP" +
+      "rotoH\000\210\001\001\022A\n\ncost_basis\030\024 \001(\0132-.fintekke" +
+      "rs.requests.valuation.CostBasisInputB\031\n\027" +
+      "_assumed_inflation_rateJ\004\010\003\020\004R\013current_c" +
+      "pi\"\262\001\n\016CostBasisInput\022J\n\telections\030\001 \001(\013" +
+      "27.fintekkers.models.portfolio.Amortisat" +
+      "ionElectionsProto\0225\n\004lots\030\002 \003(\0132\'.fintek" +
+      "kers.models.position.TaxLotProto\022\035\n\025incl" +
+      "ude_lot_breakdown\030\003 \001(\010\"\343\001\n\023InflationInd" +
+      "exInput\0228\n\005index\030\001 \001(\0132).fintekkers.mode" +
+      "ls.security.SecurityProto\022G\n\010readings\030\002 " +
+      "\001(\01323.fintekkers.requests.valuation.Mont" +
+      "hlyIndexReadingsH\000\022B\n\rreference_cpi\030\003 \001(" +
+      "\0132).fintekkers.models.util.DecimalValueP" +
+      "rotoH\000B\005\n\003cpi\"\\\n\024MonthlyIndexReadings\022D\n" +
+      "\010readings\030\001 \003(\01322.fintekkers.requests.va" +
+      "luation.MonthlyIndexReading\"l\n\023MonthlyIn" +
+      "dexReading\022\014\n\004year\030\001 \001(\005\022\r\n\005month\030\002 \001(\005\022" +
+      "8\n\005value\030\003 \001(\0132).fintekkers.models.util." +
+      "DecimalValueProto\"\323\002\n\010FrnInput\022;\n\010securi" +
+      "ty\030\001 \001(\0132).fintekkers.models.security.Se" +
+      "curityProto\022>\n\013clean_price\030\002 \001(\0132).finte" +
+      "kkers.models.util.DecimalValueProto\022=\n\005c" +
+      "urve\030\n \001(\0132..fintekkers.requests.valuati" +
+      "on.YieldCurveInput\022H\n\007fixings\030\013 \003(\01327.fi" +
+      "ntekkers.requests.valuation.ReferenceRat" +
+      "eFixingProto\022A\n\ncost_basis\030\024 \001(\0132-.finte" +
+      "kkers.requests.valuation.CostBasisInput\"" +
+      "\326\002\n\030ReferenceRateFixingProto\022?\n\005index\030\001 " +
+      "\001(\01620.fintekkers.models.security.index.I" +
+      "ndexTypeProto\022;\n\013fixing_date\030\002 \001(\0132&.fin" +
+      "tekkers.models.util.LocalDateProto\0227\n\004ra" +
+      "te\030\003 \001(\0132).fintekkers.models.util.Decima" +
+      "lValueProto\022B\n\022bill_maturity_date\030\004 \001(\0132" +
+      "&.fintekkers.models.util.LocalDateProto\022" +
+      "?\n\017bill_issue_date\030\005 \001(\0132&.fintekkers.mo" +
+      "dels.util.LocalDateProto\"\324\004\n\010MbsInput\022;\n" +
+      "\010security\030\001 \001(\0132).fintekkers.models.secu" +
+      "rity.SecurityProto\022>\n\013clean_price\030\002 \001(\0132" +
+      ").fintekkers.models.util.DecimalValuePro" +
+      "to\022>\n\007history\030\n \003(\0132-.fintekkers.request" +
+      "s.valuation.PoolMonthProto\022L\n\nprepayment" +
+      "\030\013 \001(\01328.fintekkers.requests.valuation.P" +
+      "repaymentAssumptionProto\022D\n\021pass_through" +
+      "_rate\030\014 \001(\0132).fintekkers.models.util.Dec" +
+      "imalValueProto\022\037\n\022payment_delay_days\030\r \001" +
+      "(\005H\000\210\001\001\022<\n\007program\030\016 \001(\0162+.fintekkers.mo" +
+      "dels.security.MbsProgramProto\022>\n\013model_y" +
+      "ield\030\017 \001(\0132).fintekkers.models.util.Deci" +
+      "malValueProto\022A\n\ncost_basis\030\024 \001(\0132-.fint" +
+      "ekkers.requests.valuation.CostBasisInput" +
+      "B\025\n\023_payment_delay_days\"\310\001\n\016PoolMonthPro" +
+      "to\0225\n\005month\030\001 \001(\0132&.fintekkers.models.ut" +
+      "il.LocalDateProto\0229\n\006factor\030\002 \001(\0132).fint" +
+      "ekkers.models.util.DecimalValueProto\0226\n\003" +
+      "cpr\030\003 \001(\0132).fintekkers.models.util.Decim" +
+      "alValueProto\022\014\n\004wala\030\004 \001(\005\"\351\001\n\031Prepaymen" +
+      "tAssumptionProto\022L\n\nconvention\030\001 \001(\01628.f" +
+      "intekkers.requests.valuation.PrepaymentC" +
+      "onventionProto\0228\n\005speed\030\002 \001(\0132).fintekke" +
+      "rs.models.util.DecimalValueProto\022D\n\006sour" +
+      "ce\030\003 \001(\01624.fintekkers.requests.valuation" +
+      ".PrepaymentSourceProto\"\211\001\n\013EquityInput\022;" +
+      "\n\010security\030\001 \001(\0132).fintekkers.models.sec" +
+      "urity.SecurityProto\022=\n\nunit_price\030\002 \001(\0132" +
+      ").fintekkers.models.util.DecimalValuePro" +
+      "to\"\207\001\n\tCashInput\022;\n\010security\030\001 \001(\0132).fin" +
+      "tekkers.models.security.SecurityProto\022=\n" +
+      "\nunit_price\030\002 \001(\0132).fintekkers.models.ut" +
+      "il.DecimalValueProto\"\315\001\n\017YieldCurveInput" +
+      "\022?\n\005index\030\001 \001(\01620.fintekkers.models.secu" +
+      "rity.index.IndexTypeProto\022>\n\016reference_d" +
+      "ate\030\002 \001(\0132&.fintekkers.models.util.Local" +
+      "DateProto\0229\n\006points\030\003 \003(\0132).fintekkers.r" +
+      "equests.valuation.CurvePoint\"\177\n\nCurvePoi" +
+      "nt\0228\n\005tenor\030\001 \001(\0132).fintekkers.models.ut" +
+      "il.DecimalValueProto\0227\n\004rate\030\002 \001(\0132).fin" +
+      "tekkers.models.util.DecimalValueProto\"\335\001" +
+      "\n\027SecurityBasedCurveInput\022?\n\005index\030\001 \001(\016" +
+      "20.fintekkers.models.security.index.Inde" +
+      "xTypeProto\022>\n\016reference_date\030\002 \001(\0132&.fin" +
+      "tekkers.models.util.LocalDateProto\022A\n\006po" +
+      "ints\030\003 \003(\01321.fintekkers.requests.valuati" +
+      "on.SecurityCurvePoint\"\221\001\n\022SecurityCurveP" +
+      "oint\022;\n\010security\030\001 \001(\0132).fintekkers.mode" +
+      "ls.security.SecurityProto\022>\n\013clean_price" +
+      "\030\002 \001(\0132).fintekkers.models.util.DecimalV" +
+      "alueProto*2\n\024YieldConventionProto\022\016\n\nCOM" +
+      "POUNDED\020\000\022\n\n\006STREET\020\001*P\n\031PrepaymentConve" +
+      "ntionProto\022!\n\035UNKNOWN_PREPAYMENT_CONVENT" +
+      "ION\020\000\022\007\n\003PSA\020\001\022\007\n\003CPR\020\002*M\n\025PrepaymentSou" +
+      "rceProto\022\035\n\031UNKNOWN_PREPAYMENT_SOURCE\020\000\022" +
+      "\013\n\007DERIVED\020\001\022\010\n\004USER\020\002B\026B\022ProductInputPr" +
+      "otosP\001b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -264,7 +267,7 @@ public final class ProductInputProtos {
     internal_static_fintekkers_requests_valuation_BondInput_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_fintekkers_requests_valuation_BondInput_descriptor,
-        new java.lang.String[] { "Security", "CleanPrice", "BenchmarkCurve", "CostBasis", "YieldConvention", });
+        new java.lang.String[] { "Security", "CleanPrice", "YieldToMaturity", "BenchmarkCurve", "CostBasis", "YieldConvention", "YieldToMaturity", });
     internal_static_fintekkers_requests_valuation_TipsInput_descriptor =
       getDescriptor().getMessageTypes().get(2);
     internal_static_fintekkers_requests_valuation_TipsInput_fieldAccessorTable = new

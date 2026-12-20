@@ -433,7 +433,8 @@ function build(security, price, marketData) {
 /**
  * Checks `productInput` is the input type inputTypeFor picks for its security, and holds
  * every market-data kind that input type requires. Throws ModelValidationError (no
- * input type, or the wrong input type), UnmappedProductTypeError or MissingMarketDataError.
+ * input type, the wrong input type, or a bond with both clean_price and yield_to_maturity
+ * set, LM-571), UnmappedProductTypeError or MissingMarketDataError.
  * An mbs input must then also pass the LM-590 field rules: ModelValidationError
  * with one violation per bad field.
  */
@@ -447,6 +448,11 @@ function checkProductInput(productInput) {
     const resolved = shippedValuationInputTypes().require(productType, couponTypeOf(security));
     if (resolved.inputType !== inputType) {
         throw new errors_1.ModelValidationError([(0, errors_1.violation)(`product_input.${inputType}`, uuidOf(security), `input type ${inputType} does not match input type ${resolved.inputType} for product_type ${productType}`)]);
+    }
+    // LM-571: a price or a yield, never both; presence, not value, decides.
+    const bond = productInput.getBond();
+    if (bond !== undefined && bond.hasCleanPrice() && bond.hasYieldToMaturity()) {
+        throw new errors_1.ModelValidationError([(0, errors_1.violation)('product_input.bond.yield_to_maturity', uuidOf(security), 'clean_price and yield_to_maturity are both set; send one')]);
     }
     for (const kind of resolved.requires) {
         if (!has(productInput, kind))
