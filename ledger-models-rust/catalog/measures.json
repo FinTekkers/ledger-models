@@ -346,7 +346,7 @@
       "formula": "Equity and Cash: ProfitLoss = MarketValue - (UnadjustedCostBasis / d * DirectedQuantity), where d = 1 for dollar-quoted securities (equities, cash); Bond and FRN: ProfitLoss = MarketSide - CostSide, where MarketSide = MARKET_VALUE (clean_price / 100 * directed_quantity + ACCRUED_INTEREST) and CostSide = sum over the open lots i in cost_basis.lots of (price_i / 100 * face_i + AccruedInterest(S_i, face_i)); TIPS: ProfitLoss = MarketSide - CostSide, where MarketSide = clean_price / 100 * IndexRatio(valuation date) * directed_quantity + ACCRUED_INTEREST and CostSide = sum over the open lots i in TipsInput.cost_basis.lots of (price_i / 100 * IndexRatio(S_i) * face_i + AccruedInterest(S_i, face_i))",
       "units": "Dollars (or settlement currency)",
       "category": "valuation",
-      "applies_to": ["BOND", "TIPS", "TREASURY_FRN", "STOCK", "CASH_INSTRUMENT"],
+      "applies_to": ["GOV_BOND", "CREDIT_BOND", "TIPS", "TREASURY_FRN", "STOCK", "CASH_INSTRUMENT"],
       "model_assumptions": [
         "Rule (LM-519): PROFIT_LOSS = full market value − full cost. Full cost includes the accrued interest paid at purchase. Coupon income is booked as child cash (LM-493 decision 5) and is never part of PROFIT_LOSS.",
         "Equity and Cash: they have no accrued interest, so MarketValue and the UnadjustedCostBasis cost are both full. The measure is absent, never 0, when MarketValue, UnadjustedCostBasis or DirectedQuantity is unavailable",
@@ -360,7 +360,7 @@
         "Warnings (LM-585), on position responses: unrealised P&L. NO_PRICE makes the measure absent; STALE_PRICE keeps the value, computed at the price in PositionProto.price_used. Each WarningProto names the position and this measure (position_warning)"
       ],
       "implemented": true,
-      "computed_by": "ledger-service",
+      "computed_by": "valuation-service",
       "depends_on": ["MARKET_VALUE", "UNADJUSTED_COST_BASIS", "DIRECTED_QUANTITY", "INDEX_RATIO", "TAX_LOTS", "ACCRUED_INTEREST"]
     },
     {
@@ -371,7 +371,7 @@
       "formula": "Equity and Cash: ProfitLossPercent = ProfitLoss / (UnadjustedCostBasis / d * DirectedQuantity), where d = 1 for dollar-quoted securities (equities, cash); Bond and TIPS: ProfitLossPercent = ProfitLoss / CostSide, with ProfitLoss and CostSide as in PROFIT_LOSS (Bond, FRN and TIPS): CostSide is the full cost, including the accrued interest paid at purchase",
       "units": "Decimal (0-1 scale; e.g. 0.05 = 5.00% gain)",
       "category": "valuation",
-      "applies_to": ["TBILL", "TREASURY_NOTE", "TREASURY_BOND", "STRIPS", "SOVEREIGN_BOND", "CREDIT_BOND", "STRUCTURED_BOND", "TIPS", "STOCK", "CASH_INSTRUMENT"],
+      "applies_to": ["TBILL", "TREASURY_NOTE", "TREASURY_BOND", "STRIPS", "SOVEREIGN_BOND", "CREDIT_BOND", "TIPS", "STOCK", "CASH_INSTRUMENT"],
       "model_assumptions": [
         "Rule (LM-519): PROFIT_LOSS = full market value − full cost. Full cost includes the accrued interest paid at purchase. Coupon income is booked as child cash (LM-493 decision 5) and is never part of PROFIT_LOSS. The denominator is that full cost.",
         "Equity and Cash: the measure is absent, never 0, when MarketValue, UnadjustedCostBasis or DirectedQuantity is unavailable",
@@ -382,7 +382,7 @@
         "Warnings (LM-585), on position responses: NO_PRICE and ZERO_COST (the cost is zero) make the measure absent; STALE_PRICE keeps the value, computed at the price in PositionProto.price_used. Each WarningProto names the position and this measure (position_warning)"
       ],
       "implemented": true,
-      "computed_by": "ledger-service",
+      "computed_by": "valuation-service",
       "depends_on": ["PROFIT_LOSS", "UNADJUSTED_COST_BASIS", "INDEX_RATIO", "TAX_LOTS", "ACCRUED_INTEREST"]
     },
     {
@@ -652,7 +652,7 @@
       "formula": "Clean FIFO: RealizedProfitLoss = sum over the sales j, matched first in, first out against the lots, of (sale_price_j / d - lot_price_j / d) * matched_quantity_j, where sale_price_j is the sale's clean price, lot_price_j is the matched lot's clean purchase price (TaxLotProto.price), matched_quantity_j is the quantity the sale closes from that lot, and d = 100 for bonds (per 100 face), 1 for equities (per share). See MeasureProto.REALIZED_PROFIT_LOSS in measure.proto (the spec).",
       "units": "Dollars (or settlement currency), signed like PROFIT_LOSS",
       "category": "valuation",
-      "applies_to": ["BOND", "TIPS", "TREASURY_FRN", "STOCK", "CASH_INSTRUMENT"],
+      "applies_to": ["GOV_BOND", "CREDIT_BOND", "TIPS", "TREASURY_FRN", "STOCK", "CASH_INSTRUMENT"],
       "model_assumptions": [
         "Clean, unlike PROFIT_LOSS: accrued interest is on neither side. PROFIT_LOSS for Bond, TIPS and FRN uses the full cost from the lots (LM-519); this difference is deliberate",
         "TIPS: includes the inflation accretion on the matched principal: each side is scaled by IndexRatio at its own settlement date (the lot's and the sale's)",

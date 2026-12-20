@@ -230,33 +230,32 @@ def test_lm425_changes_per_input_type_are_only_the_listed_ones():
         if before[input_type] != after[input_type]
     }
     # LM-543: TAX_PROFIT_LOSS is implemented wherever ADJUSTED_COST_BASIS is
-    # (valuation-service computes it from VS-195).
-    # LM-585: PROFIT_LOSS and PROFIT_LOSS_PERCENT are computed_by
-    # ledger-service (LS-131), so no input type lists them.
+    # (valuation-service computes it from VS-195). PROFIT_LOSS and
+    # PROFIT_LOSS_PERCENT stay computed_by valuation-service until LS-131
+    # (20 Dec revert of LM-585's move), so only mbs loses them.
     pnl = {"PROFIT_LOSS", "PROFIT_LOSS_PERCENT"}
     assert changes == {
         "frn": ({"YIELD_TO_MATURITY", "MACAULAY_DURATION", "PRESENT_VALUE",
-                 "CONVEXITY", "MODIFIED_DURATION", "DV01"} | pnl,
+                 "CONVEXITY", "MODIFIED_DURATION", "DV01", "PROFIT_LOSS_PERCENT"},
                 {"ADJUSTED_COST_BASIS", "TAX_PROFIT_LOSS"}),
-        "tips": (pnl, {"REFERENCE_CPI", "INDEX_RATIO", "ADJUSTED_COST_BASIS", "INFLATION_COMPENSATION",
-                       "TAX_PROFIT_LOSS"}),
+        "tips": (set(), {"REFERENCE_CPI", "INDEX_RATIO", "ADJUSTED_COST_BASIS", "INFLATION_COMPENSATION",
+                         "TAX_PROFIT_LOSS"}),
         # LM-551: YIELD_TO_WORST and YIELD_TO_NEXT_CALL for CREDIT_BOND.
-        "bond": (pnl, {"ADJUSTED_COST_BASIS", "TAX_PROFIT_LOSS", "YIELD_TO_WORST", "YIELD_TO_NEXT_CALL"}),
+        "bond": (set(), {"ADJUSTED_COST_BASIS", "TAX_PROFIT_LOSS", "YIELD_TO_WORST", "YIELD_TO_NEXT_CALL"}),
         # LM-536: equity ADJUSTED_COST_BASIS is UNADJUSTED_COST_BASIS; the
         # STOCK leaves joined applies_to (awaits valuation-service).
-        "equity": (pnl, {"ADJUSTED_COST_BASIS", "TAX_PROFIT_LOSS"}),
+        "equity": (set(), {"ADJUSTED_COST_BASIS", "TAX_PROFIT_LOSS"}),
         # LM-604: mbs keeps only MARKET_VALUE and YIELD_TO_MATURITY, the only
         # measures the MBS cashflow engine computes.
         "mbs": (pnl | {"CURRENT_YIELD", "MACAULAY_DURATION", "PRESENT_VALUE", "PRESENT_VALUE_CASHFLOWS",
                        "ACCRUED_INTEREST", "CONVEXITY", "DIRTY_PRICE", "MODIFIED_DURATION", "DV01"}, set()),
-        "cash": (pnl, set()),
     }
     # What src/engine/frn.rs computes, ADJUSTED_COST_BASIS included (LM-429:
     # VS-123). PROFIT_LOSS_PERCENT is gone: frn.rs returns UNIMPLEMENTED for
     # it (LM-427, owner ruling 31 Oct).
     assert after["frn"] == {
         "MARKET_VALUE", "CURRENT_YIELD", "PRESENT_VALUE_CASHFLOWS", "DISCOUNT_MARGIN",
-        "SPREAD_DURATION", "ACCRUED_INTEREST", "DIRTY_PRICE",
+        "SPREAD_DURATION", "PROFIT_LOSS", "ACCRUED_INTEREST", "DIRTY_PRICE",
         "ADJUSTED_COST_BASIS", "TAX_PROFIT_LOSS",
     }
 
@@ -590,13 +589,20 @@ def test_lm509_dv01_catalog_entry_unchanged(path):
     assert dv01 == LM509_DV01_BEFORE["entry"]
 
 
-# LM-585 metric 1: the P&L labels, and every P&L measure computed by
-# ledger-service (LS-131). Entries are found by name; REALIZED_PROFIT_LOSS's
-# number is read from MeasureProto, never written here.
+# LM-585 metric 1: the P&L labels. REALIZED_PROFIT_LOSS is computed by
+# ledger-service; PROFIT_LOSS and PROFIT_LOSS_PERCENT stay with
+# valuation-service until LS-131 moves them (20 Dec revert: ledger-service still
+# requests per-lot PROFIT_LOSS from valuation-service). Entries are found by
+# name; REALIZED_PROFIT_LOSS's number is read from MeasureProto.
 LM585_LABELS = {
     "PROFIT_LOSS": "Unrealized P&L",
     "PROFIT_LOSS_PERCENT": "P&L %",
     "REALIZED_PROFIT_LOSS": "Realized P&L",
+}
+LM585_COMPUTED_BY = {
+    "PROFIT_LOSS": "valuation-service",
+    "PROFIT_LOSS_PERCENT": "valuation-service",
+    "REALIZED_PROFIT_LOSS": "ledger-service",
 }
 
 
@@ -607,7 +613,7 @@ def test_lm585_pnl_labels_and_computed_by(path):
     assert entries["PROFIT_LOSS_PERCENT"]["enum_value"] == measure_pb2.MeasureProto.PROFIT_LOSS_PERCENT == 19
     for name, label in LM585_LABELS.items():
         assert entries[name]["display_name"] == label, name
-        assert entries[name]["computed_by"] == "ledger-service", name
+        assert entries[name]["computed_by"] == LM585_COMPUTED_BY[name], name
 
 
 @pytest.mark.parametrize("path", CATALOGS.values(), ids=CATALOGS.keys())

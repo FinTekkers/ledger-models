@@ -146,6 +146,8 @@ test('every pre-LM-529 product type x measure answer is unchanged', () => {
     for (const [name, expected] of Object.entries(row)) {
       if (name === 'ADJUSTED_COST_BASIS' && LM536_ACB_LEAVES.includes(product)) continue;
       if (product === 'MORTGAGE_BACKED' && LM604_NOT_APPLICABLE_FOR_MBS.includes(name)) continue;
+      // 20 Dec P&L revert: MBS dropped from PROFIT_LOSS and PROFIT_LOSS_PERCENT, as LM-604 did.
+      if (product === 'MORTGAGE_BACKED' && ['PROFIT_LOSS', 'PROFIT_LOSS_PERCENT'].includes(name)) continue;
       expect([product, name, measureSupport(measures[name], products[product])]).toEqual([product, name, expected]);
     }
   }

@@ -1,0 +1,35 @@
+{
+  "_doc": "computed_by and applies_to of PROFIT_LOSS and PROFIT_LOSS_PERCENT as LM-585 and LM-604 left them, before the 20 Dec revert to valuation-service (ledger-service still requests per-lot PROFIT_LOSS from valuation-service until LS-131 moves it). applies_to drops MBS, as LM-604 did for the measures it narrowed.",
+  "computed_by_before": {
+    "PROFIT_LOSS": "ledger-service",
+    "PROFIT_LOSS_PERCENT": "ledger-service"
+  },
+  "applies_to_before": {
+    "PROFIT_LOSS": [
+      "BOND",
+      "TIPS",
+      "TREASURY_FRN",
+      "STOCK",
+      "CASH_INSTRUMENT"
+    ],
+    "PROFIT_LOSS_PERCENT": [
+      "TBILL",
+      "TREASURY_NOTE",
+      "TREASURY_BOND",
+      "STRIPS",
+      "SOVEREIGN_BOND",
+      "CREDIT_BOND",
+      "STRUCTURED_BOND",
+      "TIPS",
+      "STOCK",
+      "CASH_INSTRUMENT"
+    ],
+    "REALIZED_PROFIT_LOSS": [
+      "BOND",
+      "TIPS",
+      "TREASURY_FRN",
+      "STOCK",
+      "CASH_INSTRUMENT"
+    ]
+  }
+}

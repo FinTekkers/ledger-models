@@ -191,6 +191,10 @@ fn pre_lm529_answers_are_unchanged() {
             if product == "MORTGAGE_BACKED" && LM604_NOT_APPLICABLE_FOR_MBS.contains(&name.as_str()) {
                 continue;
             }
+            // 20 Dec P&L revert: MBS dropped from PROFIT_LOSS and PROFIT_LOSS_PERCENT, as LM-604 did.
+            if product == "MORTGAGE_BACKED" && (name == "PROFIT_LOSS" || name == "PROFIT_LOSS_PERCENT") {
+                continue;
+            }
             let measure = MeasureProto::from_str_name(name).unwrap_or_else(|| panic!("{name}"));
             let expected = match expected.as_str() {
                 Some("SUPPORTED") => MeasureSupport::Supported,

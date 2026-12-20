@@ -9,10 +9,11 @@ from pathlib import Path
 
 import lm571_undo
 import lm604_undo
+import pnl_computed_by_undo
 import pytest
 
 from fintekkers.models.position.measure_pb2 import MeasureProto
-from fintekkers.wrappers.models.security.product_inputs import measures_for_input_type
+from fintekkers.wrappers.models.security.product_inputs import _measures_for_input_type_in
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 PROTOS = REPO_ROOT / "ledger-models-protos"
@@ -37,8 +38,13 @@ def _canonical_sha(catalog: dict) -> str:
     return hashlib.sha256(json.dumps(catalog, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
 
 
+def _as_lm604_left_it() -> dict:
+    # The shipped catalog with the later 20 Dec P&L computed_by revert undone.
+    return pnl_computed_by_undo.undo_catalog(json.loads(CATALOGS[0].read_text()))
+
+
 def _names(input_type: str) -> list:
-    return [MeasureProto.Name(m) for m in measures_for_input_type(input_type)]
+    return [MeasureProto.Name(m) for m in _measures_for_input_type_in(_as_lm604_left_it()["measures"], input_type)]
 
 
 # ---------- metric 1 ----------
@@ -69,7 +75,7 @@ def test_snapshot_is_main():
 
 @pytest.mark.parametrize("path", CATALOGS, ids=CATALOG_IDS)
 def test_undo_gives_main_catalog(path):
-    shipped = json.loads(path.read_text())
+    shipped = pnl_computed_by_undo.undo_catalog(json.loads(path.read_text()))
     undone = lm604_undo.undo_catalog(shipped)
     assert _canonical_sha(undone) == BEFORE["main_catalog_canonical_sha256"]
     assert lm604_undo.undo_catalog(undone) == undone
