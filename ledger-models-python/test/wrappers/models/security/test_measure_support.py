@@ -141,6 +141,10 @@ def test_pre_lm529_answers_are_unchanged():
                 continue
             if product == "MORTGAGE_BACKED" and name in LM604_NOT_APPLICABLE_FOR_MBS:
                 continue
+            # 20 Dec P&L revert: MBS dropped from PROFIT_LOSS and
+            # PROFIT_LOSS_PERCENT, as LM-604 did (test_pnl_computed_by_revert.py).
+            if product == "MORTGAGE_BACKED" and name in ("PROFIT_LOSS", "PROFIT_LOSS_PERCENT"):
+                continue
             actual = measure_support(MeasureProto.Value(name), ProductTypeProto.Value(product))
             assert actual.value == expected, (product, name)
 

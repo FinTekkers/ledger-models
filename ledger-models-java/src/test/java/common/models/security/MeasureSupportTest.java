@@ -189,6 +189,8 @@ class MeasureSupportTest {
             for (Map.Entry<String, JsonElement> m : row.entrySet()) {
                 if (m.getKey().equals("ADJUSTED_COST_BASIS") && LM536_ACB_LEAVES.contains(product.getKey())) continue;
                 if (product.getKey().equals("MORTGAGE_BACKED") && LM604_NOT_APPLICABLE_FOR_MBS.contains(m.getKey())) continue;
+                // 20 Dec P&L revert: MBS dropped from PROFIT_LOSS and PROFIT_LOSS_PERCENT, as LM-604 did.
+                if (product.getKey().equals("MORTGAGE_BACKED") && Set.of("PROFIT_LOSS", "PROFIT_LOSS_PERCENT").contains(m.getKey())) continue;
                 assertEquals(MeasureSupport.valueOf(m.getValue().getAsString()),
                         MeasureSupport.of(MeasureProto.valueOf(m.getKey()), ProductTypeProto.valueOf(product.getKey())),
                         product.getKey() + " " + m.getKey());
