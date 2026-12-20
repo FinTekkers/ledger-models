@@ -1,5 +1,6 @@
 // LM-485: the pure SecurityMetric rules. The same fixture
 // (test-fixtures/security-metric/cases.json) runs in Java, Python and Rust.
+import { execFileSync } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
 import { Decimal } from 'decimal.js';
@@ -17,6 +18,7 @@ import { UUID } from '../utils/uuid';
 import {
   InvalidMetricPoints,
   MetricResult,
+  NOT_MONTH_START,
   RECORD_CHUNK_SIZE,
   SecurityMetricInputError,
   SecurityMetricServiceError,
@@ -26,6 +28,7 @@ import {
   buildSearch,
   checkMetric,
   chunkRecord,
+  isPoolMetric,
   isoDate,
   mapLatest,
   mergeChunks,
@@ -117,6 +120,10 @@ describe('security metric fixture (LM-485)', () => {
       expect(e).toBeInstanceOf(InvalidMetricPoints);
       expect(e).toBeInstanceOf(SecurityMetricInputError);
       expect((e as InvalidMetricPoints).violations).toEqual(c.violations);
+      for (const v of c.violations) {
+        expect(e.message).toContain(v.reason);
+        if (v.date !== null) expect(e.message).toContain(v.date);
+      }
     } else {
       const chunks = chunkRecord(validateRecord(metric, c.points), c.chunkSize);
       expect(chunks.map(ch => ch.map(p => isoDate(p.date)))).toEqual(c.expectedChunks);
@@ -135,6 +142,78 @@ describe('security metric fixture (LM-485)', () => {
     expect(ran.latest).toBeGreaterThanOrEqual(1);
     expect(ran.merge).toBeGreaterThanOrEqual(1);
     expect(ran.record).toBeGreaterThanOrEqual(1);
+  });
+});
+
+const METRIC_PROTO = path.resolve(__dirname,
+  '../../../../../ledger-models-protos/fintekkers/models/security/security_metric_type.proto');
+
+/** Each SecurityMetricTypeProto value name with its own comment (the comment lines directly above it), joined. */
+function protoMetricComments(): Map<string, string> {
+  const text = fs.readFileSync(METRIC_PROTO, 'utf8');
+  const start = text.indexOf('enum SecurityMetricTypeProto {');
+  expect(start).toBeGreaterThanOrEqual(0);
+  const body = text.slice(start, text.indexOf('\n}', start));
+  const values = new Map<string, string>();
+  let comment: string[] = [];
+  for (const raw of body.split('\n')) {
+    const line = raw.trim();
+    const m = /^([A-Z0-9_]+)\s*=\s*\d+\s*;$/.exec(line);
+    if (line.startsWith('//')) {
+      comment.push(line.slice(2).trim());
+    } else if (m) {
+      values.set(m[1], comment.join(' '));
+      comment = [];
+    } else {
+      comment = [];
+    }
+  }
+  return values;
+}
+
+describe('POOL_* month-start rule (LM-593)', () => {
+  test('isPoolMetric is true for exactly the values the proto comments mark a month-start reading', () => {
+    const values = protoMetricComments();
+    const marked = [...values].filter(([, c]) => /\bA month-start reading\b/.test(c)).map(([n]) => n);
+    expect(marked.length).toBeGreaterThan(0);
+    const generated = Object.keys(SecurityMetricTypeProto) as Array<keyof typeof SecurityMetricTypeProto>;
+    expect(generated.length).toBe(values.size);
+    for (const name of values.keys()) {
+      const metric = SecurityMetricTypeProto[name as keyof typeof SecurityMetricTypeProto];
+      expect(metric).toBeDefined();
+      expect([name, isPoolMetric(metric)]).toEqual([name, marked.includes(name)]);
+    }
+    expect(isPoolMetric(SecurityMetricTypeProto.UNKNOWN_SECURITY_METRIC)).toBe(false);
+    expect(isPoolMetric(42 as SecurityMetricTypeProto)).toBe(false);
+  });
+
+  test('a Date is read in local time: no UTC shift under Pacific/Auckland', () => {
+    // Jest sandboxes process.env, so the zone is pinned in a child process
+    // running the compiled module. Local midnight 1 March at UTC+13 is
+    // 28 February in UTC: a UTC read would reject it.
+    const script = `
+      const { validateRecord } = require(${JSON.stringify(path.resolve(__dirname, 'security_metric.js'))});
+      const { SecurityMetricTypeProto } = require(${JSON.stringify(path.resolve(__dirname, '../../../fintekkers/models/security/security_metric_type_pb.js'))});
+      const run = d => {
+        try {
+          return { dates: validateRecord(SecurityMetricTypeProto.POOL_FACTOR, [[d, '0.85']]).map(p => p.date.toProto().getDay()) };
+        } catch (e) {
+          return { violations: e.violations, message: e.message };
+        }
+      };
+      console.log(JSON.stringify({
+        utcDate: new Date(2026, 2, 1).getUTCDate(),
+        first: run(new Date(2026, 2, 1)),
+        mid: run(new Date(2026, 2, 15)),
+      }));`;
+    const out = JSON.parse(execFileSync(process.execPath, ['-e', script], {
+      env: { ...process.env, TZ: 'Pacific/Auckland' },
+      encoding: 'utf8',
+    }));
+    expect(out.utcDate).toBe(28);
+    expect(out.first).toEqual({ dates: [1] });
+    expect(out.mid.violations).toEqual([{ date: '2026-03-15', reason: NOT_MONTH_START }]);
+    expect(out.mid.message).toContain('2026-03-15');
   });
 });
 

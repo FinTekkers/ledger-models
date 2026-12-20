@@ -246,7 +246,33 @@ const KNOWN_METRICS: ReadonlyArray<SecurityMetricTypeProto> = [
   SecurityMetricTypeProto.NAV_PER_SHARE,
   SecurityMetricTypeProto.TOTAL_NET_ASSETS,
   SecurityMetricTypeProto.EXPENSE_RATIO,
+  SecurityMetricTypeProto.POOL_FACTOR,
+  SecurityMetricTypeProto.POOL_WAC,
+  SecurityMetricTypeProto.POOL_WAM,
+  SecurityMetricTypeProto.POOL_WALA,
+  SecurityMetricTypeProto.POOL_CPR_1M,
 ];
+
+/** The POOL_* metrics: the values whose proto comment makes them a month-start reading (LM-588). */
+const POOL_METRICS: ReadonlyArray<SecurityMetricTypeProto> = [
+  SecurityMetricTypeProto.POOL_FACTOR,
+  SecurityMetricTypeProto.POOL_WAC,
+  SecurityMetricTypeProto.POOL_WAM,
+  SecurityMetricTypeProto.POOL_WALA,
+  SecurityMetricTypeProto.POOL_CPR_1M,
+];
+
+/** The violation reason for a POOL_* point not dated the 1st of a month (LM-593). */
+export const NOT_MONTH_START = 'observation_date not the 1st of a month';
+
+/**
+ * True for a POOL_* metric, a month-start reading whose points are dated the
+ * 1st of a month; false for any other value, including UNKNOWN_SECURITY_METRIC
+ * and numbers that are not a metric.
+ */
+export function isPoolMetric(metric: SecurityMetricTypeProto): boolean {
+  return POOL_METRICS.includes(metric);
+}
 
 /** The enum name of `metric`, e.g. `SHARES_OUTSTANDING`, or its number when it has none. */
 export function metricName(metric: SecurityMetricTypeProto): string {
@@ -433,10 +459,12 @@ function pairsOf(points: RecordPointsInput): Array<readonly [DateInput, MetricVa
 
 /**
  * Checks points before anything is sent. Every bad point is listed, in input
- * order, in one `InvalidMetricPoints`: `no points` (empty input), `missing
+ * order, in one `InvalidMetricPoints`: `no points` (empty input),
+ * `observation_date not the 1st of a month` (a POOL_* metric), `missing
  * value`, `not a decimal`, `fractional share count` (SHARES_OUTSTANDING
  * values must be whole; `100.00` is accepted as 100) and `duplicate date`
- * (each repeat of a date). Returns the points sorted by date.
+ * (each repeat of a date). A `Date` is read as its local calendar date, never
+ * shifted to UTC. Returns the points sorted by date.
  */
 export function validateRecord(metric: SecurityMetricInput, points: RecordPointsInput): MetricPoint[] {
   const m = checkMetric(metric);
@@ -450,11 +478,13 @@ export function validateRecord(metric: SecurityMetricInput, points: RecordPoints
   };
   if (pairs.length === 0) reject(null, 'no points');
 
+  const pool = isPoolMetric(m);
   const seen = new Set<string>();
   const valid: MetricPoint[] = [];
   for (const [rawDate, rawValue] of pairs) {
     const date = toLocalDate(rawDate);
     const iso = isoDate(date);
+    if (pool && date.toProto().getDay() !== 1) reject(iso, NOT_MONTH_START);
     let value: Decimal | undefined;
     if (rawValue === null || rawValue === undefined) {
       reject(iso, 'missing value');

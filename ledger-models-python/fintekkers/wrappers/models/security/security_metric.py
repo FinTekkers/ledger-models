@@ -22,6 +22,11 @@ from fintekkers.models.security.security_metric_pb2 import (
 )
 from fintekkers.models.security.security_metric_type_pb2 import (
     NAV_PER_SHARE,
+    POOL_CPR_1M,
+    POOL_FACTOR,
+    POOL_WAC,
+    POOL_WALA,
+    POOL_WAM,
     SHARES_OUTSTANDING,
     TOTAL_NET_ASSETS,
     UNKNOWN_SECURITY_METRIC,
@@ -47,6 +52,7 @@ from fintekkers.wrappers.util.object_types import stamp_own
 
 __all__ = [
     "SHARES_OUTSTANDING", "NAV_PER_SHARE", "TOTAL_NET_ASSETS", "RECORD_CHUNK_SIZE",
+    "POOL_METRICS", "NOT_MONTH_START", "is_pool_metric",
     "MetricResult", "MetricPoint", "MetricSeries", "Violation",
     "SecurityMetricInputError", "MissingSecurityId", "UnknownMetric", "InvalidMetricPoints",
     "SecurityMetricServiceError", "ServiceUnavailable",
@@ -54,6 +60,12 @@ __all__ = [
 
 # Points per CreateOrUpdate request; larger inputs are sent in several.
 RECORD_CHUNK_SIZE = 5000
+
+# The POOL_* metrics: the values whose proto comment makes them a month-start
+# reading (LM-588). Their points are dated the 1st of a month (LM-593).
+POOL_METRICS: frozenset[int] = frozenset({POOL_FACTOR, POOL_WAC, POOL_WAM, POOL_WALA, POOL_CPR_1M})
+
+NOT_MONTH_START = "observation_date not the 1st of a month"
 
 MetricLike = Union[int, str]
 DateLike = Union[date, str]
@@ -184,6 +196,12 @@ def metric_name(metric: int) -> str:
         return str(metric)
 
 
+def is_pool_metric(metric: int) -> bool:
+    """True for a POOL_* metric, a month-start reading; false for any other
+    value, including UNKNOWN_SECURITY_METRIC and numbers with no name."""
+    return metric in POOL_METRICS
+
+
 def check_metric(metric: MetricLike) -> int:
     """The enum value for ``metric`` (the enum value or its name).
     UNKNOWN_SECURITY_METRIC or anything else raises UnknownMetric."""
@@ -297,18 +315,23 @@ def _parse_value(v) -> Optional[Decimal]:
 def validate_record(metric: int, points: PointsLike) -> list[MetricPoint]:
     """Native (date, value) pairs or a {date: value} map -> ascending points.
 
-    Raises InvalidMetricPoints listing every bad point: no points, a missing
-    value, a fractional SHARES_OUTSTANDING or a duplicate date. A share count
-    such as 15204137000.00 is whole and is sent at scale 0."""
+    Raises InvalidMetricPoints listing every bad point: no points, a POOL_*
+    point not dated the 1st of a month, a missing value, a fractional
+    SHARES_OUTSTANDING or a duplicate date. A share count such as
+    15204137000.00 is whole and is sent at scale 0. A datetime is read as its
+    own calendar date, never converted to another zone."""
     pairs = list(points.items()) if isinstance(points, Mapping) else list(points)
     violations: list[Violation] = []
     if not pairs:
         violations.append(Violation(None, "no points"))
+    pool = is_pool_metric(metric)
     seen: set[date] = set()
     accepted: list[MetricPoint] = []
     for pair in pairs:
         d_raw, v_raw = pair
         d = _parse_date(d_raw)
+        if pool and d.day != 1:
+            violations.append(Violation(d.isoformat(), NOT_MONTH_START))
         try:
             value = _parse_value(v_raw)
         except SecurityMetricInputError:

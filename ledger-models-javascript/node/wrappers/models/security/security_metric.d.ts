@@ -115,6 +115,14 @@ export declare class MetricSeries {
     /** Values keyed by ISO date, in ascending date order. */
     asDict(): Map<string, Decimal>;
 }
+/** The violation reason for a POOL_* point not dated the 1st of a month (LM-593). */
+export declare const NOT_MONTH_START = "observation_date not the 1st of a month";
+/**
+ * True for a POOL_* metric, a month-start reading whose points are dated the
+ * 1st of a month; false for any other value, including UNKNOWN_SECURITY_METRIC
+ * and numbers that are not a metric.
+ */
+export declare function isPoolMetric(metric: SecurityMetricTypeProto): boolean;
 /** The enum name of `metric`, e.g. `SHARES_OUTSTANDING`, or its number when it has none. */
 export declare function metricName(metric: SecurityMetricTypeProto): string;
 /**
@@ -146,10 +154,12 @@ export declare function buildSearch(metric: SecurityMetricInput, uuid: SecurityI
 export declare function mergeChunks(chunks: ReadonlyArray<SearchSecurityMetricResponseProto>, securityId: SecurityIdInput, metric: SecurityMetricInput): MetricSeries;
 /**
  * Checks points before anything is sent. Every bad point is listed, in input
- * order, in one `InvalidMetricPoints`: `no points` (empty input), `missing
+ * order, in one `InvalidMetricPoints`: `no points` (empty input),
+ * `observation_date not the 1st of a month` (a POOL_* metric), `missing
  * value`, `not a decimal`, `fractional share count` (SHARES_OUTSTANDING
  * values must be whole; `100.00` is accepted as 100) and `duplicate date`
- * (each repeat of a date). Returns the points sorted by date.
+ * (each repeat of a date). A `Date` is read as its local calendar date, never
+ * shifted to UTC. Returns the points sorted by date.
  */
 export declare function validateRecord(metric: SecurityMetricInput, points: RecordPointsInput): MetricPoint[];
 /** `points` split into consecutive lists of at most `chunkSize`. */

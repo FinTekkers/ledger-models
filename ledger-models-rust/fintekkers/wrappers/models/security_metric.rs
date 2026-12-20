@@ -95,8 +95,9 @@ impl MetricSeries {
 }
 
 /// One rejected point of a write: its date (`None` for the whole input) and
-/// the reason, one of `no points`, `missing value`, `fractional share count`
-/// or `duplicate date`.
+/// the reason, one of `no points`, `observation_date not the 1st of a month`
+/// (a POOL_* metric), `missing value`, `fractional share count` or
+/// `duplicate date`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Violation {
     pub date: Option<NaiveDate>,
@@ -294,6 +295,23 @@ pub fn check_metric(metric: impl Into<i32>) -> Result<SecurityMetricTypeProto, S
     }
 }
 
+/// True for a POOL_* metric: a value whose proto comment makes it a
+/// month-start reading (LM-588). Its points are dated the 1st of a month
+/// (LM-593).
+pub fn is_pool_metric(metric: SecurityMetricTypeProto) -> bool {
+    matches!(
+        metric,
+        SecurityMetricTypeProto::PoolFactor
+            | SecurityMetricTypeProto::PoolWac
+            | SecurityMetricTypeProto::PoolWam
+            | SecurityMetricTypeProto::PoolWala
+            | SecurityMetricTypeProto::PoolCpr1m
+    )
+}
+
+/// The reason for a POOL_* point not dated the 1st of a month.
+pub const NOT_MONTH_START: &str = "observation_date not the 1st of a month";
+
 /// GetLatest for `metric` of each of `uuids` (repeats dropped, first
 /// position kept) on `on`, stamped.
 pub fn build_get_latest(
@@ -392,8 +410,9 @@ pub fn merge_chunks(
 
 /// Checks a write and returns its points ascending by date. Values of
 /// SHARES_OUTSTANDING are whole numbers and come back at scale 0
-/// (`15204137000.00` becomes `15204137000`). Every bad point is collected,
-/// in input order, into one `InvalidMetricPoints`.
+/// (`15204137000.00` becomes `15204137000`). A POOL_* point must be dated
+/// the 1st of a month. Every bad point is collected, in input order, into
+/// one `InvalidMetricPoints`.
 pub fn validate_record<V>(
     metric: SecurityMetricTypeProto,
     points: &[(NaiveDate, V)],
@@ -407,6 +426,7 @@ where
         violations.push(Violation { date: None, reason: "no points".to_string(), value: None });
     }
     let shares = metric == SecurityMetricTypeProto::SharesOutstanding;
+    let pool = is_pool_metric(metric);
     let mut seen = HashSet::new();
     let mut good = Vec::with_capacity(points.len());
     for (date, value) in points {
@@ -417,6 +437,9 @@ where
             reason: reason.to_string(),
             value,
         };
+        if pool && date.day() != 1 {
+            violations.push(reject(NOT_MONTH_START, None));
+        }
         let Some(mut value) = value else {
             violations.push(reject("missing value", None));
             continue;

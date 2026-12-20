@@ -24,6 +24,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -44,7 +45,27 @@ public final class SecurityMetrics {
     /** Most points sent in one CreateOrUpdate request. */
     public static final int RECORD_CHUNK_SIZE = 5000;
 
+    /** The violation reason for a POOL_* point not dated the 1st of a month (LM-593). */
+    public static final String NOT_MONTH_START = "observation_date not the 1st of a month";
+
+    /** The POOL_* metrics: the values whose proto comment makes them a month-start reading (LM-588). */
+    private static final Set<SecurityMetricTypeProto> POOL_METRICS = EnumSet.of(
+            SecurityMetricTypeProto.POOL_FACTOR,
+            SecurityMetricTypeProto.POOL_WAC,
+            SecurityMetricTypeProto.POOL_WAM,
+            SecurityMetricTypeProto.POOL_WALA,
+            SecurityMetricTypeProto.POOL_CPR_1M);
+
     private SecurityMetrics() {
+    }
+
+    /**
+     * True for a POOL_* metric, a month-start reading whose points are dated
+     * the 1st of a month; false for any other value, including null,
+     * UNKNOWN_SECURITY_METRIC and UNRECOGNIZED.
+     */
+    public static boolean isPoolMetric(SecurityMetricTypeProto metric) {
+        return metric != null && POOL_METRICS.contains(metric);
     }
 
     /**
@@ -174,11 +195,14 @@ public final class SecurityMetrics {
     /**
      * Checks points before they are recorded and returns them ascending by
      * date. SHARES_OUTSTANDING values come back at scale 0
-     * ({@code 15204137000.00} becomes {@code 15204137000}).
+     * ({@code 15204137000.00} becomes {@code 15204137000}). A POOL_* point
+     * must be dated the 1st of a month.
      *
      * @throws UnknownMetric        when the metric is not a known metric
-     * @throws InvalidMetricPoints  listing every bad point: no points, missing
-     *                              value, fractional share count, duplicate date
+     * @throws InvalidMetricPoints  listing every bad point: no points, POOL_*
+     *                              observation_date not the 1st of a month,
+     *                              missing value, fractional share count,
+     *                              duplicate date
      */
     public static List<MetricPoint> validateRecord(SecurityMetricTypeProto metric, List<MetricPoint> points) {
         checkMetric(metric);
@@ -190,9 +214,14 @@ public final class SecurityMetrics {
             details.add("no points");
         }
         boolean shares = metric == SecurityMetricTypeProto.SHARES_OUTSTANDING;
+        boolean pool = isPoolMetric(metric);
         Set<LocalDate> seen = new HashSet<>();
         for (MetricPoint p : points) {
             BigDecimal value = p.value();
+            if (pool && p.date().getDayOfMonth() != 1) {
+                violations.add(new Violation(p.date(), NOT_MONTH_START));
+                details.add(p.date() + ": " + NOT_MONTH_START);
+            }
             if (value == null) {
                 violations.add(new Violation(p.date(), "missing value"));
                 details.add(p.date() + ": missing value");

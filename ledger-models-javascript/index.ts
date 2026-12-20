@@ -12,6 +12,8 @@ export {
   MetricSeries,
   MetricPoint,
   RECORD_CHUNK_SIZE,
+  NOT_MONTH_START,
+  isPoolMetric,
   SecurityMetricInputError,
   MissingSecurityId,
   UnknownMetric,

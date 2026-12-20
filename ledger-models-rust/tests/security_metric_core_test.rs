@@ -12,7 +12,7 @@ use ledger_models::fintekkers::requests::security_metric::{
     GetLatestSecurityMetricRequestProto, GetLatestSecurityMetricResponseProto, SearchSecurityMetricResponseProto,
 };
 use ledger_models::fintekkers::wrappers::models::security_metric::{
-    build_create, build_get_latest, build_search, check_metric, chunk_record, map_latest, merge_chunks,
+    build_create, build_get_latest, build_search, check_metric, chunk_record, is_pool_metric, map_latest, merge_chunks,
     validate_record, SecurityMetricError, RECORD_CHUNK_SIZE,
 };
 use ledger_models::fintekkers::wrappers::models::utils::decimal::{decimal_proto, decode_decimal};
@@ -202,11 +202,63 @@ fn record_cases() {
                     .collect();
                 assert_eq!(have, want, "{name}");
                 assert!(e.to_string().starts_with(&format!("invalid {} points: ", metric.as_str_name())), "{name}: {e}");
+                for v in want.iter() {
+                    assert!(e.to_string().contains(v.1.as_str()), "{name}: {e}");
+                    if let Some(date) = &v.0 {
+                        assert!(e.to_string().contains(date.as_str()), "{name}: {e}");
+                    }
+                }
             }
         }
         ran += 1;
     }
     assert!(ran >= 1, "no record case ran");
+}
+
+/// Each SecurityMetricTypeProto value name with its own comment (the comment
+/// lines directly above it), joined into one line.
+fn proto_metric_comments() -> Vec<(String, String)> {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .join("ledger-models-protos/fintekkers/models/security/security_metric_type.proto");
+    let text = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("reading {}: {}", path.display(), e));
+    let start = text.find("enum SecurityMetricTypeProto {").expect("enum SecurityMetricTypeProto");
+    let body = &text[start..];
+    let body = &body[..body.find("\n}").expect("end of enum")];
+    let mut values = vec![];
+    let mut comment: Vec<String> = vec![];
+    for line in body.lines().skip(1).map(str::trim) {
+        if let Some(c) = line.strip_prefix("//") {
+            comment.push(c.trim().to_string());
+        } else if let Some((name, rest)) = line.split_once('=') {
+            let name = name.trim();
+            if !name.is_empty() && name.chars().all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '_')
+                && rest.trim().ends_with(';')
+            {
+                values.push((name.to_string(), comment.join(" ")));
+            }
+            comment.clear();
+        } else {
+            comment.clear();
+        }
+    }
+    values
+}
+
+#[test]
+fn is_pool_metric_matches_proto_comments() {
+    // LM-593: POOL_* is exactly the values whose own comment says "A month-start reading".
+    let values = proto_metric_comments();
+    let marked: Vec<&str> =
+        values.iter().filter(|(_, c)| c.contains("A month-start reading")).map(|(n, _)| n.as_str()).collect();
+    assert!(!marked.is_empty(), "no value in security_metric_type.proto is marked a month-start reading");
+    let generated = (0..1000).filter(|i| SecurityMetricTypeProto::from_i32(*i).is_some()).count();
+    assert_eq!(generated, values.len(), "generated enum and proto differ in size");
+    for (name, _) in &values {
+        let metric = metric_named(name);
+        assert_eq!(is_pool_metric(metric), marked.contains(&name.as_str()), "{name}");
+    }
+    assert!(!is_pool_metric(SecurityMetricTypeProto::UnknownSecurityMetric));
 }
 
 #[test]

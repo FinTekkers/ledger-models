@@ -25,6 +25,7 @@ var __importStar = (this && this.__importStar) || function (mod) {
 Object.defineProperty(exports, "__esModule", { value: true });
 // LM-485: the pure SecurityMetric rules. The same fixture
 // (test-fixtures/security-metric/cases.json) runs in Java, Python and Rust.
+const child_process_1 = require("child_process");
 const fs = __importStar(require("fs"));
 const path = __importStar(require("path"));
 const decimal_js_1 = require("decimal.js");
@@ -116,6 +117,11 @@ describe('security metric fixture (LM-485)', () => {
             expect(e).toBeInstanceOf(security_metric_1.InvalidMetricPoints);
             expect(e).toBeInstanceOf(security_metric_1.SecurityMetricInputError);
             expect(e.violations).toEqual(c.violations);
+            for (const v of c.violations) {
+                expect(e.message).toContain(v.reason);
+                if (v.date !== null)
+                    expect(e.message).toContain(v.date);
+            }
         }
         else {
             const chunks = (0, security_metric_1.chunkRecord)((0, security_metric_1.validateRecord)(metric, c.points), c.chunkSize);
@@ -134,6 +140,75 @@ describe('security metric fixture (LM-485)', () => {
         expect(ran.latest).toBeGreaterThanOrEqual(1);
         expect(ran.merge).toBeGreaterThanOrEqual(1);
         expect(ran.record).toBeGreaterThanOrEqual(1);
+    });
+});
+const METRIC_PROTO = path.resolve(__dirname, '../../../../../ledger-models-protos/fintekkers/models/security/security_metric_type.proto');
+/** Each SecurityMetricTypeProto value name with its own comment (the comment lines directly above it), joined. */
+function protoMetricComments() {
+    const text = fs.readFileSync(METRIC_PROTO, 'utf8');
+    const start = text.indexOf('enum SecurityMetricTypeProto {');
+    expect(start).toBeGreaterThanOrEqual(0);
+    const body = text.slice(start, text.indexOf('\n}', start));
+    const values = new Map();
+    let comment = [];
+    for (const raw of body.split('\n')) {
+        const line = raw.trim();
+        const m = /^([A-Z0-9_]+)\s*=\s*\d+\s*;$/.exec(line);
+        if (line.startsWith('//')) {
+            comment.push(line.slice(2).trim());
+        }
+        else if (m) {
+            values.set(m[1], comment.join(' '));
+            comment = [];
+        }
+        else {
+            comment = [];
+        }
+    }
+    return values;
+}
+describe('POOL_* month-start rule (LM-593)', () => {
+    test('isPoolMetric is true for exactly the values the proto comments mark a month-start reading', () => {
+        const values = protoMetricComments();
+        const marked = [...values].filter(([, c]) => /\bA month-start reading\b/.test(c)).map(([n]) => n);
+        expect(marked.length).toBeGreaterThan(0);
+        const generated = Object.keys(security_metric_type_pb_1.SecurityMetricTypeProto);
+        expect(generated.length).toBe(values.size);
+        for (const name of values.keys()) {
+            const metric = security_metric_type_pb_1.SecurityMetricTypeProto[name];
+            expect(metric).toBeDefined();
+            expect([name, (0, security_metric_1.isPoolMetric)(metric)]).toEqual([name, marked.includes(name)]);
+        }
+        expect((0, security_metric_1.isPoolMetric)(security_metric_type_pb_1.SecurityMetricTypeProto.UNKNOWN_SECURITY_METRIC)).toBe(false);
+        expect((0, security_metric_1.isPoolMetric)(42)).toBe(false);
+    });
+    test('a Date is read in local time: no UTC shift under Pacific/Auckland', () => {
+        // Jest sandboxes process.env, so the zone is pinned in a child process
+        // running the compiled module. Local midnight 1 March at UTC+13 is
+        // 28 February in UTC: a UTC read would reject it.
+        const script = `
+      const { validateRecord } = require(${JSON.stringify(path.resolve(__dirname, 'security_metric.js'))});
+      const { SecurityMetricTypeProto } = require(${JSON.stringify(path.resolve(__dirname, '../../../fintekkers/models/security/security_metric_type_pb.js'))});
+      const run = d => {
+        try {
+          return { dates: validateRecord(SecurityMetricTypeProto.POOL_FACTOR, [[d, '0.85']]).map(p => p.date.toProto().getDay()) };
+        } catch (e) {
+          return { violations: e.violations, message: e.message };
+        }
+      };
+      console.log(JSON.stringify({
+        utcDate: new Date(2026, 2, 1).getUTCDate(),
+        first: run(new Date(2026, 2, 1)),
+        mid: run(new Date(2026, 2, 15)),
+      }));`;
+        const out = JSON.parse((0, child_process_1.execFileSync)(process.execPath, ['-e', script], {
+            env: Object.assign(Object.assign({}, process.env), { TZ: 'Pacific/Auckland' }),
+            encoding: 'utf8',
+        }));
+        expect(out.utcDate).toBe(28);
+        expect(out.first).toEqual({ dates: [1] });
+        expect(out.mid.violations).toEqual([{ date: '2026-03-15', reason: security_metric_1.NOT_MONTH_START }]);
+        expect(out.mid.message).toContain('2026-03-15');
     });
 });
 describe('security metric core (LM-485)', () => {
