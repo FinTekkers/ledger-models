@@ -12,6 +12,7 @@ from fintekkers.models.security import security_quantity_type_pb2 as _security_q
 from fintekkers.models.security import coupon_frequency_pb2 as _coupon_frequency_pb2
 from fintekkers.models.security import coupon_type_pb2 as _coupon_type_pb2
 from fintekkers.models.security import day_count_convention_pb2 as _day_count_convention_pb2
+from fintekkers.models.security import mbs_program_pb2 as _mbs_program_pb2
 from fintekkers.models.security.index import index_type_pb2 as _index_type_pb2
 from fintekkers.models.util import object_type_pb2 as _object_type_pb2
 from fintekkers.models.util import version_pb2 as _version_pb2
@@ -124,7 +125,7 @@ class FrnExtensionProto(_message.Message):
     def __init__(self, spread: _Optional[_Union[_decimal_value_pb2.DecimalValueProto, _Mapping]] = ..., reference_rate_index: _Optional[_Union[_index_type_pb2.IndexTypeProto, str]] = ..., reset_frequency: _Optional[_Union[_coupon_frequency_pb2.CouponFrequencyProto, str]] = ...) -> None: ...
 
 class MbsExtensionProto(_message.Message):
-    __slots__ = ("pool_number", "agency", "wac", "wam", "pass_through_rate", "current_factor", "original_face_value", "current_upb", "psa_speed")
+    __slots__ = ("pool_number", "agency", "wac", "wam", "pass_through_rate", "current_factor", "original_face_value", "current_upb", "psa_speed", "program")
     POOL_NUMBER_FIELD_NUMBER: _ClassVar[int]
     AGENCY_FIELD_NUMBER: _ClassVar[int]
     WAC_FIELD_NUMBER: _ClassVar[int]
@@ -134,6 +135,7 @@ class MbsExtensionProto(_message.Message):
     ORIGINAL_FACE_VALUE_FIELD_NUMBER: _ClassVar[int]
     CURRENT_UPB_FIELD_NUMBER: _ClassVar[int]
     PSA_SPEED_FIELD_NUMBER: _ClassVar[int]
+    PROGRAM_FIELD_NUMBER: _ClassVar[int]
     pool_number: str
     agency: _agency_pb2.AgencyProto
     wac: _decimal_value_pb2.DecimalValueProto
@@ -143,7 +145,8 @@ class MbsExtensionProto(_message.Message):
     original_face_value: _decimal_value_pb2.DecimalValueProto
     current_upb: _decimal_value_pb2.DecimalValueProto
     psa_speed: _decimal_value_pb2.DecimalValueProto
-    def __init__(self, pool_number: _Optional[str] = ..., agency: _Optional[_Union[_agency_pb2.AgencyProto, str]] = ..., wac: _Optional[_Union[_decimal_value_pb2.DecimalValueProto, _Mapping]] = ..., wam: _Optional[int] = ..., pass_through_rate: _Optional[_Union[_decimal_value_pb2.DecimalValueProto, _Mapping]] = ..., current_factor: _Optional[_Union[_decimal_value_pb2.DecimalValueProto, _Mapping]] = ..., original_face_value: _Optional[_Union[_decimal_value_pb2.DecimalValueProto, _Mapping]] = ..., current_upb: _Optional[_Union[_decimal_value_pb2.DecimalValueProto, _Mapping]] = ..., psa_speed: _Optional[_Union[_decimal_value_pb2.DecimalValueProto, _Mapping]] = ...) -> None: ...
+    program: _mbs_program_pb2.MbsProgramProto
+    def __init__(self, pool_number: _Optional[str] = ..., agency: _Optional[_Union[_agency_pb2.AgencyProto, str]] = ..., wac: _Optional[_Union[_decimal_value_pb2.DecimalValueProto, _Mapping]] = ..., wam: _Optional[int] = ..., pass_through_rate: _Optional[_Union[_decimal_value_pb2.DecimalValueProto, _Mapping]] = ..., current_factor: _Optional[_Union[_decimal_value_pb2.DecimalValueProto, _Mapping]] = ..., original_face_value: _Optional[_Union[_decimal_value_pb2.DecimalValueProto, _Mapping]] = ..., current_upb: _Optional[_Union[_decimal_value_pb2.DecimalValueProto, _Mapping]] = ..., psa_speed: _Optional[_Union[_decimal_value_pb2.DecimalValueProto, _Mapping]] = ..., program: _Optional[_Union[_mbs_program_pb2.MbsProgramProto, str]] = ...) -> None: ...
 
 class IndexDetailsProto(_message.Message):
     __slots__ = ("index_type", "constituents")

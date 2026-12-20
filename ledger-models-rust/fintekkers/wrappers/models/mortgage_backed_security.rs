@@ -12,11 +12,13 @@ use rust_decimal::Decimal;
 
 use crate::fintekkers::models::security::bond::AgencyProto;
 use crate::fintekkers::models::security::{
-    BondDetailsProto, CouponFrequencyProto, CouponTypeProto, MbsExtensionProto, ProductTypeProto,
-    SecurityProto,
+    BondDetailsProto, CouponFrequencyProto, CouponTypeProto, MbsExtensionProto, MbsProgramProto,
+    ProductTypeProto, SecurityProto,
 };
 use crate::fintekkers::models::util::LocalDateProto;
 use crate::fintekkers::wrappers::models::utils::decimal::decimal_proto;
+use crate::fintekkers::wrappers::models::mbs_program::{convention_for_security, MbsProgramConvention};
+use crate::fintekkers::wrappers::models::product_inputs::ProductInputError;
 use crate::fintekkers::wrappers::models::utils::errors::Error;
 use crate::fintekkers::wrappers::util::object_types::stamp_own;
 use crate::fintekkers::wrappers::models::utils::serialization::ProtoSerializationUtil;
@@ -50,6 +52,23 @@ impl MortgageBackedSecurity {
             .as_ref()
             .and_then(|m| AgencyProto::from_i32(m.agency))
             .unwrap_or(AgencyProto::AgencyUnknown)
+    }
+
+    /// `mbs_extension.program` (LM-588); `UnknownMbsProgram` when unset or a
+    /// number this build does not know. Never derived from the agency.
+    pub fn program(&self) -> MbsProgramProto {
+        self.proto
+            .mbs_extension
+            .as_ref()
+            .and_then(|m| MbsProgramProto::from_i32(m.program))
+            .unwrap_or(MbsProgramProto::UnknownMbsProgram)
+    }
+
+    /// The program's payment delay, record-date rule and day count from
+    /// hierarchy.json. `Err(Validation)` when the program is unset, unknown or
+    /// has no row; there is no agency fallback.
+    pub fn program_convention(&self) -> Result<MbsProgramConvention, ProductInputError> {
+        convention_for_security(&self.proto)
     }
 
     pub fn wac(&self) -> Option<Decimal> {
@@ -152,6 +171,9 @@ impl MortgageBackedSecurity {
                 original_face_value: Some(decimal_proto(&original_face_value)),
                 current_upb: Some(decimal_proto(&current_upb)),
                 psa_speed: Some(decimal_proto(&psa_speed)),
+                // No program argument yet (LM-588): the convention lookup
+                // raises until the caller sets it. See the ADR.
+                program: MbsProgramProto::UnknownMbsProgram as i32,
             }),
             ..Default::default()
         })

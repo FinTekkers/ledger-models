@@ -707,9 +707,30 @@ def lm584(key: str, old, new, head: dict) -> bool:
     return old is None and key in LM584 and new == LM584[key]
 
 
+
+LM588_SPEC = json.loads((REPO / "test-fixtures/field-changes/lm-588.json").read_text())
+LM588 = {
+    **{f"field {f['message']} = {f['number']}": f"{f['type']} {f['name']}" for f in LM588_SPEC["added"]},
+    **{f"enum {e['enum']}": "enum" for e in LM588_SPEC["added_enums"]},
+    **{f"value {e['enum']} = {v['number']}": v["name"] for e in LM588_SPEC["added_enums"] for v in e["values"]},
+    **{f"value {v['enum']} = {v['number']}": v["name"] for v in LM588_SPEC["added_values"]},
+}
+
+
+def lm588(key: str, old, new, head: dict) -> bool:
+    """LM-588: SecurityMetricTypeProto POOL_FACTOR = 5, POOL_WAC = 6,
+    POOL_WAM = 7, POOL_WALA = 8 and POOL_CPR_1M = 9, enum MbsProgramProto
+    (UNKNOWN_MBS_PROGRAM, UMBS, FNMA, FHLMC_GOLD, GNMA_I, GNMA_II) and
+    MbsExtensionProto.program = 10 added. Additions of exactly these only;
+    MbsExtensionProto fields 1-9, including wac = 3, and every existing value
+    keep their numbers, names and types."""
+    return old is None and key in LM588 and new == LM588[key]
+
+
 ALLOWED = [lm318, lm332, lm343, lm348, lm349, lm344, lm365, lm367, lm364, lm382, lm389, lm395, lm408, lm412, lm411,
            lm433, lm465, lm477, lm484, lm491, lm498, lm508, lm509, lm514,
-           lm522, lm529, lm531, lm532, lm536, lm540, lm520, lm551, lm574, lm585, lm584]
+           lm522, lm529, lm531, lm532, lm536, lm540, lm520, lm551, lm574, lm585, lm584,
+           lm588]
 
 
 def main() -> int:

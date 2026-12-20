@@ -40,6 +40,18 @@ export {
   icmaYearFraction,
 } from './node/wrappers/models/security/day_count';
 
+// MBS pool-month metrics and program conventions (LM-588).
+export { SecurityMetricTypeProto } from './node/fintekkers/models/security/security_metric_type_pb';
+export { MbsProgramProto } from './node/fintekkers/models/security/mbs_program_pb';
+export {
+  RECORD_DATE_RULES,
+  parseMbsProgramConventions,
+  shippedMbsProgramConventions,
+  conventionFor,
+  conventionForSecurity,
+} from './node/wrappers/models/security/mbs_program';
+export type { MbsProgramConvention } from './node/wrappers/models/security/mbs_program';
+
 // Bond call schedules (LM-550).
 export { CallTypeProto, CallScheduleEntryProto } from './node/fintekkers/models/security/bond/call_schedule_pb';
 export { CallScheduleEntry } from './node/wrappers/models/security/call_schedule';

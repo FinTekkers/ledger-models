@@ -21,6 +21,8 @@ from fintekkers.models.security.product_type_pb2 import ProductTypeProto
 from fintekkers.models.util.object_type_pb2 import ObjectTypeProto
 from fintekkers.wrappers.util.object_types import stamp
 from fintekkers.models.security.bond.agency_pb2 import AgencyProto
+from fintekkers.models.security.mbs_program_pb2 import MbsProgramProto
+from fintekkers.wrappers.models.security import mbs_program
 from fintekkers.wrappers.models.security.bond_security import (
     BondSecurity,
     _decimal_value,
@@ -43,6 +45,21 @@ class MortgageBackedSecurity(BondSecurity):
         if not self.proto.HasField("mbs_extension"):
             return AgencyProto.AGENCY_UNKNOWN
         return self.proto.mbs_extension.agency
+
+    def get_program(self) -> MbsProgramProto:
+        """mbs_extension.program (LM-588); UNKNOWN_MBS_PROGRAM when unset.
+        Never derived from the agency."""
+        self._ensure_hydrated()
+        if not self.proto.HasField("mbs_extension"):
+            return MbsProgramProto.UNKNOWN_MBS_PROGRAM
+        return self.proto.mbs_extension.program
+
+    def get_program_convention(self) -> mbs_program.MbsProgramConvention:
+        """The program's payment delay, record-date rule and day count from
+        hierarchy.json. Raises ModelValidationError when the program is unset,
+        unknown or has no row; there is no agency fallback."""
+        self._ensure_hydrated()
+        return mbs_program.convention_for_security(self.proto)
 
     def get_wac(self) -> Optional[Decimal]:
         self._ensure_hydrated()

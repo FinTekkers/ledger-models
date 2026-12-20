@@ -11,7 +11,7 @@
     "SOVEREIGN_BOND":        "UNKNOWN_DAY_COUNT",
     "CORP_BOND":             "THIRTY_360_US",
     "MUNI_BOND":             "UNKNOWN_DAY_COUNT",
-    "MORTGAGE_BACKED":       "UNKNOWN_DAY_COUNT",
+    "MORTGAGE_BACKED":       "THIRTY_360_US",
     "AGENCY":                "THIRTY_360_US",
     "COMMON_STOCK":          "UNKNOWN_DAY_COUNT",
     "PREFERRED_STOCK":       "UNKNOWN_DAY_COUNT",
