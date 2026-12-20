@@ -11,6 +11,10 @@ import * as fintekkers_requests_security_query_security_response_pb from "../../
 import * as fintekkers_requests_security_create_security_request_pb from "../../../fintekkers/requests/security/create_security_request_pb";
 import * as fintekkers_requests_security_create_security_response_pb from "../../../fintekkers/requests/security/create_security_response_pb";
 import * as fintekkers_requests_security_get_fields_response_pb from "../../../fintekkers/requests/security/get_fields_response_pb";
+import * as fintekkers_requests_security_create_corporate_actions_request_pb from "../../../fintekkers/requests/security/create_corporate_actions_request_pb";
+import * as fintekkers_requests_security_create_corporate_actions_response_pb from "../../../fintekkers/requests/security/create_corporate_actions_response_pb";
+import * as fintekkers_requests_security_query_corporate_actions_request_pb from "../../../fintekkers/requests/security/query_corporate_actions_request_pb";
+import * as fintekkers_requests_security_query_corporate_actions_response_pb from "../../../fintekkers/requests/security/query_corporate_actions_response_pb";
 import * as fintekkers_requests_security_get_field_values_request_pb from "../../../fintekkers/requests/security/get_field_values_request_pb";
 import * as fintekkers_requests_security_get_field_values_response_pb from "../../../fintekkers/requests/security/get_field_values_response_pb";
 import * as fintekkers_requests_util_errors_summary_pb from "../../../fintekkers/requests/util/errors/summary_pb";
@@ -27,6 +31,8 @@ interface ISecurityService extends grpc.ServiceDefinition<grpc.UntypedServiceImp
     validateQueryRequest: ISecurityService_IValidateQueryRequest;
     getFields: ISecurityService_IGetFields;
     getFieldValues: ISecurityService_IGetFieldValues;
+    createOrUpdateCorporateActions: ISecurityService_ICreateOrUpdateCorporateActions;
+    searchCorporateActions: ISecurityService_ISearchCorporateActions;
 }
 
 interface ISecurityService_ICreateOrUpdate extends grpc.MethodDefinition<fintekkers_requests_security_create_security_request_pb.CreateSecurityRequestProto, fintekkers_requests_security_create_security_response_pb.CreateSecurityResponseProto> {
@@ -110,6 +116,24 @@ interface ISecurityService_IGetFieldValues extends grpc.MethodDefinition<fintekk
     responseSerialize: grpc.serialize<fintekkers_requests_security_get_field_values_response_pb.GetFieldValuesResponseProto>;
     responseDeserialize: grpc.deserialize<fintekkers_requests_security_get_field_values_response_pb.GetFieldValuesResponseProto>;
 }
+interface ISecurityService_ICreateOrUpdateCorporateActions extends grpc.MethodDefinition<fintekkers_requests_security_create_corporate_actions_request_pb.CreateCorporateActionsRequestProto, fintekkers_requests_security_create_corporate_actions_response_pb.CreateCorporateActionsResponseProto> {
+    path: "/fintekkers.services.security_service.Security/CreateOrUpdateCorporateActions";
+    requestStream: false;
+    responseStream: false;
+    requestSerialize: grpc.serialize<fintekkers_requests_security_create_corporate_actions_request_pb.CreateCorporateActionsRequestProto>;
+    requestDeserialize: grpc.deserialize<fintekkers_requests_security_create_corporate_actions_request_pb.CreateCorporateActionsRequestProto>;
+    responseSerialize: grpc.serialize<fintekkers_requests_security_create_corporate_actions_response_pb.CreateCorporateActionsResponseProto>;
+    responseDeserialize: grpc.deserialize<fintekkers_requests_security_create_corporate_actions_response_pb.CreateCorporateActionsResponseProto>;
+}
+interface ISecurityService_ISearchCorporateActions extends grpc.MethodDefinition<fintekkers_requests_security_query_corporate_actions_request_pb.QueryCorporateActionsRequestProto, fintekkers_requests_security_query_corporate_actions_response_pb.QueryCorporateActionsResponseProto> {
+    path: "/fintekkers.services.security_service.Security/SearchCorporateActions";
+    requestStream: false;
+    responseStream: false;
+    requestSerialize: grpc.serialize<fintekkers_requests_security_query_corporate_actions_request_pb.QueryCorporateActionsRequestProto>;
+    requestDeserialize: grpc.deserialize<fintekkers_requests_security_query_corporate_actions_request_pb.QueryCorporateActionsRequestProto>;
+    responseSerialize: grpc.serialize<fintekkers_requests_security_query_corporate_actions_response_pb.QueryCorporateActionsResponseProto>;
+    responseDeserialize: grpc.deserialize<fintekkers_requests_security_query_corporate_actions_response_pb.QueryCorporateActionsResponseProto>;
+}
 
 export const SecurityService: ISecurityService;
 
@@ -123,6 +147,8 @@ export interface ISecurityServer extends grpc.UntypedServiceImplementation {
     validateQueryRequest: grpc.handleUnaryCall<fintekkers_requests_security_query_security_request_pb.QuerySecurityRequestProto, fintekkers_requests_util_errors_summary_pb.SummaryProto>;
     getFields: grpc.handleUnaryCall<google_protobuf_empty_pb.Empty, fintekkers_requests_security_get_fields_response_pb.GetFieldsResponseProto>;
     getFieldValues: grpc.handleUnaryCall<fintekkers_requests_security_get_field_values_request_pb.GetFieldValuesRequestProto, fintekkers_requests_security_get_field_values_response_pb.GetFieldValuesResponseProto>;
+    createOrUpdateCorporateActions: grpc.handleUnaryCall<fintekkers_requests_security_create_corporate_actions_request_pb.CreateCorporateActionsRequestProto, fintekkers_requests_security_create_corporate_actions_response_pb.CreateCorporateActionsResponseProto>;
+    searchCorporateActions: grpc.handleUnaryCall<fintekkers_requests_security_query_corporate_actions_request_pb.QueryCorporateActionsRequestProto, fintekkers_requests_security_query_corporate_actions_response_pb.QueryCorporateActionsResponseProto>;
 }
 
 export interface ISecurityClient {
@@ -152,6 +178,12 @@ export interface ISecurityClient {
     getFieldValues(request: fintekkers_requests_security_get_field_values_request_pb.GetFieldValuesRequestProto, callback: (error: grpc.ServiceError | null, response: fintekkers_requests_security_get_field_values_response_pb.GetFieldValuesResponseProto) => void): grpc.ClientUnaryCall;
     getFieldValues(request: fintekkers_requests_security_get_field_values_request_pb.GetFieldValuesRequestProto, metadata: grpc.Metadata, callback: (error: grpc.ServiceError | null, response: fintekkers_requests_security_get_field_values_response_pb.GetFieldValuesResponseProto) => void): grpc.ClientUnaryCall;
     getFieldValues(request: fintekkers_requests_security_get_field_values_request_pb.GetFieldValuesRequestProto, metadata: grpc.Metadata, options: Partial<grpc.CallOptions>, callback: (error: grpc.ServiceError | null, response: fintekkers_requests_security_get_field_values_response_pb.GetFieldValuesResponseProto) => void): grpc.ClientUnaryCall;
+    createOrUpdateCorporateActions(request: fintekkers_requests_security_create_corporate_actions_request_pb.CreateCorporateActionsRequestProto, callback: (error: grpc.ServiceError | null, response: fintekkers_requests_security_create_corporate_actions_response_pb.CreateCorporateActionsResponseProto) => void): grpc.ClientUnaryCall;
+    createOrUpdateCorporateActions(request: fintekkers_requests_security_create_corporate_actions_request_pb.CreateCorporateActionsRequestProto, metadata: grpc.Metadata, callback: (error: grpc.ServiceError | null, response: fintekkers_requests_security_create_corporate_actions_response_pb.CreateCorporateActionsResponseProto) => void): grpc.ClientUnaryCall;
+    createOrUpdateCorporateActions(request: fintekkers_requests_security_create_corporate_actions_request_pb.CreateCorporateActionsRequestProto, metadata: grpc.Metadata, options: Partial<grpc.CallOptions>, callback: (error: grpc.ServiceError | null, response: fintekkers_requests_security_create_corporate_actions_response_pb.CreateCorporateActionsResponseProto) => void): grpc.ClientUnaryCall;
+    searchCorporateActions(request: fintekkers_requests_security_query_corporate_actions_request_pb.QueryCorporateActionsRequestProto, callback: (error: grpc.ServiceError | null, response: fintekkers_requests_security_query_corporate_actions_response_pb.QueryCorporateActionsResponseProto) => void): grpc.ClientUnaryCall;
+    searchCorporateActions(request: fintekkers_requests_security_query_corporate_actions_request_pb.QueryCorporateActionsRequestProto, metadata: grpc.Metadata, callback: (error: grpc.ServiceError | null, response: fintekkers_requests_security_query_corporate_actions_response_pb.QueryCorporateActionsResponseProto) => void): grpc.ClientUnaryCall;
+    searchCorporateActions(request: fintekkers_requests_security_query_corporate_actions_request_pb.QueryCorporateActionsRequestProto, metadata: grpc.Metadata, options: Partial<grpc.CallOptions>, callback: (error: grpc.ServiceError | null, response: fintekkers_requests_security_query_corporate_actions_response_pb.QueryCorporateActionsResponseProto) => void): grpc.ClientUnaryCall;
 }
 
 export class SecurityClient extends grpc.Client implements ISecurityClient {
@@ -182,4 +214,10 @@ export class SecurityClient extends grpc.Client implements ISecurityClient {
     public getFieldValues(request: fintekkers_requests_security_get_field_values_request_pb.GetFieldValuesRequestProto, callback: (error: grpc.ServiceError | null, response: fintekkers_requests_security_get_field_values_response_pb.GetFieldValuesResponseProto) => void): grpc.ClientUnaryCall;
     public getFieldValues(request: fintekkers_requests_security_get_field_values_request_pb.GetFieldValuesRequestProto, metadata: grpc.Metadata, callback: (error: grpc.ServiceError | null, response: fintekkers_requests_security_get_field_values_response_pb.GetFieldValuesResponseProto) => void): grpc.ClientUnaryCall;
     public getFieldValues(request: fintekkers_requests_security_get_field_values_request_pb.GetFieldValuesRequestProto, metadata: grpc.Metadata, options: Partial<grpc.CallOptions>, callback: (error: grpc.ServiceError | null, response: fintekkers_requests_security_get_field_values_response_pb.GetFieldValuesResponseProto) => void): grpc.ClientUnaryCall;
+    public createOrUpdateCorporateActions(request: fintekkers_requests_security_create_corporate_actions_request_pb.CreateCorporateActionsRequestProto, callback: (error: grpc.ServiceError | null, response: fintekkers_requests_security_create_corporate_actions_response_pb.CreateCorporateActionsResponseProto) => void): grpc.ClientUnaryCall;
+    public createOrUpdateCorporateActions(request: fintekkers_requests_security_create_corporate_actions_request_pb.CreateCorporateActionsRequestProto, metadata: grpc.Metadata, callback: (error: grpc.ServiceError | null, response: fintekkers_requests_security_create_corporate_actions_response_pb.CreateCorporateActionsResponseProto) => void): grpc.ClientUnaryCall;
+    public createOrUpdateCorporateActions(request: fintekkers_requests_security_create_corporate_actions_request_pb.CreateCorporateActionsRequestProto, metadata: grpc.Metadata, options: Partial<grpc.CallOptions>, callback: (error: grpc.ServiceError | null, response: fintekkers_requests_security_create_corporate_actions_response_pb.CreateCorporateActionsResponseProto) => void): grpc.ClientUnaryCall;
+    public searchCorporateActions(request: fintekkers_requests_security_query_corporate_actions_request_pb.QueryCorporateActionsRequestProto, callback: (error: grpc.ServiceError | null, response: fintekkers_requests_security_query_corporate_actions_response_pb.QueryCorporateActionsResponseProto) => void): grpc.ClientUnaryCall;
+    public searchCorporateActions(request: fintekkers_requests_security_query_corporate_actions_request_pb.QueryCorporateActionsRequestProto, metadata: grpc.Metadata, callback: (error: grpc.ServiceError | null, response: fintekkers_requests_security_query_corporate_actions_response_pb.QueryCorporateActionsResponseProto) => void): grpc.ClientUnaryCall;
+    public searchCorporateActions(request: fintekkers_requests_security_query_corporate_actions_request_pb.QueryCorporateActionsRequestProto, metadata: grpc.Metadata, options: Partial<grpc.CallOptions>, callback: (error: grpc.ServiceError | null, response: fintekkers_requests_security_query_corporate_actions_response_pb.QueryCorporateActionsResponseProto) => void): grpc.ClientUnaryCall;
 }

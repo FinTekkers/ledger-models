@@ -93,6 +93,14 @@ public enum ObjectTypeProto
    */
   OBJECT_TYPE_SECURITY_METRIC_SERIES(17),
   /**
+   * <code>OBJECT_TYPE_DIVIDEND = 18;</code>
+   */
+  OBJECT_TYPE_DIVIDEND(18),
+  /**
+   * <code>OBJECT_TYPE_SPLIT = 19;</code>
+   */
+  OBJECT_TYPE_SPLIT(19),
+  /**
    * <pre>
    * fintekkers/requests/&#42;*
    * </pre>
@@ -252,6 +260,22 @@ public enum ObjectTypeProto
    * <code>OBJECT_TYPE_SEARCH_SECURITY_METRIC_RESPONSE = 139;</code>
    */
   OBJECT_TYPE_SEARCH_SECURITY_METRIC_RESPONSE(139),
+  /**
+   * <code>OBJECT_TYPE_CREATE_CORPORATE_ACTIONS_REQUEST = 140;</code>
+   */
+  OBJECT_TYPE_CREATE_CORPORATE_ACTIONS_REQUEST(140),
+  /**
+   * <code>OBJECT_TYPE_CREATE_CORPORATE_ACTIONS_RESPONSE = 141;</code>
+   */
+  OBJECT_TYPE_CREATE_CORPORATE_ACTIONS_RESPONSE(141),
+  /**
+   * <code>OBJECT_TYPE_QUERY_CORPORATE_ACTIONS_REQUEST = 142;</code>
+   */
+  OBJECT_TYPE_QUERY_CORPORATE_ACTIONS_REQUEST(142),
+  /**
+   * <code>OBJECT_TYPE_QUERY_CORPORATE_ACTIONS_RESPONSE = 143;</code>
+   */
+  OBJECT_TYPE_QUERY_CORPORATE_ACTIONS_RESPONSE(143),
   UNRECOGNIZED(-1),
   ;
 
@@ -331,6 +355,14 @@ public enum ObjectTypeProto
    * <code>OBJECT_TYPE_SECURITY_METRIC_SERIES = 17;</code>
    */
   public static final int OBJECT_TYPE_SECURITY_METRIC_SERIES_VALUE = 17;
+  /**
+   * <code>OBJECT_TYPE_DIVIDEND = 18;</code>
+   */
+  public static final int OBJECT_TYPE_DIVIDEND_VALUE = 18;
+  /**
+   * <code>OBJECT_TYPE_SPLIT = 19;</code>
+   */
+  public static final int OBJECT_TYPE_SPLIT_VALUE = 19;
   /**
    * <pre>
    * fintekkers/requests/&#42;*
@@ -491,6 +523,22 @@ public enum ObjectTypeProto
    * <code>OBJECT_TYPE_SEARCH_SECURITY_METRIC_RESPONSE = 139;</code>
    */
   public static final int OBJECT_TYPE_SEARCH_SECURITY_METRIC_RESPONSE_VALUE = 139;
+  /**
+   * <code>OBJECT_TYPE_CREATE_CORPORATE_ACTIONS_REQUEST = 140;</code>
+   */
+  public static final int OBJECT_TYPE_CREATE_CORPORATE_ACTIONS_REQUEST_VALUE = 140;
+  /**
+   * <code>OBJECT_TYPE_CREATE_CORPORATE_ACTIONS_RESPONSE = 141;</code>
+   */
+  public static final int OBJECT_TYPE_CREATE_CORPORATE_ACTIONS_RESPONSE_VALUE = 141;
+  /**
+   * <code>OBJECT_TYPE_QUERY_CORPORATE_ACTIONS_REQUEST = 142;</code>
+   */
+  public static final int OBJECT_TYPE_QUERY_CORPORATE_ACTIONS_REQUEST_VALUE = 142;
+  /**
+   * <code>OBJECT_TYPE_QUERY_CORPORATE_ACTIONS_RESPONSE = 143;</code>
+   */
+  public static final int OBJECT_TYPE_QUERY_CORPORATE_ACTIONS_RESPONSE_VALUE = 143;
 
 
   public final int getNumber() {
@@ -535,6 +583,8 @@ public enum ObjectTypeProto
       case 15: return OBJECT_TYPE_TENOR;
       case 16: return OBJECT_TYPE_TRANSACTION;
       case 17: return OBJECT_TYPE_SECURITY_METRIC_SERIES;
+      case 18: return OBJECT_TYPE_DIVIDEND;
+      case 19: return OBJECT_TYPE_SPLIT;
       case 101: return OBJECT_TYPE_CREATE_INDEX_COMPOSITION_REQUEST;
       case 102: return OBJECT_TYPE_CREATE_INDEX_COMPOSITION_RESPONSE;
       case 103: return OBJECT_TYPE_CREATE_PORTFOLIO_REQUEST;
@@ -574,6 +624,10 @@ public enum ObjectTypeProto
       case 137: return OBJECT_TYPE_GET_LATEST_SECURITY_METRIC_RESPONSE;
       case 138: return OBJECT_TYPE_SEARCH_SECURITY_METRIC_REQUEST;
       case 139: return OBJECT_TYPE_SEARCH_SECURITY_METRIC_RESPONSE;
+      case 140: return OBJECT_TYPE_CREATE_CORPORATE_ACTIONS_REQUEST;
+      case 141: return OBJECT_TYPE_CREATE_CORPORATE_ACTIONS_RESPONSE;
+      case 142: return OBJECT_TYPE_QUERY_CORPORATE_ACTIONS_REQUEST;
+      case 143: return OBJECT_TYPE_QUERY_CORPORATE_ACTIONS_RESPONSE;
       default: return null;
     }
   }

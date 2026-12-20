@@ -1,6 +1,7 @@
 pub mod bond_security;
 pub mod call_schedule;
 pub mod cost_basis;
+pub mod corporate_action;
 pub mod coupon_frequency;
 pub mod day_count;
 pub mod default_price_types;

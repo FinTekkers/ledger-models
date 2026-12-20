@@ -90,6 +90,11 @@ const PortfolioService_1 = require("../services/portfolio-service/PortfolioServi
 const PositionService_1 = require("../services/position-service/PositionService");
 const SecurityMetricService_1 = require("../services/security-metric-service/SecurityMetricService");
 const security_metric_1 = require("../models/security/security_metric");
+const corporate_action_1 = require("../models/security/corporate_action");
+const dividend_pb_1 = require("../../fintekkers/models/security/corporate_action/dividend_pb");
+const split_pb_1 = require("../../fintekkers/models/security/corporate_action/split_pb");
+const date_1 = require("../models/utils/date");
+const decimal_1 = require("../models/utils/decimal");
 const security_metric_pb_1 = require("../../fintekkers/models/security/security_metric_pb");
 const security_metric_type_pb_1 = require("../../fintekkers/models/security/security_metric_type_pb");
 const create_security_metric_request_pb_1 = require("../../fintekkers/requests/security_metric/create_security_metric_request_pb");
@@ -299,6 +304,17 @@ const BUILDERS = [
     B('SecurityMetricService.get', T.OBJECT_TYPE_GET_LATEST_SECURITY_METRIC_REQUEST, () => metricRequest((s) => s.get('SHARES_OUTSTANDING', [linkUuid()], '2026-11-23'))),
     B('SecurityMetricService.getHistory', T.OBJECT_TYPE_SEARCH_SECURITY_METRIC_REQUEST, () => metricRequest((s) => s.getHistory('SHARES_OUTSTANDING', linkUuid(), '2026-11-01', '2026-11-23'))),
     B('SecurityMetricService.record', T.OBJECT_TYPE_CREATE_SECURITY_METRIC_REQUEST, () => metricRequest((s) => s.record('SHARES_OUTSTANDING', linkUuid(), { '2026-11-20': '15204137000' }))),
+    // LM-591: dividends and splits. The settlement currency is the caller's.
+    B('Dividend.create', T.OBJECT_TYPE_DIVIDEND, (c) => corporate_action_1.Dividend.create({
+        securityId: linkUuid(), exDate: date_1.LocalDate.today(), amount: (0, decimal_1.parseDecimalString)('0.25'),
+        settlementCurrency: c(new security_pb_1.SecurityProto().setIsLink(true)), dividendType: dividend_pb_1.DividendTypeProto.REGULAR
+    })),
+    B('Dividend.toProto', T.OBJECT_TYPE_DIVIDEND, (c) => new corporate_action_1.Dividend(c(new dividend_pb_1.DividendProto())).toProto()),
+    B('Split.create', T.OBJECT_TYPE_SPLIT, () => corporate_action_1.Split.create({
+        securityId: linkUuid(), exDate: date_1.LocalDate.today(), fromQuantity: (0, decimal_1.parseDecimalString)('1'),
+        toQuantity: (0, decimal_1.parseDecimalString)('10')
+    })),
+    B('Split.toProto', T.OBJECT_TYPE_SPLIT, (c) => new corporate_action_1.Split(c(new split_pb_1.SplitProto())).toProto()),
 ];
 /** The messages a builder returned: wrappers are read through `proto`, arrays item by item. */
 function messagesOf(built) {
@@ -582,6 +598,7 @@ const EXCLUSIONS = Object.assign(Object.assign(Object.assign(Object.assign(Objec
     'BondSecurity.constructor', 'FloatingRateNote.constructor', 'Identifier.constructor', 'IndexSecurity.constructor',
     'Issuance.constructor', 'MortgageBackedSecurity.constructor', 'Portfolio.constructor', 'Position.constructor',
     'Price.constructor', 'Security.constructor', 'TIPSBond.constructor',
+    'Dividend.constructor', 'Split.constructor',
 ].map((key) => [key, WRAPS_CALLER]))), Object.fromEntries([
     'BondSecurity.getIssuances', 'Price.getSecurity',
     'Position.getField', 'Position.getFieldDisplay', 'Position.getFieldValue', 'Position.getMeasureValue', 'Position.toString',
@@ -589,6 +606,7 @@ const EXCLUSIONS = Object.assign(Object.assign(Object.assign(Object.assign(Objec
     'Transaction.getCashTransaction', 'Transaction.getChildrenTransactions', 'Transaction.getField', 'Transaction.getIssuerName',
     'Transaction.getPortfolio', 'Transaction.getPrice', 'Transaction.getSecurity', 'Transaction.getStrategyAllocation',
     'Transaction.isCashSecurity', 'Transaction.toString',
+    'Dividend.getSettlementCurrency',
 ].map((key) => [key, RETURNS_STORED])));
 describe('every public builder is tested or excluded (metric line 2)', () => {
     let scanned;

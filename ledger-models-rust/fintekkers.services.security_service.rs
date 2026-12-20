@@ -383,6 +383,83 @@ pub mod security_client {
                 );
             self.inner.unary(req, path, codec).await
         }
+        /// LM-591: dividends and splits. See docs/adr/corporate_action_requests.md.
+        /// Creates or updates DividendProto and SplitProto records, keyed by uuid.
+        /// A record's own as_of wins over the request's; see
+        /// CreateCorporateActionsRequestProto.as_of.
+        pub async fn create_or_update_corporate_actions(
+            &mut self,
+            request: impl tonic::IntoRequest<
+                super::super::super::requests::security::CreateCorporateActionsRequestProto,
+            >,
+        ) -> std::result::Result<
+            tonic::Response<
+                super::super::super::requests::security::CreateCorporateActionsResponseProto,
+            >,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::new(
+                        tonic::Code::Unknown,
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic::codec::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/fintekkers.services.security_service.Security/CreateOrUpdateCorporateActions",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "fintekkers.services.security_service.Security",
+                        "CreateOrUpdateCorporateActions",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        /// Unary and paged (docs/adr/query_paging.md): one page per call, the next
+        /// through next_page_token. Records are as stored: amounts are never
+        /// split-adjusted and prices are not returned. ABSOLUTE prices are the
+        /// traded close and raw rows are MARKET/CLOSE; adjusted series come only
+        /// from Valuation.RunPriceSeries, served by Security.GetPriceSeries.
+        pub async fn search_corporate_actions(
+            &mut self,
+            request: impl tonic::IntoRequest<
+                super::super::super::requests::security::QueryCorporateActionsRequestProto,
+            >,
+        ) -> std::result::Result<
+            tonic::Response<
+                super::super::super::requests::security::QueryCorporateActionsResponseProto,
+            >,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::new(
+                        tonic::Code::Unknown,
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic::codec::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/fintekkers.services.security_service.Security/SearchCorporateActions",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "fintekkers.services.security_service.Security",
+                        "SearchCorporateActions",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
     }
 }
 /// Generated server implementations.
@@ -484,6 +561,37 @@ pub mod security_server {
         ) -> std::result::Result<
             tonic::Response<
                 super::super::super::requests::security::GetFieldValuesResponseProto,
+            >,
+            tonic::Status,
+        >;
+        /// LM-591: dividends and splits. See docs/adr/corporate_action_requests.md.
+        /// Creates or updates DividendProto and SplitProto records, keyed by uuid.
+        /// A record's own as_of wins over the request's; see
+        /// CreateCorporateActionsRequestProto.as_of.
+        async fn create_or_update_corporate_actions(
+            &self,
+            request: tonic::Request<
+                super::super::super::requests::security::CreateCorporateActionsRequestProto,
+            >,
+        ) -> std::result::Result<
+            tonic::Response<
+                super::super::super::requests::security::CreateCorporateActionsResponseProto,
+            >,
+            tonic::Status,
+        >;
+        /// Unary and paged (docs/adr/query_paging.md): one page per call, the next
+        /// through next_page_token. Records are as stored: amounts are never
+        /// split-adjusted and prices are not returned. ABSOLUTE prices are the
+        /// traded close and raw rows are MARKET/CLOSE; adjusted series come only
+        /// from Valuation.RunPriceSeries, served by Security.GetPriceSeries.
+        async fn search_corporate_actions(
+            &self,
+            request: tonic::Request<
+                super::super::super::requests::security::QueryCorporateActionsRequestProto,
+            >,
+        ) -> std::result::Result<
+            tonic::Response<
+                super::super::super::requests::security::QueryCorporateActionsResponseProto,
             >,
             tonic::Status,
         >;
@@ -976,6 +1084,104 @@ pub mod security_server {
                     let fut = async move {
                         let inner = inner.0;
                         let method = GetFieldValuesSvc(inner);
+                        let codec = tonic::codec::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/fintekkers.services.security_service.Security/CreateOrUpdateCorporateActions" => {
+                    #[allow(non_camel_case_types)]
+                    struct CreateOrUpdateCorporateActionsSvc<T: Security>(pub Arc<T>);
+                    impl<
+                        T: Security,
+                    > tonic::server::UnaryService<
+                        super::super::super::requests::security::CreateCorporateActionsRequestProto,
+                    > for CreateOrUpdateCorporateActionsSvc<T> {
+                        type Response = super::super::super::requests::security::CreateCorporateActionsResponseProto;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<
+                                super::super::super::requests::security::CreateCorporateActionsRequestProto,
+                            >,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                (*inner).create_or_update_corporate_actions(request).await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let inner = inner.0;
+                        let method = CreateOrUpdateCorporateActionsSvc(inner);
+                        let codec = tonic::codec::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/fintekkers.services.security_service.Security/SearchCorporateActions" => {
+                    #[allow(non_camel_case_types)]
+                    struct SearchCorporateActionsSvc<T: Security>(pub Arc<T>);
+                    impl<
+                        T: Security,
+                    > tonic::server::UnaryService<
+                        super::super::super::requests::security::QueryCorporateActionsRequestProto,
+                    > for SearchCorporateActionsSvc<T> {
+                        type Response = super::super::super::requests::security::QueryCorporateActionsResponseProto;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<
+                                super::super::super::requests::security::QueryCorporateActionsRequestProto,
+                            >,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                (*inner).search_corporate_actions(request).await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let inner = inner.0;
+                        let method = SearchCorporateActionsSvc(inner);
                         let codec = tonic::codec::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(

@@ -31,6 +31,14 @@ var fintekkers_requests_security_create_security_response_pb = require('../../..
 goog.object.extend(proto, fintekkers_requests_security_create_security_response_pb);
 var fintekkers_requests_security_get_fields_response_pb = require('../../../fintekkers/requests/security/get_fields_response_pb.js');
 goog.object.extend(proto, fintekkers_requests_security_get_fields_response_pb);
+var fintekkers_requests_security_create_corporate_actions_request_pb = require('../../../fintekkers/requests/security/create_corporate_actions_request_pb.js');
+goog.object.extend(proto, fintekkers_requests_security_create_corporate_actions_request_pb);
+var fintekkers_requests_security_create_corporate_actions_response_pb = require('../../../fintekkers/requests/security/create_corporate_actions_response_pb.js');
+goog.object.extend(proto, fintekkers_requests_security_create_corporate_actions_response_pb);
+var fintekkers_requests_security_query_corporate_actions_request_pb = require('../../../fintekkers/requests/security/query_corporate_actions_request_pb.js');
+goog.object.extend(proto, fintekkers_requests_security_query_corporate_actions_request_pb);
+var fintekkers_requests_security_query_corporate_actions_response_pb = require('../../../fintekkers/requests/security/query_corporate_actions_response_pb.js');
+goog.object.extend(proto, fintekkers_requests_security_query_corporate_actions_response_pb);
 var fintekkers_requests_security_get_field_values_request_pb = require('../../../fintekkers/requests/security/get_field_values_request_pb.js');
 goog.object.extend(proto, fintekkers_requests_security_get_field_values_request_pb);
 var fintekkers_requests_security_get_field_values_response_pb = require('../../../fintekkers/requests/security/get_field_values_response_pb.js');

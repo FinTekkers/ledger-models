@@ -6,6 +6,10 @@ import "fintekkers/requests/security/query_security_response.proto";
 import "fintekkers/requests/security/create_security_request.proto";
 import "fintekkers/requests/security/create_security_response.proto";
 import "fintekkers/requests/security/get_fields_response.proto";
+import "fintekkers/requests/security/create_corporate_actions_request.proto";
+import "fintekkers/requests/security/create_corporate_actions_response.proto";
+import "fintekkers/requests/security/query_corporate_actions_request.proto";
+import "fintekkers/requests/security/query_corporate_actions_response.proto";
 import "fintekkers/requests/security/get_field_values_request.proto";
 import "fintekkers/requests/security/get_field_values_response.proto";
 import "fintekkers/requests/util/errors/summary.proto";
@@ -29,4 +33,16 @@ service Security {
 
     rpc GetFields   (google.protobuf.Empty) returns   (fintekkers.requests.security.GetFieldsResponseProto);
     rpc GetFieldValues   (fintekkers.requests.security.GetFieldValuesRequestProto) returns   (fintekkers.requests.security.GetFieldValuesResponseProto);
+
+    // LM-591: dividends and splits. See docs/adr/corporate_action_requests.md.
+    // Creates or updates DividendProto and SplitProto records, keyed by uuid.
+    // A record's own as_of wins over the request's; see
+    // CreateCorporateActionsRequestProto.as_of.
+    rpc CreateOrUpdateCorporateActions   (fintekkers.requests.security.CreateCorporateActionsRequestProto) returns   (fintekkers.requests.security.CreateCorporateActionsResponseProto);
+    // Unary and paged (docs/adr/query_paging.md): one page per call, the next
+    // through next_page_token. Records are as stored: amounts are never
+    // split-adjusted and prices are not returned. ABSOLUTE prices are the
+    // traded close and raw rows are MARKET/CLOSE; adjusted series come only
+    // from Valuation.RunPriceSeries, served by Security.GetPriceSeries.
+    rpc SearchCorporateActions   (fintekkers.requests.security.QueryCorporateActionsRequestProto) returns   (fintekkers.requests.security.QueryCorporateActionsResponseProto);
 }

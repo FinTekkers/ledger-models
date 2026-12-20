@@ -15,6 +15,8 @@ import json
 import re
 from pathlib import Path
 
+import lm591_undo
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 # A missing file fails at import: never skipped.
 BEFORE = json.loads((REPO_ROOT / "test-fixtures" / "catalog" / "lm-584-before.json").read_text())
@@ -43,7 +45,9 @@ def _declares(text: str, name: str) -> bool:
 def undo_proto(text: str) -> str:
     """measure.proto text without the Z_SPREAD, G_SPREAD and CS01 blocks (and
     the blank line above each). Earlier tests also pass a single other block:
-    each part is undone only when the text declares it."""
+    each part is undone only when the text declares it. LM-591's later
+    comment swaps are undone first (lm591_undo)."""
+    text = lm591_undo.undo_proto(text)
     for name in NAMES:
         if _declares(text, name):
             added = "\n" + block(text, name)
@@ -54,8 +58,9 @@ def undo_proto(text: str) -> str:
 
 def undo_catalog(catalog: dict) -> dict:
     """A copy of a parsed measures.json without the LM-584 entries. An entry
-    already dropped is left alone; a name listed twice fails."""
-    undone = copy.deepcopy(catalog)
+    already dropped is left alone; a name listed twice fails. LM-591's later
+    comment swap is undone first (lm591_undo)."""
+    undone = lm591_undo.undo_catalog(catalog)
     for name in NAMES:
         matches = [i for i, m in enumerate(undone["measures"]) if m["name"] == name]
         assert len(matches) <= 1, (name, matches)

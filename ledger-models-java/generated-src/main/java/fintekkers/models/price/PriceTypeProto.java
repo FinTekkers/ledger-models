@@ -22,7 +22,13 @@ public enum PriceTypeProto
   UNKNOWN_PRICE_TYPE(0),
   /**
    * <pre>
-   *Price in local currency (e.g. equity prices, futures)
+   * Price in local currency (e.g. equity prices, futures). For equities it is
+   * the traded close: the price as the market printed it, never split- or
+   * dividend-adjusted. Raw equity close rows are PriceSourceProto.MARKET with
+   * PriceKindProto.CLOSE. A split restates lot quantity and per-share cost,
+   * never stored prices (docs/adr/split.md, LM-591). Split-adjusted and
+   * total-return series are not stored as prices: they come only from
+   * Valuation.RunPriceSeries, served by Security.GetPriceSeries.
    * </pre>
    *
    * <code>ABSOLUTE = 1;</code>
@@ -77,7 +83,13 @@ public enum PriceTypeProto
   public static final int UNKNOWN_PRICE_TYPE_VALUE = 0;
   /**
    * <pre>
-   *Price in local currency (e.g. equity prices, futures)
+   * Price in local currency (e.g. equity prices, futures). For equities it is
+   * the traded close: the price as the market printed it, never split- or
+   * dividend-adjusted. Raw equity close rows are PriceSourceProto.MARKET with
+   * PriceKindProto.CLOSE. A split restates lot quantity and per-share cost,
+   * never stored prices (docs/adr/split.md, LM-591). Split-adjusted and
+   * total-return series are not stored as prices: they come only from
+   * Valuation.RunPriceSeries, served by Security.GetPriceSeries.
    * </pre>
    *
    * <code>ABSOLUTE = 1;</code>

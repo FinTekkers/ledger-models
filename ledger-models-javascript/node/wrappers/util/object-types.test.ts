@@ -58,6 +58,11 @@ import { PortfolioService } from '../services/portfolio-service/PortfolioService
 import { PositionService } from '../services/position-service/PositionService';
 import { SecurityMetricService } from '../services/security-metric-service/SecurityMetricService';
 import { buildCreate, buildGetLatest, buildSearch, validateRecord } from '../models/security/security_metric';
+import { Dividend, Split } from '../models/security/corporate_action';
+import { DividendProto, DividendTypeProto } from '../../fintekkers/models/security/corporate_action/dividend_pb';
+import { SplitProto } from '../../fintekkers/models/security/corporate_action/split_pb';
+import { LocalDate } from '../models/utils/date';
+import { parseDecimalString } from '../models/utils/decimal';
 import { SecurityMetricSeriesProto } from '../../fintekkers/models/security/security_metric_pb';
 import { SecurityMetricTypeProto } from '../../fintekkers/models/security/security_metric_type_pb';
 import { CreateSecurityMetricResponseProto } from '../../fintekkers/requests/security_metric/create_security_metric_request_pb';
@@ -331,6 +336,15 @@ const BUILDERS: Builder[] = [
     () => metricRequest((s) => s.getHistory('SHARES_OUTSTANDING', linkUuid(), '2026-11-01', '2026-11-23'))),
   B('SecurityMetricService.record', T.OBJECT_TYPE_CREATE_SECURITY_METRIC_REQUEST,
     () => metricRequest((s) => s.record('SHARES_OUTSTANDING', linkUuid(), { '2026-11-20': '15204137000' }))),
+  // LM-591: dividends and splits. The settlement currency is the caller's.
+  B('Dividend.create', T.OBJECT_TYPE_DIVIDEND, (c) => Dividend.create({
+    securityId: linkUuid(), exDate: LocalDate.today(), amount: parseDecimalString('0.25'),
+    settlementCurrency: c(new SecurityProto().setIsLink(true)), dividendType: DividendTypeProto.REGULAR })),
+  B('Dividend.toProto', T.OBJECT_TYPE_DIVIDEND, (c) => new Dividend(c(new DividendProto())).toProto()),
+  B('Split.create', T.OBJECT_TYPE_SPLIT, () => Split.create({
+    securityId: linkUuid(), exDate: LocalDate.today(), fromQuantity: parseDecimalString('1'),
+    toQuantity: parseDecimalString('10') })),
+  B('Split.toProto', T.OBJECT_TYPE_SPLIT, (c) => new Split(c(new SplitProto())).toProto()),
 ];
 
 /** The messages a builder returned: wrappers are read through `proto`, arrays item by item. */
@@ -663,6 +677,7 @@ const EXCLUSIONS: Record<string, string> = {
     'BondSecurity.constructor', 'FloatingRateNote.constructor', 'Identifier.constructor', 'IndexSecurity.constructor',
     'Issuance.constructor', 'MortgageBackedSecurity.constructor', 'Portfolio.constructor', 'Position.constructor',
     'Price.constructor', 'Security.constructor', 'TIPSBond.constructor',
+    'Dividend.constructor', 'Split.constructor',
   ].map((key) => [key, WRAPS_CALLER])),
   ...Object.fromEntries([
     'BondSecurity.getIssuances', 'Price.getSecurity',
@@ -671,6 +686,7 @@ const EXCLUSIONS: Record<string, string> = {
     'Transaction.getCashTransaction', 'Transaction.getChildrenTransactions', 'Transaction.getField', 'Transaction.getIssuerName',
     'Transaction.getPortfolio', 'Transaction.getPrice', 'Transaction.getSecurity', 'Transaction.getStrategyAllocation',
     'Transaction.isCashSecurity', 'Transaction.toString',
+    'Dividend.getSettlementCurrency',
   ].map((key) => [key, RETURNS_STORED])),
 };
 

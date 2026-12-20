@@ -8,6 +8,10 @@ export { SecurityMetricTypeProto } from './node/fintekkers/models/security/secur
 export { MbsProgramProto } from './node/fintekkers/models/security/mbs_program_pb';
 export { RECORD_DATE_RULES, parseMbsProgramConventions, shippedMbsProgramConventions, conventionFor, conventionForSecurity, } from './node/wrappers/models/security/mbs_program';
 export type { MbsProgramConvention } from './node/wrappers/models/security/mbs_program';
+export { DividendProto, DividendTypeProto } from './node/fintekkers/models/security/corporate_action/dividend_pb';
+export { SplitProto } from './node/fintekkers/models/security/corporate_action/split_pb';
+export { Dividend, Split } from './node/wrappers/models/security/corporate_action';
+export type { DividendArgs, SplitArgs } from './node/wrappers/models/security/corporate_action';
 export { CallTypeProto, CallScheduleEntryProto } from './node/fintekkers/models/security/bond/call_schedule_pb';
 export { CallScheduleEntry } from './node/wrappers/models/security/call_schedule';
 export { MeasureSupport, REASON_NOT_IMPLEMENTED, REASON_NOT_APPLICABLE, measureSupport, measureSupportReason, } from './node/wrappers/models/security/measure_support';

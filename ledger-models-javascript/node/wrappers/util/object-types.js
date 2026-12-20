@@ -52,6 +52,12 @@ const query_security_response_pb_1 = require("../../fintekkers/requests/security
 const create_security_metric_request_pb_1 = require("../../fintekkers/requests/security_metric/create_security_metric_request_pb");
 const get_latest_security_metric_request_pb_1 = require("../../fintekkers/requests/security_metric/get_latest_security_metric_request_pb");
 const search_security_metric_request_pb_1 = require("../../fintekkers/requests/security_metric/search_security_metric_request_pb");
+const dividend_pb_1 = require("../../fintekkers/models/security/corporate_action/dividend_pb");
+const split_pb_1 = require("../../fintekkers/models/security/corporate_action/split_pb");
+const create_corporate_actions_request_pb_1 = require("../../fintekkers/requests/security/create_corporate_actions_request_pb");
+const create_corporate_actions_response_pb_1 = require("../../fintekkers/requests/security/create_corporate_actions_response_pb");
+const query_corporate_actions_request_pb_1 = require("../../fintekkers/requests/security/query_corporate_actions_request_pb");
+const query_corporate_actions_response_pb_1 = require("../../fintekkers/requests/security/query_corporate_actions_response_pb");
 const create_transaction_request_pb_1 = require("../../fintekkers/requests/transaction/create_transaction_request_pb");
 const create_transaction_response_pb_1 = require("../../fintekkers/requests/transaction/create_transaction_response_pb");
 const query_transaction_request_pb_1 = require("../../fintekkers/requests/transaction/query_transaction_request_pb");
@@ -138,6 +144,13 @@ const OWN_TYPE_ROWS = [
     ['fintekkers.requests.security_metric.GetLatestSecurityMetricResponseProto', get_latest_security_metric_request_pb_1.GetLatestSecurityMetricResponseProto, object_type_pb_1.ObjectTypeProto.OBJECT_TYPE_GET_LATEST_SECURITY_METRIC_RESPONSE],
     ['fintekkers.requests.security_metric.SearchSecurityMetricRequestProto', search_security_metric_request_pb_1.SearchSecurityMetricRequestProto, object_type_pb_1.ObjectTypeProto.OBJECT_TYPE_SEARCH_SECURITY_METRIC_REQUEST],
     ['fintekkers.requests.security_metric.SearchSecurityMetricResponseProto', search_security_metric_request_pb_1.SearchSecurityMetricResponseProto, object_type_pb_1.ObjectTypeProto.OBJECT_TYPE_SEARCH_SECURITY_METRIC_RESPONSE],
+    // LM-591: dividends, splits and the corporate-action requests.
+    ['fintekkers.models.security.corporate_action.DividendProto', dividend_pb_1.DividendProto, object_type_pb_1.ObjectTypeProto.OBJECT_TYPE_DIVIDEND],
+    ['fintekkers.models.security.corporate_action.SplitProto', split_pb_1.SplitProto, object_type_pb_1.ObjectTypeProto.OBJECT_TYPE_SPLIT],
+    ['fintekkers.requests.security.CreateCorporateActionsRequestProto', create_corporate_actions_request_pb_1.CreateCorporateActionsRequestProto, object_type_pb_1.ObjectTypeProto.OBJECT_TYPE_CREATE_CORPORATE_ACTIONS_REQUEST],
+    ['fintekkers.requests.security.CreateCorporateActionsResponseProto', create_corporate_actions_response_pb_1.CreateCorporateActionsResponseProto, object_type_pb_1.ObjectTypeProto.OBJECT_TYPE_CREATE_CORPORATE_ACTIONS_RESPONSE],
+    ['fintekkers.requests.security.QueryCorporateActionsRequestProto', query_corporate_actions_request_pb_1.QueryCorporateActionsRequestProto, object_type_pb_1.ObjectTypeProto.OBJECT_TYPE_QUERY_CORPORATE_ACTIONS_REQUEST],
+    ['fintekkers.requests.security.QueryCorporateActionsResponseProto', query_corporate_actions_response_pb_1.QueryCorporateActionsResponseProto, object_type_pb_1.ObjectTypeProto.OBJECT_TYPE_QUERY_CORPORATE_ACTIONS_RESPONSE],
 ];
 const OWN_TYPES = new Map(OWN_TYPE_ROWS.map(([, messageClass, objectType]) => [messageClass, objectType]));
 /** Each message with object_type, by proto full name, to its own ObjectTypeProto value. */

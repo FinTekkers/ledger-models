@@ -291,6 +291,68 @@ public final class SecurityGrpc {
     return getGetFieldValuesMethod;
   }
 
+  private static volatile io.grpc.MethodDescriptor<fintekkers.requests.security.CreateCorporateActionsRequestProto,
+      fintekkers.requests.security.CreateCorporateActionsResponseProto> getCreateOrUpdateCorporateActionsMethod;
+
+  @io.grpc.stub.annotations.RpcMethod(
+      fullMethodName = SERVICE_NAME + '/' + "CreateOrUpdateCorporateActions",
+      requestType = fintekkers.requests.security.CreateCorporateActionsRequestProto.class,
+      responseType = fintekkers.requests.security.CreateCorporateActionsResponseProto.class,
+      methodType = io.grpc.MethodDescriptor.MethodType.UNARY)
+  public static io.grpc.MethodDescriptor<fintekkers.requests.security.CreateCorporateActionsRequestProto,
+      fintekkers.requests.security.CreateCorporateActionsResponseProto> getCreateOrUpdateCorporateActionsMethod() {
+    io.grpc.MethodDescriptor<fintekkers.requests.security.CreateCorporateActionsRequestProto, fintekkers.requests.security.CreateCorporateActionsResponseProto> getCreateOrUpdateCorporateActionsMethod;
+    if ((getCreateOrUpdateCorporateActionsMethod = SecurityGrpc.getCreateOrUpdateCorporateActionsMethod) == null) {
+      synchronized (SecurityGrpc.class) {
+        if ((getCreateOrUpdateCorporateActionsMethod = SecurityGrpc.getCreateOrUpdateCorporateActionsMethod) == null) {
+          SecurityGrpc.getCreateOrUpdateCorporateActionsMethod = getCreateOrUpdateCorporateActionsMethod =
+              io.grpc.MethodDescriptor.<fintekkers.requests.security.CreateCorporateActionsRequestProto, fintekkers.requests.security.CreateCorporateActionsResponseProto>newBuilder()
+              .setType(io.grpc.MethodDescriptor.MethodType.UNARY)
+              .setFullMethodName(generateFullMethodName(SERVICE_NAME, "CreateOrUpdateCorporateActions"))
+              .setSampledToLocalTracing(true)
+              .setRequestMarshaller(io.grpc.protobuf.ProtoUtils.marshaller(
+                  fintekkers.requests.security.CreateCorporateActionsRequestProto.getDefaultInstance()))
+              .setResponseMarshaller(io.grpc.protobuf.ProtoUtils.marshaller(
+                  fintekkers.requests.security.CreateCorporateActionsResponseProto.getDefaultInstance()))
+              .setSchemaDescriptor(new SecurityMethodDescriptorSupplier("CreateOrUpdateCorporateActions"))
+              .build();
+        }
+      }
+    }
+    return getCreateOrUpdateCorporateActionsMethod;
+  }
+
+  private static volatile io.grpc.MethodDescriptor<fintekkers.requests.security.QueryCorporateActionsRequestProto,
+      fintekkers.requests.security.QueryCorporateActionsResponseProto> getSearchCorporateActionsMethod;
+
+  @io.grpc.stub.annotations.RpcMethod(
+      fullMethodName = SERVICE_NAME + '/' + "SearchCorporateActions",
+      requestType = fintekkers.requests.security.QueryCorporateActionsRequestProto.class,
+      responseType = fintekkers.requests.security.QueryCorporateActionsResponseProto.class,
+      methodType = io.grpc.MethodDescriptor.MethodType.UNARY)
+  public static io.grpc.MethodDescriptor<fintekkers.requests.security.QueryCorporateActionsRequestProto,
+      fintekkers.requests.security.QueryCorporateActionsResponseProto> getSearchCorporateActionsMethod() {
+    io.grpc.MethodDescriptor<fintekkers.requests.security.QueryCorporateActionsRequestProto, fintekkers.requests.security.QueryCorporateActionsResponseProto> getSearchCorporateActionsMethod;
+    if ((getSearchCorporateActionsMethod = SecurityGrpc.getSearchCorporateActionsMethod) == null) {
+      synchronized (SecurityGrpc.class) {
+        if ((getSearchCorporateActionsMethod = SecurityGrpc.getSearchCorporateActionsMethod) == null) {
+          SecurityGrpc.getSearchCorporateActionsMethod = getSearchCorporateActionsMethod =
+              io.grpc.MethodDescriptor.<fintekkers.requests.security.QueryCorporateActionsRequestProto, fintekkers.requests.security.QueryCorporateActionsResponseProto>newBuilder()
+              .setType(io.grpc.MethodDescriptor.MethodType.UNARY)
+              .setFullMethodName(generateFullMethodName(SERVICE_NAME, "SearchCorporateActions"))
+              .setSampledToLocalTracing(true)
+              .setRequestMarshaller(io.grpc.protobuf.ProtoUtils.marshaller(
+                  fintekkers.requests.security.QueryCorporateActionsRequestProto.getDefaultInstance()))
+              .setResponseMarshaller(io.grpc.protobuf.ProtoUtils.marshaller(
+                  fintekkers.requests.security.QueryCorporateActionsResponseProto.getDefaultInstance()))
+              .setSchemaDescriptor(new SecurityMethodDescriptorSupplier("SearchCorporateActions"))
+              .build();
+        }
+      }
+    }
+    return getSearchCorporateActionsMethod;
+  }
+
   /**
    * Creates a new async stub that supports all call types for the service
    */
@@ -416,6 +478,33 @@ public final class SecurityGrpc {
         io.grpc.stub.StreamObserver<fintekkers.requests.security.GetFieldValuesResponseProto> responseObserver) {
       io.grpc.stub.ServerCalls.asyncUnimplementedUnaryCall(getGetFieldValuesMethod(), responseObserver);
     }
+
+    /**
+     * <pre>
+     * LM-591: dividends and splits. See docs/adr/corporate_action_requests.md.
+     * Creates or updates DividendProto and SplitProto records, keyed by uuid.
+     * A record's own as_of wins over the request's; see
+     * CreateCorporateActionsRequestProto.as_of.
+     * </pre>
+     */
+    default void createOrUpdateCorporateActions(fintekkers.requests.security.CreateCorporateActionsRequestProto request,
+        io.grpc.stub.StreamObserver<fintekkers.requests.security.CreateCorporateActionsResponseProto> responseObserver) {
+      io.grpc.stub.ServerCalls.asyncUnimplementedUnaryCall(getCreateOrUpdateCorporateActionsMethod(), responseObserver);
+    }
+
+    /**
+     * <pre>
+     * Unary and paged (docs/adr/query_paging.md): one page per call, the next
+     * through next_page_token. Records are as stored: amounts are never
+     * split-adjusted and prices are not returned. ABSOLUTE prices are the
+     * traded close and raw rows are MARKET/CLOSE; adjusted series come only
+     * from Valuation.RunPriceSeries, served by Security.GetPriceSeries.
+     * </pre>
+     */
+    default void searchCorporateActions(fintekkers.requests.security.QueryCorporateActionsRequestProto request,
+        io.grpc.stub.StreamObserver<fintekkers.requests.security.QueryCorporateActionsResponseProto> responseObserver) {
+      io.grpc.stub.ServerCalls.asyncUnimplementedUnaryCall(getSearchCorporateActionsMethod(), responseObserver);
+    }
   }
 
   /**
@@ -516,6 +605,35 @@ public final class SecurityGrpc {
       io.grpc.stub.ClientCalls.asyncUnaryCall(
           getChannel().newCall(getGetFieldValuesMethod(), getCallOptions()), request, responseObserver);
     }
+
+    /**
+     * <pre>
+     * LM-591: dividends and splits. See docs/adr/corporate_action_requests.md.
+     * Creates or updates DividendProto and SplitProto records, keyed by uuid.
+     * A record's own as_of wins over the request's; see
+     * CreateCorporateActionsRequestProto.as_of.
+     * </pre>
+     */
+    public void createOrUpdateCorporateActions(fintekkers.requests.security.CreateCorporateActionsRequestProto request,
+        io.grpc.stub.StreamObserver<fintekkers.requests.security.CreateCorporateActionsResponseProto> responseObserver) {
+      io.grpc.stub.ClientCalls.asyncUnaryCall(
+          getChannel().newCall(getCreateOrUpdateCorporateActionsMethod(), getCallOptions()), request, responseObserver);
+    }
+
+    /**
+     * <pre>
+     * Unary and paged (docs/adr/query_paging.md): one page per call, the next
+     * through next_page_token. Records are as stored: amounts are never
+     * split-adjusted and prices are not returned. ABSOLUTE prices are the
+     * traded close and raw rows are MARKET/CLOSE; adjusted series come only
+     * from Valuation.RunPriceSeries, served by Security.GetPriceSeries.
+     * </pre>
+     */
+    public void searchCorporateActions(fintekkers.requests.security.QueryCorporateActionsRequestProto request,
+        io.grpc.stub.StreamObserver<fintekkers.requests.security.QueryCorporateActionsResponseProto> responseObserver) {
+      io.grpc.stub.ClientCalls.asyncUnaryCall(
+          getChannel().newCall(getSearchCorporateActionsMethod(), getCallOptions()), request, responseObserver);
+    }
   }
 
   /**
@@ -598,6 +716,33 @@ public final class SecurityGrpc {
       return io.grpc.stub.ClientCalls.blockingV2UnaryCall(
           getChannel(), getGetFieldValuesMethod(), getCallOptions(), request);
     }
+
+    /**
+     * <pre>
+     * LM-591: dividends and splits. See docs/adr/corporate_action_requests.md.
+     * Creates or updates DividendProto and SplitProto records, keyed by uuid.
+     * A record's own as_of wins over the request's; see
+     * CreateCorporateActionsRequestProto.as_of.
+     * </pre>
+     */
+    public fintekkers.requests.security.CreateCorporateActionsResponseProto createOrUpdateCorporateActions(fintekkers.requests.security.CreateCorporateActionsRequestProto request) throws io.grpc.StatusException {
+      return io.grpc.stub.ClientCalls.blockingV2UnaryCall(
+          getChannel(), getCreateOrUpdateCorporateActionsMethod(), getCallOptions(), request);
+    }
+
+    /**
+     * <pre>
+     * Unary and paged (docs/adr/query_paging.md): one page per call, the next
+     * through next_page_token. Records are as stored: amounts are never
+     * split-adjusted and prices are not returned. ABSOLUTE prices are the
+     * traded close and raw rows are MARKET/CLOSE; adjusted series come only
+     * from Valuation.RunPriceSeries, served by Security.GetPriceSeries.
+     * </pre>
+     */
+    public fintekkers.requests.security.QueryCorporateActionsResponseProto searchCorporateActions(fintekkers.requests.security.QueryCorporateActionsRequestProto request) throws io.grpc.StatusException {
+      return io.grpc.stub.ClientCalls.blockingV2UnaryCall(
+          getChannel(), getSearchCorporateActionsMethod(), getCallOptions(), request);
+    }
   }
 
   /**
@@ -678,6 +823,33 @@ public final class SecurityGrpc {
     public fintekkers.requests.security.GetFieldValuesResponseProto getFieldValues(fintekkers.requests.security.GetFieldValuesRequestProto request) {
       return io.grpc.stub.ClientCalls.blockingUnaryCall(
           getChannel(), getGetFieldValuesMethod(), getCallOptions(), request);
+    }
+
+    /**
+     * <pre>
+     * LM-591: dividends and splits. See docs/adr/corporate_action_requests.md.
+     * Creates or updates DividendProto and SplitProto records, keyed by uuid.
+     * A record's own as_of wins over the request's; see
+     * CreateCorporateActionsRequestProto.as_of.
+     * </pre>
+     */
+    public fintekkers.requests.security.CreateCorporateActionsResponseProto createOrUpdateCorporateActions(fintekkers.requests.security.CreateCorporateActionsRequestProto request) {
+      return io.grpc.stub.ClientCalls.blockingUnaryCall(
+          getChannel(), getCreateOrUpdateCorporateActionsMethod(), getCallOptions(), request);
+    }
+
+    /**
+     * <pre>
+     * Unary and paged (docs/adr/query_paging.md): one page per call, the next
+     * through next_page_token. Records are as stored: amounts are never
+     * split-adjusted and prices are not returned. ABSOLUTE prices are the
+     * traded close and raw rows are MARKET/CLOSE; adjusted series come only
+     * from Valuation.RunPriceSeries, served by Security.GetPriceSeries.
+     * </pre>
+     */
+    public fintekkers.requests.security.QueryCorporateActionsResponseProto searchCorporateActions(fintekkers.requests.security.QueryCorporateActionsRequestProto request) {
+      return io.grpc.stub.ClientCalls.blockingUnaryCall(
+          getChannel(), getSearchCorporateActionsMethod(), getCallOptions(), request);
     }
   }
 
@@ -760,6 +932,35 @@ public final class SecurityGrpc {
       return io.grpc.stub.ClientCalls.futureUnaryCall(
           getChannel().newCall(getGetFieldValuesMethod(), getCallOptions()), request);
     }
+
+    /**
+     * <pre>
+     * LM-591: dividends and splits. See docs/adr/corporate_action_requests.md.
+     * Creates or updates DividendProto and SplitProto records, keyed by uuid.
+     * A record's own as_of wins over the request's; see
+     * CreateCorporateActionsRequestProto.as_of.
+     * </pre>
+     */
+    public com.google.common.util.concurrent.ListenableFuture<fintekkers.requests.security.CreateCorporateActionsResponseProto> createOrUpdateCorporateActions(
+        fintekkers.requests.security.CreateCorporateActionsRequestProto request) {
+      return io.grpc.stub.ClientCalls.futureUnaryCall(
+          getChannel().newCall(getCreateOrUpdateCorporateActionsMethod(), getCallOptions()), request);
+    }
+
+    /**
+     * <pre>
+     * Unary and paged (docs/adr/query_paging.md): one page per call, the next
+     * through next_page_token. Records are as stored: amounts are never
+     * split-adjusted and prices are not returned. ABSOLUTE prices are the
+     * traded close and raw rows are MARKET/CLOSE; adjusted series come only
+     * from Valuation.RunPriceSeries, served by Security.GetPriceSeries.
+     * </pre>
+     */
+    public com.google.common.util.concurrent.ListenableFuture<fintekkers.requests.security.QueryCorporateActionsResponseProto> searchCorporateActions(
+        fintekkers.requests.security.QueryCorporateActionsRequestProto request) {
+      return io.grpc.stub.ClientCalls.futureUnaryCall(
+          getChannel().newCall(getSearchCorporateActionsMethod(), getCallOptions()), request);
+    }
   }
 
   private static final int METHODID_CREATE_OR_UPDATE = 0;
@@ -771,6 +972,8 @@ public final class SecurityGrpc {
   private static final int METHODID_VALIDATE_QUERY_REQUEST = 6;
   private static final int METHODID_GET_FIELDS = 7;
   private static final int METHODID_GET_FIELD_VALUES = 8;
+  private static final int METHODID_CREATE_OR_UPDATE_CORPORATE_ACTIONS = 9;
+  private static final int METHODID_SEARCH_CORPORATE_ACTIONS = 10;
 
   private static final class MethodHandlers<Req, Resp> implements
       io.grpc.stub.ServerCalls.UnaryMethod<Req, Resp>,
@@ -824,6 +1027,14 @@ public final class SecurityGrpc {
         case METHODID_GET_FIELD_VALUES:
           serviceImpl.getFieldValues((fintekkers.requests.security.GetFieldValuesRequestProto) request,
               (io.grpc.stub.StreamObserver<fintekkers.requests.security.GetFieldValuesResponseProto>) responseObserver);
+          break;
+        case METHODID_CREATE_OR_UPDATE_CORPORATE_ACTIONS:
+          serviceImpl.createOrUpdateCorporateActions((fintekkers.requests.security.CreateCorporateActionsRequestProto) request,
+              (io.grpc.stub.StreamObserver<fintekkers.requests.security.CreateCorporateActionsResponseProto>) responseObserver);
+          break;
+        case METHODID_SEARCH_CORPORATE_ACTIONS:
+          serviceImpl.searchCorporateActions((fintekkers.requests.security.QueryCorporateActionsRequestProto) request,
+              (io.grpc.stub.StreamObserver<fintekkers.requests.security.QueryCorporateActionsResponseProto>) responseObserver);
           break;
         default:
           throw new AssertionError();
@@ -906,6 +1117,20 @@ public final class SecurityGrpc {
               fintekkers.requests.security.GetFieldValuesRequestProto,
               fintekkers.requests.security.GetFieldValuesResponseProto>(
                 service, METHODID_GET_FIELD_VALUES)))
+        .addMethod(
+          getCreateOrUpdateCorporateActionsMethod(),
+          io.grpc.stub.ServerCalls.asyncUnaryCall(
+            new MethodHandlers<
+              fintekkers.requests.security.CreateCorporateActionsRequestProto,
+              fintekkers.requests.security.CreateCorporateActionsResponseProto>(
+                service, METHODID_CREATE_OR_UPDATE_CORPORATE_ACTIONS)))
+        .addMethod(
+          getSearchCorporateActionsMethod(),
+          io.grpc.stub.ServerCalls.asyncUnaryCall(
+            new MethodHandlers<
+              fintekkers.requests.security.QueryCorporateActionsRequestProto,
+              fintekkers.requests.security.QueryCorporateActionsResponseProto>(
+                service, METHODID_SEARCH_CORPORATE_ACTIONS)))
         .build();
   }
 
@@ -963,6 +1188,8 @@ public final class SecurityGrpc {
               .addMethod(getValidateQueryRequestMethod())
               .addMethod(getGetFieldsMethod())
               .addMethod(getGetFieldValuesMethod())
+              .addMethod(getCreateOrUpdateCorporateActionsMethod())
+              .addMethod(getSearchCorporateActionsMethod())
               .build();
         }
       }
