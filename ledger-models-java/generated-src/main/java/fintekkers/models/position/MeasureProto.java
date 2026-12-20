@@ -120,8 +120,12 @@ public enum MeasureProto
    *   It is a per-100 clean price, not the full cost: it carries no accrued
    *   interest. PROFIT_LOSS for Bond, TIPS and FRN does not use it; it uses
    *   the full cost from the lots (LM-519). Equity and cash still use it.
+   * Position views (LM-585): in the TAX_LOT view it is the lot's clean price
+   *   (TaxLotProto.price). In the TRANSACTION view it is the quantity-weighted
+   *   average over the open lots, as in "From the open lots" above.
    * Applicability: Bond, TIPS, FRN, Equity, Cash.
-   * Units: Quoted price (% of par for bonds; dollar price for equities).
+   * Units: Quoted price, per product (% of par for bonds; dollar price for
+   *   equities).
    * </pre>
    *
    * <code>UNADJUSTED_COST_BASIS = 3;</code>
@@ -758,6 +762,10 @@ public enum MeasureProto
    *       (2026-08-15 to 2026-10-28: 74 of the period's 184 days),
    *     MarketSide = 96,159.37 + 214.45 = 96,373.82.
    *   ProfitLoss = 96,373.82 - 97,442.16 = -1,068.34.
+   * Warnings (LM-585), on position responses: unrealised P&amp;L. NO_PRICE makes
+   *   the measure absent; STALE_PRICE keeps the value, computed at the price
+   *   in PositionProto.price_used. Each WarningProto names the position and
+   *   this measure (position_warning). See docs/adr/pnl_contract.md.
    * Applicability: All security types.
    * Units: Dollars (or settlement currency).
    * </pre>
@@ -800,6 +808,11 @@ public enum MeasureProto
    * Example (TIPS): 912810RL4 (see PROFIT_LOSS): cost 97,442.16,
    *   market 96,373.82, P&amp;L -1,068.34 →
    *   ProfitLossPercent = -1,068.34 / 97,442.16 = -0.0109638 (rounded here only).
+   * Warnings (LM-585), on position responses: NO_PRICE and ZERO_COST (the
+   *   cost is zero) make the measure absent; STALE_PRICE keeps the value,
+   *   computed at the price in PositionProto.price_used. Each WarningProto
+   *   names the position and this measure (position_warning). See
+   *   docs/adr/pnl_contract.md.
    * Applicability: All security types.
    * Units: Decimal (0-1 scale; e.g. 0.05 = 5.00% gain).
    * </pre>
@@ -1291,6 +1304,39 @@ public enum MeasureProto
    * <code>YIELD_TO_NEXT_CALL = 34;</code>
    */
   YIELD_TO_NEXT_CALL(34),
+  /**
+   * <pre>
+   * Realised P&amp;L (LM-585): the gain or loss on the sales of a position, as
+   * opposed to PROFIT_LOSS, which is the unrealised P&amp;L on what is still
+   * held. See docs/adr/pnl_contract.md. ledger-models only carries the
+   * result; ledger-service computes it.
+   * Formula: clean FIFO. Each sale is matched against the position's lots
+   *   first in, first out, and
+   *     RealizedProfitLoss = sum over the matched sales j of
+   *                          (sale_price_j / d - lot_price_j / d) * matched_quantity_j
+   *   sale_price_j: the sale's clean price; lot_price_j: the matched lot's
+   *     clean purchase price (TaxLotProto.price); matched_quantity_j: the
+   *     quantity the sale closes from that lot.
+   *   d = 100 for bonds (prices per 100 face), 1 for equities (per share).
+   * Clean, unlike PROFIT_LOSS: accrued interest is on neither side. Accrued
+   *   paid or received on a trade is income, not part of this measure.
+   *   PROFIT_LOSS for Bond, TIPS and FRN uses the full cost from the lots
+   *   (LM-519); this difference is deliberate.
+   * TIPS: includes the inflation accretion on the matched principal: each
+   *   side is scaled by IndexRatio at its own settlement date (the lot's and
+   *   the sale's), as PROFIT_LOSS scales the lots.
+   * No sales: 0, a computed value, not absent.
+   * Zero position quantity: absent, with no warning.
+   * TAX_LOT view: absent, with a WarningProto whose code is
+   *   UNSUPPORTED_IN_VIEW and whose position_warning names the position and
+   *   this measure. Defined in the TRANSACTION view only.
+   * Applicability: as PROFIT_LOSS.
+   * Units: Dollars (or settlement currency), signed like PROFIT_LOSS.
+   * </pre>
+   *
+   * <code>REALIZED_PROFIT_LOSS = 35;</code>
+   */
+  REALIZED_PROFIT_LOSS(35),
   UNRECOGNIZED(-1),
   ;
 
@@ -1395,8 +1441,12 @@ public enum MeasureProto
    *   It is a per-100 clean price, not the full cost: it carries no accrued
    *   interest. PROFIT_LOSS for Bond, TIPS and FRN does not use it; it uses
    *   the full cost from the lots (LM-519). Equity and cash still use it.
+   * Position views (LM-585): in the TAX_LOT view it is the lot's clean price
+   *   (TaxLotProto.price). In the TRANSACTION view it is the quantity-weighted
+   *   average over the open lots, as in "From the open lots" above.
    * Applicability: Bond, TIPS, FRN, Equity, Cash.
-   * Units: Quoted price (% of par for bonds; dollar price for equities).
+   * Units: Quoted price, per product (% of par for bonds; dollar price for
+   *   equities).
    * </pre>
    *
    * <code>UNADJUSTED_COST_BASIS = 3;</code>
@@ -2033,6 +2083,10 @@ public enum MeasureProto
    *       (2026-08-15 to 2026-10-28: 74 of the period's 184 days),
    *     MarketSide = 96,159.37 + 214.45 = 96,373.82.
    *   ProfitLoss = 96,373.82 - 97,442.16 = -1,068.34.
+   * Warnings (LM-585), on position responses: unrealised P&amp;L. NO_PRICE makes
+   *   the measure absent; STALE_PRICE keeps the value, computed at the price
+   *   in PositionProto.price_used. Each WarningProto names the position and
+   *   this measure (position_warning). See docs/adr/pnl_contract.md.
    * Applicability: All security types.
    * Units: Dollars (or settlement currency).
    * </pre>
@@ -2075,6 +2129,11 @@ public enum MeasureProto
    * Example (TIPS): 912810RL4 (see PROFIT_LOSS): cost 97,442.16,
    *   market 96,373.82, P&amp;L -1,068.34 →
    *   ProfitLossPercent = -1,068.34 / 97,442.16 = -0.0109638 (rounded here only).
+   * Warnings (LM-585), on position responses: NO_PRICE and ZERO_COST (the
+   *   cost is zero) make the measure absent; STALE_PRICE keeps the value,
+   *   computed at the price in PositionProto.price_used. Each WarningProto
+   *   names the position and this measure (position_warning). See
+   *   docs/adr/pnl_contract.md.
    * Applicability: All security types.
    * Units: Decimal (0-1 scale; e.g. 0.05 = 5.00% gain).
    * </pre>
@@ -2566,6 +2625,39 @@ public enum MeasureProto
    * <code>YIELD_TO_NEXT_CALL = 34;</code>
    */
   public static final int YIELD_TO_NEXT_CALL_VALUE = 34;
+  /**
+   * <pre>
+   * Realised P&amp;L (LM-585): the gain or loss on the sales of a position, as
+   * opposed to PROFIT_LOSS, which is the unrealised P&amp;L on what is still
+   * held. See docs/adr/pnl_contract.md. ledger-models only carries the
+   * result; ledger-service computes it.
+   * Formula: clean FIFO. Each sale is matched against the position's lots
+   *   first in, first out, and
+   *     RealizedProfitLoss = sum over the matched sales j of
+   *                          (sale_price_j / d - lot_price_j / d) * matched_quantity_j
+   *   sale_price_j: the sale's clean price; lot_price_j: the matched lot's
+   *     clean purchase price (TaxLotProto.price); matched_quantity_j: the
+   *     quantity the sale closes from that lot.
+   *   d = 100 for bonds (prices per 100 face), 1 for equities (per share).
+   * Clean, unlike PROFIT_LOSS: accrued interest is on neither side. Accrued
+   *   paid or received on a trade is income, not part of this measure.
+   *   PROFIT_LOSS for Bond, TIPS and FRN uses the full cost from the lots
+   *   (LM-519); this difference is deliberate.
+   * TIPS: includes the inflation accretion on the matched principal: each
+   *   side is scaled by IndexRatio at its own settlement date (the lot's and
+   *   the sale's), as PROFIT_LOSS scales the lots.
+   * No sales: 0, a computed value, not absent.
+   * Zero position quantity: absent, with no warning.
+   * TAX_LOT view: absent, with a WarningProto whose code is
+   *   UNSUPPORTED_IN_VIEW and whose position_warning names the position and
+   *   this measure. Defined in the TRANSACTION view only.
+   * Applicability: as PROFIT_LOSS.
+   * Units: Dollars (or settlement currency), signed like PROFIT_LOSS.
+   * </pre>
+   *
+   * <code>REALIZED_PROFIT_LOSS = 35;</code>
+   */
+  public static final int REALIZED_PROFIT_LOSS_VALUE = 35;
 
 
   public final int getNumber() {
@@ -2625,6 +2717,7 @@ public enum MeasureProto
       case 32: return TAX_PROFIT_LOSS;
       case 33: return YIELD_TO_WORST;
       case 34: return YIELD_TO_NEXT_CALL;
+      case 35: return REALIZED_PROFIT_LOSS;
       default: return null;
     }
   }

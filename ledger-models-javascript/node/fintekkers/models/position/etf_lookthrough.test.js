@@ -6,7 +6,7 @@
  *
  * IndexConstituentProto keeps fields 1-3 and adds shares_held = 4; a
  * composition with an ETF owner round-trips. QueryPositionRequestProto.lookthrough
- * is bool 34 and PositionProto.lookthrough is message 23; LookthroughLineKindProto
+ * is bool 34 and PositionProto.lookthrough is message 24; LookthroughLineKindProto
  * is 0-4. google-protobuf JS has no runtime descriptors: the field numbers and
  * wire types are checked on the wire bytes instead. With look-through unset, a
  * request, a response and an index composition serialize byte-identical to
@@ -176,12 +176,12 @@ describe('QueryPositionRequestProto.lookthrough (LM-587, metric 2)', () => {
     test('lookthrough is bool field 34', () => {
         expect(wireFields(new query_position_request_pb_1.QueryPositionRequestProto().setLookthrough(true).serializeBinary())).toEqual([[34, VARINT]]);
     });
-    test('PositionProto.lookthrough is message field 23 with via_security = 1 and line_kind = 2', () => {
+    test('PositionProto.lookthrough is message field 24 with via_security = 1 and line_kind = 2', () => {
         const tag = new position_pb_1.PositionLookthroughProto()
             .setViaSecurity(ticker('SPY', product_type_pb_1.ProductTypeProto.ETF))
             .setLineKind(position_pb_1.LookthroughLineKindProto.DERIVED);
         expect(wireFields(tag.serializeBinary())).toEqual([[1, DELIMITED], [2, VARINT]]);
-        expect(wireFields(new position_pb_1.PositionProto().setLookthrough(tag).serializeBinary())).toEqual([[23, DELIMITED]]);
+        expect(wireFields(new position_pb_1.PositionProto().setLookthrough(tag).serializeBinary())).toEqual([[24, DELIMITED]]);
     });
 });
 describe('line kinds and the response (LM-587, metric 3)', () => {
@@ -190,7 +190,7 @@ describe('line kinds and the response (LM-587, metric 3)', () => {
             UNKNOWN_LINE_KIND: 0, DIRECT: 1, DERIVED: 2, CASH_AND_OTHER: 3, PREMIUM_DISCOUNT: 4,
         });
     });
-    test('the response on main re-serialises byte-identical, with no tag 23', () => {
+    test('the response on main re-serialises byte-identical, with no tag 24', () => {
         expect(hex(response().serializeBinary())).toBe(RESPONSE_ON_MAIN);
         const parsed = query_position_response_pb_1.QueryPositionResponseProto.deserializeBinary(unhex(RESPONSE_ON_MAIN));
         expect(hex(parsed.serializeBinary())).toBe(RESPONSE_ON_MAIN);

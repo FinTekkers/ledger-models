@@ -8,7 +8,7 @@ Accepted (LM-587; Plan LM-534). Additive only:
 - `QueryPositionRequestProto.lookthrough = 34` (`bool`) in `query_position_request.proto`.
 - New message `PositionLookthroughProto` in `position.proto`: `SecurityProto via_security = 1`, `LookthroughLineKindProto line_kind = 2`.
 - New enum `LookthroughLineKindProto`: `UNKNOWN_LINE_KIND = 0`, `DIRECT = 1`, `DERIVED = 2`, `CASH_AND_OTHER = 3`, `PREMIUM_DISCOUNT = 4`.
-- `PositionProto.lookthrough = 23` (`PositionLookthroughProto`).
+- `PositionProto.lookthrough = 24` (`PositionLookthroughProto`). The filed contract named tag 23, but LM-585 merged first and took 23 for `PositionProto.price_used`, so look-through takes the next free tag.
 
 No field is renumbered, renamed, retyped or removed. `scripts/checks/wire-diff.py` rule `lm587` allows exactly these additions (`test-fixtures/field-changes/lm-587.json`).
 
@@ -35,7 +35,7 @@ message QueryPositionRequestProto {
 
 message PositionProto {
   ...
-  PositionLookthroughProto lookthrough = 23;
+  PositionLookthroughProto lookthrough = 24;
 }
 
 message PositionLookthroughProto {
@@ -109,12 +109,12 @@ Position queries are not paged today: `QueryPositionRequestProto` has no limit o
 
 ## Rejected
 
-- **B: lines nested under the ETF row.** The ETF row would stay with its lines inside its tag-23 message. The message becomes recursive, a naive sum counts the ETF twice, and a page could split one ETF's children.
+- **B: lines nested under the ETF row.** The ETF row would stay with its lines inside its tag-24 message. The message becomes recursive, a naive sum counts the ETF twice, and a page could split one ETF's children.
 - **C: a shared four-language look-through calculator.** It would keep services from drifting on rounding and the warnings, but doubles the work across four decimal implementations, for one consumer (ledger-service). The proto comment and `ledger-models-protos/fixtures/etf_lookthrough_golden_cases.json` are the spec instead. Revisit C when a second consumer needs the maths.
 
 ## Consequences
 
-- Old bytes parse with `lookthrough` false and tag 23 unset. No migration.
+- Old bytes parse with `lookthrough` false and tag 24 unset. No migration.
 - ledger-service owns computing the lines, the warnings and the end-to-end test.
 - The golden cases check the formulas in Java, Python, Rust and JS with decimal types. They do not test a service.
-- Rollback after a release: mark the fields deprecated, then reserve 4, 34 and 23; never reuse the numbers.
+- Rollback after a release: mark the fields deprecated, then reserve 4, 34 and 24; never reuse the numbers.

@@ -113,8 +113,8 @@ expect_fail "SPY identifier dropped" 'identifier SPY stands for' "$request" \
   // ETF's EXCH_TICKER identifier value" 'SPY stands for the ETF'
 
 # position.proto
-expect_fail "PositionProto.lookthrough renumbered" 'PositionProto.lookthrough = 23 is gone' "$position" \
-  'PositionLookthroughProto lookthrough = 23;' 'PositionLookthroughProto lookthrough = 24;'
+expect_fail "PositionProto.lookthrough renumbered" 'PositionProto.lookthrough = 24 is gone' "$position" \
+  'PositionLookthroughProto lookthrough = 24;' 'PositionLookthroughProto lookthrough = 25;'
 expect_fail "PositionProto.lookthrough drops no P&L" 'PositionProto.lookthrough comment no longer says' "$position" \
   'Derived lines never carry
   // P&L or cost basis: they belong to the ETF lot.' 'Derived lines carry

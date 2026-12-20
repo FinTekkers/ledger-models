@@ -5,7 +5,7 @@ etf_lookthrough.test.ts.
 - IndexConstituentProto keeps fields 1-3 and adds shares_held = 4; a
   composition with an ETF owner round-trips.
 - QueryPositionRequestProto.lookthrough is bool 34 and PositionProto.lookthrough
-  is message 23; LookthroughLineKindProto is 0-4.
+  is message 24; LookthroughLineKindProto is 0-4.
 - With look-through unset, a request, a response and an index composition
   serialize byte-identical to main before LM-587. Setting it changes the
   bytes, so the checks can fail.
@@ -152,9 +152,9 @@ def test_lookthrough_is_bool_field_34():
     assert (field.number, field.type) == (34, FieldDescriptor.TYPE_BOOL)
 
 
-def test_position_lookthrough_is_message_field_23():
+def test_position_lookthrough_is_message_field_24():
     field = position_pb2.PositionProto.DESCRIPTOR.fields_by_name["lookthrough"]
-    assert field.number == 23
+    assert field.number == 24
     assert field.message_type.full_name == "fintekkers.models.position.PositionLookthroughProto"
     sub = position_pb2.PositionLookthroughProto.DESCRIPTOR.fields_by_number
     assert (sub[1].name, sub[1].message_type.full_name) == ("via_security", "fintekkers.models.security.SecurityProto")
@@ -168,7 +168,7 @@ def test_line_kinds_are_0_to_4():
     assert values == {0: "UNKNOWN_LINE_KIND", 1: "DIRECT", 2: "DERIVED", 3: "CASH_AND_OTHER", 4: "PREMIUM_DISCOUNT"}
 
 
-def test_response_on_main_reserialises_byte_identical_without_tag_23():
+def test_response_on_main_reserialises_byte_identical_without_tag_24():
     assert _response().SerializeToString().hex() == RESPONSE_ON_MAIN
     parsed = query_position_response_pb2.QueryPositionResponseProto.FromString(bytes.fromhex(RESPONSE_ON_MAIN))
     assert parsed.SerializeToString().hex() == RESPONSE_ON_MAIN

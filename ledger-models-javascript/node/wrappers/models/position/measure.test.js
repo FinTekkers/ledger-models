@@ -121,6 +121,7 @@ describe('Measure.getAllTypeNames', () => {
         //   TAX_PROFIT_LOSS = 32;         (LM-540 — tax P&L against the adjusted basis)
         //   YIELD_TO_WORST = 33;          (LM-551 — callable bonds)
         //   YIELD_TO_NEXT_CALL = 34;      (LM-551)
+        //   REALIZED_PROFIT_LOSS          (LM-585 — realised P&L, next free number)
         expect(measure_1.Measure.getAllTypeNames()).toEqual([
             'DIRECTED_QUANTITY',
             'MARKET_VALUE',
@@ -154,6 +155,7 @@ describe('Measure.getAllTypeNames', () => {
             'TAX_PROFIT_LOSS',
             'YIELD_TO_WORST',
             'YIELD_TO_NEXT_CALL',
+            'REALIZED_PROFIT_LOSS',
         ]);
     });
     test('excludes the UNKNOWN_MEASURE sentinel', () => {

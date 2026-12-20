@@ -1,7 +1,7 @@
 """wire-diff.py rule lm587 allows exactly IndexConstituentProto.shares_held = 4,
 QueryPositionRequestProto.lookthrough = 34 (bool), message
 PositionLookthroughProto (via_security = 1, line_kind = 2), enum
-LookthroughLineKindProto (0-4) and PositionProto.lookthrough = 23. Another
+LookthroughLineKindProto (0-4) and PositionProto.lookthrough = 24. Another
 number, type or enum value, or any change to an existing key (a renumber,
 retype or removal), is rejected.
 
@@ -38,7 +38,7 @@ ADDITIONS = {
     _field(REQUEST, 34): "bool lookthrough",
     _field(LOOKTHROUGH, 1): f"{SECURITY} via_security",
     _field(LOOKTHROUGH, 2): f"{LINE_KIND} line_kind",
-    _field(POSITION_PROTO, 23): f"{LOOKTHROUGH} lookthrough",
+    _field(POSITION_PROTO, 24): f"{LOOKTHROUGH} lookthrough",
     f"enum {LINE_KIND}": "enum",
     f"value {LINE_KIND} = 0": "UNKNOWN_LINE_KIND",
     f"value {LINE_KIND} = 1": "DIRECT",
@@ -62,13 +62,13 @@ def test_the_additions_are_allowed():
 def test_another_type_or_label_is_rejected():
     assert not wire_diff.lm587(_field(REQUEST, 34), None, "int32 lookthrough", {})
     assert not wire_diff.lm587(_field(CONSTITUENT, 4), None, "string shares_held", {})
-    assert not wire_diff.lm587(_field(POSITION_PROTO, 23), None, f"repeated {LOOKTHROUGH} lookthrough", {})
+    assert not wire_diff.lm587(_field(POSITION_PROTO, 24), None, f"repeated {LOOKTHROUGH} lookthrough", {})
 
 
 def test_another_number_or_value_is_rejected():
     assert not wire_diff.lm587(_field(CONSTITUENT, 5), None, f"{DECIMAL} shares_held", {})
     assert not wire_diff.lm587(_field(REQUEST, 35), None, "bool lookthrough", {})
-    assert not wire_diff.lm587(_field(POSITION_PROTO, 24), None, f"{LOOKTHROUGH} lookthrough", {})
+    assert not wire_diff.lm587(_field(POSITION_PROTO, 23), None, f"{LOOKTHROUGH} lookthrough", {})
     assert not wire_diff.lm587(f"value {LINE_KIND} = 5", None, "OTHER", {})
     assert not wire_diff.lm587(f"value {LINE_KIND} = 1", None, "LINE_DIRECT", {})
 

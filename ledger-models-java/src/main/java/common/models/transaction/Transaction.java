@@ -147,7 +147,7 @@ public class Transaction extends RawDataModelObject implements ITransaction {
     /**
      * Wire values Java has no form for, written back unchanged: the numbers
      * of an {@code object_type}, {@code transaction_type} or
-     * {@code position_status} with no Java constant (e.g. PRINCIPAL_PAYDOWN),
+     * {@code position_status} with no Java constant (e.g. a number added after this build),
      * 0 otherwise; and a {@code quantity}, {@code trade_date} or
      * {@code settlement_date} that did not decode, {@code null} otherwise.
      * The matching setter clears its own.
@@ -693,10 +693,12 @@ public class Transaction extends RawDataModelObject implements ITransaction {
         switch (parentTransaction.getTransactionType()) {
             case BUY:
             case MATURATION_OFFSET:
+            case PRINCIPAL_PAYDOWN_OFFSET:
                 transactionType = TransactionType.WITHDRAWAL;
                 break;
             case SELL:
             case MATURATION:
+            case PRINCIPAL_PAYDOWN:
                 transactionType = TransactionType.DEPOSIT;
                 break;
             default:
@@ -706,8 +708,7 @@ public class Transaction extends RawDataModelObject implements ITransaction {
         BigDecimal bookAmount;
 
         if (ProductHierarchy.isDescendantOf(parentTransaction.getSecurity().getProductType(), "BOND")) {
-            if (TransactionType.MATURATION.equals(parentTransaction.getTransactionType())
-                    || TransactionType.MATURATION_OFFSET.equals(parentTransaction.getTransactionType())) {
+            if (isReturnedAtPar(parentTransaction.getTransactionType())) {
                 bookAmount = parentTransaction.getQuantity();
             } else {
                 BondSecurity bond = (BondSecurity) parentTransaction.getSecurity();
@@ -788,6 +789,12 @@ public class Transaction extends RawDataModelObject implements ITransaction {
         );
         transaction.addChildTransaction(maturation);
         addCashImpact(maturation);
+    }
+
+    /** Principal comes back at par: the cash amount is the face, not quantity × price. */
+    private static boolean isReturnedAtPar(TransactionType type) {
+        return type == TransactionType.MATURATION || type == TransactionType.MATURATION_OFFSET
+                || type == TransactionType.PRINCIPAL_PAYDOWN || type == TransactionType.PRINCIPAL_PAYDOWN_OFFSET;
     }
 
     /**

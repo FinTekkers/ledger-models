@@ -13,7 +13,7 @@
 #     and its warning, no P&L or cost basis because they belong to the ETF
 #     lot (guardrail 3), absent not zero, per lot under TAX_LOT, never merged,
 #     each missing-input warning, or the identifier SPY stands for;
-#   - position.proto: PositionProto.lookthrough = 23 is gone or no longer says
+#   - position.proto: PositionProto.lookthrough = 24 is gone or no longer says
 #     derived lines carry no P&L or cost basis; LookthroughLineKindProto no
 #     longer says those measures are absent, not zero; CASH_AND_OTHER or
 #     PREMIUM_DISCOUNT no longer states its formula or its identity;
@@ -107,8 +107,8 @@ need "$flag" 'no ETF price on D: "no price for SPY on <date>"' 'the lookthrough 
 need "$flag" "SPY stands for the ETF's EXCH_TICKER identifier value" 'the lookthrough comment no longer names the identifier SPY stands for'
 
 # position.proto
-tag="$(above "$position" 'PositionLookthroughProto lookthrough = 23;' PositionProto)" \
-  || problem 'PositionProto.lookthrough = 23 is gone'
+tag="$(above "$position" 'PositionLookthroughProto lookthrough = 24;' PositionProto)" \
+  || problem 'PositionProto.lookthrough = 24 is gone'
 need "$tag" "$no_pnl" 'the PositionProto.lookthrough comment no longer says derived lines carry no P&L or cost basis'
 
 kinds="$(above "$position" 'enum LookthroughLineKindProto ')" || problem 'enum LookthroughLineKindProto is gone'

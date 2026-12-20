@@ -1,0 +1,112 @@
+{
+  "item": "LM-585",
+  "note": "Snapshot from main (2072cdb7, after LM-581) before LM-585. lm585_undo drops the REALIZED_PROFIT_LOSS block of measure.proto (and the blank line above it) and its catalog entry, swaps each proto_swaps 'after' text (as LM-585 left it) back to 'before' (main's text), and sets each catalog_swaps key back to 'before'. test_lm585_undo.py checks the undo gives back main's measure.proto byte for byte and its catalog canonically.",
+  "main_measure_proto_sha256": "be428e0a51025ea45058adc7f2e319f5e9ae1971235495139d35b656440f684a",
+  "main_catalog_canonical_sha256": "c5b2a06bab6d9cfb5081ec897446bf51845d1566806ceef9a3fd7e2026674cbb",
+  "added_measure": "REALIZED_PROFIT_LOSS",
+  "proto_swaps": [
+    {
+      "after": "  //   the full cost from the lots (LM-519). Equity and cash still use it.\n  // Position views (LM-585): in the TAX_LOT view it is the lot's clean price\n  //   (TaxLotProto.price). In the TRANSACTION view it is the quantity-weighted\n  //   average over the open lots, as in \"From the open lots\" above.\n  // Applicability: Bond, TIPS, FRN, Equity, Cash.\n  // Units: Quoted price, per product (% of par for bonds; dollar price for\n  //   equities).\n",
+      "before": "  //   the full cost from the lots (LM-519). Equity and cash still use it.\n  // Applicability: Bond, TIPS, FRN, Equity, Cash.\n  // Units: Quoted price (% of par for bonds; dollar price for equities).\n"
+    },
+    {
+      "after": "  // Warnings (LM-585), on position responses: unrealised P&L. NO_PRICE makes\n  //   the measure absent; STALE_PRICE keeps the value, computed at the price\n  //   in PositionProto.price_used. Each WarningProto names the position and\n  //   this measure (position_warning). See docs/adr/pnl_contract.md.\n  //\n",
+      "before": ""
+    },
+    {
+      "after": "  // Warnings (LM-585), on position responses: NO_PRICE and ZERO_COST (the\n  //   cost is zero) make the measure absent; STALE_PRICE keeps the value,\n  //   computed at the price in PositionProto.price_used. Each WarningProto\n  //   names the position and this measure (position_warning). See\n  //   docs/adr/pnl_contract.md.\n  //\n",
+      "before": ""
+    }
+  ],
+  "catalog_swaps": [
+    {
+      "measure": "UNADJUSTED_COST_BASIS",
+      "key": "model_assumptions",
+      "after": [
+        "Pass-through of the input price when it is sent. Every request that succeeds today keeps its result",
+        "Still fails: Neither lots nor an input price: fails as today. No open lot with open_quantity > 0 (e.g. every open lot is at zero, so they sum to zero quantity): the helper returns empty, and the valuation request turns that into a typed input error, never a divide-by-zero. Lots of +100 and -100 also sum to zero, but give the +100 lot's price",
+        "Lots: cost_basis is on BondInput (incl. TBILL, STRIPS), TipsInput, FrnInput and MbsInput. Equities and cash have no lots: only the input price applies to them. Scope: this rule applies to valuation requests",
+        "It is a per-100 clean price, not the full cost: it carries no accrued interest. PROFIT_LOSS for Bond, TIPS and FRN does not use it; it uses the full cost from the lots (LM-519). Equity and cash still use it",
+        "Position views (LM-585): in the TAX_LOT view it is the lot's clean price (TaxLotProto.price); in the TRANSACTION view it is the quantity-weighted average over the open lots, as in the formula. Units are per product (% of par for bonds; dollar price for equities)"
+      ],
+      "before": [
+        "Pass-through of the input price when it is sent. Every request that succeeds today keeps its result",
+        "Still fails: Neither lots nor an input price: fails as today. No open lot with open_quantity > 0 (e.g. every open lot is at zero, so they sum to zero quantity): the helper returns empty, and the valuation request turns that into a typed input error, never a divide-by-zero. Lots of +100 and -100 also sum to zero, but give the +100 lot's price",
+        "Lots: cost_basis is on BondInput (incl. TBILL, STRIPS), TipsInput, FrnInput and MbsInput. Equities and cash have no lots: only the input price applies to them. Scope: this rule applies to valuation requests",
+        "It is a per-100 clean price, not the full cost: it carries no accrued interest. PROFIT_LOSS for Bond, TIPS and FRN does not use it; it uses the full cost from the lots (LM-519). Equity and cash still use it"
+      ]
+    },
+    {
+      "measure": "PROFIT_LOSS",
+      "key": "display_name",
+      "after": "Unrealized P&L",
+      "before": "Profit / Loss"
+    },
+    {
+      "measure": "PROFIT_LOSS",
+      "key": "model_assumptions",
+      "after": [
+        "Rule (LM-519): PROFIT_LOSS = full market value − full cost. Full cost includes the accrued interest paid at purchase. Coupon income is booked as child cash (LM-493 decision 5) and is never part of PROFIT_LOSS.",
+        "Equity and Cash: they have no accrued interest, so MarketValue and the UnadjustedCostBasis cost are both full. The measure is absent, never 0, when MarketValue, UnadjustedCostBasis or DirectedQuantity is unavailable",
+        "Bond and FRN (LM-519): cost_basis is BondInput.cost_basis or FrnInput.cost_basis; price_i is the lot's clean purchase price per 100 face (TaxLotProto.price); face_i is the open lot's remaining quantity (TaxLotProto.open_quantity); AccruedInterest(S_i, face_i) is the accrued interest paid at purchase: ACCRUED_INTEREST for face_i settling on S_i, on the bond's day count (BondDetails.day_count, else its hierarchy default); FRN: from the FrnInput.fixings for the lot's accrual period. UnadjustedCostBasis is not used: it is a clean price, and a clean cost against the full market value would put accrued interest into P&L",
+        "TIPS (LM-405, LM-519): nominal, with both sides index-adjusted; MarketSide equals MARKET_VALUE for TIPS; price_i is the lot's real purchase price per 100 face (TaxLotProto.price); face_i is the open lot's remaining quantity (TaxLotProto.open_quantity), in original (unadjusted) face units; AccruedInterest(S_i, face_i) is the inflation-adjusted accrued interest paid at purchase: the real accrued on ACT/ACT ICMA for face_i at S_i, scaled by IndexRatio(S_i); it reuses the lot's L-3 and L-2 CPI-U months, so it adds no absent case; accrued interest is included on both sides",
+        "Lot settlement date: S_i = TaxLotProto.open_date plus the product's settlement lag for that trade date: T+1 business day for Treasuries (TIPS included) at every trade date; T+2 for corporate, municipal and equity products traded before 2024-05-28 and T+1 on or after (SEC Release 34-96930, 88 FR 13872, amended Rule 15c6-1; municipal securities under MSRB rules from the same date); valuation-service owns the lag and lots carry no settlement field",
+        "TIPS IndexRatio(S_i): REFERENCE_CPI's daily interpolation with S_i as the settlement date, from the CPI-U readings for months L-3 and L-2 of S_i's month L in TipsInput.cpi.readings, divided by base_cpi and rounded as REFERENCE_CPI and INDEX_RATIO are",
+        "Absent (Bond, FRN and TIPS): the measure is absent, never 0, never the clean-cost fallback and, for TIPS, never the real-price fallback (the UnadjustedCostBasis formula), when there are no lots (cost_basis unset or its lots empty), when a lot has no open_date, for FRN when a needed fixing is missing (FrnInput.fixings has no fixing for a lot's purchase accrual period), or for TIPS when a needed CPI-U month is missing (L-3 or L-2 of any lot's settlement month); TipsInput.cpi with reference_cpi carries no lot months, so the measure is absent then. A missing m-3 or m-2 of the valuation month makes the whole request invalid (see TipsInput.cpi)",
+        "Rounding (Bond, FRN and TIPS; project rule, not Appendix B text): on each side the clean part (CostSide: after the sum over lots) and the accrued (CostSide: after the sum) are each rounded to cents, then added, and ProfitLoss is the difference of the rounded sides. TIPS also follows 31 CFR 356 Appendix B: each reference CPI and each index ratio is rounded to 5 decimals (half up)",
+        "TIPS example: 912810RL4, 0.750% due 2045-02-15, base_cpi 235.48150, coupons Feb 15 and Aug 15, accrued on ACT/ACT ICMA. Lot: face 100,000, real price 68.1875, open_date 2026-07-27, settling 2026-07-28; CPI-U April 2026 333.020, May 2026 335.123 -> RefCPI = 333.020 + 27/31 * (335.123 - 333.020) = 334.85165, IndexRatio = 334.85165 / 235.48150 = 1.42199, clean cost = 68.1875 / 100 * 1.42199 * 100,000 = 96,961.94, accrued paid = 0.0075 / 2 * 163 / 181 * 1.42199 * 100,000 = 480.22 (2026-02-15 to 2026-07-28: 163 of the period's 181 days), CostSide = 96,961.94 + 480.22 = 97,442.16. Valuation 2026-10-28, clean_price 67.625; CPI-U July 2026 333.918, August 2026 334.980 -> RefCPI = 333.918 + 27/31 * (334.980 - 333.918) = 334.84297, IndexRatio = 334.84297 / 235.48150 = 1.42195, clean value = 67.625 / 100 * 1.42195 * 100,000 = 96,159.37, accrued = 0.0075 / 2 * 74 / 184 * 1.42195 * 100,000 = 214.45 (2026-08-15 to 2026-10-28: 74 of the period's 184 days), MarketSide = 96,159.37 + 214.45 = 96,373.82. ProfitLoss = 96,373.82 - 97,442.16 = -1,068.34",
+        "Warnings (LM-585), on position responses: unrealised P&L. NO_PRICE makes the measure absent; STALE_PRICE keeps the value, computed at the price in PositionProto.price_used. Each WarningProto names the position and this measure (position_warning)"
+      ],
+      "before": [
+        "Rule (LM-519): PROFIT_LOSS = full market value − full cost. Full cost includes the accrued interest paid at purchase. Coupon income is booked as child cash (LM-493 decision 5) and is never part of PROFIT_LOSS.",
+        "Equity and Cash: they have no accrued interest, so MarketValue and the UnadjustedCostBasis cost are both full. The measure is absent, never 0, when MarketValue, UnadjustedCostBasis or DirectedQuantity is unavailable",
+        "Bond and FRN (LM-519): cost_basis is BondInput.cost_basis or FrnInput.cost_basis; price_i is the lot's clean purchase price per 100 face (TaxLotProto.price); face_i is the open lot's remaining quantity (TaxLotProto.open_quantity); AccruedInterest(S_i, face_i) is the accrued interest paid at purchase: ACCRUED_INTEREST for face_i settling on S_i, on the bond's day count (BondDetails.day_count, else its hierarchy default); FRN: from the FrnInput.fixings for the lot's accrual period. UnadjustedCostBasis is not used: it is a clean price, and a clean cost against the full market value would put accrued interest into P&L",
+        "TIPS (LM-405, LM-519): nominal, with both sides index-adjusted; MarketSide equals MARKET_VALUE for TIPS; price_i is the lot's real purchase price per 100 face (TaxLotProto.price); face_i is the open lot's remaining quantity (TaxLotProto.open_quantity), in original (unadjusted) face units; AccruedInterest(S_i, face_i) is the inflation-adjusted accrued interest paid at purchase: the real accrued on ACT/ACT ICMA for face_i at S_i, scaled by IndexRatio(S_i); it reuses the lot's L-3 and L-2 CPI-U months, so it adds no absent case; accrued interest is included on both sides",
+        "Lot settlement date: S_i = TaxLotProto.open_date plus the product's settlement lag for that trade date: T+1 business day for Treasuries (TIPS included) at every trade date; T+2 for corporate, municipal and equity products traded before 2024-05-28 and T+1 on or after (SEC Release 34-96930, 88 FR 13872, amended Rule 15c6-1; municipal securities under MSRB rules from the same date); valuation-service owns the lag and lots carry no settlement field",
+        "TIPS IndexRatio(S_i): REFERENCE_CPI's daily interpolation with S_i as the settlement date, from the CPI-U readings for months L-3 and L-2 of S_i's month L in TipsInput.cpi.readings, divided by base_cpi and rounded as REFERENCE_CPI and INDEX_RATIO are",
+        "Absent (Bond, FRN and TIPS): the measure is absent, never 0, never the clean-cost fallback and, for TIPS, never the real-price fallback (the UnadjustedCostBasis formula), when there are no lots (cost_basis unset or its lots empty), when a lot has no open_date, for FRN when a needed fixing is missing (FrnInput.fixings has no fixing for a lot's purchase accrual period), or for TIPS when a needed CPI-U month is missing (L-3 or L-2 of any lot's settlement month); TipsInput.cpi with reference_cpi carries no lot months, so the measure is absent then. A missing m-3 or m-2 of the valuation month makes the whole request invalid (see TipsInput.cpi)",
+        "Rounding (Bond, FRN and TIPS; project rule, not Appendix B text): on each side the clean part (CostSide: after the sum over lots) and the accrued (CostSide: after the sum) are each rounded to cents, then added, and ProfitLoss is the difference of the rounded sides. TIPS also follows 31 CFR 356 Appendix B: each reference CPI and each index ratio is rounded to 5 decimals (half up)",
+        "TIPS example: 912810RL4, 0.750% due 2045-02-15, base_cpi 235.48150, coupons Feb 15 and Aug 15, accrued on ACT/ACT ICMA. Lot: face 100,000, real price 68.1875, open_date 2026-07-27, settling 2026-07-28; CPI-U April 2026 333.020, May 2026 335.123 -> RefCPI = 333.020 + 27/31 * (335.123 - 333.020) = 334.85165, IndexRatio = 334.85165 / 235.48150 = 1.42199, clean cost = 68.1875 / 100 * 1.42199 * 100,000 = 96,961.94, accrued paid = 0.0075 / 2 * 163 / 181 * 1.42199 * 100,000 = 480.22 (2026-02-15 to 2026-07-28: 163 of the period's 181 days), CostSide = 96,961.94 + 480.22 = 97,442.16. Valuation 2026-10-28, clean_price 67.625; CPI-U July 2026 333.918, August 2026 334.980 -> RefCPI = 333.918 + 27/31 * (334.980 - 333.918) = 334.84297, IndexRatio = 334.84297 / 235.48150 = 1.42195, clean value = 67.625 / 100 * 1.42195 * 100,000 = 96,159.37, accrued = 0.0075 / 2 * 74 / 184 * 1.42195 * 100,000 = 214.45 (2026-08-15 to 2026-10-28: 74 of the period's 184 days), MarketSide = 96,159.37 + 214.45 = 96,373.82. ProfitLoss = 96,373.82 - 97,442.16 = -1,068.34"
+      ]
+    },
+    {
+      "measure": "PROFIT_LOSS",
+      "key": "computed_by",
+      "after": "ledger-service",
+      "before": "valuation-service"
+    },
+    {
+      "measure": "PROFIT_LOSS_PERCENT",
+      "key": "display_name",
+      "after": "P&L %",
+      "before": "Profit / Loss Percent"
+    },
+    {
+      "measure": "PROFIT_LOSS_PERCENT",
+      "key": "model_assumptions",
+      "after": [
+        "Rule (LM-519): PROFIT_LOSS = full market value − full cost. Full cost includes the accrued interest paid at purchase. Coupon income is booked as child cash (LM-493 decision 5) and is never part of PROFIT_LOSS. The denominator is that full cost.",
+        "Equity and Cash: the measure is absent, never 0, when MarketValue, UnadjustedCostBasis or DirectedQuantity is unavailable",
+        "Bond and TIPS (LM-519): ProfitLoss and CostSide are PROFIT_LOSS (Bond, FRN and TIPS): full market value − full cost, where CostSide includes the accrued interest paid at purchase. For TIPS both are nominal, with the market side at INDEX_RATIO for the valuation date and each open lot's real price and accrued at the index ratio for its settlement date (TaxLotProto.open_date plus the product's settlement lag); accrued interest is included on both sides. TREASURY_FRN is not in applies_to (LM-427)",
+        "Absent (Bond and TIPS): the measure is absent, never 0, never the clean-cost fallback and, for TIPS, never the real-price fallback (the UnadjustedCostBasis formula), when there are no lots (cost_basis unset or its lots empty), when a lot has no open_date, or for TIPS when a needed CPI-U month is missing (see PROFIT_LOSS)",
+        "Rounding (Bond and TIPS): ProfitLoss and CostSide are rounded as in PROFIT_LOSS: each clean part and each accrued to cents, then added (a project rule); for TIPS, 31 CFR 356 Appendix B, reference CPI and index ratio to 5 decimals. The ratio is not rounded further",
+        "TIPS example: 912810RL4 (see PROFIT_LOSS): cost 97,442.16, market 96,373.82, P&L -1,068.34 -> ProfitLossPercent = -1,068.34 / 97,442.16 = -0.0109638 (rounded here only)",
+        "Warnings (LM-585), on position responses: NO_PRICE and ZERO_COST (the cost is zero) make the measure absent; STALE_PRICE keeps the value, computed at the price in PositionProto.price_used. Each WarningProto names the position and this measure (position_warning)"
+      ],
+      "before": [
+        "Rule (LM-519): PROFIT_LOSS = full market value − full cost. Full cost includes the accrued interest paid at purchase. Coupon income is booked as child cash (LM-493 decision 5) and is never part of PROFIT_LOSS. The denominator is that full cost.",
+        "Equity and Cash: the measure is absent, never 0, when MarketValue, UnadjustedCostBasis or DirectedQuantity is unavailable",
+        "Bond and TIPS (LM-519): ProfitLoss and CostSide are PROFIT_LOSS (Bond, FRN and TIPS): full market value − full cost, where CostSide includes the accrued interest paid at purchase. For TIPS both are nominal, with the market side at INDEX_RATIO for the valuation date and each open lot's real price and accrued at the index ratio for its settlement date (TaxLotProto.open_date plus the product's settlement lag); accrued interest is included on both sides. TREASURY_FRN is not in applies_to (LM-427)",
+        "Absent (Bond and TIPS): the measure is absent, never 0, never the clean-cost fallback and, for TIPS, never the real-price fallback (the UnadjustedCostBasis formula), when there are no lots (cost_basis unset or its lots empty), when a lot has no open_date, or for TIPS when a needed CPI-U month is missing (see PROFIT_LOSS)",
+        "Rounding (Bond and TIPS): ProfitLoss and CostSide are rounded as in PROFIT_LOSS: each clean part and each accrued to cents, then added (a project rule); for TIPS, 31 CFR 356 Appendix B, reference CPI and index ratio to 5 decimals. The ratio is not rounded further",
+        "TIPS example: 912810RL4 (see PROFIT_LOSS): cost 97,442.16, market 96,373.82, P&L -1,068.34 -> ProfitLossPercent = -1,068.34 / 97,442.16 = -0.0109638 (rounded here only)"
+      ]
+    },
+    {
+      "measure": "PROFIT_LOSS_PERCENT",
+      "key": "computed_by",
+      "after": "ledger-service",
+      "before": "valuation-service"
+    }
+  ]
+}

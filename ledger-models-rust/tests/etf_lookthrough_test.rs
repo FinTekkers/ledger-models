@@ -4,7 +4,7 @@
 //!
 //! IndexConstituentProto keeps fields 1-3 and adds shares_held = 4; a
 //! composition with an ETF owner round-trips. QueryPositionRequestProto.lookthrough
-//! is bool 34 and PositionProto.lookthrough is message 23; LookthroughLineKindProto
+//! is bool 34 and PositionProto.lookthrough is message 24; LookthroughLineKindProto
 //! is 0-4. The descriptor checks read the committed descriptor set, so a stale
 //! .bin fails. With look-through unset, a request, a response and an index
 //! composition serialize byte-identical to main before LM-587; setting it
@@ -135,6 +135,7 @@ fn response() -> QueryPositionResponseProto {
                     message_for_user: "no holdings for QQQ on or before 2026-06-30".to_string(),
                     ..Default::default()
                 }),
+                ..Default::default()
             }],
             ..Default::default()
         }),
@@ -255,9 +256,9 @@ fn lookthrough_is_bool_field_34() {
 }
 
 #[test]
-fn position_lookthrough_is_message_field_23() {
+fn position_lookthrough_is_message_field_24() {
     let set = descriptor_set();
-    let f = field(&message(&set, "fintekkers.models.position", "PositionProto"), 23);
+    let f = field(&message(&set, "fintekkers.models.position", "PositionProto"), 24);
     assert_eq!((f.name(), f.type_name()), ("lookthrough", ".fintekkers.models.position.PositionLookthroughProto"));
     let sub = message(&set, "fintekkers.models.position", "PositionLookthroughProto");
     assert_eq!((field(&sub, 1).name(), field(&sub, 1).type_name()), ("via_security", SECURITY));
@@ -287,7 +288,7 @@ fn line_kinds_are_0_to_4() {
 }
 
 #[test]
-fn response_on_main_reserialises_byte_identical_without_tag_23() {
+fn response_on_main_reserialises_byte_identical_without_tag_24() {
     assert_eq!(hex(&response().encode_to_vec()), RESPONSE_ON_MAIN);
     let parsed = QueryPositionResponseProto::decode(unhex(RESPONSE_ON_MAIN).as_slice()).expect("decode");
     assert_eq!(hex(&parsed.encode_to_vec()), RESPONSE_ON_MAIN);

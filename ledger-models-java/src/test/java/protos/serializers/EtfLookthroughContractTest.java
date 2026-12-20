@@ -63,7 +63,7 @@ import static org.junit.jupiter.api.Assertions.*;
  *
  * IndexConstituentProto keeps fields 1-3 and adds shares_held = 4; a
  * composition with an ETF owner round-trips. QueryPositionRequestProto.lookthrough
- * is bool 34 and PositionProto.lookthrough is message 23; LookthroughLineKindProto
+ * is bool 34 and PositionProto.lookthrough is message 24; LookthroughLineKindProto
  * is 0-4. With look-through unset, a request, a response and an index
  * composition serialize byte-identical to main before LM-587; setting it
  * changes the bytes. The golden cases match the method in the lookthrough
@@ -222,9 +222,9 @@ class EtfLookthroughContractTest {
     }
 
     @Test
-    void positionLookthroughIsMessageField23() {
+    void positionLookthroughIsMessageField24() {
         FieldDescriptor f = PositionProto.getDescriptor().findFieldByName("lookthrough");
-        assertEquals(23, f.getNumber());
+        assertEquals(24, f.getNumber());
         assertEquals("fintekkers.models.position.PositionLookthroughProto", f.getMessageType().getFullName());
         Descriptor sub = PositionLookthroughProto.getDescriptor();
         assertEquals("via_security", sub.findFieldByNumber(1).getName());
@@ -247,7 +247,7 @@ class EtfLookthroughContractTest {
     }
 
     @Test
-    void responseOnMainReserialisesByteIdenticalWithoutTag23() throws InvalidProtocolBufferException {
+    void responseOnMainReserialisesByteIdenticalWithoutTag24() throws InvalidProtocolBufferException {
         assertEquals(RESPONSE_ON_MAIN, hex(response().build()));
         QueryPositionResponseProto parsed = QueryPositionResponseProto.parseFrom(HEX.parseHex(RESPONSE_ON_MAIN));
         assertEquals(RESPONSE_ON_MAIN, hex(parsed));

@@ -22,21 +22,24 @@ _runtime_version.ValidateProtobufRuntimeVersion(
 _sym_db = _symbol_database.Default()
 
 
+from fintekkers.models.position import measure_pb2 as fintekkers_dot_models_dot_position_dot_measure__pb2
 from fintekkers.requests.util.errors import message_pb2 as fintekkers_dot_requests_dot_util_dot_errors_dot_message__pb2
 from fintekkers.requests.util.errors import field_violation_pb2 as fintekkers_dot_requests_dot_util_dot_errors_dot_field__violation__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n+fintekkers/requests/util/errors/error.proto\x12\x1f\x66intekkers.requests.util.errors\x1a-fintekkers/requests/util/errors/message.proto\x1a\x35\x66intekkers/requests/util/errors/field_violation.proto\"\xca\x01\n\nErrorProto\x12\x38\n\x04\x63ode\x18\x01 \x01(\x0e\x32*.fintekkers.requests.util.errors.ErrorCode\x12\x38\n\x06\x64\x65tail\x18\x02 \x01(\x0b\x32(.fintekkers.requests.util.errors.Message\x12H\n\nviolations\x18\x03 \x03(\x0b\x32\x34.fintekkers.requests.util.errors.FieldViolationProto\"\x82\x01\n\x0cWarningProto\x12\x38\n\x04\x63ode\x18\x01 \x01(\x0e\x32*.fintekkers.requests.util.errors.ErrorCode\x12\x38\n\x06\x64\x65tail\x18\x02 \x01(\x0b\x32(.fintekkers.requests.util.errors.Message*h\n\tErrorCode\x12\x11\n\rUNKNOWN_ERROR\x10\x00\x12\x0b\n\x07WARNING\x10\x01\x12\x1d\n\x19\x43\x41LLABLE_WITHOUT_SCHEDULE\x10\x02\x12\x1c\n\x18NO_CALL_AFTER_SETTLEMENT\x10\x03\x62\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n+fintekkers/requests/util/errors/error.proto\x12\x1f\x66intekkers.requests.util.errors\x1a(fintekkers/models/position/measure.proto\x1a-fintekkers/requests/util/errors/message.proto\x1a\x35\x66intekkers/requests/util/errors/field_violation.proto\"\xca\x01\n\nErrorProto\x12\x38\n\x04\x63ode\x18\x01 \x01(\x0e\x32*.fintekkers.requests.util.errors.ErrorCode\x12\x38\n\x06\x64\x65tail\x18\x02 \x01(\x0b\x32(.fintekkers.requests.util.errors.Message\x12H\n\nviolations\x18\x03 \x03(\x0b\x32\x34.fintekkers.requests.util.errors.FieldViolationProto\"\xd3\x01\n\x0cWarningProto\x12\x38\n\x04\x63ode\x18\x01 \x01(\x0e\x32*.fintekkers.requests.util.errors.ErrorCode\x12\x38\n\x06\x64\x65tail\x18\x02 \x01(\x0b\x32(.fintekkers.requests.util.errors.Message\x12O\n\x10position_warning\x18\x03 \x01(\x0b\x32\x35.fintekkers.requests.util.errors.PositionWarningProto\"i\n\x14PositionWarningProto\x12\x16\n\x0eposition_index\x18\x01 \x01(\x05\x12\x39\n\x07measure\x18\x02 \x01(\x0e\x32(.fintekkers.models.position.MeasureProto*\xc0\x01\n\tErrorCode\x12\x11\n\rUNKNOWN_ERROR\x10\x00\x12\x0b\n\x07WARNING\x10\x01\x12\x1d\n\x19\x43\x41LLABLE_WITHOUT_SCHEDULE\x10\x02\x12\x1c\n\x18NO_CALL_AFTER_SETTLEMENT\x10\x03\x12\x0f\n\x0bSTALE_PRICE\x10\x04\x12\x0c\n\x08NO_PRICE\x10\x05\x12\r\n\tZERO_COST\x10\x06\x12\x17\n\x13UNSUPPORTED_IN_VIEW\x10\x07\x12\x0f\n\x0bTIPS_NO_CPI\x10\x08\x62\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
 _builder.BuildTopDescriptorsAndMessages(DESCRIPTOR, 'fintekkers.requests.util.errors.error_pb2', _globals)
 if not _descriptor._USE_C_DESCRIPTORS:
   DESCRIPTOR._loaded_options = None
-  _globals['_ERRORCODE']._serialized_start=520
-  _globals['_ERRORCODE']._serialized_end=624
-  _globals['_ERRORPROTO']._serialized_start=183
-  _globals['_ERRORPROTO']._serialized_end=385
-  _globals['_WARNINGPROTO']._serialized_start=388
-  _globals['_WARNINGPROTO']._serialized_end=518
+  _globals['_ERRORCODE']._serialized_start=751
+  _globals['_ERRORCODE']._serialized_end=943
+  _globals['_ERRORPROTO']._serialized_start=225
+  _globals['_ERRORPROTO']._serialized_end=427
+  _globals['_WARNINGPROTO']._serialized_start=430
+  _globals['_WARNINGPROTO']._serialized_end=641
+  _globals['_POSITIONWARNINGPROTO']._serialized_start=643
+  _globals['_POSITIONWARNINGPROTO']._serialized_end=748
 # @@protoc_insertion_point(module_scope)
