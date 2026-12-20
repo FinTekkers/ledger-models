@@ -235,9 +235,12 @@ pub struct BondInput {
     pub clean_price: ::core::option::Option<
         super::super::models::util::DecimalValueProto,
     >,
-    /// Optional benchmark curve for Z-spread computation, expressed as a set of
-    /// benchmark securities and their market clean prices. The engine bootstraps
-    /// a zero-coupon spot curve internally. When omitted, Z-spread is not computed.
+    /// The Treasury benchmark curve, as benchmark securities and their market
+    /// clean prices; the engine bootstraps the zero curve from them as
+    /// SecurityBasedCurveInput specifies (LM-584). Required for Z_SPREAD,
+    /// G_SPREAD and CS01: when one of them is requested and this is missing,
+    /// the request fails with INVALID_ARGUMENT naming benchmark_curve. Ignored
+    /// when none of them is requested.
     #[prost(message, optional, tag = "10")]
     pub benchmark_curve: ::core::option::Option<SecurityBasedCurveInput>,
     /// Inputs for ADJUSTED_COST_BASIS; see CostBasisInput.
@@ -702,8 +705,38 @@ pub struct CurvePoint {
 /// securities and their observed market clean prices.
 ///
 /// The valuation engine bootstraps a zero-coupon spot rate curve from these
-/// inputs using a closed-form iterative bootstrap (shortest maturity first).
-/// Callers do not supply rates directly; the engine derives them internally.
+/// inputs. Callers do not supply rates directly; the engine derives them
+/// internally. This is the curve Z_SPREAD, G_SPREAD and CS01 use (LM-584; see
+/// docs/adr/credit_spread_measures.md):
+///
+/// Prices: each point's dirty price is its clean_price plus accrued interest
+///    at reference_date on the security's day count, per 100 face.
+/// Time: t is ACT/365F (Actual/365 Fixed) years from reference_date to a
+///    date: t = days / 365.
+/// Zero rates: continuously compounded (CC), r(t), with discount factor
+///    exp(−r(t) × t).
+/// Bills as zero points: a bill (TBILL, no coupon) has one flow, so its zero
+///    rate is direct: r(T) = −ln(P_dirty / 100) / T, T to its maturity_date.
+/// Bootstrap: shortest-first. Points are solved in maturity order; each
+///    coupon point's zero rate r(T_k) is the one at which its remaining flows,
+///    discounted on the curve so far (the zeros already solved) plus the
+///    segment to T_k, sum to its dirty price.
+/// Interpolation: linear in zero rate between points (linear-in-zero):
+///    r(t) = r(T_k) + (t − T_k) / (T_{k+1} − T_k) × (r(T_{k+1}) − r(T_k)).
+/// Extrapolation: flat at both ends: r(t) = r(T_1) before the first point and
+///    r(T_n) after the last.
+/// QuantLib reference: PiecewiseLinearZero (ZeroYield, Linear) with
+///    Actual365Fixed and Continuous compounding, bills as zero-coupon bond
+///    helpers, extrapolation flat at both ends (QuantLib's own default past the
+///    last point is linear: flat is the contract here).
+/// Errors: when Z_SPREAD, G_SPREAD or CS01 is requested, each of these fails
+///    the request with INVALID_ARGUMENT naming the field:
+///    - a missing curve: names benchmark_curve;
+///    - fewer than 2 points: names benchmark_curve.points;
+///    - a duplicate maturity (two points with the same maturity_date): names
+///      benchmark_curve.points;
+///    - points not in strictly ascending maturity order: names
+///      benchmark_curve.points (see points).
 /// ═══════════════════════════════════════════════════════════════════════════
 #[allow(clippy::derive_partial_eq_without_eq)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -717,14 +750,17 @@ pub struct SecurityBasedCurveInput {
     )]
     pub index: i32,
     /// As-of date for the curve, typically today or the most recent business day.
+    /// The curve's time origin: t = 0 here.
     #[prost(message, optional, tag = "2")]
     pub reference_date: ::core::option::Option<
         super::super::models::util::LocalDateProto,
     >,
-    /// Benchmark securities sorted by maturity ascending. Each entry pairs a
-    /// security with its observed clean price. The engine processes them in order,
-    /// bootstrapping the zero rate at each maturity from the previously solved
-    /// shorter-dated zeros.
+    /// Benchmark securities, each paired with its observed clean price. The
+    /// engine processes them in order, bootstrapping the zero rate at each
+    /// maturity from the previously solved shorter-dated zeros.
+    /// Point order: strictly ascending by security maturity_date. Points out of
+    /// order return INVALID_ARGUMENT naming benchmark_curve.points; the engine
+    /// never re-sorts them. At least 2 points; no duplicate maturity.
     #[prost(message, repeated, tag = "3")]
     pub points: ::prost::alloc::vec::Vec<SecurityCurvePoint>,
 }
@@ -733,8 +769,9 @@ pub struct SecurityBasedCurveInput {
 #[allow(clippy::derive_partial_eq_without_eq)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct SecurityCurvePoint {
-    /// The benchmark bond (must have fixed coupon, maturity_date, coupon_frequency,
-    /// face_value, and coupon_rate populated).
+    /// The benchmark security: a bill (TBILL, no coupon) as a zero point, or a
+    /// fixed-coupon bond with maturity_date, coupon_frequency, face_value and
+    /// coupon_rate populated. Both need maturity_date and face_value.
     #[prost(message, optional, tag = "1")]
     pub security: ::core::option::Option<super::super::models::security::SecurityProto>,
     /// Market clean price as a percentage of face value (e.g. 99.50 = 99.50% of par).

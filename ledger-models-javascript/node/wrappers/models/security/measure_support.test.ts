@@ -114,9 +114,9 @@ test('every pre-LM-529 product type x measure answer is unchanged', () => {
   const products = ProductTypeProto as unknown as Record<string, ProductTypeProto>;
   const measures = MeasureProto as unknown as Record<string, MeasureProto>;
   for (const [product, row] of Object.entries(before)) {
-    // LM-540 adds TAX_PROFIT_LOSS, LM-551 YIELD_TO_WORST and YIELD_TO_NEXT_CALL, and LM-585
-    // REALIZED_PROFIT_LOSS after the snapshot; tested below.
-    const added = ['TAX_PROFIT_LOSS', 'YIELD_TO_WORST', 'YIELD_TO_NEXT_CALL', 'REALIZED_PROFIT_LOSS'];
+    // LM-540 adds TAX_PROFIT_LOSS, LM-551 YIELD_TO_WORST and YIELD_TO_NEXT_CALL, LM-585
+    // REALIZED_PROFIT_LOSS, and LM-584 Z_SPREAD, G_SPREAD and CS01 after the snapshot; tested below.
+    const added = ['TAX_PROFIT_LOSS', 'YIELD_TO_WORST', 'YIELD_TO_NEXT_CALL', 'REALIZED_PROFIT_LOSS', 'Z_SPREAD', 'G_SPREAD', 'CS01'];
     expect(Object.keys(row).sort()).toEqual(ALL_MEASURES.map(([n]) => n).filter((n) => !added.includes(n)).sort());
     for (const [name, expected] of Object.entries(row)) {
       if (name === 'ADJUSTED_COST_BASIS' && LM536_ACB_LEAVES.includes(product)) continue;
@@ -252,4 +252,35 @@ test('REALIZED_PROFIT_LOSS is NOT_IMPLEMENTED where PROFIT_LOSS applies', () => 
     }
   }
   expect(notImplemented.length).toBeGreaterThan(0);
+});
+
+// ---------- LM-584: Z_SPREAD (36), G_SPREAD (37) and CS01 (38) ----------
+
+const CREDIT_SPREADS: [string, number][] = [['Z_SPREAD', 36], ['G_SPREAD', 37], ['CS01', 38]];
+const CREDIT_SPREAD_LEAVES = ['CORP_BOND', 'MUNI_BOND', 'AGENCY'];
+
+// LM-584 metric 3: the catalog entry covers neither CONVERTIBLE_BOND nor COCO
+// through the hierarchy parent chain. Each lineage holds CREDIT_BOND and BOND,
+// so applies_to: ['CREDIT_BOND'] would fail here.
+test.each(CREDIT_SPREADS)('%s (%i) skips CONVERTIBLE_BOND and COCO', (name, number) => {
+  const entries = readJson('catalog/measures.json').measures.filter((m: { name: string }) => m.name === name);
+  expect(entries.length).toBe(1);
+  expect(entries[0].enum_value).toBe(number);
+  for (const leaf of ['CONVERTIBLE_BOND', 'COCO']) {
+    const chain = lineage(leaf);
+    expect([leaf, 'CREDIT_BOND', 'BOND'].filter((n) => !chain.has(n))).toEqual([]);
+    expect([leaf, (entries[0].applies_to as string[]).filter((n) => chain.has(n))]).toEqual([leaf, []]);
+  }
+});
+
+// LM-584: listed for CORP_BOND, MUNI_BOND and AGENCY with implemented false, so
+// measureSupport answers NOT_IMPLEMENTED there and NOT_APPLICABLE elsewhere.
+test.each(CREDIT_SPREADS)('%s (%i) is NOT_IMPLEMENTED on the three leaves only', (name, number) => {
+  const measure = (MeasureProto as unknown as Record<string, MeasureProto>)[name];
+  expect(measure).toBe(number);
+  for (const leaf of leaves()) {
+    const product = (ProductTypeProto as unknown as Record<string, ProductTypeProto>)[leaf];
+    const expected = CREDIT_SPREAD_LEAVES.includes(leaf) ? MeasureSupport.NOT_IMPLEMENTED : MeasureSupport.NOT_APPLICABLE;
+    expect([leaf, measureSupport(measure, product)]).toEqual([leaf, expected]);
+  }
 });

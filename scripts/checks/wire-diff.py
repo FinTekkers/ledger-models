@@ -694,9 +694,22 @@ def lm585(key: str, old, new, head: dict) -> bool:
     return not any(int(s[0]) <= int(number) <= int(s[-1]) for s in spans)
 
 
+LM584_SPEC = json.loads((REPO / "test-fixtures/field-changes/lm-584.json").read_text())
+LM584 = {f"value {v['enum']} = {v['number']}": v["name"] for v in LM584_SPEC["added_values"]}
+
+
+def lm584(key: str, old, new, head: dict) -> bool:
+    """LM-584: MeasureProto Z_SPREAD = 36, G_SPREAD = 37 and CS01 = 38 added
+    (LM-585 merged first and took 35). Additions of exactly these only; 31
+    stays reserved, every existing value keeps its number and name, and
+    SecurityBasedCurveInput and BondInput get no new or renumbered field
+    (their changes are comments)."""
+    return old is None and key in LM584 and new == LM584[key]
+
+
 ALLOWED = [lm318, lm332, lm343, lm348, lm349, lm344, lm365, lm367, lm364, lm382, lm389, lm395, lm408, lm412, lm411,
            lm433, lm465, lm477, lm484, lm491, lm498, lm508, lm509, lm514,
-           lm522, lm529, lm531, lm532, lm536, lm540, lm520, lm551, lm574, lm585]
+           lm522, lm529, lm531, lm532, lm536, lm540, lm520, lm551, lm574, lm585, lm584]
 
 
 def main() -> int:

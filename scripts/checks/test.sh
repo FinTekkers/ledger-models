@@ -143,6 +143,16 @@ echo "== lot cost basis comments (LM-574)"
 scripts/checks/lm574-proto-comments.sh
 scripts/checks/lm574-proto-comments.test.sh
 
+echo "== credit spread comments (LM-584)"
+# Z_SPREAD, G_SPREAD and CS01 each state formula, units, sign, QuantLib
+# reference and YIELD_TO_WORST's callable rule (CALLABLE_WITHOUT_SCHEDULE,
+# never UNIMPLEMENTED); the SecurityBasedCurveInput comment is the full curve
+# spec with its INVALID_ARGUMENT cases; the ADR says the stale branch was
+# salvaged and closed; no comment holds an unresolved choice; and no wrapper
+# names the new measures (valuation-service computes them).
+scripts/checks/lm584-proto-comments.sh
+scripts/checks/lm584-proto-comments.test.sh
+
 echo "== rust"
 (
   cd ledger-models-rust
