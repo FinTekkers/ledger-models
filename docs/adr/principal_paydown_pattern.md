@@ -4,7 +4,7 @@
 
 Accepted (LM-589; Plan LM-354). The proto values shipped with the enum-only branch `feat/principal-paydown-tx-type`, already in `main`; LM-589 supersedes that branch rather than merging it again. LM-589 adds:
 
-- Java `TransactionType.PRINCIPAL_PAYDOWN` and `PRINCIPAL_PAYDOWN_OFFSET`, round-tripping 7 and 8. A Java build now decodes them to these constants instead of keeping the raw wire number. `Transaction.addCashImpact` books a paydown's cash child as a `DEPOSIT` of the face returned, and its offset's as a `WITHDRAWAL`, as for the maturation pair.
+- Java `TransactionType.PRINCIPAL_PAYDOWN` and `PRINCIPAL_PAYDOWN_OFFSET`, round-tripping 7 and 8. A Java build now decodes them to these constants instead of keeping the raw wire number. `Transaction.addCashImpact` gives a paydown one cash child: its `PRINCIPAL_PAYDOWN_OFFSET`, the cash inflow child of the paydown, for the face returned at par (LM-603; LM-589 had built a `DEPOSIT` child, and a `WITHDRAWAL` child for the offset, as for the maturation pair).
 - The shared paydown-amount helper in all four languages (below).
 - The generator and the record-date rule (below).
 
@@ -46,6 +46,24 @@ PRINCIPAL_PAYDOWN_OFFSET=8;
 The pair mirrors the existing `MATURATION` / `MATURATION_OFFSET` shape:
 - `PRINCIPAL_PAYDOWN` is the security leg — face decreases by `quantity`.
 - `PRINCIPAL_PAYDOWN_OFFSET` is the cash leg — the offsetting cash credit, attached as a child transaction.
+
+Unlike `MATURATION_OFFSET`, which is a second security leg with its own cash child, `PRINCIPAL_PAYDOWN_OFFSET` is itself the cash inflow child of a paydown. Java and JS `createCashTransaction` build it for a `PRINCIPAL_PAYDOWN`, and refuse an offset parent with a typed input error on `transaction_type` (an offset has no cash child). Python and Rust have no cash-child builder.
+
+### Shape rule (LM-603)
+
+`TransactionRules.validate` (Java), `transaction_rules.validate` (Python, JS) and `validate_transaction` (Rust) check every `PRINCIPAL_PAYDOWN`, at any level of `child_transactions`: exactly one `PRINCIPAL_PAYDOWN_OFFSET` child, on a cash security, with quantity equal to the paydown's, compared by value (`100` equals `100.00`). `object_id` is the paydown's UUID. The violations, with the same message prefix in every language:
+
+| Shape | Field | Message prefix |
+|---|---|---|
+| No offset child | `child_transactions` | `missing principal paydown offset` |
+| Each offset after the first | `child_transactions[i]` | `second principal paydown offset` |
+| Offset with no security, or an inline non-cash one | `child_transactions[i].security` | `principal paydown offset not on cash` |
+| Offset quantity unset or different | `child_transactions[i].quantity` | `principal paydown offset quantity differs from the paydown` |
+
+- The quantity check is skipped when the paydown's own quantity is unset.
+- An offset whose security is a **link** is accepted. This is a separate exemption, not the `isCash` rule: `isCash` counts a link as not cash, but a pure validator cannot fetch the security to check it. A link offset still counts as present for the missing-offset check.
+- Two inline-cash offsets also trigger the existing `second cash child` violation on the same `child_transactions[1]`, reported before the paydown one. Both are returned; services must not de-duplicate by field.
+- A stored paydown with the pre-LM-603 `DEPOSIT` child now gets the missing-offset violation. Decoding still succeeds: the `Transaction` constructors do not validate.
 
 ### Semantic distinctions
 

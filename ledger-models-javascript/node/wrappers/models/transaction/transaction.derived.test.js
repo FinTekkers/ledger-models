@@ -19,6 +19,8 @@ const datetime_1 = require("../utils/datetime");
 const decimal_js_1 = require("decimal.js");
 const portfolio_test_1 = require("../portfolio/portfolio.test");
 const decimal_1 = require("../utils/decimal");
+const errors_1 = require("../errors");
+const transaction_rules_1 = require("./transaction_rules");
 test('test Transaction createCashTransaction', () => {
     testCreateCashTransaction();
 });
@@ -49,6 +51,51 @@ function testCreateCashTransaction() {
     const cashTransaction2 = transaction_1.default.createCashTransaction(cashSecurity, sellTransaction);
     assert(cashTransaction2.getTransactionType().proto === transaction_type_pb_1.TransactionTypeProto.DEPOSIT, 'SELL transaction should create DEPOSIT cash transaction');
 }
+// LM-603: same shape as Java. A paydown's cash child is its one PRINCIPAL_PAYDOWN_OFFSET.
+test('createCashTransaction on a PRINCIPAL_PAYDOWN builds one cash offset that passes validate', () => {
+    const paydown = createBondTransaction(transaction_type_pb_1.TransactionTypeProto.PRINCIPAL_PAYDOWN);
+    const offset = transaction_1.default.createCashTransaction(createCashSecurity(), paydown);
+    expect(offset.getTransactionType().proto).toBe(transaction_type_pb_1.TransactionTypeProto.PRINCIPAL_PAYDOWN_OFFSET);
+    expect(offset.isCashSecurity()).toBe(true);
+    expect(offset.getQuantity().equals(paydown.getQuantity())).toBe(true);
+    expect(paydown.getChildrenTransactions().map(c => c.getTransactionType()))
+        .toEqual([transaction_type_pb_1.TransactionTypeProto.PRINCIPAL_PAYDOWN_OFFSET]);
+    expect((0, transaction_rules_1.validate)(paydown.proto)).toEqual([]);
+});
+test('createCashTransaction on a PRINCIPAL_PAYDOWN_OFFSET throws ModelValidationError on transaction_type', () => {
+    const offset = createBondTransaction(transaction_type_pb_1.TransactionTypeProto.PRINCIPAL_PAYDOWN_OFFSET);
+    let error;
+    try {
+        transaction_1.default.createCashTransaction(createCashSecurity(), offset);
+    }
+    catch (e) {
+        error = e;
+    }
+    expect(error).toBeInstanceOf(errors_1.ModelValidationError);
+    const violations = error.violations;
+    expect(violations.length).toBe(1);
+    expect(violations[0].getField()).toBe(transaction_rules_1.TRANSACTION_TYPE);
+    expect(violations[0].getMessage())
+        .toBe('a principal paydown offset is the cash child of a paydown; it has no cash child');
+    expect(transaction_rules_1.PAYDOWN_OFFSET_HAS_NO_CASH_CHILD).toBe(violations[0].getMessage());
+    expect(offset.getChildrenTransactions().length).toBe(0);
+});
+test('createCashTransaction for the other types is unchanged', () => {
+    const cash = createCashSecurity();
+    const expected = [
+        [transaction_type_pb_1.TransactionTypeProto.BUY, transaction_type_pb_1.TransactionTypeProto.WITHDRAWAL, '0.995'],
+        [transaction_type_pb_1.TransactionTypeProto.SELL, transaction_type_pb_1.TransactionTypeProto.DEPOSIT, '0.995'],
+        [transaction_type_pb_1.TransactionTypeProto.MATURATION, transaction_type_pb_1.TransactionTypeProto.DEPOSIT, '1000'],
+        [transaction_type_pb_1.TransactionTypeProto.MATURATION_OFFSET, transaction_type_pb_1.TransactionTypeProto.WITHDRAWAL, '1000'],
+    ];
+    for (const [parentType, childType, amount] of expected) {
+        const child = transaction_1.default.createCashTransaction(cash, createBondTransaction(parentType));
+        expect([parentType, child.getTransactionType().proto, child.getQuantity().toFixed()])
+            .toEqual([parentType, childType, amount]);
+    }
+    expect(() => transaction_1.default.createCashTransaction(cash, createBondTransaction(transaction_type_pb_1.TransactionTypeProto.DEPOSIT)))
+        .toThrow('Cannot create cash transaction for transaction type');
+});
 function testAddMaturationTransaction() {
     const bondTransaction = createBondTransaction(transaction_type_pb_1.TransactionTypeProto.BUY);
     const maturationType = new transaction_type_1.TransactionType(transaction_type_pb_1.TransactionTypeProto.MATURATION);

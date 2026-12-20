@@ -691,14 +691,20 @@ public class Transaction extends RawDataModelObject implements ITransaction {
     private static Transaction createCashTransaction(CashSecurity cashSecurity, Transaction parentTransaction) {
         TransactionType transactionType;
         switch (parentTransaction.getTransactionType()) {
+            case PRINCIPAL_PAYDOWN:
+                // LM-603: the paydown's cash child is its PRINCIPAL_PAYDOWN_OFFSET, the face returned at par.
+                return addCashChild(cashSecurity, parentTransaction,
+                        TransactionType.PRINCIPAL_PAYDOWN_OFFSET, parentTransaction.getQuantity());
+            case PRINCIPAL_PAYDOWN_OFFSET:
+                throw new ModelValidationException(List.of(ModelValidationException.violation(
+                        TransactionRules.TRANSACTION_TYPE, parentTransaction.getID(),
+                        TransactionRules.PAYDOWN_OFFSET_HAS_NO_CASH_CHILD)));
             case BUY:
             case MATURATION_OFFSET:
-            case PRINCIPAL_PAYDOWN_OFFSET:
                 transactionType = TransactionType.WITHDRAWAL;
                 break;
             case SELL:
             case MATURATION:
-            case PRINCIPAL_PAYDOWN:
                 transactionType = TransactionType.DEPOSIT;
                 break;
             default:
@@ -727,6 +733,11 @@ public class Transaction extends RawDataModelObject implements ITransaction {
             bookAmount = parentTransaction.getQuantity().multiply(parentTransaction.getPrice().getPrice());
         }
 
+        return addCashChild(cashSecurity, parentTransaction, transactionType, bookAmount);
+    }
+
+    private static Transaction addCashChild(CashSecurity cashSecurity, Transaction parentTransaction,
+                                            TransactionType transactionType, BigDecimal bookAmount) {
         Transaction cashTransaction = new Transaction(
                 UUID.randomUUID(), parentTransaction.getPortfolio(),
                 cashPriceFor(parentTransaction),

@@ -16,8 +16,12 @@ pub enum TransactionTypeProto {
     /// tax-lot realization) and from MATURATION (partial, not terminal,
     /// security continues to exist with reduced face).
     ///
-    /// Pairs with PRINCIPAL_PAYDOWN_OFFSET as the cash leg, mirroring
-    /// the MATURATION / MATURATION_OFFSET pattern.
+    /// PRINCIPAL_PAYDOWN is the security leg: face falls by quantity.
+    /// PRINCIPAL_PAYDOWN_OFFSET is the cash inflow child of a
+    /// PRINCIPAL_PAYDOWN: exactly one, on a cash security, quantity equal
+    /// to the paydown's (the face returned at par). Unlike
+    /// MATURATION_OFFSET it is not a second security leg and has no cash
+    /// child of its own. TransactionRules.validate checks this shape.
     ///
     /// See docs/adr/principal_paydown_pattern.md.
     PrincipalPaydown = 7,

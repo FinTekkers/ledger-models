@@ -14,6 +14,7 @@ import protos.serializers.util.proto.ProtoSerializationUtil;
 
 import java.io.IOException;
 import java.io.Reader;
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -60,6 +61,9 @@ final class TransactionChildrenFixture {
                 .setTransactionType(TransactionTypeProto.valueOf(n.get("transaction_type").getAsString()))
                 .setSecurity(security(n.getAsJsonObject("security")));
         if (n.has("uuid")) b.setUuid(uuid(n.get("uuid").getAsString()));
+        if (n.has("quantity")) {
+            b.setQuantity(ProtoSerializationUtil.serializeBigDecimal(new BigDecimal(n.get("quantity").getAsString())));
+        }
         if (n.has("children")) {
             for (JsonElement c : n.getAsJsonArray("children")) b.addChildTransactions(node(c.getAsJsonObject(), asOf));
         }

@@ -17,7 +17,23 @@ import type { FieldViolationProto } from '../../../fintekkers/requests/util/erro
  * is UNKNOWN_PRICE_TYPE gives one violation on `price.price_type`, with
  * object_id the price's UUID. Every other value passes, including an
  * unrecognised number. A link price is never checked, and child
- * transactions' prices are not checked. The Transaction wrapper does not call
+ * transactions' prices are not checked.
+ *
+ * Principal paydown shape (LM-603), checked on every PRINCIPAL_PAYDOWN at any
+ * level: exactly one PRINCIPAL_PAYDOWN_OFFSET child, its cash inflow, on a
+ * cash security, with the paydown's quantity (compared by value, so 100
+ * equals 100.00). No offset child gives a violation on `child_transactions`;
+ * each further offset one on `child_transactions[i]`; an offset with no
+ * security, or an inline non-cash one, one on
+ * `child_transactions[i].security`; an offset whose quantity is unset or
+ * differs one on `child_transactions[i].quantity`. The quantity check is
+ * skipped when the paydown's own quantity is unset. object_id is the
+ * paydown's UUID. An offset whose security is a link is accepted: a separate
+ * exemption from `isCash`, which counts a link as not cash, because a pure
+ * validator cannot fetch it. A second inline-cash offset also gets the
+ * second-cash-child violation on the same field, reported first.
+ *
+ * The Transaction wrapper does not call
  * these rules, so stored rows that break them still load; writers call
  * `validate` / `requireValid` before sending.
  */
@@ -27,6 +43,15 @@ export declare const SECOND_CASH_CHILD = "second cash child";
 export declare const DUPLICATE_CHILD_ID = "duplicate child id";
 export declare const PRICE_PREFIX = "price.";
 export declare const UNKNOWN_TRADE_PRICE_TYPE = "price_type is UNKNOWN_PRICE_TYPE on an inline trade price";
+export declare const TRANSACTION_TYPE = "transaction_type";
+export declare const QUANTITY = "quantity";
+export declare const SECURITY = "security";
+export declare const PAYDOWN_OFFSET_MISSING = "missing principal paydown offset";
+export declare const PAYDOWN_OFFSET_EXTRA = "second principal paydown offset";
+export declare const PAYDOWN_OFFSET_NOT_CASH = "principal paydown offset not on cash";
+export declare const PAYDOWN_OFFSET_QUANTITY = "principal paydown offset quantity differs from the paydown";
+/** Message when a cash child is asked for on an offset, the same in Java and JS. */
+export declare const PAYDOWN_OFFSET_HAS_NO_CASH_CHILD = "a principal paydown offset is the cash child of a paydown; it has no cash child";
 /** Returns every field-level violation on this transaction, or an empty array when it is valid. */
 export declare function validate(proto: TransactionProto): FieldViolationProto[];
 /** Throws ModelValidationError carrying every violation if `validate` finds any. */

@@ -9,12 +9,13 @@ import { TransactionProto } from '../../../fintekkers/models/transaction/transac
 import { TransactionTypeProto } from '../../../fintekkers/models/transaction/transaction_type_pb';
 import { UUIDProto } from '../../../fintekkers/models/util/uuid_pb';
 import { ModelValidationError } from '../errors';
+import { encodeDecimal, parseDecimalString } from '../utils/decimal';
 import { UUID } from '../utils/uuid';
 import { requireValid, SECOND_CASH_CHILD, validate } from './transaction_rules';
 
 interface SecuritySpec { uuid: string; link?: boolean; product_type?: string; cash_details?: boolean }
-interface Node { uuid?: string; transaction_type: string; security: SecuritySpec; children?: Node[] }
-interface Violation { field: string; object_id: string; message_ids: string[] }
+interface Node { uuid?: string; transaction_type: string; security: SecuritySpec; quantity?: string; children?: Node[] }
+interface Violation { field: string; object_id: string; message_prefix?: string; message_ids: string[] }
 interface Case { name: string; transaction: Node; violations: Violation[] }
 
 const FIXTURE = path.resolve(__dirname, '../../../../../test-fixtures/transaction-children/cases.json');
@@ -38,15 +39,18 @@ function node(n: Node): TransactionProto {
         .setTransactionType(TransactionTypeProto[n.transaction_type as keyof typeof TransactionTypeProto])
         .setSecurity(security(n.security));
     if (n.uuid !== undefined) p.setUuid(uuid(n.uuid));
+    if (n.quantity !== undefined) p.setQuantity(encodeDecimal(parseDecimalString(n.quantity)));
     for (const c of n.children ?? []) p.addChildtransactions(node(c));
     return p;
 }
 
 describe('transaction_rules.validate', () => {
-    test('fixture has the six cases', () => {
+    test('fixture has every case', () => {
         expect(CASES.map(c => c.name).sort()).toEqual([
             'children_without_uuid', 'duplicate_child_ids', 'maturation_with_two_cash',
-            'two_cash_children', 'valid_buy', 'valid_sell',
+            'paydown_missing_offset', 'paydown_offset_link', 'paydown_offset_not_cash',
+            'paydown_quantity_mismatch', 'paydown_quantity_tiny_mismatch', 'paydown_two_offsets',
+            'two_cash_children', 'valid_buy', 'valid_paydown', 'valid_sell',
         ]);
     });
 
@@ -57,6 +61,7 @@ describe('transaction_rules.validate', () => {
         c.violations.forEach((want, i) => {
             const got = actual[i];
             expect(UUID.fromUUIDProto(got.getObjectId())?.toString()).toBe(want.object_id);
+            if (want.message_prefix !== undefined) expect(got.getMessage().startsWith(want.message_prefix)).toBe(true);
             for (const id of want.message_ids) expect(got.getMessage()).toContain(id);
         });
     });
