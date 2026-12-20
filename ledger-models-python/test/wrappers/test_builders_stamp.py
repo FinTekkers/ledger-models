@@ -62,7 +62,10 @@ from fintekkers.models.security.coupon_type_pb2 import FIXED, FLOAT
 from fintekkers.models.security.identifier.identifier_pb2 import IdentifierProto
 from fintekkers.models.security.identifier.identifier_type_pb2 import CUSIP
 from fintekkers.models.security.index.index_type_pb2 import IndexTypeProto
-from fintekkers.models.security.product_type_pb2 import TREASURY_FRN, TREASURY_NOTE
+from fintekkers.models.security.mbs_program_pb2 import UMBS
+from fintekkers.models.security.product_type_pb2 import MORTGAGE_BACKED, TREASURY_FRN, TREASURY_NOTE
+from fintekkers.models.util.local_date_pb2 import LocalDateProto
+from fintekkers.requests.valuation.product_inputs_pb2 import PoolMonthProto
 from fintekkers.models.security.security_pb2 import BondDetailsProto, SecurityProto
 from fintekkers.models.security.tenor_type_pb2 import TenorTypeProto
 from fintekkers.models.transaction.transaction_pb2 import TransactionProto
@@ -92,7 +95,8 @@ from fintekkers.wrappers.models.security.bond_security import BondSecurity
 from fintekkers.wrappers.models.security.floating_rate_note import FloatingRateNote
 from fintekkers.wrappers.models.security.index_security import IndexSecurity
 from fintekkers.wrappers.models.security.mortgage_backed_security import MortgageBackedSecurity
-from fintekkers.wrappers.models.security.product_inputs import for_security
+from fintekkers.wrappers.models.security import prepayment
+from fintekkers.wrappers.models.security.product_inputs import MbsTerms, for_security, for_security_mbs
 from fintekkers.wrappers.models.security.security import Security
 from fintekkers.wrappers.models.security.security_identifier import Identifier
 from fintekkers.wrappers.models.security import security_metric
@@ -325,6 +329,19 @@ def _note() -> SecurityProto:
     return security
 
 
+def _pool_history() -> list:
+    """LM-590: three pool months at 6% CPR, WALA 30 (100 PSA)."""
+    return [PoolMonthProto(month=LocalDateProto(year=2026, month=m, day=1), factor=encode_decimal(Decimal("0.91")),
+                           cpr=encode_decimal(Decimal(6)), wala=23 + m) for m in (7, 8, 9)]
+
+
+def _mbs() -> SecurityProto:
+    """_security() as a MORTGAGE_BACKED, so it has the mbs input type."""
+    security = _security()
+    security.product_type = MORTGAGE_BACKED
+    return security
+
+
 def _price() -> PriceProto:
     return stamp_own(PriceProto(
         uuid=_uuid(104), as_of=_timestamp(), price=encode_decimal(Decimal("99.5")), security=_security(),
@@ -421,6 +438,12 @@ BUILDERS = {
     "models.security.tenor.Tenor.as_proto": lambda: Tenor(TenorTypeProto.TERM, "5Y").as_proto(),
     # LM-410: a ProductInput (no object_type) holding the caller's security as it is.
     "models.security.product_inputs.for_security": lambda: for_security(_note(), _price()),
+    # LM-590: the MBS overload, and the CPR-to-PSA value builders.
+    "models.security.product_inputs.for_security_mbs": lambda: for_security_mbs(
+        _mbs(), _price(), None, _pool_history(), prepayment.derived_psa(_pool_history()),
+        MbsTerms(encode_decimal(Decimal("4.5")), 24, UMBS, None)),
+    "models.security.prepayment.cpr_to_psa": lambda: prepayment.cpr_to_psa(_pool_history()),
+    "models.security.prepayment.derived_psa": lambda: prepayment.derived_psa(_pool_history()),
     # Value builders: their messages have no object_type field.
     "models.errors.violation": lambda: errors.violation("price", UUID(int=108), "price is required"),
     "models.util.date_utils.get_date_proto": lambda: date_utils.get_date_proto(date(2026, 10, 14)),
@@ -568,6 +591,8 @@ NOT_BUILDERS = {
     "models.security.product_inputs.MarketDataKind": "str enum of market-data kinds, not a message",
     "models.security.product_inputs.PriceSide": "enum of price sides, not a message",
     "models.security.product_inputs.MarketData": "frozen holder of the caller's market-data protos; creates none",
+    "models.security.product_inputs.MbsTerms": "frozen holder of the caller's MBS term protos; creates none",
+    "models.security.product_inputs.MbsInputs": "frozen holder of the caller's MBS pool protos; creates none",
     "models.security.product_inputs.check_product_input": "validator; raises or returns None",
     "models.security.measure_support.measure_support": "catalog lookup; returns a MeasureSupport value",
     "models.security.measure_support.MeasureSupport": "str enum of catalog statuses, not a message",

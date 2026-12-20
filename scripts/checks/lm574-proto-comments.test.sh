@@ -132,8 +132,8 @@ expect_status "zero-based sentence only on lot_cost_basis" 'lot_index comment no
 
 expect_fail "include_lot_breakdown drops TBILL" 'the include_lot_breakdown comment no longer names the products' "$inputs" \
   '// AGENCY, MUNI_BOND, TBILL, STRIPS), TIPS' '// AGENCY, MUNI_BOND, STRIPS), TIPS'
-expect_fail "include_lot_breakdown drops MbsInput ignored" 'the include_lot_breakdown comment no longer says MbsInput is ignored' \
-  "$inputs" 'Ignored on MbsInput: MBS has no ADJUSTED_COST_BASIS.' 'Also applies to MbsInput.'
+expect_fail "include_lot_breakdown drops MbsInput lots accepted" 'the include_lot_breakdown comment no longer says MbsInput.cost_basis lots are accepted' \
+  "$inputs" 'MbsInput.cost_basis lots are accepted (LM-590)' 'MbsInput.cost_basis lots are ignored'
 expect_fail "include_lot_breakdown renumbered" 'include_lot_breakdown = 3 is gone' "$inputs" \
   'bool include_lot_breakdown = 3;' 'bool include_lot_breakdown = 4;'
 

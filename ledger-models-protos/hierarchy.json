@@ -166,7 +166,7 @@
       { "node": "BOND",              "coupon_types": ["FLOAT"], "input_type": "frn", "requires": ["FRN_FIXINGS"] },
       { "node": "TIPS",              "input_type": "tips",   "requires": ["CPI_U"] },
       { "node": "TREASURY_FRN",      "input_type": "frn",    "requires": ["FRN_FIXINGS"] },
-      { "node": "MORTGAGE_BACKED",   "input_type": "mbs",    "requires": [] },
+      { "node": "MORTGAGE_BACKED",   "input_type": "mbs",    "requires": ["MBS_POOL_HISTORY", "PREPAYMENT_ASSUMPTION"] },
       { "node": "STOCK",             "input_type": "equity", "requires": [] },
       { "node": "CURRENCY",          "input_type": "cash",   "requires": [] },
       { "node": "MONEY_MARKET_FUND", "input_type": "cash",   "requires": [] }

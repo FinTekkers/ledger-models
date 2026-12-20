@@ -125,8 +125,12 @@ test('every pre-LM-529 product type x measure answer is unchanged', () => {
     const measures = measure_pb_1.MeasureProto;
     for (const [product, row] of Object.entries(before)) {
         // LM-540 adds TAX_PROFIT_LOSS, LM-551 YIELD_TO_WORST and YIELD_TO_NEXT_CALL, LM-585
-        // REALIZED_PROFIT_LOSS, and LM-584 Z_SPREAD, G_SPREAD and CS01 after the snapshot; tested below.
-        const added = ['TAX_PROFIT_LOSS', 'YIELD_TO_WORST', 'YIELD_TO_NEXT_CALL', 'REALIZED_PROFIT_LOSS', 'Z_SPREAD', 'G_SPREAD', 'CS01'];
+        // REALIZED_PROFIT_LOSS, LM-584 Z_SPREAD, G_SPREAD and CS01, and LM-590 WEIGHTED_AVERAGE_LIFE
+        // after the snapshot; tested below.
+        const added = [
+            'TAX_PROFIT_LOSS', 'YIELD_TO_WORST', 'YIELD_TO_NEXT_CALL', 'REALIZED_PROFIT_LOSS', 'Z_SPREAD', 'G_SPREAD', 'CS01',
+            'WEIGHTED_AVERAGE_LIFE',
+        ];
         expect(Object.keys(row).sort()).toEqual(ALL_MEASURES.map(([n]) => n).filter((n) => !added.includes(n)).sort());
         for (const [name, expected] of Object.entries(row)) {
             if (name === 'ADJUSTED_COST_BASIS' && LM536_ACB_LEAVES.includes(product))
@@ -283,6 +287,17 @@ test.each(CREDIT_SPREADS)('%s (%i) is NOT_IMPLEMENTED on the three leaves only',
         const product = product_type_pb_1.ProductTypeProto[leaf];
         const expected = CREDIT_SPREAD_LEAVES.includes(leaf) ? MeasureSupport.NOT_IMPLEMENTED : MeasureSupport.NOT_APPLICABLE;
         expect([leaf, measureSupport(measure, product)]).toEqual([leaf, expected]);
+    }
+});
+// ---------- LM-590: WEIGHTED_AVERAGE_LIFE (39) ----------
+// Listed for MORTGAGE_BACKED with implemented false, so measureSupport answers
+// NOT_IMPLEMENTED there and NOT_APPLICABLE elsewhere; never a bullet value.
+test('WEIGHTED_AVERAGE_LIFE (39) is NOT_IMPLEMENTED for MORTGAGE_BACKED only', () => {
+    expect(measure_pb_1.MeasureProto.WEIGHTED_AVERAGE_LIFE).toBe(39);
+    for (const leaf of leaves()) {
+        const product = product_type_pb_1.ProductTypeProto[leaf];
+        const expected = leaf === 'MORTGAGE_BACKED' ? MeasureSupport.NOT_IMPLEMENTED : MeasureSupport.NOT_APPLICABLE;
+        expect([leaf, measureSupport(measure_pb_1.MeasureProto.WEIGHTED_AVERAGE_LIFE, product)]).toEqual([leaf, expected]);
     }
 });
 //# sourceMappingURL=measure_support.test.js.map

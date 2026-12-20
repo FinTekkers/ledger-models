@@ -90,7 +90,8 @@ describe('Z_SPREAD, G_SPREAD and CS01 (LM-584)', () => {
         expect(Measure.fromName('Z_SPREAD')).toBe(36);
         expect(Measure.fromName('G_SPREAD')).toBe(37);
         expect(Measure.fromName('CS01')).toBe(38);
-        expect(values).toEqual({ ...PRE_LM584, Z_SPREAD: 36, G_SPREAD: 37, CS01: 38 });
+        // LM-590 adds WEIGHTED_AVERAGE_LIFE = 39 after them.
+        expect(values).toEqual({ ...PRE_LM584, Z_SPREAD: 36, G_SPREAD: 37, CS01: 38, WEIGHTED_AVERAGE_LIFE: 39 });
         expect(Object.values(values)).not.toContain(31);
         const proto = fs.readFileSync(MEASURE_PROTO, 'utf8');
         expect(proto).toMatch(/^\s*reserved 31;$/m);
@@ -138,6 +139,7 @@ describe('Measure.getAllTypeNames', () => {
         //   Z_SPREAD = 36;                (LM-584 — credit spreads over Treasuries)
         //   G_SPREAD = 37;                (LM-584)
         //   CS01 = 38;                    (LM-584)
+        //   WEIGHTED_AVERAGE_LIFE = 39;   (LM-590 — MBS weighted average life)
         expect(Measure.getAllTypeNames()).toEqual([
             'DIRECTED_QUANTITY',
             'MARKET_VALUE',
@@ -175,6 +177,7 @@ describe('Measure.getAllTypeNames', () => {
             'Z_SPREAD',
             'G_SPREAD',
             'CS01',
+            'WEIGHTED_AVERAGE_LIFE',
         ]);
     });
 

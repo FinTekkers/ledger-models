@@ -22,6 +22,7 @@ import json
 from pathlib import Path
 
 import lm584_undo
+import lm590_undo
 import pytest
 from google.protobuf import descriptor_pb2
 
@@ -79,7 +80,9 @@ def test_new_values_are_36_37_38():
 def test_existing_values_keep_number_and_name():
     current = {v.number: v.name for v in MeasureProto.DESCRIPTOR.values}
     assert {n: current[n] for n in EXISTING} == EXISTING
-    assert set(current) == set(EXISTING) | set(NEW.values())
+    # LM-590 appended WEIGHTED_AVERAGE_LIFE after these (lm590_undo).
+    later = {n for n, _ in lm590_undo.added_values(".fintekkers.models.position.MeasureProto")}
+    assert set(current) - later == set(EXISTING) | set(NEW.values())
 
 
 def test_31_maps_to_no_name_and_stays_reserved():
@@ -109,7 +112,8 @@ def test_catalog_entries(path):
 
 @pytest.mark.parametrize("path", CATALOGS, ids=CATALOG_IDS)
 def test_catalog_entries_are_appended_last(path):
-    measures = json.loads(path.read_text())["measures"]
+    # LM-590's later entry is undone first (lm590_undo).
+    measures = lm590_undo.undo_catalog(json.loads(path.read_text()))["measures"]
     assert [(m["name"], m["enum_value"]) for m in measures[-3:]] == list(NEW.items())
 
 

@@ -157,8 +157,11 @@ private static final long serialVersionUID = 0L;
    * true: valuation-service adds one LotCostBasisProto per open lot.
    * Products: Bond (TREASURY_NOTE, TREASURY_BOND, SOVEREIGN_BOND, CORP_BOND,
    * AGENCY, MUNI_BOND, TBILL, STRIPS), TIPS, and FRN (TREASURY_FRN; SOFR and
-   * FED_FUNDS FRNs). Ignored on MbsInput: MBS has no ADJUSTED_COST_BASIS.
-   * See docs/adr/per_lot_cost_basis.md.
+   * FED_FUNDS FRNs). MbsInput.cost_basis lots are accepted (LM-590): the MBS
+   * engine (VS-71) computes ADJUSTED_COST_BASIS for them on the
+   * factor-adjusted face; until it ships the breakdown is empty for MBS.
+   * See docs/adr/per_lot_cost_basis.md and
+   * docs/adr/mbs_pool_history_and_prepayment.md.
    * </pre>
    *
    * <code>bool include_lot_breakdown = 3;</code>
@@ -1081,8 +1084,11 @@ private static final long serialVersionUID = 0L;
      * true: valuation-service adds one LotCostBasisProto per open lot.
      * Products: Bond (TREASURY_NOTE, TREASURY_BOND, SOVEREIGN_BOND, CORP_BOND,
      * AGENCY, MUNI_BOND, TBILL, STRIPS), TIPS, and FRN (TREASURY_FRN; SOFR and
-     * FED_FUNDS FRNs). Ignored on MbsInput: MBS has no ADJUSTED_COST_BASIS.
-     * See docs/adr/per_lot_cost_basis.md.
+     * FED_FUNDS FRNs). MbsInput.cost_basis lots are accepted (LM-590): the MBS
+     * engine (VS-71) computes ADJUSTED_COST_BASIS for them on the
+     * factor-adjusted face; until it ships the breakdown is empty for MBS.
+     * See docs/adr/per_lot_cost_basis.md and
+     * docs/adr/mbs_pool_history_and_prepayment.md.
      * </pre>
      *
      * <code>bool include_lot_breakdown = 3;</code>
@@ -1100,8 +1106,11 @@ private static final long serialVersionUID = 0L;
      * true: valuation-service adds one LotCostBasisProto per open lot.
      * Products: Bond (TREASURY_NOTE, TREASURY_BOND, SOVEREIGN_BOND, CORP_BOND,
      * AGENCY, MUNI_BOND, TBILL, STRIPS), TIPS, and FRN (TREASURY_FRN; SOFR and
-     * FED_FUNDS FRNs). Ignored on MbsInput: MBS has no ADJUSTED_COST_BASIS.
-     * See docs/adr/per_lot_cost_basis.md.
+     * FED_FUNDS FRNs). MbsInput.cost_basis lots are accepted (LM-590): the MBS
+     * engine (VS-71) computes ADJUSTED_COST_BASIS for them on the
+     * factor-adjusted face; until it ships the breakdown is empty for MBS.
+     * See docs/adr/per_lot_cost_basis.md and
+     * docs/adr/mbs_pool_history_and_prepayment.md.
      * </pre>
      *
      * <code>bool include_lot_breakdown = 3;</code>
@@ -1123,8 +1132,11 @@ private static final long serialVersionUID = 0L;
      * true: valuation-service adds one LotCostBasisProto per open lot.
      * Products: Bond (TREASURY_NOTE, TREASURY_BOND, SOVEREIGN_BOND, CORP_BOND,
      * AGENCY, MUNI_BOND, TBILL, STRIPS), TIPS, and FRN (TREASURY_FRN; SOFR and
-     * FED_FUNDS FRNs). Ignored on MbsInput: MBS has no ADJUSTED_COST_BASIS.
-     * See docs/adr/per_lot_cost_basis.md.
+     * FED_FUNDS FRNs). MbsInput.cost_basis lots are accepted (LM-590): the MBS
+     * engine (VS-71) computes ADJUSTED_COST_BASIS for them on the
+     * factor-adjusted face; until it ships the breakdown is empty for MBS.
+     * See docs/adr/per_lot_cost_basis.md and
+     * docs/adr/mbs_pool_history_and_prepayment.md.
      * </pre>
      *
      * <code>bool include_lot_breakdown = 3;</code>

@@ -62,7 +62,8 @@ proto.fintekkers.models.position.MeasureProto = {
   REALIZED_PROFIT_LOSS: 35,
   Z_SPREAD: 36,
   G_SPREAD: 37,
-  CS01: 38
+  CS01: 38,
+  WEIGHTED_AVERAGE_LIFE: 39
 };
 
 goog.object.extend(exports, proto.fintekkers.models.position);

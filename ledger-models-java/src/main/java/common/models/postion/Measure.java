@@ -163,7 +163,10 @@ public enum Measure {
             "See MeasureProto.G_SPREAD for the spec; computed by valuation-service. CORP_BOND, MUNI_BOND, AGENCY."),
 
     CS01("Dollar change in value for a 1bp change in Z_SPREAD. " +
-            "See MeasureProto.CS01 for the spec; computed by valuation-service. CORP_BOND, MUNI_BOND, AGENCY.");
+            "See MeasureProto.CS01 for the spec; computed by valuation-service. CORP_BOND, MUNI_BOND, AGENCY."),
+
+    WEIGHTED_AVERAGE_LIFE("Principal-weighted average time, in years, until an MBS pool's principal is returned. " +
+            "See MeasureProto.WEIGHTED_AVERAGE_LIFE for the spec; computed by valuation-service. MORTGAGE_BACKED.");
 
     static {
         Set<String> measureNames = Arrays.stream(Measure.values())

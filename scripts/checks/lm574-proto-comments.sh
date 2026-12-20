@@ -14,7 +14,8 @@
 #     products it covers and that MbsInput is ignored, the quantity-weighted
 #     sum, or that the list is all-or-nothing, never partial;
 #   - product_inputs.proto: the include_lot_breakdown = 3 comment no longer
-#     names the products or says MbsInput is ignored;
+#     names the products, or no longer says MbsInput.cost_basis lots are
+#     accepted (LM-590 replaced "Ignored on MbsInput");
 #   - docs/adr/per_lot_cost_basis.md: no "Why lots are keyed by index, not by
 #     a new TaxLotProto id" section, or that section no longer names
 #     TaxLotProto.
@@ -68,6 +69,7 @@ need() { grep -qF -- "$2" <<<"$1" || problem "$3"; }
 
 products='Products: Bond (TREASURY_NOTE, TREASURY_BOND, SOVEREIGN_BOND, CORP_BOND, AGENCY, MUNI_BOND, TBILL, STRIPS), TIPS, and FRN (TREASURY_FRN; SOFR and FED_FUNDS FRNs).'
 mbs='Ignored on MbsInput: MBS has no ADJUSTED_COST_BASIS.'
+mbs_lots='MbsInput.cost_basis lots are accepted (LM-590)'
 
 # base_show <path>: the file at the base, from LM574_BASE_DIR or git.
 base_show() {
@@ -114,7 +116,7 @@ need "$lots" 'All-or-nothing: every open lot when ADJUSTED_COST_BASIS is present
 flag="$(above "$inputs" 'bool include_lot_breakdown = 3;' CostBasisInput)" \
   || problem 'CostBasisInput.include_lot_breakdown = 3 is gone'
 need "$flag" "$products" 'the include_lot_breakdown comment no longer names the products'
-need "$flag" "$mbs" 'the include_lot_breakdown comment no longer says MbsInput is ignored'
+need "$flag" "$mbs_lots" 'the include_lot_breakdown comment no longer says MbsInput.cost_basis lots are accepted'
 
 section="$(sed -n '/^### Why lots are keyed by index, not by a new TaxLotProto id$/,/^##/{/^### Why/!{/^##/!p}}' "$adr" 2>/dev/null)"
 if ! grep -qx '### Why lots are keyed by index, not by a new TaxLotProto id' "$adr" 2>/dev/null; then

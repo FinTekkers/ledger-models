@@ -43,6 +43,7 @@ class MeasureProto(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
     Z_SPREAD: _ClassVar[MeasureProto]
     G_SPREAD: _ClassVar[MeasureProto]
     CS01: _ClassVar[MeasureProto]
+    WEIGHTED_AVERAGE_LIFE: _ClassVar[MeasureProto]
 UNKNOWN_MEASURE: MeasureProto
 DIRECTED_QUANTITY: MeasureProto
 MARKET_VALUE: MeasureProto
@@ -80,3 +81,4 @@ REALIZED_PROFIT_LOSS: MeasureProto
 Z_SPREAD: MeasureProto
 G_SPREAD: MeasureProto
 CS01: MeasureProto
+WEIGHTED_AVERAGE_LIFE: MeasureProto

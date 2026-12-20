@@ -130,6 +130,17 @@ class MeasureSupportTest {
         }
     }
 
+    /** LM-590: listed for MORTGAGE_BACKED with implemented false; never a bullet value. */
+    @Test
+    void weightedAverageLifeNotImplementedForMbsOnly() {
+        for (ProductTypeProto product : ProductTypeProto.values()) {
+            if (product == ProductTypeProto.UNRECOGNIZED || product == ProductTypeProto.PRODUCT_TYPE_UNKNOWN) continue;
+            MeasureSupport expected = product == ProductTypeProto.MORTGAGE_BACKED
+                    ? MeasureSupport.NOT_IMPLEMENTED : MeasureSupport.NOT_APPLICABLE;
+            assertEquals(expected, MeasureSupport.of(MeasureProto.WEIGHTED_AVERAGE_LIFE, product), product.name());
+        }
+    }
+
     /**
      * Guardrail 2: every pre-LM-529 product type x measure answer is unchanged,
      * except ADJUSTED_COST_BASIS for the LM-536 leaves.
@@ -146,9 +157,11 @@ class MeasureSupportTest {
             // LM-551 adds YIELD_TO_WORST and YIELD_TO_NEXT_CALL; see callYieldMeasuresSupportedForCreditBond.
             // LM-585 adds REALIZED_PROFIT_LOSS; see realizedProfitLossNotImplementedWhereProfitLossApplies.
             // LM-584 adds Z_SPREAD, G_SPREAD and CS01; see creditSpreadsNotImplementedOnTheThreeLeaves.
+            // LM-590 adds WEIGHTED_AVERAGE_LIFE; see weightedAverageLifeNotImplementedForMbsOnly.
             assertEquals(allMeasures().filter(m -> m != MeasureProto.TAX_PROFIT_LOSS
                             && m != MeasureProto.YIELD_TO_WORST && m != MeasureProto.YIELD_TO_NEXT_CALL
-                            && m != MeasureProto.REALIZED_PROFIT_LOSS && !CREDIT_SPREADS.containsKey(m)).count(),
+                            && m != MeasureProto.REALIZED_PROFIT_LOSS && !CREDIT_SPREADS.containsKey(m)
+                            && m != MeasureProto.WEIGHTED_AVERAGE_LIFE).count(),
                     row.size(), product.getKey());
             for (Map.Entry<String, JsonElement> m : row.entrySet()) {
                 if (m.getKey().equals("ADJUSTED_COST_BASIS") && LM536_ACB_LEAVES.contains(product.getKey())) continue;

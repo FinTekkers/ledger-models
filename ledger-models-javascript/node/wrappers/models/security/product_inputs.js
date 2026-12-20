@@ -14,7 +14,9 @@
  *
  * forSecurity builds the ProductInput for that input type from a security, its
  * price and its market data; checkProductInput checks a ProductInput against the
- * same rule (LM-410). See docs/adr/product_input_builders.md.
+ * same rule (LM-410). See docs/adr/product_input_builders.md. For an MBS,
+ * forSecurity's mbs argument adds the pool history, prepayment assumption and
+ * MbsTerms (LM-590, docs/adr/mbs_pool_history_and_prepayment.md).
  *
  * measuresForInputType lists the measures valuation-service computes for an
  * input type, read from the bundled catalog/measures.json through the same
@@ -33,6 +35,7 @@ const hierarchy_json_1 = __importDefault(require("../../../../hierarchy.json"));
 const measures_json_1 = __importDefault(require("../../../../catalog/measures.json"));
 const measure_pb_1 = require("../../../fintekkers/models/position/measure_pb");
 const coupon_type_pb_1 = require("../../../fintekkers/models/security/coupon_type_pb");
+const mbs_program_pb_1 = require("../../../fintekkers/models/security/mbs_program_pb");
 const product_type_pb_1 = require("../../../fintekkers/models/security/product_type_pb");
 const security_pb_1 = require("../../../fintekkers/models/security/security_pb");
 const product_inputs_pb_1 = require("../../../fintekkers/requests/valuation/product_inputs_pb");
@@ -40,7 +43,15 @@ const errors_1 = require("../errors");
 const uuid_1 = require("../utils/uuid");
 const product_hierarchy_1 = require("./product_hierarchy");
 const Price_1 = require("../price/Price");
-const MARKET_DATA_KINDS = ['CPI_U', 'FRN_FIXINGS', 'FRN_CURVE'];
+const decimal_1 = require("../utils/decimal");
+/**
+ * MBS_POOL_HISTORY (MbsInput.history) and PREPAYMENT_ASSUMPTION
+ * (MbsInput.prepayment) are LM-590's; they come from forSecurity's mbs
+ * argument, not MarketData.
+ */
+const MARKET_DATA_KINDS = [
+    'CPI_U', 'FRN_FIXINGS', 'FRN_CURVE', 'MBS_POOL_HISTORY', 'PREPAYMENT_ASSUMPTION',
+];
 /** Map key for a node's entry with no coupon_types. */
 const ANY_COUPON = '';
 const SECTION = 'valuation_input_types';
@@ -143,7 +154,7 @@ function parseValuationInputTypes(section) {
             throw bad(`input_type '${inputType}' is not a ProductInput.input field`);
         const requires = stringsOf(body, 'requires').map(r => {
             if (!MARKET_DATA_KINDS.includes(r)) {
-                throw bad(`requires value '${r}' is not one of CPI_U, FRN_FIXINGS, FRN_CURVE`);
+                throw bad(`requires value '${r}' is not one of ${MARKET_DATA_KINDS.join(', ')}`);
             }
             return r;
         });
@@ -352,8 +363,43 @@ exports.shippedValuationArms = shippedValuationArms;
  * cost_basis. Throws UnmappedProductTypeError when the type has no input type and
  * MissingMarketDataError when `marketData` lacks a kind the input type requires.
  * The caller's protos are set as they are, not copied or stamped (LM-322).
+ *
+ * LM-590: with `mbs`, builds the mbs input for an agency MBS and copies
+ * `mbs.history` to MbsInput.history (10), `mbs.prepayment` to prepayment (11)
+ * and `mbs.terms` to fields 12-15, as they are: nothing is derived or
+ * defaulted. To derive a PSA speed from the history, call
+ * prepayment.derivedPsa first. Throws ModelValidationError on
+ * product_input.mbs when the mbs input type does not value `security`;
+ * MissingMarketDataError when the history is empty (MBS_POOL_HISTORY) or the
+ * prepayment is unset (PREPAYMENT_ASSUMPTION); ModelValidationError naming the
+ * field for a month with no month or factor, an UNKNOWN or speedless
+ * prepayment, a missing term, or no price and no model_yield (mbs.model_yield).
+ * Without `mbs` an MBS throws MissingMarketDataError naming mbs.history.
  */
-function forSecurity(security, price, marketData) {
+function forSecurity(security, price, marketData, mbs) {
+    var _a, _b;
+    const out = build(security, price, marketData);
+    if (mbs) {
+        const body = out.getMbs();
+        if (!body) {
+            throw new errors_1.ModelValidationError([(0, errors_1.violation)('product_input.mbs', uuidOf(security), `forSecurity's mbs argument needs a security the mbs input type values; product_type `
+                    + `${productTypeOf(security)} has input type ${inputTypeFor(security)}`)]);
+        }
+        const terms = mbs.terms;
+        body.setHistoryList([...mbs.history]);
+        body.setPrepayment((_a = mbs.prepayment) !== null && _a !== void 0 ? _a : undefined);
+        body.setPassThroughRate(terms.passThroughRate);
+        if (terms.paymentDelayDays !== undefined)
+            body.setPaymentDelayDays(terms.paymentDelayDays);
+        body.setProgram((_b = terms.program) !== null && _b !== void 0 ? _b : mbs_program_pb_1.MbsProgramProto.UNKNOWN_MBS_PROGRAM);
+        body.setModelYield(terms.modelYield);
+    }
+    checkProductInput(out);
+    return out;
+}
+exports.forSecurity = forSecurity;
+/** The unchecked ProductInput forSecurity returns. */
+function build(security, price, marketData) {
     var _a;
     const md = marketData !== null && marketData !== void 0 ? marketData : {};
     const inputType = inputTypeFor(security);
@@ -382,14 +428,14 @@ function forSecurity(security, price, marketData) {
         default:
             throw new Error(`forSecurity has no builder for input type ${inputType}`);
     }
-    checkProductInput(out);
     return out;
 }
-exports.forSecurity = forSecurity;
 /**
  * Checks `productInput` is the input type inputTypeFor picks for its security, and holds
  * every market-data kind that input type requires. Throws ModelValidationError (no
  * input type, or the wrong input type), UnmappedProductTypeError or MissingMarketDataError.
+ * An mbs input must then also pass the LM-590 field rules: ModelValidationError
+ * with one violation per bad field.
  */
 function checkProductInput(productInput) {
     var _a;
@@ -406,8 +452,62 @@ function checkProductInput(productInput) {
         if (!has(productInput, kind))
             throw new errors_1.MissingMarketDataError(inputType, kind, `${inputType}.${FIELD_OF[kind]}`, uuidOf(security));
     }
+    const mbs = productInput.getMbs();
+    if (mbs) {
+        const bad = mbsViolations(mbs, uuidOf(security));
+        if (bad.length > 0)
+            throw new errors_1.ModelValidationError(bad);
+    }
 }
 exports.checkProductInput = checkProductInput;
+function decimalSet(d) {
+    return d !== undefined && !(0, decimal_1.isUnsetDecimal)(d);
+}
+/**
+ * LM-590: no hidden defaults on MbsInput. One violation per bad field, in
+ * field order: a history month with no month or factor, an UNKNOWN convention
+ * or unset speed (both on mbs.prepayment.speed: a speed has no unit without
+ * its convention), an UNKNOWN source, a missing pass_through_rate,
+ * payment_delay_days (or a negative one) or program, and neither clean_price
+ * nor model_yield (mbs.model_yield).
+ */
+function mbsViolations(mbs, id) {
+    var _a, _b;
+    const out = [];
+    mbs.getHistoryList().forEach((month, i) => {
+        if (!month.hasMonth())
+            out.push((0, errors_1.violation)(`mbs.history[${i}].month`, id, 'month is required'));
+        if (!decimalSet(month.getFactor()))
+            out.push((0, errors_1.violation)(`mbs.history[${i}].factor`, id, 'factor is required'));
+    });
+    const prepayment = mbs.getPrepayment();
+    const convention = (_a = prepayment === null || prepayment === void 0 ? void 0 : prepayment.getConvention()) !== null && _a !== void 0 ? _a : product_inputs_pb_1.PrepaymentConventionProto.UNKNOWN_PREPAYMENT_CONVENTION;
+    if (convention === product_inputs_pb_1.PrepaymentConventionProto.UNKNOWN_PREPAYMENT_CONVENTION) {
+        out.push((0, errors_1.violation)('mbs.prepayment.speed', id, 'convention is UNKNOWN_PREPAYMENT_CONVENTION: send PSA or CPR'));
+    }
+    if (!decimalSet(prepayment === null || prepayment === void 0 ? void 0 : prepayment.getSpeed()))
+        out.push((0, errors_1.violation)('mbs.prepayment.speed', id, 'speed is required'));
+    const source = (_b = prepayment === null || prepayment === void 0 ? void 0 : prepayment.getSource()) !== null && _b !== void 0 ? _b : product_inputs_pb_1.PrepaymentSourceProto.UNKNOWN_PREPAYMENT_SOURCE;
+    if (source === product_inputs_pb_1.PrepaymentSourceProto.UNKNOWN_PREPAYMENT_SOURCE) {
+        out.push((0, errors_1.violation)('mbs.prepayment.source', id, 'source is UNKNOWN_PREPAYMENT_SOURCE: send DERIVED or USER'));
+    }
+    if (!decimalSet(mbs.getPassThroughRate())) {
+        out.push((0, errors_1.violation)('mbs.pass_through_rate', id, 'pass_through_rate is required'));
+    }
+    if (!mbs.hasPaymentDelayDays()) {
+        out.push((0, errors_1.violation)('mbs.payment_delay_days', id, 'payment_delay_days is required'));
+    }
+    else if (mbs.getPaymentDelayDays() < 0) {
+        out.push((0, errors_1.violation)('mbs.payment_delay_days', id, `payment_delay_days must not be negative, got ${mbs.getPaymentDelayDays()}`));
+    }
+    if (mbs.getProgram() === mbs_program_pb_1.MbsProgramProto.UNKNOWN_MBS_PROGRAM) {
+        out.push((0, errors_1.violation)('mbs.program', id, 'program is required: UNKNOWN_MBS_PROGRAM is invalid'));
+    }
+    if (!decimalSet(mbs.getCleanPrice()) && !decimalSet(mbs.getModelYield())) {
+        out.push((0, errors_1.violation)('mbs.model_yield', id, 'a clean_price or a model_yield is required'));
+    }
+    return out;
+}
 /** The set input type's name and message, or [undefined, undefined] when none is set. */
 function inputTypeOf(input) {
     switch (input.getInputCase()) {
@@ -421,10 +521,16 @@ function inputTypeOf(input) {
     }
 }
 /** The ProductInput input type field (and MarketData field) that holds each kind. */
-const FIELD_OF = { CPI_U: 'cpi', FRN_FIXINGS: 'fixings', FRN_CURVE: 'curve' };
-/** Whether `input` holds `kind`. A cpi with neither readings nor reference_cpi does not count. */
+const FIELD_OF = {
+    CPI_U: 'cpi', FRN_FIXINGS: 'fixings', FRN_CURVE: 'curve', MBS_POOL_HISTORY: 'history', PREPAYMENT_ASSUMPTION: 'prepayment',
+};
+/**
+ * Whether `input` holds `kind`. A cpi with neither readings nor reference_cpi
+ * does not count. A set prepayment counts, valid or not: checkProductInput then
+ * checks its fields (LM-590).
+ */
 function has(input, kind) {
-    var _a, _b, _c, _d, _e;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j;
     switch (kind) {
         case 'CPI_U': {
             const cpi = (_a = input.getTips()) === null || _a === void 0 ? void 0 : _a.getCpi();
@@ -432,6 +538,8 @@ function has(input, kind) {
         }
         case 'FRN_FIXINGS': return ((_c = (_b = input.getFrn()) === null || _b === void 0 ? void 0 : _b.getFixingsList().length) !== null && _c !== void 0 ? _c : 0) > 0;
         case 'FRN_CURVE': return (_e = (_d = input.getFrn()) === null || _d === void 0 ? void 0 : _d.hasCurve()) !== null && _e !== void 0 ? _e : false;
+        case 'MBS_POOL_HISTORY': return ((_g = (_f = input.getMbs()) === null || _f === void 0 ? void 0 : _f.getHistoryList().length) !== null && _g !== void 0 ? _g : 0) > 0;
+        case 'PREPAYMENT_ASSUMPTION': return (_j = (_h = input.getMbs()) === null || _h === void 0 ? void 0 : _h.hasPrepayment()) !== null && _j !== void 0 ? _j : false;
     }
 }
 function uuidOf(security) {

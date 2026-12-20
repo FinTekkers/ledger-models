@@ -143,6 +143,7 @@ fn pre_lm529_answers_are_unchanged() {
         // LM-551 adds YIELD_TO_WORST and YIELD_TO_NEXT_CALL; see call_yield_measures_supported_for_credit_bond.
         // LM-585 adds REALIZED_PROFIT_LOSS; see realized_profit_loss_not_implemented_where_profit_loss_applies.
         // LM-584 adds Z_SPREAD, G_SPREAD and CS01; see credit_spreads_not_implemented_on_the_three_leaves.
+        // LM-590 adds WEIGHTED_AVERAGE_LIFE; see weighted_average_life_not_implemented_for_mbs_only.
         let added = [
             MeasureProto::TaxProfitLoss,
             MeasureProto::YieldToWorst,
@@ -151,6 +152,7 @@ fn pre_lm529_answers_are_unchanged() {
             MeasureProto::ZSpread,
             MeasureProto::GSpread,
             MeasureProto::Cs01,
+            MeasureProto::WeightedAverageLife,
         ];
         let measures = all_measures().into_iter().filter(|m| !added.contains(m)).count();
         assert_eq!(row.len(), measures, "{product}");
@@ -354,7 +356,8 @@ fn credit_spread_numbers_leave_existing_values_and_31_alone() {
         assert_eq!(measure.as_str_name(), name, "{number}");
     }
     assert_eq!(MeasureProto::from_i32(31), None);
-    assert_eq!(all_measures().len(), PRE_LM584.len() + CREDIT_SPREADS.len());
+    // LM-590 adds WEIGHTED_AVERAGE_LIFE = 39 after them.
+    assert_eq!(all_measures().len(), PRE_LM584.len() + CREDIT_SPREADS.len() + 1);
 }
 
 /// LM-584 metric 3: no catalog entry covers CONVERTIBLE_BOND or COCO through
@@ -400,5 +403,20 @@ fn credit_spreads_not_implemented_on_the_three_leaves() {
             };
             assert_eq!(measure_support(measure, product), Ok(expected), "{} {leaf}", measure.as_str_name());
         }
+    }
+}
+
+/// LM-590: listed for MORTGAGE_BACKED with implemented false; never a bullet value.
+#[test]
+fn weighted_average_life_not_implemented_for_mbs_only() {
+    assert_eq!(MeasureProto::WeightedAverageLife as i32, 39);
+    for leaf in leaves() {
+        let product = ProductTypeProto::from_str_name(&leaf).unwrap_or_else(|| panic!("{leaf}"));
+        let expected = if leaf == "MORTGAGE_BACKED" {
+            MeasureSupport::NotImplemented
+        } else {
+            MeasureSupport::NotApplicable
+        };
+        assert_eq!(measure_support(MeasureProto::WeightedAverageLife, product), Ok(expected), "{leaf}");
     }
 }

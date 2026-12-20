@@ -1,5 +1,5 @@
 {
-  "_doc": "applies_to lists the products a measure covers. Each entry is a ProductTypeProto name (e.g. TIPS, TREASURY_FRN) or a node name from ../hierarchy.json (e.g. BOND, STOCK, CASH_INSTRUMENT), which covers every product type under it. computed_by says where a measure's value comes from: input (supplied by the caller, not computed), ledger-service or valuation-service. The UNKNOWN_MEASURE sentinel has computed_by null. depends_on lists what a measure is computed from: other measure names from this catalog, plus these inputs: TAX_LOTS (the position's tax lots), SECURITY_TERMS (the security's terms and conditions), CPI_U (the CPI-U index series), BILL_FIXINGS (T-bill auction fixings), YIELD_CURVE (the discount curve) and TREASURY_PRICES (Treasury market prices). It is empty for an input.",
+  "_doc": "applies_to lists the products a measure covers. Each entry is a ProductTypeProto name (e.g. TIPS, TREASURY_FRN) or a node name from ../hierarchy.json (e.g. BOND, STOCK, CASH_INSTRUMENT), which covers every product type under it. computed_by says where a measure's value comes from: input (supplied by the caller, not computed), ledger-service or valuation-service. The UNKNOWN_MEASURE sentinel has computed_by null. depends_on lists what a measure is computed from: other measure names from this catalog, plus these inputs: TAX_LOTS (the position's tax lots), SECURITY_TERMS (the security's terms and conditions), CPI_U (the CPI-U index series), BILL_FIXINGS (T-bill auction fixings), YIELD_CURVE (the discount curve), TREASURY_PRICES (Treasury market prices), MBS_POOL_HISTORY (an MBS pool's month-by-month history, MbsInput.history) and PREPAYMENT_ASSUMPTION (the prepayment speed, MbsInput.prepayment). It is empty for an input.",
   "schema_version": "1.0",
   "measures": [
     {
@@ -735,6 +735,24 @@
       "implemented": false,
       "computed_by": "valuation-service",
       "depends_on": ["DIRTY_PRICE", "TREASURY_PRICES"]
+    },
+    {
+      "name": "WEIGHTED_AVERAGE_LIFE",
+      "enum_value": 39,
+      "display_name": "Weighted Average Life",
+      "description": "The principal-weighted average time, in years, until an agency MBS pool's principal is returned, projected at the pool's prepayment assumption.",
+      "formula": "WAL = Σ t_i × P_i / Σ P_i, where P_i is the principal paid in month i (scheduled plus prepaid) projected at MbsInput.prepayment, and t_i is ACT/365 years from the settlement date to payment date i, including MbsInput.payment_delay_days. See MeasureProto.WEIGHTED_AVERAGE_LIFE in measure.proto (the spec).",
+      "units": "Years",
+      "category": "risk",
+      "applies_to": ["MORTGAGE_BACKED"],
+      "model_assumptions": [
+        "Projected at MbsInput.prepayment (PSA by default convention, or CPR); it overrides MbsExtensionProto.psa_speed",
+        "Inputs: MbsInput.history, MbsInput.prepayment and the MbsInput terms; a missing one fails with INVALID_ARGUMENT naming the field",
+        "Never a fallback to bullet maturity: absent until the MBS engine ships (VS-71)"
+      ],
+      "implemented": false,
+      "computed_by": "valuation-service",
+      "depends_on": ["SECURITY_TERMS", "MBS_POOL_HISTORY", "PREPAYMENT_ASSUMPTION"]
     }
   ]
 }

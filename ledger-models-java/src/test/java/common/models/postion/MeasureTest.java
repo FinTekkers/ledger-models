@@ -109,7 +109,17 @@ class MeasureTest {
         }
         assertNull(MeasureProto.forNumber(31));
         assertTrue(MeasureProto.getDescriptor().isReservedNumber(31));
-        assertNull(MeasureProto.forNumber(39));
+        // LM-590 appended WEIGHTED_AVERAGE_LIFE = 39 after these.
+        assertEquals(MeasureProto.WEIGHTED_AVERAGE_LIFE, MeasureProto.forNumber(39));
+        assertNull(MeasureProto.forNumber(40));
+    }
+
+    @Test
+    void weightedAverageLifeResolvesFromProtoAndPointsToTheSpec() {
+        // LM-590 metric 1: WEIGHTED_AVERAGE_LIFE is a measure.
+        assertEquals(39, MeasureProto.WEIGHTED_AVERAGE_LIFE.getNumber());
+        Measure measure = Measure.valueOf("WEIGHTED_AVERAGE_LIFE");
+        assertTrue(measure.getDescription().contains("See MeasureProto.WEIGHTED_AVERAGE_LIFE"));
     }
 
     @Test

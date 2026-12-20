@@ -1,5 +1,6 @@
 from fintekkers.models.portfolio import amortisation_elections_pb2 as _amortisation_elections_pb2
 from fintekkers.models.position import tax_lot_pb2 as _tax_lot_pb2
+from fintekkers.models.security import mbs_program_pb2 as _mbs_program_pb2
 from fintekkers.models.security import security_pb2 as _security_pb2
 from fintekkers.models.security.index import index_type_pb2 as _index_type_pb2
 from fintekkers.models.util import decimal_value_pb2 as _decimal_value_pb2
@@ -17,8 +18,26 @@ class YieldConventionProto(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
     __slots__ = ()
     COMPOUNDED: _ClassVar[YieldConventionProto]
     STREET: _ClassVar[YieldConventionProto]
+
+class PrepaymentConventionProto(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
+    __slots__ = ()
+    UNKNOWN_PREPAYMENT_CONVENTION: _ClassVar[PrepaymentConventionProto]
+    PSA: _ClassVar[PrepaymentConventionProto]
+    CPR: _ClassVar[PrepaymentConventionProto]
+
+class PrepaymentSourceProto(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
+    __slots__ = ()
+    UNKNOWN_PREPAYMENT_SOURCE: _ClassVar[PrepaymentSourceProto]
+    DERIVED: _ClassVar[PrepaymentSourceProto]
+    USER: _ClassVar[PrepaymentSourceProto]
 COMPOUNDED: YieldConventionProto
 STREET: YieldConventionProto
+UNKNOWN_PREPAYMENT_CONVENTION: PrepaymentConventionProto
+PSA: PrepaymentConventionProto
+CPR: PrepaymentConventionProto
+UNKNOWN_PREPAYMENT_SOURCE: PrepaymentSourceProto
+DERIVED: PrepaymentSourceProto
+USER: PrepaymentSourceProto
 
 class ProductInput(_message.Message):
     __slots__ = ("bond", "tips", "frn", "mbs", "equity", "cash")
@@ -129,14 +148,48 @@ class ReferenceRateFixingProto(_message.Message):
     def __init__(self, index: _Optional[_Union[_index_type_pb2.IndexTypeProto, str]] = ..., fixing_date: _Optional[_Union[_local_date_pb2.LocalDateProto, _Mapping]] = ..., rate: _Optional[_Union[_decimal_value_pb2.DecimalValueProto, _Mapping]] = ..., bill_maturity_date: _Optional[_Union[_local_date_pb2.LocalDateProto, _Mapping]] = ..., bill_issue_date: _Optional[_Union[_local_date_pb2.LocalDateProto, _Mapping]] = ...) -> None: ...
 
 class MbsInput(_message.Message):
-    __slots__ = ("security", "clean_price", "cost_basis")
+    __slots__ = ("security", "clean_price", "history", "prepayment", "pass_through_rate", "payment_delay_days", "program", "model_yield", "cost_basis")
     SECURITY_FIELD_NUMBER: _ClassVar[int]
     CLEAN_PRICE_FIELD_NUMBER: _ClassVar[int]
+    HISTORY_FIELD_NUMBER: _ClassVar[int]
+    PREPAYMENT_FIELD_NUMBER: _ClassVar[int]
+    PASS_THROUGH_RATE_FIELD_NUMBER: _ClassVar[int]
+    PAYMENT_DELAY_DAYS_FIELD_NUMBER: _ClassVar[int]
+    PROGRAM_FIELD_NUMBER: _ClassVar[int]
+    MODEL_YIELD_FIELD_NUMBER: _ClassVar[int]
     COST_BASIS_FIELD_NUMBER: _ClassVar[int]
     security: _security_pb2.SecurityProto
     clean_price: _decimal_value_pb2.DecimalValueProto
+    history: _containers.RepeatedCompositeFieldContainer[PoolMonthProto]
+    prepayment: PrepaymentAssumptionProto
+    pass_through_rate: _decimal_value_pb2.DecimalValueProto
+    payment_delay_days: int
+    program: _mbs_program_pb2.MbsProgramProto
+    model_yield: _decimal_value_pb2.DecimalValueProto
     cost_basis: CostBasisInput
-    def __init__(self, security: _Optional[_Union[_security_pb2.SecurityProto, _Mapping]] = ..., clean_price: _Optional[_Union[_decimal_value_pb2.DecimalValueProto, _Mapping]] = ..., cost_basis: _Optional[_Union[CostBasisInput, _Mapping]] = ...) -> None: ...
+    def __init__(self, security: _Optional[_Union[_security_pb2.SecurityProto, _Mapping]] = ..., clean_price: _Optional[_Union[_decimal_value_pb2.DecimalValueProto, _Mapping]] = ..., history: _Optional[_Iterable[_Union[PoolMonthProto, _Mapping]]] = ..., prepayment: _Optional[_Union[PrepaymentAssumptionProto, _Mapping]] = ..., pass_through_rate: _Optional[_Union[_decimal_value_pb2.DecimalValueProto, _Mapping]] = ..., payment_delay_days: _Optional[int] = ..., program: _Optional[_Union[_mbs_program_pb2.MbsProgramProto, str]] = ..., model_yield: _Optional[_Union[_decimal_value_pb2.DecimalValueProto, _Mapping]] = ..., cost_basis: _Optional[_Union[CostBasisInput, _Mapping]] = ...) -> None: ...
+
+class PoolMonthProto(_message.Message):
+    __slots__ = ("month", "factor", "cpr", "wala")
+    MONTH_FIELD_NUMBER: _ClassVar[int]
+    FACTOR_FIELD_NUMBER: _ClassVar[int]
+    CPR_FIELD_NUMBER: _ClassVar[int]
+    WALA_FIELD_NUMBER: _ClassVar[int]
+    month: _local_date_pb2.LocalDateProto
+    factor: _decimal_value_pb2.DecimalValueProto
+    cpr: _decimal_value_pb2.DecimalValueProto
+    wala: int
+    def __init__(self, month: _Optional[_Union[_local_date_pb2.LocalDateProto, _Mapping]] = ..., factor: _Optional[_Union[_decimal_value_pb2.DecimalValueProto, _Mapping]] = ..., cpr: _Optional[_Union[_decimal_value_pb2.DecimalValueProto, _Mapping]] = ..., wala: _Optional[int] = ...) -> None: ...
+
+class PrepaymentAssumptionProto(_message.Message):
+    __slots__ = ("convention", "speed", "source")
+    CONVENTION_FIELD_NUMBER: _ClassVar[int]
+    SPEED_FIELD_NUMBER: _ClassVar[int]
+    SOURCE_FIELD_NUMBER: _ClassVar[int]
+    convention: PrepaymentConventionProto
+    speed: _decimal_value_pb2.DecimalValueProto
+    source: PrepaymentSourceProto
+    def __init__(self, convention: _Optional[_Union[PrepaymentConventionProto, str]] = ..., speed: _Optional[_Union[_decimal_value_pb2.DecimalValueProto, _Mapping]] = ..., source: _Optional[_Union[PrepaymentSourceProto, str]] = ...) -> None: ...
 
 class EquityInput(_message.Message):
     __slots__ = ("security", "unit_price")

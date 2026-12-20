@@ -44,4 +44,5 @@ export enum MeasureProto {
     Z_SPREAD = 36,
     G_SPREAD = 37,
     CS01 = 38,
+    WEIGHTED_AVERAGE_LIFE = 39,
 }

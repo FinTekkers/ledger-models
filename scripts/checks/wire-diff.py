@@ -747,6 +747,28 @@ def lm591(key: str, old, new, head: dict) -> bool:
     return old is None and key in LM591 and new == LM591[key]
 
 
+LM590_SPEC = json.loads((REPO / "test-fixtures/field-changes/lm-590.json").read_text())
+LM590 = {
+    **{f"message {m}": "message" for m in LM590_SPEC["added_messages"]},
+    **{f"field {f['message']} = {f['number']}": f"{'repeated ' if f.get('repeated') else ''}{f['type']} {f['name']}"
+       for f in LM590_SPEC["added"]},
+    **{f"enum {e['enum']}": "enum" for e in LM590_SPEC["added_enums"]},
+    **{f"value {e['enum']} = {v['number']}": v["name"] for e in LM590_SPEC["added_enums"] for v in e["values"]},
+    **{f"value {v['enum']} = {v['number']}": v["name"] for v in LM590_SPEC["added_values"]},
+}
+
+
+def lm590(key: str, old, new, head: dict) -> bool:
+    """LM-590: MbsInput history = 10, prepayment = 11, pass_through_rate = 12,
+    payment_delay_days = 13, program = 14 and model_yield = 15, messages
+    PoolMonthProto and PrepaymentAssumptionProto, enums
+    PrepaymentConventionProto and PrepaymentSourceProto, and MeasureProto
+    WEIGHTED_AVERAGE_LIFE = 39 added. Additions of exactly these only;
+    MbsInput 1, 2 and 20 and every MbsExtensionProto field (wac = 3 stays a
+    decimal fraction) keep their numbers, names and types."""
+    return old is None and key in LM590 and new == LM590[key]
+
+
 LM587_SPEC = json.loads((REPO / "test-fixtures/field-changes/lm-587.json").read_text())
 LM587 = {
     **{f"message {m}": "message" for m in LM587_SPEC["added_messages"]},
@@ -771,7 +793,7 @@ def lm587(key: str, old, new, head: dict) -> bool:
 ALLOWED = [lm318, lm332, lm343, lm348, lm349, lm344, lm365, lm367, lm364, lm382, lm389, lm395, lm408, lm412, lm411,
            lm433, lm465, lm477, lm484, lm491, lm498, lm508, lm509, lm514,
            lm522, lm529, lm531, lm532, lm536, lm540, lm520, lm551, lm574, lm585, lm584,
-           lm588, lm591, lm587]
+           lm588, lm591, lm587, lm590]
 
 
 def main() -> int:

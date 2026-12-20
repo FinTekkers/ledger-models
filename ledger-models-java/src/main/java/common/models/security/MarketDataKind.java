@@ -12,5 +12,9 @@ public enum MarketDataKind {
     /** Reference-rate fixings for a floating coupon. */
     FRN_FIXINGS,
     /** Forward curve for projecting floating coupons. */
-    FRN_CURVE
+    FRN_CURVE,
+    /** An MBS pool's month-by-month history, {@code MbsInput.history} (LM-590). */
+    MBS_POOL_HISTORY,
+    /** An MBS pool's prepayment speed, {@code MbsInput.prepayment} (LM-590). */
+    PREPAYMENT_ASSUMPTION
 }

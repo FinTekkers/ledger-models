@@ -14,6 +14,7 @@ pub mod mortgage_backed_security;
 pub mod portfolio;
 pub mod position;
 pub mod position_filter_parser;
+pub mod prepayment;
 pub mod price;
 pub mod price_selection;
 pub mod principal_paydown;
