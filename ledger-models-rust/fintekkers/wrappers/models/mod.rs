@@ -14,6 +14,7 @@ pub mod position;
 pub mod position_filter_parser;
 pub mod price;
 pub mod price_selection;
+pub mod principal_paydown;
 pub mod product_hierarchy;
 pub mod product_inputs;
 pub mod raw_datamodel_object;

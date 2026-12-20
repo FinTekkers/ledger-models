@@ -20,9 +20,11 @@ measures with `implemented: false` until valuation-service computes them.
 
 ## Decision: enum values
 
-`MeasureProto` gains `Z_SPREAD = 35`, `G_SPREAD = 36` and `CS01 = 37`,
-appended after `YIELD_TO_NEXT_CALL = 34`. No existing value changes, and
-`31` stays reserved (LM-514). The wire change
+`MeasureProto` gains `Z_SPREAD = 36`, `G_SPREAD = 37` and `CS01 = 38`,
+appended after `REALIZED_PROFIT_LOSS = 35`. LM-585 merged first and took
+`35`, the number this item was planned with; a released number is never
+moved, so these three take the next free numbers. No existing value changes,
+and `31` stays reserved (LM-514). The wire change
 is these three values only; `wire-diff.py` rule `lm584` allows exactly them.
 `YIELD_TO_MATURITY`, `DV01`, `DISCOUNT_MARGIN` and `SPREAD_DURATION` keep
 their meaning and values.

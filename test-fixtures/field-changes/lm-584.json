@@ -1,11 +1,11 @@
 {
   "item": "LM-584",
-  "note": "Additions only. MeasureProto Z_SPREAD = 35, G_SPREAD = 36 and CS01 = 37 (31 stays reserved). No new or renumbered field on SecurityBasedCurveInput or BondInput: their changes are comments only.",
+  "note": "Additions only. MeasureProto Z_SPREAD = 36, G_SPREAD = 37 and CS01 = 38 (31 stays reserved; 35 is LM-585's REALIZED_PROFIT_LOSS). No new or renumbered field on SecurityBasedCurveInput or BondInput: their changes are comments only.",
   "added_messages": [],
   "added": [],
   "added_values": [
-    {"enum": ".fintekkers.models.position.MeasureProto", "number": 35, "name": "Z_SPREAD"},
-    {"enum": ".fintekkers.models.position.MeasureProto", "number": 36, "name": "G_SPREAD"},
-    {"enum": ".fintekkers.models.position.MeasureProto", "number": 37, "name": "CS01"}
+    {"enum": ".fintekkers.models.position.MeasureProto", "number": 36, "name": "Z_SPREAD"},
+    {"enum": ".fintekkers.models.position.MeasureProto", "number": 37, "name": "G_SPREAD"},
+    {"enum": ".fintekkers.models.position.MeasureProto", "number": 38, "name": "CS01"}
   ]
 }

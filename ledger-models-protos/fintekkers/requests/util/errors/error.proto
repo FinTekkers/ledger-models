@@ -2,6 +2,7 @@ syntax = "proto3";
 
 package fintekkers.requests.util.errors;
 
+import "fintekkers/models/position/measure.proto";
 import "fintekkers/requests/util/errors/message.proto";
 import "fintekkers/requests/util/errors/field_violation.proto";
 
@@ -25,6 +26,31 @@ enum ErrorCode {
   // call_yields holds only the maturity entry.
   // Z_SPREAD, G_SPREAD and CS01 use the maturity flows (LM-584).
   NO_CALL_AFTER_SETTLEMENT = 3;
+  // LM-585 (4 to 8): P&L warnings on position responses
+  // (QueryPositionResponseProto.errors_or_warnings.warnings). Each such
+  // WarningProto sets position_warning: the position and the measure it is
+  // about, one warning per position and measure. See docs/adr/pnl_contract.md.
+  //
+  // On WarningProto (LM-585), position responses: the price used
+  // (PositionProto.price_used) is for a business date before the valuation
+  // date. The values are kept, not absent: the P&L measures are computed at
+  // that price and price_used says which.
+  STALE_PRICE = 4;
+  // On WarningProto (LM-585), position responses: no price was found. The
+  // market-value-based measures (PROFIT_LOSS, PROFIT_LOSS_PERCENT) are
+  // absent, never 0, and price_used is unset.
+  NO_PRICE = 5;
+  // On WarningProto (LM-585), position responses: the cost is zero.
+  // PROFIT_LOSS_PERCENT is absent (no division by zero); PROFIT_LOSS keeps
+  // its value.
+  ZERO_COST = 6;
+  // On WarningProto (LM-585), position responses: the measure is not defined
+  // in the requested view, e.g. REALIZED_PROFIT_LOSS in the TAX_LOT view.
+  // The measure is absent.
+  UNSUPPORTED_IN_VIEW = 7;
+  // On WarningProto (LM-585), position responses: a CPI-U month a TIPS
+  // measure needs is missing. That measure is absent.
+  TIPS_NO_CPI = 8;
   //TO THINK ABOUT
 }
 
@@ -46,4 +72,20 @@ message ErrorProto {
 message WarningProto {
   ErrorCode code = 1;
   Message detail = 2;
+
+  //LM-585: the position and measure this warning is about. Unset on warnings
+  //that are not about one position's measure, and on warnings written before
+  //LM-585.
+  PositionWarningProto position_warning = 3;
+}
+
+//LM-585: which position and which measure a WarningProto is about.
+message PositionWarningProto {
+  //Zero-based index into QueryPositionResponseProto.positions of the same
+  //streamed response message only. It is not stable across messages:
+  //consumers must not carry it to another message of the stream.
+  int32 position_index = 1;
+  //The measure the warning is about: absent for NO_PRICE, ZERO_COST,
+  //UNSUPPORTED_IN_VIEW and TIPS_NO_CPI, kept for STALE_PRICE.
+  fintekkers.models.position.MeasureProto measure = 2;
 }

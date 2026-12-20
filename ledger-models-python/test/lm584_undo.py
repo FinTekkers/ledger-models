@@ -1,13 +1,14 @@
 """Undo LM-584 for earlier items' freeze tests.
 
-LM-584 adds MeasureProto.Z_SPREAD = 35, G_SPREAD = 36 and CS01 = 37 (their
+LM-584 adds MeasureProto.Z_SPREAD = 36, G_SPREAD = 37 and CS01 = 38 (their
 measure.proto blocks and catalog entries). Earlier items freeze measure.proto,
 the catalogs and the MeasureProto values; their tests drop the LM-584
-additions and then run their own check unchanged. lm581_undo applies this
-first, and every earlier undo reaches lm581_undo, so it can run twice on one
-text: a block already dropped is left alone. test_lm584_credit_spreads.py
-checks that the undo gives back main's measure.proto and catalogs byte for
-byte (test-fixtures/catalog/lm-584-before.json, main at 2072cdb7).
+additions and then run their own check unchanged. lm585_undo applies this
+first, and every earlier undo reaches lm585_undo (through lm581_undo), so it
+can run twice on one text: a block already dropped is left alone.
+test_lm584_credit_spreads.py checks that the undo gives back main's
+measure.proto and catalogs byte for byte
+(test-fixtures/catalog/lm-584-before.json, main at 33592d96, after LM-585).
 """
 import copy
 import json

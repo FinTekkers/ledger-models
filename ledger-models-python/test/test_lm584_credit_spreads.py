@@ -1,8 +1,8 @@
-"""LM-584: Z_SPREAD = 35, G_SPREAD = 36 and CS01 = 37, and their catalog
-entries. ledger-models only carries the contract; valuation-service computes
+"""LM-584: Z_SPREAD = 36, G_SPREAD = 37 and CS01 = 38, and their catalog
+entries (LM-585 merged first and took 35 for REALIZED_PROFIT_LOSS). ledger-models only carries the contract; valuation-service computes
 the measures, so every entry is implemented: false.
 
-- Metric 1: the three numbers; every value 1-34 keeps its number and name;
+- Metric 1: the three numbers; every value 1-35 keeps its number and name;
   31 maps to no name and stays reserved (LM-514 guards its reserved name).
 - Metric 2: each entry once, applies_to exactly CORP_BOND, MUNI_BOND and
   AGENCY, implemented false, depends_on exactly DIRTY_PRICE and
@@ -42,7 +42,7 @@ MIRRORS = [
 CATALOGS = [SOURCE, *MIRRORS]
 CATALOG_IDS = [str(p.relative_to(REPO_ROOT)) for p in CATALOGS]
 
-NEW = {"Z_SPREAD": 35, "G_SPREAD": 36, "CS01": 37}
+NEW = {"Z_SPREAD": 36, "G_SPREAD": 37, "CS01": 38}
 # Every MeasureProto value before LM-584, by number (31 is reserved).
 EXISTING = {
     0: "UNKNOWN_MEASURE", 1: "DIRECTED_QUANTITY", 2: "MARKET_VALUE", 3: "UNADJUSTED_COST_BASIS",
@@ -52,7 +52,7 @@ EXISTING = {
     18: "PROFIT_LOSS", 19: "PROFIT_LOSS_PERCENT", 20: "ACCRUED_INTEREST", 21: "CONVEXITY", 22: "DIRTY_PRICE",
     23: "CLEAN_PRICE", 24: "MODIFIED_DURATION", 25: "DV01", 26: "DISCOUNT_YIELD", 27: "BOND_EQUIVALENT_YIELD",
     28: "REFERENCE_CPI", 29: "INDEX_RATIO", 30: "INFLATION_COMPENSATION", 32: "TAX_PROFIT_LOSS",
-    33: "YIELD_TO_WORST", 34: "YIELD_TO_NEXT_CALL",
+    33: "YIELD_TO_WORST", 34: "YIELD_TO_NEXT_CALL", 35: "REALIZED_PROFIT_LOSS",
 }
 LEAVES = ["CORP_BOND", "MUNI_BOND", "AGENCY"]
 CATEGORY = {"Z_SPREAD": "yield", "G_SPREAD": "yield", "CS01": "risk"}
@@ -70,7 +70,7 @@ def _entries(path: Path) -> dict:
 
 # ---------- metric 1: the enum values ----------
 
-def test_new_values_are_35_36_37():
+def test_new_values_are_36_37_38():
     for name, number in NEW.items():
         assert MeasureProto.Value(name) == number, name
         assert MeasureProto.Name(number) == name
@@ -183,9 +183,11 @@ def test_wire_diff_rejects_a_new_curve_or_bond_input_field():
 
 
 def test_wire_diff_rejects_a_renumbered_value():
-    # Z_SPREAD at 38 instead of 35, and DV01 moved off 25.
-    assert not _allowed(f"value {MEASURE} = 38", None, "Z_SPREAD")
+    # Z_SPREAD at 39 instead of 36, G_SPREAD on REALIZED_PROFIT_LOSS's 35,
+    # and DV01 moved off 25.
+    assert not _allowed(f"value {MEASURE} = 39", None, "Z_SPREAD")
     assert not _allowed(f"value {MEASURE} = 35", None, "G_SPREAD")
+    assert not _allowed(f"value {MEASURE} = 35", "REALIZED_PROFIT_LOSS", "Z_SPREAD")
     assert not _allowed(f"value {MEASURE} = 25", "DV01", None)
     assert not _allowed(f"value {MEASURE} = 25", "DV01", "Z_SPREAD")
     # 31 stays reserved: never a value again.

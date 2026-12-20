@@ -141,11 +141,13 @@ fn pre_lm529_answers_are_unchanged() {
         let row = row.as_object().expect("row");
         // LM-540 adds TAX_PROFIT_LOSS after the snapshot; see tax_profit_loss_matches_adjusted_cost_basis.
         // LM-551 adds YIELD_TO_WORST and YIELD_TO_NEXT_CALL; see call_yield_measures_supported_for_credit_bond.
+        // LM-585 adds REALIZED_PROFIT_LOSS; see realized_profit_loss_not_implemented_where_profit_loss_applies.
         // LM-584 adds Z_SPREAD, G_SPREAD and CS01; see credit_spreads_not_implemented_on_the_three_leaves.
         let added = [
             MeasureProto::TaxProfitLoss,
             MeasureProto::YieldToWorst,
             MeasureProto::YieldToNextCall,
+            MeasureProto::RealizedProfitLoss,
             MeasureProto::ZSpread,
             MeasureProto::GSpread,
             MeasureProto::Cs01,
@@ -295,14 +297,39 @@ fn call_yield_measures_supported_for_credit_bond() {
     }
 }
 
-// ---------- LM-584: Z_SPREAD (35), G_SPREAD (36) and CS01 (37) ----------
+// ---------- LM-585: REALIZED_PROFIT_LOSS is specified, not yet implemented ----------
+
+/// NotImplemented on every leaf PROFIT_LOSS applies to (it ships implemented
+/// false), NotApplicable on every other leaf, a product_type error on every
+/// non-leaf.
+#[test]
+fn realized_profit_loss_not_implemented_where_profit_loss_applies() {
+    let leaves = leaves();
+    let mut not_implemented = HashSet::new();
+    for product in all_product_types() {
+        let name = product.as_str_name();
+        let actual = measure_support(MeasureProto::RealizedProfitLoss, product);
+        if !leaves.contains(name) {
+            assert_product_type_error(actual, name);
+        } else if measure_support(MeasureProto::ProfitLoss, product) == Ok(MeasureSupport::Supported) {
+            assert_eq!(actual, Ok(MeasureSupport::NotImplemented), "{name}");
+            not_implemented.insert(name);
+        } else {
+            assert_eq!(actual, Ok(MeasureSupport::NotApplicable), "{name}");
+        }
+    }
+    assert!(!not_implemented.is_empty(), "no product type is NotImplemented");
+}
+
+// ---------- LM-584: Z_SPREAD (36), G_SPREAD (37) and CS01 (38) ----------
 
 const CREDIT_SPREADS: [(MeasureProto, i32); 3] =
-    [(MeasureProto::ZSpread, 35), (MeasureProto::GSpread, 36), (MeasureProto::Cs01, 37)];
+    [(MeasureProto::ZSpread, 36), (MeasureProto::GSpread, 37), (MeasureProto::Cs01, 38)];
 const CREDIT_SPREAD_LEAVES: [&str; 3] = ["CORP_BOND", "MUNI_BOND", "AGENCY"];
 
-/// Every MeasureProto value before LM-584, by number (31 is reserved).
-const PRE_LM584: [(i32, &str); 33] = [
+/// Every MeasureProto value before LM-584, by number (31 is reserved; LM-585
+/// merged first and took 35).
+const PRE_LM584: [(i32, &str); 34] = [
     (0, "UNKNOWN_MEASURE"), (1, "DIRECTED_QUANTITY"), (2, "MARKET_VALUE"), (3, "UNADJUSTED_COST_BASIS"),
     (4, "ADJUSTED_COST_BASIS"), (5, "CURRENT_YIELD"), (7, "YIELD_TO_MATURITY"), (8, "MACAULAY_DURATION"),
     (9, "PRESENT_VALUE"), (10, "REAL_YIELD"), (11, "INFLATION_ADJUSTED_PRINCIPAL"), (12, "PRESENT_VALUE_CASHFLOWS"),
@@ -311,9 +338,10 @@ const PRE_LM584: [(i32, &str); 33] = [
     (22, "DIRTY_PRICE"), (23, "CLEAN_PRICE"), (24, "MODIFIED_DURATION"), (25, "DV01"), (26, "DISCOUNT_YIELD"),
     (27, "BOND_EQUIVALENT_YIELD"), (28, "REFERENCE_CPI"), (29, "INDEX_RATIO"), (30, "INFLATION_COMPENSATION"),
     (32, "TAX_PROFIT_LOSS"), (33, "YIELD_TO_WORST"), (34, "YIELD_TO_NEXT_CALL"),
+    (35, "REALIZED_PROFIT_LOSS"),
 ];
 
-/// LM-584 metric 1: Z_SPREAD = 35, G_SPREAD = 36 and CS01 = 37; every value
+/// LM-584 metric 1: Z_SPREAD = 36, G_SPREAD = 37 and CS01 = 38; every value
 /// before them keeps its number and name, and 31 maps to no value.
 #[test]
 fn credit_spread_numbers_leave_existing_values_and_31_alone() {

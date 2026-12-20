@@ -153,6 +153,9 @@ public enum Measure {
     YIELD_TO_NEXT_CALL("Callable bond: the yield to the first non-make-whole call after settlement. " +
             "See MeasureProto.YIELD_TO_NEXT_CALL for the spec; computed by valuation-service. CREDIT_BOND."),
 
+    REALIZED_PROFIT_LOSS("Realised gain or loss on a position's sales, clean FIFO. " +
+            "See MeasureProto.REALIZED_PROFIT_LOSS for the spec; computed by ledger-service."),
+
     Z_SPREAD("The constant spread over the Treasury zero curve that reprices the workout flows to the dirty price. " +
             "See MeasureProto.Z_SPREAD for the spec; computed by valuation-service. CORP_BOND, MUNI_BOND, AGENCY."),
 

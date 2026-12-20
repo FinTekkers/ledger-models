@@ -658,21 +658,58 @@ def lm574(key: str, old, new, head: dict) -> bool:
     return old is None and key in LM574 and new == LM574[key]
 
 
+LM585_SPEC = json.loads((REPO / "test-fixtures/field-changes/lm-585.json").read_text())
+LM585 = {
+    **{f"message {m}": "message" for m in LM585_SPEC["added_messages"]},
+    **{f"field {f['message']} = {f['number']}": f"{'repeated ' if f.get('repeated') else ''}{f['type']} {f['name']}"
+       for f in LM585_SPEC["added"]},
+    **{f"value {v['enum']} = {v['number']}": v["name"] for v in LM585_SPEC["added_values"]},
+}
+LM585_MEASURE = LM585_SPEC["added_measure"]
+
+
+def lm585(key: str, old, new, head: dict) -> bool:
+    """LM-585: MeasureProto REALIZED_PROFIT_LOSS, message PriceUsedProto
+    (price = 1, business_date = 2, source = 3), PositionProto.price_used = 23,
+    message PositionWarningProto (position_index = 1, measure = 2),
+    WarningProto.position_warning = 3 and ErrorCode STALE_PRICE = 4 to
+    TIPS_NO_CPI = 8 added. REALIZED_PROFIT_LOSS is matched by name: it takes
+    the next free number when LM-585 merges, so any number with no value at
+    the base (old is None) that is not reserved and that no other value
+    holds. Additions of exactly these only; every existing field and value
+    keeps its number, name and type."""
+    if old is not None:
+        return False
+    if key in LM585:
+        return new == LM585[key]
+    prefix = f"value {LM585_MEASURE['enum']} = "
+    if not key.startswith(prefix) or new != LM585_MEASURE["name"]:
+        return False
+    number = key[len(prefix):]
+    if not number.isdigit():
+        return False
+    # Enum reserved ranges are one key, "n" or "a to b" (end-inclusive).
+    reserved = f"reserved {LM585_MEASURE['enum']} = "
+    spans = [k[len(reserved):].split(" to ") for k in head if k.startswith(reserved)]
+    return not any(int(s[0]) <= int(number) <= int(s[-1]) for s in spans)
+
+
 LM584_SPEC = json.loads((REPO / "test-fixtures/field-changes/lm-584.json").read_text())
 LM584 = {f"value {v['enum']} = {v['number']}": v["name"] for v in LM584_SPEC["added_values"]}
 
 
 def lm584(key: str, old, new, head: dict) -> bool:
-    """LM-584: MeasureProto Z_SPREAD = 35, G_SPREAD = 36 and CS01 = 37 added.
-    Additions of exactly these only; 31 stays reserved, every existing value
-    keeps its number and name, and SecurityBasedCurveInput and BondInput get
-    no new or renumbered field (their changes are comments)."""
+    """LM-584: MeasureProto Z_SPREAD = 36, G_SPREAD = 37 and CS01 = 38 added
+    (LM-585 merged first and took 35). Additions of exactly these only; 31
+    stays reserved, every existing value keeps its number and name, and
+    SecurityBasedCurveInput and BondInput get no new or renumbered field
+    (their changes are comments)."""
     return old is None and key in LM584 and new == LM584[key]
 
 
 ALLOWED = [lm318, lm332, lm343, lm348, lm349, lm344, lm365, lm367, lm364, lm382, lm389, lm395, lm408, lm412, lm411,
            lm433, lm465, lm477, lm484, lm491, lm498, lm508, lm509, lm514,
-           lm522, lm529, lm531, lm532, lm536, lm540, lm520, lm551, lm574, lm584]
+           lm522, lm529, lm531, lm532, lm536, lm540, lm520, lm551, lm574, lm585, lm584]
 
 
 def main() -> int:

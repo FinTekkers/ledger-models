@@ -63,7 +63,8 @@
         "Pass-through of the input price when it is sent. Every request that succeeds today keeps its result",
         "Still fails: Neither lots nor an input price: fails as today. No open lot with open_quantity > 0 (e.g. every open lot is at zero, so they sum to zero quantity): the helper returns empty, and the valuation request turns that into a typed input error, never a divide-by-zero. Lots of +100 and -100 also sum to zero, but give the +100 lot's price",
         "Lots: cost_basis is on BondInput (incl. TBILL, STRIPS), TipsInput, FrnInput and MbsInput. Equities and cash have no lots: only the input price applies to them. Scope: this rule applies to valuation requests",
-        "It is a per-100 clean price, not the full cost: it carries no accrued interest. PROFIT_LOSS for Bond, TIPS and FRN does not use it; it uses the full cost from the lots (LM-519). Equity and cash still use it"
+        "It is a per-100 clean price, not the full cost: it carries no accrued interest. PROFIT_LOSS for Bond, TIPS and FRN does not use it; it uses the full cost from the lots (LM-519). Equity and cash still use it",
+        "Position views (LM-585): in the TAX_LOT view it is the lot's clean price (TaxLotProto.price); in the TRANSACTION view it is the quantity-weighted average over the open lots, as in the formula. Units are per product (% of par for bonds; dollar price for equities)"
       ],
       "implemented": true,
       "computed_by": "ledger-service",
@@ -340,7 +341,7 @@
     {
       "name": "PROFIT_LOSS",
       "enum_value": 18,
-      "display_name": "Profit / Loss",
+      "display_name": "Unrealized P&L",
       "description": "The profit or loss on a position relative to its cost basis.",
       "formula": "Equity and Cash: ProfitLoss = MarketValue - (UnadjustedCostBasis / d * DirectedQuantity), where d = 1 for dollar-quoted securities (equities, cash); Bond and FRN: ProfitLoss = MarketSide - CostSide, where MarketSide = MARKET_VALUE (clean_price / 100 * directed_quantity + ACCRUED_INTEREST) and CostSide = sum over the open lots i in cost_basis.lots of (price_i / 100 * face_i + AccruedInterest(S_i, face_i)); TIPS: ProfitLoss = MarketSide - CostSide, where MarketSide = clean_price / 100 * IndexRatio(valuation date) * directed_quantity + ACCRUED_INTEREST and CostSide = sum over the open lots i in TipsInput.cost_basis.lots of (price_i / 100 * IndexRatio(S_i) * face_i + AccruedInterest(S_i, face_i))",
       "units": "Dollars (or settlement currency)",
@@ -355,16 +356,17 @@
         "TIPS IndexRatio(S_i): REFERENCE_CPI's daily interpolation with S_i as the settlement date, from the CPI-U readings for months L-3 and L-2 of S_i's month L in TipsInput.cpi.readings, divided by base_cpi and rounded as REFERENCE_CPI and INDEX_RATIO are",
         "Absent (Bond, FRN and TIPS): the measure is absent, never 0, never the clean-cost fallback and, for TIPS, never the real-price fallback (the UnadjustedCostBasis formula), when there are no lots (cost_basis unset or its lots empty), when a lot has no open_date, for FRN when a needed fixing is missing (FrnInput.fixings has no fixing for a lot's purchase accrual period), or for TIPS when a needed CPI-U month is missing (L-3 or L-2 of any lot's settlement month); TipsInput.cpi with reference_cpi carries no lot months, so the measure is absent then. A missing m-3 or m-2 of the valuation month makes the whole request invalid (see TipsInput.cpi)",
         "Rounding (Bond, FRN and TIPS; project rule, not Appendix B text): on each side the clean part (CostSide: after the sum over lots) and the accrued (CostSide: after the sum) are each rounded to cents, then added, and ProfitLoss is the difference of the rounded sides. TIPS also follows 31 CFR 356 Appendix B: each reference CPI and each index ratio is rounded to 5 decimals (half up)",
-        "TIPS example: 912810RL4, 0.750% due 2045-02-15, base_cpi 235.48150, coupons Feb 15 and Aug 15, accrued on ACT/ACT ICMA. Lot: face 100,000, real price 68.1875, open_date 2026-07-27, settling 2026-07-28; CPI-U April 2026 333.020, May 2026 335.123 -> RefCPI = 333.020 + 27/31 * (335.123 - 333.020) = 334.85165, IndexRatio = 334.85165 / 235.48150 = 1.42199, clean cost = 68.1875 / 100 * 1.42199 * 100,000 = 96,961.94, accrued paid = 0.0075 / 2 * 163 / 181 * 1.42199 * 100,000 = 480.22 (2026-02-15 to 2026-07-28: 163 of the period's 181 days), CostSide = 96,961.94 + 480.22 = 97,442.16. Valuation 2026-10-28, clean_price 67.625; CPI-U July 2026 333.918, August 2026 334.980 -> RefCPI = 333.918 + 27/31 * (334.980 - 333.918) = 334.84297, IndexRatio = 334.84297 / 235.48150 = 1.42195, clean value = 67.625 / 100 * 1.42195 * 100,000 = 96,159.37, accrued = 0.0075 / 2 * 74 / 184 * 1.42195 * 100,000 = 214.45 (2026-08-15 to 2026-10-28: 74 of the period's 184 days), MarketSide = 96,159.37 + 214.45 = 96,373.82. ProfitLoss = 96,373.82 - 97,442.16 = -1,068.34"
+        "TIPS example: 912810RL4, 0.750% due 2045-02-15, base_cpi 235.48150, coupons Feb 15 and Aug 15, accrued on ACT/ACT ICMA. Lot: face 100,000, real price 68.1875, open_date 2026-07-27, settling 2026-07-28; CPI-U April 2026 333.020, May 2026 335.123 -> RefCPI = 333.020 + 27/31 * (335.123 - 333.020) = 334.85165, IndexRatio = 334.85165 / 235.48150 = 1.42199, clean cost = 68.1875 / 100 * 1.42199 * 100,000 = 96,961.94, accrued paid = 0.0075 / 2 * 163 / 181 * 1.42199 * 100,000 = 480.22 (2026-02-15 to 2026-07-28: 163 of the period's 181 days), CostSide = 96,961.94 + 480.22 = 97,442.16. Valuation 2026-10-28, clean_price 67.625; CPI-U July 2026 333.918, August 2026 334.980 -> RefCPI = 333.918 + 27/31 * (334.980 - 333.918) = 334.84297, IndexRatio = 334.84297 / 235.48150 = 1.42195, clean value = 67.625 / 100 * 1.42195 * 100,000 = 96,159.37, accrued = 0.0075 / 2 * 74 / 184 * 1.42195 * 100,000 = 214.45 (2026-08-15 to 2026-10-28: 74 of the period's 184 days), MarketSide = 96,159.37 + 214.45 = 96,373.82. ProfitLoss = 96,373.82 - 97,442.16 = -1,068.34",
+        "Warnings (LM-585), on position responses: unrealised P&L. NO_PRICE makes the measure absent; STALE_PRICE keeps the value, computed at the price in PositionProto.price_used. Each WarningProto names the position and this measure (position_warning)"
       ],
       "implemented": true,
-      "computed_by": "valuation-service",
+      "computed_by": "ledger-service",
       "depends_on": ["MARKET_VALUE", "UNADJUSTED_COST_BASIS", "DIRECTED_QUANTITY", "INDEX_RATIO", "TAX_LOTS", "ACCRUED_INTEREST"]
     },
     {
       "name": "PROFIT_LOSS_PERCENT",
       "enum_value": 19,
-      "display_name": "Profit / Loss Percent",
+      "display_name": "P&L %",
       "description": "The profit or loss as a percentage of the original cost basis.",
       "formula": "Equity and Cash: ProfitLossPercent = ProfitLoss / (UnadjustedCostBasis / d * DirectedQuantity), where d = 1 for dollar-quoted securities (equities, cash); Bond and TIPS: ProfitLossPercent = ProfitLoss / CostSide, with ProfitLoss and CostSide as in PROFIT_LOSS (Bond, FRN and TIPS): CostSide is the full cost, including the accrued interest paid at purchase",
       "units": "Decimal (0-1 scale; e.g. 0.05 = 5.00% gain)",
@@ -376,10 +378,11 @@
         "Bond and TIPS (LM-519): ProfitLoss and CostSide are PROFIT_LOSS (Bond, FRN and TIPS): full market value − full cost, where CostSide includes the accrued interest paid at purchase. For TIPS both are nominal, with the market side at INDEX_RATIO for the valuation date and each open lot's real price and accrued at the index ratio for its settlement date (TaxLotProto.open_date plus the product's settlement lag); accrued interest is included on both sides. TREASURY_FRN is not in applies_to (LM-427)",
         "Absent (Bond and TIPS): the measure is absent, never 0, never the clean-cost fallback and, for TIPS, never the real-price fallback (the UnadjustedCostBasis formula), when there are no lots (cost_basis unset or its lots empty), when a lot has no open_date, or for TIPS when a needed CPI-U month is missing (see PROFIT_LOSS)",
         "Rounding (Bond and TIPS): ProfitLoss and CostSide are rounded as in PROFIT_LOSS: each clean part and each accrued to cents, then added (a project rule); for TIPS, 31 CFR 356 Appendix B, reference CPI and index ratio to 5 decimals. The ratio is not rounded further",
-        "TIPS example: 912810RL4 (see PROFIT_LOSS): cost 97,442.16, market 96,373.82, P&L -1,068.34 -> ProfitLossPercent = -1,068.34 / 97,442.16 = -0.0109638 (rounded here only)"
+        "TIPS example: 912810RL4 (see PROFIT_LOSS): cost 97,442.16, market 96,373.82, P&L -1,068.34 -> ProfitLossPercent = -1,068.34 / 97,442.16 = -0.0109638 (rounded here only)",
+        "Warnings (LM-585), on position responses: NO_PRICE and ZERO_COST (the cost is zero) make the measure absent; STALE_PRICE keeps the value, computed at the price in PositionProto.price_used. Each WarningProto names the position and this measure (position_warning)"
       ],
       "implemented": true,
-      "computed_by": "valuation-service",
+      "computed_by": "ledger-service",
       "depends_on": ["PROFIT_LOSS", "UNADJUSTED_COST_BASIS", "INDEX_RATIO", "TAX_LOTS", "ACCRUED_INTEREST"]
     },
     {
@@ -642,8 +645,29 @@
       "depends_on": ["YIELD_TO_MATURITY", "CLEAN_PRICE", "SECURITY_TERMS"]
     },
     {
-      "name": "Z_SPREAD",
+      "name": "REALIZED_PROFIT_LOSS",
       "enum_value": 35,
+      "display_name": "Realized P&L",
+      "description": "Realised P&L (LM-585): the gain or loss on the sales of a position, as opposed to PROFIT_LOSS, the unrealised P&L on what is still held.",
+      "formula": "Clean FIFO: RealizedProfitLoss = sum over the sales j, matched first in, first out against the lots, of (sale_price_j / d - lot_price_j / d) * matched_quantity_j, where sale_price_j is the sale's clean price, lot_price_j is the matched lot's clean purchase price (TaxLotProto.price), matched_quantity_j is the quantity the sale closes from that lot, and d = 100 for bonds (per 100 face), 1 for equities (per share). See MeasureProto.REALIZED_PROFIT_LOSS in measure.proto (the spec).",
+      "units": "Dollars (or settlement currency), signed like PROFIT_LOSS",
+      "category": "valuation",
+      "applies_to": ["BOND", "TIPS", "TREASURY_FRN", "STOCK", "CASH_INSTRUMENT"],
+      "model_assumptions": [
+        "Clean, unlike PROFIT_LOSS: accrued interest is on neither side. PROFIT_LOSS for Bond, TIPS and FRN uses the full cost from the lots (LM-519); this difference is deliberate",
+        "TIPS: includes the inflation accretion on the matched principal: each side is scaled by IndexRatio at its own settlement date (the lot's and the sale's)",
+        "No sales: 0, a computed value, not absent",
+        "Zero position quantity: absent, with no warning",
+        "TAX_LOT view: absent, with the warning UNSUPPORTED_IN_VIEW naming the position and this measure. Defined in the TRANSACTION view only",
+        "Not computed yet: ledger-service computes it in a later item"
+      ],
+      "implemented": false,
+      "computed_by": "ledger-service",
+      "depends_on": ["TAX_LOTS"]
+    },
+    {
+      "name": "Z_SPREAD",
+      "enum_value": 36,
       "display_name": "Z-Spread",
       "description": "The constant spread over the Treasury zero curve (BondInput.benchmark_curve) that reprices the bond's workout flows, discounted at the continuously compounded zero rate plus the spread, to its dirty price.",
       "formula": "Solve for z: DIRTY_PRICE = Σ CF_i × exp(−(r(t_i) + z) × t_i) / exp(−(r(t_s) + z) × t_s), with CF_i and DIRTY_PRICE per 100 face, r the curve's continuously compounded zero rate, and t in ACT/365F years from the curve's reference_date (t_s to settlement). See MeasureProto.Z_SPREAD in measure.proto (the spec).",
@@ -666,7 +690,7 @@
     },
     {
       "name": "G_SPREAD",
-      "enum_value": 36,
+      "enum_value": 37,
       "display_name": "G-Spread",
       "description": "The bond's yield to worst over the Treasury curve's zero rate at the workout date, that zero rate converted to the compounding YIELD_TO_WORST is quoted at.",
       "formula": "GSpread = YIELD_TO_WORST − f × (exp(r(T_w) / f) − 1), where r(T_w) is the curve's continuously compounded zero rate at the workout date (ACT/365F years from the curve's reference_date) and f the coupon frequency (1 for zero-coupon bonds). See MeasureProto.G_SPREAD in measure.proto (the spec).",
@@ -690,7 +714,7 @@
     },
     {
       "name": "CS01",
-      "enum_value": 37,
+      "enum_value": 38,
       "display_name": "CS01",
       "description": "The dollar change in the position's value for a 1bp change in Z_SPREAD: the credit-spread analogue of DV01.",
       "formula": "CS01 = (PV(z − 0.0001) − PV(z + 0.0001)) / 2 × face, where z = Z_SPREAD, PV(s) is Z_SPREAD's discounted workout flows at spread s per unit of face, and face is the position's face, as in DV01. See MeasureProto.CS01 in measure.proto (the spec).",

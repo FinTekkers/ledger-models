@@ -124,9 +124,9 @@ test('every pre-LM-529 product type x measure answer is unchanged', () => {
     const products = product_type_pb_1.ProductTypeProto;
     const measures = measure_pb_1.MeasureProto;
     for (const [product, row] of Object.entries(before)) {
-        // LM-540 adds TAX_PROFIT_LOSS, LM-551 YIELD_TO_WORST and YIELD_TO_NEXT_CALL, and LM-584 Z_SPREAD,
-        // G_SPREAD and CS01 after the snapshot; tested below.
-        const added = ['TAX_PROFIT_LOSS', 'YIELD_TO_WORST', 'YIELD_TO_NEXT_CALL', 'Z_SPREAD', 'G_SPREAD', 'CS01'];
+        // LM-540 adds TAX_PROFIT_LOSS, LM-551 YIELD_TO_WORST and YIELD_TO_NEXT_CALL, LM-585
+        // REALIZED_PROFIT_LOSS, and LM-584 Z_SPREAD, G_SPREAD and CS01 after the snapshot; tested below.
+        const added = ['TAX_PROFIT_LOSS', 'YIELD_TO_WORST', 'YIELD_TO_NEXT_CALL', 'REALIZED_PROFIT_LOSS', 'Z_SPREAD', 'G_SPREAD', 'CS01'];
         expect(Object.keys(row).sort()).toEqual(ALL_MEASURES.map(([n]) => n).filter((n) => !added.includes(n)).sort());
         for (const [name, expected] of Object.entries(row)) {
             if (name === 'ADJUSTED_COST_BASIS' && LM536_ACB_LEAVES.includes(product))
@@ -236,8 +236,30 @@ test.each([
         expect([leaf, measureSupport(measure, product)]).toEqual([leaf, expected]);
     }
 });
-// ---------- LM-584: Z_SPREAD (35), G_SPREAD (36) and CS01 (37) ----------
-const CREDIT_SPREADS = [['Z_SPREAD', 35], ['G_SPREAD', 36], ['CS01', 37]];
+// ---------- LM-585: REALIZED_PROFIT_LOSS is specified, not yet implemented ----------
+// NOT_IMPLEMENTED on every leaf PROFIT_LOSS applies to (it ships implemented
+// false), NOT_APPLICABLE on every other leaf, a product_type error on every
+// non-leaf.
+test('REALIZED_PROFIT_LOSS is NOT_IMPLEMENTED where PROFIT_LOSS applies', () => {
+    const leafNames = leaves();
+    const notImplemented = [];
+    for (const [name, product] of ALL_PRODUCT_TYPES) {
+        const actual = status(measure_pb_1.MeasureProto.REALIZED_PROFIT_LOSS, product);
+        if (!leafNames.has(name)) {
+            expect([name, actual]).toEqual([name, ['product_type']]);
+        }
+        else if (status(measure_pb_1.MeasureProto.PROFIT_LOSS, product) === MeasureSupport.SUPPORTED) {
+            expect([name, actual]).toEqual([name, MeasureSupport.NOT_IMPLEMENTED]);
+            notImplemented.push(name);
+        }
+        else {
+            expect([name, actual]).toEqual([name, MeasureSupport.NOT_APPLICABLE]);
+        }
+    }
+    expect(notImplemented.length).toBeGreaterThan(0);
+});
+// ---------- LM-584: Z_SPREAD (36), G_SPREAD (37) and CS01 (38) ----------
+const CREDIT_SPREADS = [['Z_SPREAD', 36], ['G_SPREAD', 37], ['CS01', 38]];
 const CREDIT_SPREAD_LEAVES = ['CORP_BOND', 'MUNI_BOND', 'AGENCY'];
 // LM-584 metric 3: the catalog entry covers neither CONVERTIBLE_BOND nor COCO
 // through the hierarchy parent chain. Each lineage holds CREDIT_BOND and BOND,

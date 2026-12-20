@@ -3,7 +3,7 @@
 # and for the Treasury curve they use (valuation-service codes to them), the
 # ADR records the decisions and the stale branch, and ledger-models computes
 # none of the measures. Fails when:
-#   - measure.proto: a Z_SPREAD = 35, G_SPREAD = 36 or CS01 = 37 comment lacks
+#   - measure.proto: a Z_SPREAD = 36, G_SPREAD = 37 or CS01 = 38 comment lacks
 #     one of its labelled lines (Formula, Units, Sign, QuantLib reference,
 #     Curve, Callable rule, Applicability), the YTW workout-flow rule, the
 #     NO_CALL_AFTER_SETTLEMENT case, YIELD_TO_WORST's CALLABLE_WITHOUT_SCHEDULE
@@ -69,7 +69,7 @@ workout='Callable rule (as YIELD_TO_WORST): use the YTW workout flows, the flows
 scope='Applicability: CORP_BOND, MUNI_BOND and AGENCY. CONVERTIBLE_BOND and COCO are unsupported in v1.'
 curve_line='Curve: BondInput.benchmark_curve (SecurityBasedCurveInput)'
 
-declare -A number=([Z_SPREAD]=35 [G_SPREAD]=36 [CS01]=37)
+declare -A number=([Z_SPREAD]=36 [G_SPREAD]=37 [CS01]=38)
 declare -A text
 for m in Z_SPREAD G_SPREAD CS01; do
   if ! text[$m]="$(above "$measure" "$m = ${number[$m]};")"; then

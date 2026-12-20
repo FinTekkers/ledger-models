@@ -144,10 +144,11 @@ class MeasureSupportTest {
             JsonObject row = product.getValue().getAsJsonObject();
             // LM-540 adds TAX_PROFIT_LOSS after the snapshot; see taxProfitLossMatchesAdjustedCostBasis.
             // LM-551 adds YIELD_TO_WORST and YIELD_TO_NEXT_CALL; see callYieldMeasuresSupportedForCreditBond.
+            // LM-585 adds REALIZED_PROFIT_LOSS; see realizedProfitLossNotImplementedWhereProfitLossApplies.
             // LM-584 adds Z_SPREAD, G_SPREAD and CS01; see creditSpreadsNotImplementedOnTheThreeLeaves.
             assertEquals(allMeasures().filter(m -> m != MeasureProto.TAX_PROFIT_LOSS
                             && m != MeasureProto.YIELD_TO_WORST && m != MeasureProto.YIELD_TO_NEXT_CALL
-                            && !CREDIT_SPREADS.containsKey(m)).count(),
+                            && m != MeasureProto.REALIZED_PROFIT_LOSS && !CREDIT_SPREADS.containsKey(m)).count(),
                     row.size(), product.getKey());
             for (Map.Entry<String, JsonElement> m : row.entrySet()) {
                 if (m.getKey().equals("ADJUSTED_COST_BASIS") && LM536_ACB_LEAVES.contains(product.getKey())) continue;
@@ -291,10 +292,35 @@ class MeasureSupportTest {
         }
     }
 
-    // ---------- LM-584: Z_SPREAD (35), G_SPREAD (36) and CS01 (37) ----------
+    // ---------- LM-585: REALIZED_PROFIT_LOSS is specified, not yet implemented ----------
+
+    /**
+     * NOT_IMPLEMENTED on every leaf PROFIT_LOSS applies to (it ships
+     * implemented false), NOT_APPLICABLE on every other leaf, a product_type
+     * error on every non-leaf.
+     */
+    @Test
+    void realizedProfitLossNotImplementedWhereProfitLossApplies() throws IOException {
+        Set<String> leaves = leaves();
+        Set<String> notImplemented = new HashSet<>();
+        for (ProductTypeProto product : allProductTypes().toArray(ProductTypeProto[]::new)) {
+            String name = product.name();
+            if (!leaves.contains(name)) {
+                assertProductTypeError(MeasureProto.REALIZED_PROFIT_LOSS, product);
+            } else if (MeasureSupport.of(MeasureProto.PROFIT_LOSS, product) == MeasureSupport.SUPPORTED) {
+                assertEquals(MeasureSupport.NOT_IMPLEMENTED, MeasureSupport.of(MeasureProto.REALIZED_PROFIT_LOSS, product), name);
+                notImplemented.add(name);
+            } else {
+                assertEquals(MeasureSupport.NOT_APPLICABLE, MeasureSupport.of(MeasureProto.REALIZED_PROFIT_LOSS, product), name);
+            }
+        }
+        assertTrue(!notImplemented.isEmpty(), "no product type is NOT_IMPLEMENTED");
+    }
+
+    // ---------- LM-584: Z_SPREAD (36), G_SPREAD (37) and CS01 (38) ----------
 
     private static final Map<MeasureProto, Integer> CREDIT_SPREADS =
-            Map.of(MeasureProto.Z_SPREAD, 35, MeasureProto.G_SPREAD, 36, MeasureProto.CS01, 37);
+            Map.of(MeasureProto.Z_SPREAD, 36, MeasureProto.G_SPREAD, 37, MeasureProto.CS01, 38);
     private static final Set<String> CREDIT_SPREAD_LEAVES = Set.of("CORP_BOND", "MUNI_BOND", "AGENCY");
 
     private static JsonObject catalogEntry(MeasureProto measure) throws IOException {

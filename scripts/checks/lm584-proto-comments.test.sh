@@ -135,7 +135,7 @@ expect_block_fail "placeholder in the curve comment" 'the curve comment holds an
 
 # ---------- metric 5: each measure comment ----------
 
-for decl in 'Z_SPREAD = 35;' 'G_SPREAD = 36;' 'CS01 = 37;'; do
+for decl in 'Z_SPREAD = 36;' 'G_SPREAD = 37;' 'CS01 = 38;'; do
   m="${decl%% *}"
   for label in 'Formula:' 'Units:' 'Sign:' 'QuantLib reference:' 'Curve:' 'Applicability:'; do
     expect_block_fail "$m loses $label" "the $m comment has no \"$label\" line" "$measure" "$decl" \
@@ -165,7 +165,7 @@ done
 # Scoped: the CALLABLE_WITHOUT_SCHEDULE sentence broken in CS01 only; the
 # other two still have it and still pass that check.
 fresh
-in_block "$measure" 'CS01 = 37;' 'absent and summary.errors gets CALLABLE_WITHOUT_SCHEDULE.' \
+in_block "$measure" 'CS01 = 38;' 'absent and summary.errors gets CALLABLE_WITHOUT_SCHEDULE.' \
   'absent and summary.errors gets WARNING.'
 out="$("$check" "$tmp/root" 2>&1)" || true
 if grep -qF "the CS01 comment no longer states YIELD_TO_WORST's" <<<"$out" \
@@ -175,21 +175,21 @@ else
   bad "fails: CS01 only, naming CS01 only" "$out"
 fi
 
-expect_block_fail "Z_SPREAD drops zSpread" 'no longer names BondFunctions::zSpread' "$measure" 'Z_SPREAD = 35;' \
+expect_block_fail "Z_SPREAD drops zSpread" 'no longer names BondFunctions::zSpread' "$measure" 'Z_SPREAD = 36;' \
   'BondFunctions::zSpread' 'a root finder'
-expect_block_fail "Z_SPREAD drops the time base" 'no longer states its time base' "$measure" 'Z_SPREAD = 35;' \
+expect_block_fail "Z_SPREAD drops the time base" 'no longer states its time base' "$measure" 'Z_SPREAD = 36;' \
   'Time base: t is ACT/365F years' 'Time base: t is ACT/360 years'
-expect_block_fail "Z_SPREAD drops the settlement divisor" 'divided by the settlement discount factor' "$measure" 'Z_SPREAD = 35;' \
+expect_block_fail "Z_SPREAD drops the settlement divisor" 'divided by the settlement discount factor' "$measure" 'Z_SPREAD = 36;' \
   'divided by the settlement' 'scaled by the settlement'
-expect_block_fail "Z_SPREAD drops the price basis" 'no longer states its price basis' "$measure" 'Z_SPREAD = 35;' \
+expect_block_fail "Z_SPREAD drops the price basis" 'no longer states its price basis' "$measure" 'Z_SPREAD = 36;' \
   'so both sides are per 100 face.' 'per unit of face.'
 expect_block_fail "G_SPREAD drops the zero-coupon compounding" 'no longer states the zero-coupon compounding' \
-  "$measure" 'G_SPREAD = 36;' 'Zero-coupon bonds: f = 1 (annual compounding)' 'Zero-coupon bonds: f = 2'
-expect_block_fail "CS01 one-sided" 'no longer states the symmetric 1bp bump' "$measure" 'CS01 = 37;' \
+  "$measure" 'G_SPREAD = 37;' 'Zero-coupon bonds: f = 1 (annual compounding)' 'Zero-coupon bonds: f = 2'
+expect_block_fail "CS01 one-sided" 'no longer states the symmetric 1bp bump' "$measure" 'CS01 = 38;' \
   'CS01 = (PV(z − 0.0001) − PV(z + 0.0001)) / 2 × face' 'CS01 = (PV(z) − PV(z + 0.0001)) × face'
-expect_block_fail "CS01 units per 100 face" 'no longer states DV01 units' "$measure" 'CS01 = 37;' \
+expect_block_fail "CS01 units per 100 face" 'no longer states DV01 units' "$measure" 'CS01 = 38;' \
   'Units: Dollars per basis point, as DV01.' 'Units: per 100 face.'
-expect_fail "Z_SPREAD renumbered" 'measure.proto has no Z_SPREAD = 35' "$measure" 'Z_SPREAD = 35;' 'Z_SPREAD = 38;'
+expect_fail "Z_SPREAD renumbered" 'measure.proto has no Z_SPREAD = 36' "$measure" 'Z_SPREAD = 36;' 'Z_SPREAD = 39;'
 
 # ---------- error.proto ----------
 
@@ -233,12 +233,12 @@ plant ledger-models-rust/fintekkers/wrappers/z_spread_test.rs 'MeasureProto::ZSp
 expect_pass "test files may name the new measures"
 # Generated bindings and catalog mirrors sit outside the wrapper folders.
 fresh
-plant ledger-models-java/generated-src/main/java/fintekkers/models/position/MeasureProto.java 'Z_SPREAD(35), G_SPREAD(36), CS01(37),'
+plant ledger-models-java/generated-src/main/java/fintekkers/models/position/MeasureProto.java 'Z_SPREAD(36), G_SPREAD(37), CS01(38),'
 plant ledger-models-java/src/main/resources/catalog/measures.json '{"name": "CS01"}'
-plant ledger-models-rust/fintekkers.models.position.rs 'ZSpread = 35, GSpread = 36, Cs01 = 37,'
+plant ledger-models-rust/fintekkers.models.position.rs 'ZSpread = 36, GSpread = 37, Cs01 = 38,'
 plant ledger-models-python/fintekkers/models/position/measure_pb2.pyi 'Z_SPREAD: MeasureProto'
 plant ledger-models-python/fintekkers/catalog/measures.json '{"name": "G_SPREAD"}'
-plant ledger-models-javascript/node/fintekkers/models/position/measure_pb.js 'Z_SPREAD: 35,'
+plant ledger-models-javascript/node/fintekkers/models/position/measure_pb.js 'Z_SPREAD: 36,'
 plant ledger-models-javascript/catalog/measures.json '{"name": "Z_SPREAD"}'
 expect_pass "generated bindings and catalog mirrors may name the new measures"
 fresh

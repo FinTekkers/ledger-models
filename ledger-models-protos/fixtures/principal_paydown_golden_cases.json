@@ -1,0 +1,98 @@
+{
+  "item": "LM-589",
+  "note": "Golden cases for the shared principal paydown helper (docs/adr/principal_paydown_pattern.md). Java PrincipalPaydown.amount, Python principal_paydown.principal_paydown_amount, Rust principal_paydown::principal_paydown_amount and JS principalPaydownAmount must all return these amounts. Expected values were worked by hand from the rule below, never taken from the code under test. Amounts compare by value (500 equals 500.000).",
+  "rule": "amount = current_face x (old_factor - new_factor) / old_factor, which is current_face x (1 - new_factor / old_factor). The product is exact; the one division is rounded to 12 decimal places, HALF_EVEN, then trailing zeros are stripped. A missing input, old_factor <= 0, new_factor < 0 or new_factor > old_factor is a typed input error on the named field.",
+  "scale": 12,
+  "cases": [
+    {
+      "id": "mbs-monthly-factor-drop",
+      "description": "1,000,000 current face, factor 0.85 to 0.80: 1,000,000 x 0.05 / 0.85 = 1,000,000 / 17 = 58823.529411764705882..., rounded up at the 12th place.",
+      "current_face": "1000000",
+      "old_factor": "0.85",
+      "new_factor": "0.80",
+      "amount": "58823.529411764706"
+    },
+    {
+      "id": "nine-digit-factors",
+      "description": "Published factors carry 9 decimals: 25,000,000 x 0.035802468 / 0.912345678 = 981055.4503443375768..., rounded up at the 12th place.",
+      "current_face": "25000000",
+      "old_factor": "0.912345678",
+      "new_factor": "0.876543210",
+      "amount": "981055.450344337577"
+    },
+    {
+      "id": "half-of-remaining-face",
+      "description": "Factor halves from 0.5 to 0.25: half of the 1000 current face is returned. Exact, no rounding.",
+      "current_face": "1000",
+      "old_factor": "0.5",
+      "new_factor": "0.25",
+      "amount": "500"
+    },
+    {
+      "id": "final-paydown",
+      "description": "New factor 0: the whole current face is returned.",
+      "current_face": "1500000",
+      "old_factor": "0.6",
+      "new_factor": "0",
+      "amount": "1500000"
+    },
+    {
+      "id": "unchanged-factor",
+      "description": "Factor unchanged: nothing is returned.",
+      "current_face": "1500000",
+      "old_factor": "0.6",
+      "new_factor": "0.6",
+      "amount": "0"
+    }
+  ],
+  "error_cases": [
+    {
+      "id": "old-factor-zero",
+      "description": "The old factor is 0: the security has already paid down, and the ratio is undefined.",
+      "current_face": "1000000",
+      "old_factor": "0",
+      "new_factor": "0",
+      "field": "old_factor"
+    },
+    {
+      "id": "new-factor-above-old",
+      "description": "The factor rose: a paydown never adds face.",
+      "current_face": "1000000",
+      "old_factor": "0.80",
+      "new_factor": "0.85",
+      "field": "new_factor"
+    },
+    {
+      "id": "new-factor-negative",
+      "description": "A factor is never negative.",
+      "current_face": "1000000",
+      "old_factor": "0.80",
+      "new_factor": "-0.01",
+      "field": "new_factor"
+    },
+    {
+      "id": "missing-current-face",
+      "description": "No current face: no default is assumed.",
+      "current_face": null,
+      "old_factor": "0.85",
+      "new_factor": "0.80",
+      "field": "current_face"
+    },
+    {
+      "id": "missing-old-factor",
+      "description": "No old factor: no default of 1 is assumed.",
+      "current_face": "1000000",
+      "old_factor": null,
+      "new_factor": "0.80",
+      "field": "old_factor"
+    },
+    {
+      "id": "missing-new-factor",
+      "description": "No new factor: no default is assumed.",
+      "current_face": "1000000",
+      "old_factor": "0.85",
+      "new_factor": null,
+      "field": "new_factor"
+    }
+  ]
+}

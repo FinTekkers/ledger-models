@@ -247,8 +247,12 @@ pub enum MeasureProto {
     ///    It is a per-100 clean price, not the full cost: it carries no accrued
     ///    interest. PROFIT_LOSS for Bond, TIPS and FRN does not use it; it uses
     ///    the full cost from the lots (LM-519). Equity and cash still use it.
+    /// Position views (LM-585): in the TAX_LOT view it is the lot's clean price
+    ///    (TaxLotProto.price). In the TRANSACTION view it is the quantity-weighted
+    ///    average over the open lots, as in "From the open lots" above.
     /// Applicability: Bond, TIPS, FRN, Equity, Cash.
-    /// Units: Quoted price (% of par for bonds; dollar price for equities).
+    /// Units: Quoted price, per product (% of par for bonds; dollar price for
+    ///    equities).
     UnadjustedCostBasis = 3,
     /// Tax amortised cost, per 100 face, quantity-weighted over the open lots
     /// (LM-364; implemented under VS-110). See docs/adr/amortisation_elections.md.
@@ -859,6 +863,11 @@ pub enum MeasureProto {
     ///      MarketSide = 96,159.37 + 214.45 = 96,373.82.
     ///    ProfitLoss = 96,373.82 - 97,442.16 = -1,068.34.
     ///
+    /// Warnings (LM-585), on position responses: unrealised P&L. NO_PRICE makes
+    ///    the measure absent; STALE_PRICE keeps the value, computed at the price
+    ///    in PositionProto.price_used. Each WarningProto names the position and
+    ///    this measure (position_warning). See docs/adr/pnl_contract.md.
+    ///
     /// Applicability: All security types.
     /// Units: Dollars (or settlement currency).
     ProfitLoss = 18,
@@ -902,6 +911,12 @@ pub enum MeasureProto {
     /// Example (TIPS): 912810RL4 (see PROFIT_LOSS): cost 97,442.16,
     ///    market 96,373.82, P&L -1,068.34 →
     ///    ProfitLossPercent = -1,068.34 / 97,442.16 = -0.0109638 (rounded here only).
+    ///
+    /// Warnings (LM-585), on position responses: NO_PRICE and ZERO_COST (the
+    ///    cost is zero) make the measure absent; STALE_PRICE keeps the value,
+    ///    computed at the price in PositionProto.price_used. Each WarningProto
+    ///    names the position and this measure (position_warning). See
+    ///    docs/adr/pnl_contract.md.
     ///
     /// Applicability: All security types.
     /// Units: Decimal (0-1 scale; e.g. 0.05 = 5.00% gain).
@@ -1364,6 +1379,35 @@ pub enum MeasureProto {
     /// Units: Decimal (0-1 scale; e.g. 0.06 = 6.00% annual), compounded at the
     ///    coupon frequency, as YIELD_TO_MATURITY.
     YieldToNextCall = 34,
+    /// Realised P&L (LM-585): the gain or loss on the sales of a position, as
+    /// opposed to PROFIT_LOSS, which is the unrealised P&L on what is still
+    /// held. See docs/adr/pnl_contract.md. ledger-models only carries the
+    /// result; ledger-service computes it.
+    ///
+    /// Formula: clean FIFO. Each sale is matched against the position's lots
+    ///    first in, first out, and
+    ///      RealizedProfitLoss = sum over the matched sales j of
+    ///                           (sale_price_j / d - lot_price_j / d) * matched_quantity_j
+    ///    sale_price_j: the sale's clean price; lot_price_j: the matched lot's
+    ///      clean purchase price (TaxLotProto.price); matched_quantity_j: the
+    ///      quantity the sale closes from that lot.
+    ///    d = 100 for bonds (prices per 100 face), 1 for equities (per share).
+    /// Clean, unlike PROFIT_LOSS: accrued interest is on neither side. Accrued
+    ///    paid or received on a trade is income, not part of this measure.
+    ///    PROFIT_LOSS for Bond, TIPS and FRN uses the full cost from the lots
+    ///    (LM-519); this difference is deliberate.
+    /// TIPS: includes the inflation accretion on the matched principal: each
+    ///    side is scaled by IndexRatio at its own settlement date (the lot's and
+    ///    the sale's), as PROFIT_LOSS scales the lots.
+    /// No sales: 0, a computed value, not absent.
+    /// Zero position quantity: absent, with no warning.
+    /// TAX_LOT view: absent, with a WarningProto whose code is
+    ///    UNSUPPORTED_IN_VIEW and whose position_warning names the position and
+    ///    this measure. Defined in the TRANSACTION view only.
+    ///
+    /// Applicability: as PROFIT_LOSS.
+    /// Units: Dollars (or settlement currency), signed like PROFIT_LOSS.
+    RealizedProfitLoss = 35,
     /// Z-spread (LM-584): the constant spread over the Treasury zero curve that
     /// reprices the bond's workout flows to its dirty price. See
     /// docs/adr/credit_spread_measures.md. ledger-models only carries the
@@ -1404,7 +1448,7 @@ pub enum MeasureProto {
     ///
     /// Applicability: CORP_BOND, MUNI_BOND and AGENCY. CONVERTIBLE_BOND and COCO
     ///    are unsupported in v1.
-    ZSpread = 35,
+    ZSpread = 36,
     /// G-spread (LM-584): the bond's yield to worst over the Treasury curve's
     /// zero rate at the workout date. See docs/adr/credit_spread_measures.md.
     /// ledger-models only carries the result; valuation-service computes it.
@@ -1445,7 +1489,7 @@ pub enum MeasureProto {
     ///
     /// Applicability: CORP_BOND, MUNI_BOND and AGENCY. CONVERTIBLE_BOND and COCO
     ///    are unsupported in v1.
-    GSpread = 36,
+    GSpread = 37,
     /// CS01 (LM-584): the dollar change in the position's value for a 1bp
     /// change in Z_SPREAD. The credit-spread analogue of DV01. See
     /// docs/adr/credit_spread_measures.md. ledger-models only carries the
@@ -1483,7 +1527,7 @@ pub enum MeasureProto {
     ///
     /// Applicability: CORP_BOND, MUNI_BOND and AGENCY. CONVERTIBLE_BOND and COCO
     ///    are unsupported in v1.
-    Cs01 = 37,
+    Cs01 = 38,
 }
 impl MeasureProto {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -1525,6 +1569,7 @@ impl MeasureProto {
             MeasureProto::TaxProfitLoss => "TAX_PROFIT_LOSS",
             MeasureProto::YieldToWorst => "YIELD_TO_WORST",
             MeasureProto::YieldToNextCall => "YIELD_TO_NEXT_CALL",
+            MeasureProto::RealizedProfitLoss => "REALIZED_PROFIT_LOSS",
             MeasureProto::ZSpread => "Z_SPREAD",
             MeasureProto::GSpread => "G_SPREAD",
             MeasureProto::Cs01 => "CS01",
@@ -1566,6 +1611,7 @@ impl MeasureProto {
             "TAX_PROFIT_LOSS" => Some(Self::TaxProfitLoss),
             "YIELD_TO_WORST" => Some(Self::YieldToWorst),
             "YIELD_TO_NEXT_CALL" => Some(Self::YieldToNextCall),
+            "REALIZED_PROFIT_LOSS" => Some(Self::RealizedProfitLoss),
             "Z_SPREAD" => Some(Self::ZSpread),
             "G_SPREAD" => Some(Self::GSpread),
             "CS01" => Some(Self::Cs01),
@@ -1671,6 +1717,30 @@ pub struct PositionProto {
     /// Allows the UI to display the currency alongside MARKET_VALUE and other measures.
     #[prost(message, optional, tag = "22")]
     pub reporting_currency: ::core::option::Option<super::security::SecurityProto>,
+    /// LM-585: the price this position's P&L measures (PROFIT_LOSS,
+    /// PROFIT_LOSS_PERCENT) were valued at. Unset when no price was found: the
+    /// response then carries a NO_PRICE warning for this position (see
+    /// ErrorCode). Unset on messages written before LM-585.
+    /// See docs/adr/pnl_contract.md.
+    #[prost(message, optional, tag = "23")]
+    pub price_used: ::core::option::Option<PriceUsedProto>,
+}
+/// LM-585: the price behind a position's P&L measures, with its business date
+/// and source. See docs/adr/pnl_contract.md.
+#[allow(clippy::derive_partial_eq_without_eq)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct PriceUsedProto {
+    /// The clean price used. Units: quoted price (% of par for bonds; dollar
+    /// price for equities), as UNADJUSTED_COST_BASIS.
+    #[prost(message, optional, tag = "1")]
+    pub price: ::core::option::Option<super::util::DecimalValueProto>,
+    /// The business date the price is for. Earlier than the valuation date when
+    /// the response carries a STALE_PRICE warning for this position.
+    #[prost(message, optional, tag = "2")]
+    pub business_date: ::core::option::Option<super::util::LocalDateProto>,
+    /// Where the price came from (PriceProto.price_source's vocabulary).
+    #[prost(enumeration = "super::price::PriceSourceProto", tag = "3")]
+    pub source: i32,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]

@@ -39,6 +39,7 @@ class MeasureProto(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
     TAX_PROFIT_LOSS: _ClassVar[MeasureProto]
     YIELD_TO_WORST: _ClassVar[MeasureProto]
     YIELD_TO_NEXT_CALL: _ClassVar[MeasureProto]
+    REALIZED_PROFIT_LOSS: _ClassVar[MeasureProto]
     Z_SPREAD: _ClassVar[MeasureProto]
     G_SPREAD: _ClassVar[MeasureProto]
     CS01: _ClassVar[MeasureProto]
@@ -75,6 +76,7 @@ INFLATION_COMPENSATION: MeasureProto
 TAX_PROFIT_LOSS: MeasureProto
 YIELD_TO_WORST: MeasureProto
 YIELD_TO_NEXT_CALL: MeasureProto
+REALIZED_PROFIT_LOSS: MeasureProto
 Z_SPREAD: MeasureProto
 G_SPREAD: MeasureProto
 CS01: MeasureProto
