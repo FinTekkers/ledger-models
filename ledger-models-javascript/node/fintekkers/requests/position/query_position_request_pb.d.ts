@@ -46,6 +46,8 @@ export class QueryPositionRequestProto extends jspb.Message {
     clearAsOf(): void;
     getAsOf(): fintekkers_models_util_local_timestamp_pb.LocalTimestampProto | undefined;
     setAsOf(value?: fintekkers_models_util_local_timestamp_pb.LocalTimestampProto): QueryPositionRequestProto;
+    getLookthrough(): boolean;
+    setLookthrough(value: boolean): QueryPositionRequestProto;
 
     serializeBinary(): Uint8Array;
     toObject(includeInstance?: boolean): QueryPositionRequestProto.AsObject;
@@ -68,5 +70,6 @@ export namespace QueryPositionRequestProto {
         measuresList: Array<fintekkers_models_position_measure_pb.MeasureProto>,
         filterFields?: fintekkers_models_position_position_filter_pb.PositionFilterProto.AsObject,
         asOf?: fintekkers_models_util_local_timestamp_pb.LocalTimestampProto.AsObject,
+        lookthrough: boolean,
     }
 }

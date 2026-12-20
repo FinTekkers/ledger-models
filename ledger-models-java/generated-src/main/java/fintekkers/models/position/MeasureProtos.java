@@ -24,7 +24,7 @@ public final class MeasureProtos {
   static {
     java.lang.String[] descriptorData = {
       "\n(fintekkers/models/position/measure.pro" +
-      "to\022\032fintekkers.models.position*\363\005\n\014Measu" +
+      "to\022\032fintekkers.models.position*\264\006\n\014Measu" +
       "reProto\022\023\n\017UNKNOWN_MEASURE\020\000\022\025\n\021DIRECTED" +
       "_QUANTITY\020\001\022\020\n\014MARKET_VALUE\020\002\022\031\n\025UNADJUS" +
       "TED_COST_BASIS\020\003\022\027\n\023ADJUSTED_COST_BASIS\020" +
@@ -43,8 +43,9 @@ public final class MeasureProtos {
       "TIO\020\035\022\032\n\026INFLATION_COMPENSATION\020\036\022\023\n\017TAX" +
       "_PROFIT_LOSS\020 \022\022\n\016YIELD_TO_WORST\020!\022\026\n\022YI" +
       "ELD_TO_NEXT_CALL\020\"\022\030\n\024REALIZED_PROFIT_LO" +
-      "SS\020#\"\004\010\037\020\037*\020DV01_PER_MILLIONB\021B\rMeasureP" +
-      "rotosP\001b\006proto3"
+      "SS\020#\022\014\n\010Z_SPREAD\020$\022\014\n\010G_SPREAD\020%\022\010\n\004CS01" +
+      "\020&\022\031\n\025WEIGHTED_AVERAGE_LIFE\020\'\"\004\010\037\020\037*\020DV0" +
+      "1_PER_MILLIONB\021B\rMeasureProtosP\001b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,

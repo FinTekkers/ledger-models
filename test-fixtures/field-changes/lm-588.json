@@ -1,0 +1,25 @@
+{
+  "item": "LM-588",
+  "note": "Additions only. SecurityMetricTypeProto POOL_FACTOR = 5 to POOL_CPR_1M = 9; enum MbsProgramProto (UNKNOWN_MBS_PROGRAM = 0 to GNMA_II = 5); MbsExtensionProto.program = 10. MbsExtensionProto fields 1-9, including wac = 3, keep their numbers, names and types. No CMO, IO/PO or TBA values.",
+  "added_messages": [],
+  "added": [
+    {"message": ".fintekkers.models.security.MbsExtensionProto", "number": 10, "name": "program", "type": ".fintekkers.models.security.MbsProgramProto"}
+  ],
+  "added_enums": [
+    {"enum": ".fintekkers.models.security.MbsProgramProto", "values": [
+      {"number": 0, "name": "UNKNOWN_MBS_PROGRAM"},
+      {"number": 1, "name": "UMBS"},
+      {"number": 2, "name": "FNMA"},
+      {"number": 3, "name": "FHLMC_GOLD"},
+      {"number": 4, "name": "GNMA_I"},
+      {"number": 5, "name": "GNMA_II"}
+    ]}
+  ],
+  "added_values": [
+    {"enum": ".fintekkers.models.security.SecurityMetricTypeProto", "number": 5, "name": "POOL_FACTOR"},
+    {"enum": ".fintekkers.models.security.SecurityMetricTypeProto", "number": 6, "name": "POOL_WAC"},
+    {"enum": ".fintekkers.models.security.SecurityMetricTypeProto", "number": 7, "name": "POOL_WAM"},
+    {"enum": ".fintekkers.models.security.SecurityMetricTypeProto", "number": 8, "name": "POOL_WALA"},
+    {"enum": ".fintekkers.models.security.SecurityMetricTypeProto", "number": 9, "name": "POOL_CPR_1M"}
+  ]
+}

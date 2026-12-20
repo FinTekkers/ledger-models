@@ -43,9 +43,9 @@ It is a validation error (`ModelValidationError`, `ModelValidationException`, `P
 
 **Callers that skip the builder must still call the validator.** The valuation service must run `check_product_input` (or the same rule) on every incoming request, and map the violation to `INVALID_ARGUMENT`. The gRPC status mapping stays in the service.
 
-### By design: TIPS, FRN and MBS accept no yield
+### By design: TIPS, FRN and MBS accept no yield_to_maturity
 
-`TipsInput`, `FrnInput` and `MbsInput` gain no field. Each header says it accepts no yield input and is priced from `clean_price` only. A TIPS real yield, an FRN discount margin and an MBS prepayment-dependent yield each need their own model; none is a plain inversion of `YIELD_TO_MATURITY`.
+`TipsInput`, `FrnInput` and `MbsInput` gain no field. Each header says it accepts no `yield_to_maturity` input: `BondInput.yield_to_maturity` has no counterpart there. `TipsInput` and `FrnInput` are priced from `clean_price` only. `MbsInput` keeps LM-590's `model_yield` (15), a monthly-compounded cash-flow yield in percent, used only when `clean_price` is unset; it is not a `YIELD_TO_MATURITY` input and this item does not change it. A TIPS real yield, an FRN discount margin and an MBS prepayment-dependent yield each need their own model; none is a plain inversion of `YIELD_TO_MATURITY`.
 
 ### Catalog
 

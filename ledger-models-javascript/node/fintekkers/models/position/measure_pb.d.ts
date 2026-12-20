@@ -41,4 +41,8 @@ export enum MeasureProto {
     YIELD_TO_WORST = 33,
     YIELD_TO_NEXT_CALL = 34,
     REALIZED_PROFIT_LOSS = 35,
+    Z_SPREAD = 36,
+    G_SPREAD = 37,
+    CS01 = 38,
+    WEIGHTED_AVERAGE_LIFE = 39,
 }

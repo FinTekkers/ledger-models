@@ -7,11 +7,37 @@ var fintekkers_requests_security_query_security_response_pb = require('../../../
 var fintekkers_requests_security_create_security_request_pb = require('../../../fintekkers/requests/security/create_security_request_pb.js');
 var fintekkers_requests_security_create_security_response_pb = require('../../../fintekkers/requests/security/create_security_response_pb.js');
 var fintekkers_requests_security_get_fields_response_pb = require('../../../fintekkers/requests/security/get_fields_response_pb.js');
+var fintekkers_requests_security_create_corporate_actions_request_pb = require('../../../fintekkers/requests/security/create_corporate_actions_request_pb.js');
+var fintekkers_requests_security_create_corporate_actions_response_pb = require('../../../fintekkers/requests/security/create_corporate_actions_response_pb.js');
+var fintekkers_requests_security_query_corporate_actions_request_pb = require('../../../fintekkers/requests/security/query_corporate_actions_request_pb.js');
+var fintekkers_requests_security_query_corporate_actions_response_pb = require('../../../fintekkers/requests/security/query_corporate_actions_response_pb.js');
 var fintekkers_requests_security_get_field_values_request_pb = require('../../../fintekkers/requests/security/get_field_values_request_pb.js');
 var fintekkers_requests_security_get_field_values_response_pb = require('../../../fintekkers/requests/security/get_field_values_response_pb.js');
 var fintekkers_requests_util_errors_summary_pb = require('../../../fintekkers/requests/util/errors/summary_pb.js');
 var fintekkers_requests_util_delete_request_pb = require('../../../fintekkers/requests/util/delete_request_pb.js');
 var google_protobuf_empty_pb = require('google-protobuf/google/protobuf/empty_pb.js');
+
+function serialize_fintekkers_requests_security_CreateCorporateActionsRequestProto(arg) {
+  if (!(arg instanceof fintekkers_requests_security_create_corporate_actions_request_pb.CreateCorporateActionsRequestProto)) {
+    throw new Error('Expected argument of type fintekkers.requests.security.CreateCorporateActionsRequestProto');
+  }
+  return Buffer.from(arg.serializeBinary());
+}
+
+function deserialize_fintekkers_requests_security_CreateCorporateActionsRequestProto(buffer_arg) {
+  return fintekkers_requests_security_create_corporate_actions_request_pb.CreateCorporateActionsRequestProto.deserializeBinary(new Uint8Array(buffer_arg));
+}
+
+function serialize_fintekkers_requests_security_CreateCorporateActionsResponseProto(arg) {
+  if (!(arg instanceof fintekkers_requests_security_create_corporate_actions_response_pb.CreateCorporateActionsResponseProto)) {
+    throw new Error('Expected argument of type fintekkers.requests.security.CreateCorporateActionsResponseProto');
+  }
+  return Buffer.from(arg.serializeBinary());
+}
+
+function deserialize_fintekkers_requests_security_CreateCorporateActionsResponseProto(buffer_arg) {
+  return fintekkers_requests_security_create_corporate_actions_response_pb.CreateCorporateActionsResponseProto.deserializeBinary(new Uint8Array(buffer_arg));
+}
 
 function serialize_fintekkers_requests_security_CreateSecurityRequestProto(arg) {
   if (!(arg instanceof fintekkers_requests_security_create_security_request_pb.CreateSecurityRequestProto)) {
@@ -66,6 +92,28 @@ function serialize_fintekkers_requests_security_GetFieldsResponseProto(arg) {
 
 function deserialize_fintekkers_requests_security_GetFieldsResponseProto(buffer_arg) {
   return fintekkers_requests_security_get_fields_response_pb.GetFieldsResponseProto.deserializeBinary(new Uint8Array(buffer_arg));
+}
+
+function serialize_fintekkers_requests_security_QueryCorporateActionsRequestProto(arg) {
+  if (!(arg instanceof fintekkers_requests_security_query_corporate_actions_request_pb.QueryCorporateActionsRequestProto)) {
+    throw new Error('Expected argument of type fintekkers.requests.security.QueryCorporateActionsRequestProto');
+  }
+  return Buffer.from(arg.serializeBinary());
+}
+
+function deserialize_fintekkers_requests_security_QueryCorporateActionsRequestProto(buffer_arg) {
+  return fintekkers_requests_security_query_corporate_actions_request_pb.QueryCorporateActionsRequestProto.deserializeBinary(new Uint8Array(buffer_arg));
+}
+
+function serialize_fintekkers_requests_security_QueryCorporateActionsResponseProto(arg) {
+  if (!(arg instanceof fintekkers_requests_security_query_corporate_actions_response_pb.QueryCorporateActionsResponseProto)) {
+    throw new Error('Expected argument of type fintekkers.requests.security.QueryCorporateActionsResponseProto');
+  }
+  return Buffer.from(arg.serializeBinary());
+}
+
+function deserialize_fintekkers_requests_security_QueryCorporateActionsResponseProto(buffer_arg) {
+  return fintekkers_requests_security_query_corporate_actions_response_pb.QueryCorporateActionsResponseProto.deserializeBinary(new Uint8Array(buffer_arg));
 }
 
 function serialize_fintekkers_requests_security_QuerySecurityRequestProto(arg) {
@@ -234,6 +282,37 @@ var SecurityService = exports.SecurityService = {
     requestDeserialize: deserialize_fintekkers_requests_security_GetFieldValuesRequestProto,
     responseSerialize: serialize_fintekkers_requests_security_GetFieldValuesResponseProto,
     responseDeserialize: deserialize_fintekkers_requests_security_GetFieldValuesResponseProto,
+  },
+  // LM-591: dividends and splits. See docs/adr/corporate_action_requests.md.
+// Creates or updates DividendProto and SplitProto records, keyed by uuid.
+// A record's own as_of wins over the request's; see
+// CreateCorporateActionsRequestProto.as_of.
+createOrUpdateCorporateActions: {
+    path: '/fintekkers.services.security_service.Security/CreateOrUpdateCorporateActions',
+    requestStream: false,
+    responseStream: false,
+    requestType: fintekkers_requests_security_create_corporate_actions_request_pb.CreateCorporateActionsRequestProto,
+    responseType: fintekkers_requests_security_create_corporate_actions_response_pb.CreateCorporateActionsResponseProto,
+    requestSerialize: serialize_fintekkers_requests_security_CreateCorporateActionsRequestProto,
+    requestDeserialize: deserialize_fintekkers_requests_security_CreateCorporateActionsRequestProto,
+    responseSerialize: serialize_fintekkers_requests_security_CreateCorporateActionsResponseProto,
+    responseDeserialize: deserialize_fintekkers_requests_security_CreateCorporateActionsResponseProto,
+  },
+  // Unary and paged (docs/adr/query_paging.md): one page per call, the next
+// through next_page_token. Records are as stored: amounts are never
+// split-adjusted and prices are not returned. ABSOLUTE prices are the
+// traded close and raw rows are MARKET/CLOSE; adjusted series come only
+// from Valuation.RunPriceSeries, served by Security.GetPriceSeries.
+searchCorporateActions: {
+    path: '/fintekkers.services.security_service.Security/SearchCorporateActions',
+    requestStream: false,
+    responseStream: false,
+    requestType: fintekkers_requests_security_query_corporate_actions_request_pb.QueryCorporateActionsRequestProto,
+    responseType: fintekkers_requests_security_query_corporate_actions_response_pb.QueryCorporateActionsResponseProto,
+    requestSerialize: serialize_fintekkers_requests_security_QueryCorporateActionsRequestProto,
+    requestDeserialize: deserialize_fintekkers_requests_security_QueryCorporateActionsRequestProto,
+    responseSerialize: serialize_fintekkers_requests_security_QueryCorporateActionsResponseProto,
+    responseDeserialize: deserialize_fintekkers_requests_security_QueryCorporateActionsResponseProto,
   },
 };
 

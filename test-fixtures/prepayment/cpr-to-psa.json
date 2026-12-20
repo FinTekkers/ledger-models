@@ -1,0 +1,113 @@
+{
+  "_doc": "LM-590 golden cases for cprToPsa (Java Prepayment.cprToPsa, Python prepayment.cpr_to_psa, Rust prepayment::cpr_to_psa, JS prepayment.cprToPsa). PSA = 100 x avgCPR / (6 x min(WALA, 30) / 30): avgCPR is the mean cpr (percent) of the latest 3 months by month, WALA the latest month's wala, rounded to 6 dp half-even, trailing zeros dropped. Each history month is {month: YYYY-MM-DD, factor, cpr, wala}; a missing cpr key means cpr unset. A case has exactly one of psa (the expected speed, compared as a decimal) or error (the field every error names). Every runner must run every case and fail on a case with neither or both. See docs/adr/mbs_pool_history_and_prepayment.md.",
+  "cases": [
+    {
+      "name": "6% CPR at WALA 30 is 100 PSA",
+      "history": [
+        {"month": "2026-07-01", "factor": "0.9200", "cpr": "6", "wala": 28},
+        {"month": "2026-08-01", "factor": "0.9150", "cpr": "6", "wala": 29},
+        {"month": "2026-09-01", "factor": "0.9100", "cpr": "6", "wala": 30}
+      ],
+      "psa": "100"
+    },
+    {
+      "name": "6% CPR at WALA 360 is 100 PSA",
+      "history": [
+        {"month": "2026-07-01", "factor": "0.3100", "cpr": "5.5", "wala": 358},
+        {"month": "2026-08-01", "factor": "0.3050", "cpr": "6.25", "wala": 359},
+        {"month": "2026-09-01", "factor": "0.3000", "cpr": "6.25", "wala": 360}
+      ],
+      "psa": "100"
+    },
+    {
+      "name": "3% CPR at WALA 15 is 100 PSA",
+      "history": [
+        {"month": "2026-07-01", "factor": "0.9800", "cpr": "3", "wala": 13},
+        {"month": "2026-08-01", "factor": "0.9780", "cpr": "3", "wala": 14},
+        {"month": "2026-09-01", "factor": "0.9760", "cpr": "3", "wala": 15}
+      ],
+      "psa": "100"
+    },
+    {
+      "name": "12% CPR at WALA 40 is 200 PSA",
+      "history": [
+        {"month": "2026-07-01", "factor": "0.7000", "cpr": "11", "wala": 38},
+        {"month": "2026-08-01", "factor": "0.6930", "cpr": "12.5", "wala": 39},
+        {"month": "2026-09-01", "factor": "0.6860", "cpr": "12.5", "wala": 40}
+      ],
+      "psa": "200"
+    },
+    {
+      "name": "6% CPR at WALA 29 uses the latest WALA only",
+      "history": [
+        {"month": "2026-07-01", "factor": "0.9200", "cpr": "6", "wala": 27},
+        {"month": "2026-08-01", "factor": "0.9150", "cpr": "6", "wala": 28},
+        {"month": "2026-09-01", "factor": "0.9100", "cpr": "6", "wala": 29}
+      ],
+      "psa": "103.448276"
+    },
+    {
+      "name": "5% CPR at WALA 30 rounds half-even to 6 dp",
+      "history": [
+        {"month": "2026-07-01", "factor": "0.9200", "cpr": "5", "wala": 28},
+        {"month": "2026-08-01", "factor": "0.9150", "cpr": "5", "wala": 29},
+        {"month": "2026-09-01", "factor": "0.9100", "cpr": "5", "wala": 30}
+      ],
+      "psa": "83.333333"
+    },
+    {
+      "name": "unsorted history with more than 3 months averages the latest 3",
+      "history": [
+        {"month": "2026-09-01", "factor": "0.9100", "cpr": "6", "wala": 30},
+        {"month": "2026-06-01", "factor": "0.9250", "cpr": "40", "wala": 27},
+        {"month": "2026-08-01", "factor": "0.9150", "cpr": "6", "wala": 29},
+        {"month": "2026-07-01", "factor": "0.9200", "cpr": "6", "wala": 28}
+      ],
+      "psa": "100"
+    },
+    {
+      "name": "2 months of history is an error",
+      "history": [
+        {"month": "2026-08-01", "factor": "0.9150", "cpr": "6", "wala": 29},
+        {"month": "2026-09-01", "factor": "0.9100", "cpr": "6", "wala": 30}
+      ],
+      "error": "history"
+    },
+    {
+      "name": "WALA 0 is an error, not a division by zero",
+      "history": [
+        {"month": "2026-07-01", "factor": "1", "cpr": "6", "wala": 0},
+        {"month": "2026-08-01", "factor": "1", "cpr": "6", "wala": 0},
+        {"month": "2026-09-01", "factor": "1", "cpr": "6", "wala": 0}
+      ],
+      "error": "history"
+    },
+    {
+      "name": "a missing cpr in the latest 3 months is an error",
+      "history": [
+        {"month": "2026-07-01", "factor": "0.9200", "cpr": "6", "wala": 28},
+        {"month": "2026-08-01", "factor": "0.9150", "wala": 29},
+        {"month": "2026-09-01", "factor": "0.9100", "cpr": "6", "wala": 30}
+      ],
+      "error": "history"
+    },
+    {
+      "name": "a duplicate month is an error",
+      "history": [
+        {"month": "2026-08-01", "factor": "0.9150", "cpr": "6", "wala": 29},
+        {"month": "2026-08-01", "factor": "0.9150", "cpr": "6", "wala": 29},
+        {"month": "2026-09-01", "factor": "0.9100", "cpr": "6", "wala": 30}
+      ],
+      "error": "history"
+    },
+    {
+      "name": "a negative cpr is an error",
+      "history": [
+        {"month": "2026-07-01", "factor": "0.9200", "cpr": "6", "wala": 28},
+        {"month": "2026-08-01", "factor": "0.9150", "cpr": "-1", "wala": 29},
+        {"month": "2026-09-01", "factor": "0.9100", "cpr": "6", "wala": 30}
+      ],
+      "error": "history"
+    }
+  ]
+}

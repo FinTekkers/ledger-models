@@ -33,6 +33,7 @@ public interface SecurityBasedCurveInputOrBuilder extends
   /**
    * <pre>
    * As-of date for the curve, typically today or the most recent business day.
+   * The curve's time origin: t = 0 here.
    * </pre>
    *
    * <code>.fintekkers.models.util.LocalDateProto reference_date = 2;</code>
@@ -42,6 +43,7 @@ public interface SecurityBasedCurveInputOrBuilder extends
   /**
    * <pre>
    * As-of date for the curve, typically today or the most recent business day.
+   * The curve's time origin: t = 0 here.
    * </pre>
    *
    * <code>.fintekkers.models.util.LocalDateProto reference_date = 2;</code>
@@ -51,6 +53,7 @@ public interface SecurityBasedCurveInputOrBuilder extends
   /**
    * <pre>
    * As-of date for the curve, typically today or the most recent business day.
+   * The curve's time origin: t = 0 here.
    * </pre>
    *
    * <code>.fintekkers.models.util.LocalDateProto reference_date = 2;</code>
@@ -59,10 +62,12 @@ public interface SecurityBasedCurveInputOrBuilder extends
 
   /**
    * <pre>
-   * Benchmark securities sorted by maturity ascending. Each entry pairs a
-   * security with its observed clean price. The engine processes them in order,
-   * bootstrapping the zero rate at each maturity from the previously solved
-   * shorter-dated zeros.
+   * Benchmark securities, each paired with its observed clean price. The
+   * engine processes them in order, bootstrapping the zero rate at each
+   * maturity from the previously solved shorter-dated zeros.
+   * Point order: strictly ascending by security maturity_date. Points out of
+   * order return INVALID_ARGUMENT naming benchmark_curve.points; the engine
+   * never re-sorts them. At least 2 points; no duplicate maturity.
    * </pre>
    *
    * <code>repeated .fintekkers.requests.valuation.SecurityCurvePoint points = 3;</code>
@@ -71,10 +76,12 @@ public interface SecurityBasedCurveInputOrBuilder extends
       getPointsList();
   /**
    * <pre>
-   * Benchmark securities sorted by maturity ascending. Each entry pairs a
-   * security with its observed clean price. The engine processes them in order,
-   * bootstrapping the zero rate at each maturity from the previously solved
-   * shorter-dated zeros.
+   * Benchmark securities, each paired with its observed clean price. The
+   * engine processes them in order, bootstrapping the zero rate at each
+   * maturity from the previously solved shorter-dated zeros.
+   * Point order: strictly ascending by security maturity_date. Points out of
+   * order return INVALID_ARGUMENT naming benchmark_curve.points; the engine
+   * never re-sorts them. At least 2 points; no duplicate maturity.
    * </pre>
    *
    * <code>repeated .fintekkers.requests.valuation.SecurityCurvePoint points = 3;</code>
@@ -82,10 +89,12 @@ public interface SecurityBasedCurveInputOrBuilder extends
   fintekkers.requests.valuation.SecurityCurvePoint getPoints(int index);
   /**
    * <pre>
-   * Benchmark securities sorted by maturity ascending. Each entry pairs a
-   * security with its observed clean price. The engine processes them in order,
-   * bootstrapping the zero rate at each maturity from the previously solved
-   * shorter-dated zeros.
+   * Benchmark securities, each paired with its observed clean price. The
+   * engine processes them in order, bootstrapping the zero rate at each
+   * maturity from the previously solved shorter-dated zeros.
+   * Point order: strictly ascending by security maturity_date. Points out of
+   * order return INVALID_ARGUMENT naming benchmark_curve.points; the engine
+   * never re-sorts them. At least 2 points; no duplicate maturity.
    * </pre>
    *
    * <code>repeated .fintekkers.requests.valuation.SecurityCurvePoint points = 3;</code>
@@ -93,10 +102,12 @@ public interface SecurityBasedCurveInputOrBuilder extends
   int getPointsCount();
   /**
    * <pre>
-   * Benchmark securities sorted by maturity ascending. Each entry pairs a
-   * security with its observed clean price. The engine processes them in order,
-   * bootstrapping the zero rate at each maturity from the previously solved
-   * shorter-dated zeros.
+   * Benchmark securities, each paired with its observed clean price. The
+   * engine processes them in order, bootstrapping the zero rate at each
+   * maturity from the previously solved shorter-dated zeros.
+   * Point order: strictly ascending by security maturity_date. Points out of
+   * order return INVALID_ARGUMENT naming benchmark_curve.points; the engine
+   * never re-sorts them. At least 2 points; no duplicate maturity.
    * </pre>
    *
    * <code>repeated .fintekkers.requests.valuation.SecurityCurvePoint points = 3;</code>
@@ -105,10 +116,12 @@ public interface SecurityBasedCurveInputOrBuilder extends
       getPointsOrBuilderList();
   /**
    * <pre>
-   * Benchmark securities sorted by maturity ascending. Each entry pairs a
-   * security with its observed clean price. The engine processes them in order,
-   * bootstrapping the zero rate at each maturity from the previously solved
-   * shorter-dated zeros.
+   * Benchmark securities, each paired with its observed clean price. The
+   * engine processes them in order, bootstrapping the zero rate at each
+   * maturity from the previously solved shorter-dated zeros.
+   * Point order: strictly ascending by security maturity_date. Points out of
+   * order return INVALID_ARGUMENT naming benchmark_curve.points; the engine
+   * never re-sorts them. At least 2 points; no duplicate maturity.
    * </pre>
    *
    * <code>repeated .fintekkers.requests.valuation.SecurityCurvePoint points = 3;</code>

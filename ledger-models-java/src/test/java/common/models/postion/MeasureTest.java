@@ -11,6 +11,7 @@ import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -82,6 +83,51 @@ class MeasureTest {
         // Later items take the numbers after 34 (LM-585: REALIZED_PROFIT_LOSS).
         assertTrue(MeasureProto.REALIZED_PROFIT_LOSS.getNumber() > 34);
         assertTrue(MeasureProto.getDescriptor().isReservedNumber(31));
+    }
+
+    /** Every MeasureProto value before LM-584, by number (31 is reserved). */
+    private static final String[] PRE_LM584 = {
+            "UNKNOWN_MEASURE", "DIRECTED_QUANTITY", "MARKET_VALUE", "UNADJUSTED_COST_BASIS", "ADJUSTED_COST_BASIS",
+            "CURRENT_YIELD", null, "YIELD_TO_MATURITY", "MACAULAY_DURATION", "PRESENT_VALUE", "REAL_YIELD",
+            "INFLATION_ADJUSTED_PRINCIPAL", "PRESENT_VALUE_CASHFLOWS", "DISCOUNT_MARGIN", "SPREAD_DURATION",
+            "PAR_YIELD", "SPOT_YIELD", "FORWARD_YIELD", "PROFIT_LOSS", "PROFIT_LOSS_PERCENT", "ACCRUED_INTEREST",
+            "CONVEXITY", "DIRTY_PRICE", "CLEAN_PRICE", "MODIFIED_DURATION", "DV01", "DISCOUNT_YIELD",
+            "BOND_EQUIVALENT_YIELD", "REFERENCE_CPI", "INDEX_RATIO", "INFLATION_COMPENSATION", null,
+            "TAX_PROFIT_LOSS", "YIELD_TO_WORST", "YIELD_TO_NEXT_CALL", "REALIZED_PROFIT_LOSS"};
+
+    @Test
+    void lm584NumbersAreAppendedAfterEveryExistingValue() {
+        // LM-584 metric 1: Z_SPREAD = 36, G_SPREAD = 37, CS01 = 38 (LM-585
+        // merged first and took 35 for REALIZED_PROFIT_LOSS); 0-35 keep their
+        // number and name, and 31 (like 6) maps to no value.
+        assertEquals(36, MeasureProto.Z_SPREAD.getNumber());
+        assertEquals(37, MeasureProto.G_SPREAD.getNumber());
+        assertEquals(38, MeasureProto.CS01.getNumber());
+        for (int number = 0; number < PRE_LM584.length; number++) {
+            MeasureProto value = MeasureProto.forNumber(number);
+            assertEquals(PRE_LM584[number], value == null ? null : value.name(), "number " + number);
+        }
+        assertNull(MeasureProto.forNumber(31));
+        assertTrue(MeasureProto.getDescriptor().isReservedNumber(31));
+        // LM-590 appended WEIGHTED_AVERAGE_LIFE = 39 after these.
+        assertEquals(MeasureProto.WEIGHTED_AVERAGE_LIFE, MeasureProto.forNumber(39));
+        assertNull(MeasureProto.forNumber(40));
+    }
+
+    @Test
+    void weightedAverageLifeResolvesFromProtoAndPointsToTheSpec() {
+        // LM-590 metric 1: WEIGHTED_AVERAGE_LIFE is a measure.
+        assertEquals(39, MeasureProto.WEIGHTED_AVERAGE_LIFE.getNumber());
+        Measure measure = Measure.valueOf("WEIGHTED_AVERAGE_LIFE");
+        assertTrue(measure.getDescription().contains("See MeasureProto.WEIGHTED_AVERAGE_LIFE"));
+    }
+
+    @Test
+    void creditSpreadMeasuresResolveFromProtoAndPointToTheSpec() {
+        for (MeasureProto proto : new MeasureProto[]{MeasureProto.Z_SPREAD, MeasureProto.G_SPREAD, MeasureProto.CS01}) {
+            Measure measure = Measure.valueOf(proto.name());
+            assertTrue(measure.getDescription().contains("See MeasureProto." + proto.name()), proto.name());
+        }
     }
 
     @Test

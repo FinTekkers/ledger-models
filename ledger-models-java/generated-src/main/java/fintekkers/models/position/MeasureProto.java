@@ -94,7 +94,9 @@ public enum MeasureProto
    * The original purchase price of the security, before any adjustments for
    * amortization, accretion, or corporate actions.
    * Formula: Returns the input price as-is (quoted as % of par for bonds).
-   *   Over time this may incorporate adjustments such as stock splits.
+   *   A split (LM-591, docs/adr/split.md) arrives already applied: the
+   *   input price is the per-share cost restated for the split. The measure
+   *   does no split maths.
    *   The input price is UNADJUSTED_COST_BASIS in
    *   ValuationRequestProto.position_input.
    * From the open lots (LM-572): when cost_basis.lots is sent and no input
@@ -301,8 +303,12 @@ public enum MeasureProto
    *   CostBasisInput and the elections are not read for equities.
    *   UNADJUSTED_COST_BASIS absent: the measure is absent, with a warning,
    *   never 0.
-   *   Owner ruling, 29 Oct 2026. Reviewed when corporate actions land
-   *   (splits, return of capital, spin-offs), which change equity basis.
+   *   Owner ruling, 29 Oct 2026.
+   *   Splits (LM-591, docs/adr/split.md): a split restates lot quantity and
+   *   per-share cost; total cost is unchanged. Equity ADJUSTED_COST_BASIS
+   *   still equals UNADJUSTED_COST_BASIS across a split: both are the
+   *   restated per-share cost, and the measure does no split maths. Return
+   *   of capital and spin-offs are still open.
    * No lots: the measure is absent, with a "no open lots" warning, never 0.
    * Scope: tax basis only. Book (GAAP/IFRS) cost is out of scope.
    * Applicability: TREASURY_NOTE, TREASURY_BOND, SOVEREIGN_BOND, CORP_BOND,
@@ -945,7 +951,7 @@ public enum MeasureProto
    *     price.
    *   - Both clean_price and yield_to_maturity set: INVALID_ARGUMENT. Neither
    *     one wins.
-   *   TipsInput, FrnInput and MbsInput accept no yield (by design).
+   *   TipsInput, FrnInput and MbsInput accept no yield_to_maturity (by design).
    * Units: Percentage of par (e.g. 98.75 = 98.75% of par).
    * </pre>
    *
@@ -1350,6 +1356,163 @@ public enum MeasureProto
    * <code>REALIZED_PROFIT_LOSS = 35;</code>
    */
   REALIZED_PROFIT_LOSS(35),
+  /**
+   * <pre>
+   * Z-spread (LM-584): the constant spread over the Treasury zero curve that
+   * reprices the bond's workout flows to its dirty price. See
+   * docs/adr/credit_spread_measures.md. ledger-models only carries the
+   * result; valuation-service computes it.
+   * Formula: solve for the constant z such that
+   *   DIRTY_PRICE = Σ_i CF_i × exp(−(r(t_i) + z) × t_i) / exp(−(r(t_s) + z) × t_s)
+   *   Where CF_i = the i-th remaining flow after settlement per 100 face
+   *   (coupons, plus the redemption price at the workout date), r(t) = the
+   *   curve's continuously compounded zero rate at t, and DIRTY_PRICE is per
+   *   100 face (% of par), so both sides are per 100 face.
+   * Time base: t is ACT/365F years from SecurityBasedCurveInput.reference_date;
+   *   t_i to the flow's payment date and t_s to the settlement date. Flows are
+   *   discounted to reference_date and then divided by the settlement
+   *   discount factor, so the price is as of settlement. When reference_date
+   *   equals settlement, t_s = 0 and the divisor is 1.
+   * Units: Decimal (0-1 scale; e.g. 0.0125 = 125bp), a continuously
+   *   compounded rate on ACT/365F, as the curve's zero rates.
+   * Sign: positive when the bond is cheaper than the Treasury curve (it
+   *   yields more than Treasuries); negative when it is richer.
+   * QuantLib reference: PiecewiseLinearZero curve with Actual365Fixed,
+   *   Continuous compounding and flat extrapolation; the spread from
+   *   BondFunctions::zSpread (Continuous, Actual365Fixed) on the workout flows.
+   * Curve: BondInput.benchmark_curve (SecurityBasedCurveInput), built as that
+   *   message's comment specifies. When this measure is requested, a missing
+   *   or invalid curve fails the request with INVALID_ARGUMENT naming the
+   *   field.
+   * Callable rule (as YIELD_TO_WORST): use the YTW workout flows, the flows to
+   *   ValuationResponseProto.yield_to_worst_date with the principal equal to
+   *   that candidate's redemption price.
+   *   No call left after settlement: the maturity flows, and summary.warnings
+   *   gets NO_CALL_AFTER_SETTLEMENT.
+   *   Callable with an empty or make-whole-only call_schedule: the measure is
+   *   absent and summary.errors gets CALLABLE_WITHOUT_SCHEDULE. Never a
+   *   silent fallback to the maturity flows.
+   *   Not callable (BondDetailsProto.callable false): the maturity flows. No
+   *   warning.
+   * Applicability: CORP_BOND, MUNI_BOND and AGENCY. CONVERTIBLE_BOND and COCO
+   *   are unsupported in v1.
+   * </pre>
+   *
+   * <code>Z_SPREAD = 36;</code>
+   */
+  Z_SPREAD(36),
+  /**
+   * <pre>
+   * G-spread (LM-584): the bond's yield to worst over the Treasury curve's
+   * zero rate at the workout date. See docs/adr/credit_spread_measures.md.
+   * ledger-models only carries the result; valuation-service computes it.
+   * Formula:
+   *   GSpread = YIELD_TO_WORST − r_f(T_w)
+   *   r_f(T_w) = f × (exp(r(T_w) / f) − 1)
+   *   Where T_w = ACT/365F years from SecurityBasedCurveInput.reference_date
+   *   to the workout date (ValuationResponseProto.yield_to_worst_date),
+   *   r(T_w) = the curve's continuously compounded zero rate at T_w, and
+   *   f = the bond's coupon frequency, so r_f is the zero rate converted to
+   *   the compounding YIELD_TO_WORST is quoted at.
+   *   Zero-coupon bonds: f = 1 (annual compounding), as YIELD_TO_MATURITY's
+   *   zero-coupon form: r_f(T_w) = exp(r(T_w)) − 1.
+   * Units: Decimal (0-1 scale; e.g. 0.0125 = 125bp), compounded at the
+   *   coupon frequency (annual for zero-coupon bonds), as YIELD_TO_WORST.
+   * Sign: positive when the bond yields more than the Treasury curve;
+   *   negative when it yields less.
+   * QuantLib reference: PiecewiseLinearZero curve with Actual365Fixed,
+   *   Continuous compounding and flat extrapolation;
+   *   r_f(T_w) = YieldTermStructure::zeroRate(workout date, Actual365Fixed,
+   *   Compounded, f); YIELD_TO_WORST from BondFunctions::yield on the
+   *   workout flows.
+   * Curve: BondInput.benchmark_curve (SecurityBasedCurveInput), built as that
+   *   message's comment specifies. When this measure is requested, a missing
+   *   or invalid curve fails the request with INVALID_ARGUMENT naming the
+   *   field.
+   * Callable rule (as YIELD_TO_WORST): use the YTW workout flows, the flows to
+   *   ValuationResponseProto.yield_to_worst_date with the principal equal to
+   *   that candidate's redemption price; T_w is that date.
+   *   No call left after settlement: the maturity flows (T_w at maturity_date),
+   *   and summary.warnings gets NO_CALL_AFTER_SETTLEMENT.
+   *   Callable with an empty or make-whole-only call_schedule: the measure is
+   *   absent and summary.errors gets CALLABLE_WITHOUT_SCHEDULE. Never a
+   *   silent fallback to the maturity flows.
+   *   Not callable (BondDetailsProto.callable false): the maturity flows (T_w
+   *   at maturity_date). No warning.
+   * Applicability: CORP_BOND, MUNI_BOND and AGENCY. CONVERTIBLE_BOND and COCO
+   *   are unsupported in v1.
+   * </pre>
+   *
+   * <code>G_SPREAD = 37;</code>
+   */
+  G_SPREAD(37),
+  /**
+   * <pre>
+   * CS01 (LM-584): the dollar change in the position's value for a 1bp
+   * change in Z_SPREAD. The credit-spread analogue of DV01. See
+   * docs/adr/credit_spread_measures.md. ledger-models only carries the
+   * result; valuation-service computes it.
+   * Formula: a symmetric 1bp bump of Z_SPREAD, the curve held fixed:
+   *   CS01 = (PV(z − 0.0001) − PV(z + 0.0001)) / 2 × face
+   *   Where z = Z_SPREAD, PV(s) = the right side of Z_SPREAD's formula at
+   *   spread s, per unit of face (the per-100 value / 100), and face is the
+   *   position's face, as in DV01. The workout flows are those Z_SPREAD
+   *   priced; the bump never changes the workout date.
+   * Example: PV(z − 1bp) = 1.00512, PV(z + 1bp) = 1.00488 per unit of face,
+   *   face $1,000,000: CS01 = (1.00512 − 1.00488) / 2 × 1,000,000 = $120 per bp.
+   * Units: Dollars per basis point, as DV01.
+   * Sign: positive for a long position (the value falls as the spread
+   *   widens), as DV01.
+   * QuantLib reference: PiecewiseLinearZero curve with Actual365Fixed,
+   *   Continuous compounding and flat extrapolation; reprice the workout flows
+   *   with CashFlows::npv on a ZeroSpreadedTermStructure (Continuous) at
+   *   z − 1bp and z + 1bp, where z comes from BondFunctions::zSpread.
+   * Curve: BondInput.benchmark_curve (SecurityBasedCurveInput), built as that
+   *   message's comment specifies. When this measure is requested, a missing
+   *   or invalid curve fails the request with INVALID_ARGUMENT naming the
+   *   field.
+   * Callable rule (as YIELD_TO_WORST): use the YTW workout flows, the flows to
+   *   ValuationResponseProto.yield_to_worst_date with the principal equal to
+   *   that candidate's redemption price.
+   *   No call left after settlement: the maturity flows, and summary.warnings
+   *   gets NO_CALL_AFTER_SETTLEMENT.
+   *   Callable with an empty or make-whole-only call_schedule: the measure is
+   *   absent and summary.errors gets CALLABLE_WITHOUT_SCHEDULE. Never a
+   *   silent fallback to the maturity flows.
+   *   Not callable (BondDetailsProto.callable false): the maturity flows. No
+   *   warning.
+   * Applicability: CORP_BOND, MUNI_BOND and AGENCY. CONVERTIBLE_BOND and COCO
+   *   are unsupported in v1.
+   * </pre>
+   *
+   * <code>CS01 = 38;</code>
+   */
+  CS01(38),
+  /**
+   * <pre>
+   * WEIGHTED_AVERAGE_LIFE (LM-590): the principal-weighted average time, in
+   * years, until an agency MBS pool's principal is returned. See
+   * docs/adr/mbs_pool_history_and_prepayment.md. ledger-models only carries
+   * the result; valuation-service computes it (VS-71).
+   * Formula: WAL = Σ t_i × P_i / Σ P_i
+   *   Where P_i = the principal paid in month i (scheduled plus prepaid),
+   *   projected at MbsInput.prepayment, and t_i = ACT/365 years from the
+   *   settlement date to payment date i. Payment date i includes
+   *   MbsInput.payment_delay_days.
+   * Example: principal of 40 paid at 1 year and 60 at 3 years:
+   *   WAL = (1 × 40 + 3 × 60) / 100 = 2.2 years.
+   * Units: years.
+   * Inputs: MbsInput.history, MbsInput.prepayment and the MbsInput terms
+   *   (pass_through_rate, payment_delay_days, program). A missing one fails
+   *   the request with INVALID_ARGUMENT naming the field. Never a fallback to
+   *   bullet maturity: until the MBS engine ships (VS-71), the measure is
+   *   absent.
+   * Applicability: MORTGAGE_BACKED.
+   * </pre>
+   *
+   * <code>WEIGHTED_AVERAGE_LIFE = 39;</code>
+   */
+  WEIGHTED_AVERAGE_LIFE(39),
   UNRECOGNIZED(-1),
   ;
 
@@ -1428,7 +1591,9 @@ public enum MeasureProto
    * The original purchase price of the security, before any adjustments for
    * amortization, accretion, or corporate actions.
    * Formula: Returns the input price as-is (quoted as % of par for bonds).
-   *   Over time this may incorporate adjustments such as stock splits.
+   *   A split (LM-591, docs/adr/split.md) arrives already applied: the
+   *   input price is the per-share cost restated for the split. The measure
+   *   does no split maths.
    *   The input price is UNADJUSTED_COST_BASIS in
    *   ValuationRequestProto.position_input.
    * From the open lots (LM-572): when cost_basis.lots is sent and no input
@@ -1635,8 +1800,12 @@ public enum MeasureProto
    *   CostBasisInput and the elections are not read for equities.
    *   UNADJUSTED_COST_BASIS absent: the measure is absent, with a warning,
    *   never 0.
-   *   Owner ruling, 29 Oct 2026. Reviewed when corporate actions land
-   *   (splits, return of capital, spin-offs), which change equity basis.
+   *   Owner ruling, 29 Oct 2026.
+   *   Splits (LM-591, docs/adr/split.md): a split restates lot quantity and
+   *   per-share cost; total cost is unchanged. Equity ADJUSTED_COST_BASIS
+   *   still equals UNADJUSTED_COST_BASIS across a split: both are the
+   *   restated per-share cost, and the measure does no split maths. Return
+   *   of capital and spin-offs are still open.
    * No lots: the measure is absent, with a "no open lots" warning, never 0.
    * Scope: tax basis only. Book (GAAP/IFRS) cost is out of scope.
    * Applicability: TREASURY_NOTE, TREASURY_BOND, SOVEREIGN_BOND, CORP_BOND,
@@ -2279,7 +2448,7 @@ public enum MeasureProto
    *     price.
    *   - Both clean_price and yield_to_maturity set: INVALID_ARGUMENT. Neither
    *     one wins.
-   *   TipsInput, FrnInput and MbsInput accept no yield (by design).
+   *   TipsInput, FrnInput and MbsInput accept no yield_to_maturity (by design).
    * Units: Percentage of par (e.g. 98.75 = 98.75% of par).
    * </pre>
    *
@@ -2684,6 +2853,163 @@ public enum MeasureProto
    * <code>REALIZED_PROFIT_LOSS = 35;</code>
    */
   public static final int REALIZED_PROFIT_LOSS_VALUE = 35;
+  /**
+   * <pre>
+   * Z-spread (LM-584): the constant spread over the Treasury zero curve that
+   * reprices the bond's workout flows to its dirty price. See
+   * docs/adr/credit_spread_measures.md. ledger-models only carries the
+   * result; valuation-service computes it.
+   * Formula: solve for the constant z such that
+   *   DIRTY_PRICE = Σ_i CF_i × exp(−(r(t_i) + z) × t_i) / exp(−(r(t_s) + z) × t_s)
+   *   Where CF_i = the i-th remaining flow after settlement per 100 face
+   *   (coupons, plus the redemption price at the workout date), r(t) = the
+   *   curve's continuously compounded zero rate at t, and DIRTY_PRICE is per
+   *   100 face (% of par), so both sides are per 100 face.
+   * Time base: t is ACT/365F years from SecurityBasedCurveInput.reference_date;
+   *   t_i to the flow's payment date and t_s to the settlement date. Flows are
+   *   discounted to reference_date and then divided by the settlement
+   *   discount factor, so the price is as of settlement. When reference_date
+   *   equals settlement, t_s = 0 and the divisor is 1.
+   * Units: Decimal (0-1 scale; e.g. 0.0125 = 125bp), a continuously
+   *   compounded rate on ACT/365F, as the curve's zero rates.
+   * Sign: positive when the bond is cheaper than the Treasury curve (it
+   *   yields more than Treasuries); negative when it is richer.
+   * QuantLib reference: PiecewiseLinearZero curve with Actual365Fixed,
+   *   Continuous compounding and flat extrapolation; the spread from
+   *   BondFunctions::zSpread (Continuous, Actual365Fixed) on the workout flows.
+   * Curve: BondInput.benchmark_curve (SecurityBasedCurveInput), built as that
+   *   message's comment specifies. When this measure is requested, a missing
+   *   or invalid curve fails the request with INVALID_ARGUMENT naming the
+   *   field.
+   * Callable rule (as YIELD_TO_WORST): use the YTW workout flows, the flows to
+   *   ValuationResponseProto.yield_to_worst_date with the principal equal to
+   *   that candidate's redemption price.
+   *   No call left after settlement: the maturity flows, and summary.warnings
+   *   gets NO_CALL_AFTER_SETTLEMENT.
+   *   Callable with an empty or make-whole-only call_schedule: the measure is
+   *   absent and summary.errors gets CALLABLE_WITHOUT_SCHEDULE. Never a
+   *   silent fallback to the maturity flows.
+   *   Not callable (BondDetailsProto.callable false): the maturity flows. No
+   *   warning.
+   * Applicability: CORP_BOND, MUNI_BOND and AGENCY. CONVERTIBLE_BOND and COCO
+   *   are unsupported in v1.
+   * </pre>
+   *
+   * <code>Z_SPREAD = 36;</code>
+   */
+  public static final int Z_SPREAD_VALUE = 36;
+  /**
+   * <pre>
+   * G-spread (LM-584): the bond's yield to worst over the Treasury curve's
+   * zero rate at the workout date. See docs/adr/credit_spread_measures.md.
+   * ledger-models only carries the result; valuation-service computes it.
+   * Formula:
+   *   GSpread = YIELD_TO_WORST − r_f(T_w)
+   *   r_f(T_w) = f × (exp(r(T_w) / f) − 1)
+   *   Where T_w = ACT/365F years from SecurityBasedCurveInput.reference_date
+   *   to the workout date (ValuationResponseProto.yield_to_worst_date),
+   *   r(T_w) = the curve's continuously compounded zero rate at T_w, and
+   *   f = the bond's coupon frequency, so r_f is the zero rate converted to
+   *   the compounding YIELD_TO_WORST is quoted at.
+   *   Zero-coupon bonds: f = 1 (annual compounding), as YIELD_TO_MATURITY's
+   *   zero-coupon form: r_f(T_w) = exp(r(T_w)) − 1.
+   * Units: Decimal (0-1 scale; e.g. 0.0125 = 125bp), compounded at the
+   *   coupon frequency (annual for zero-coupon bonds), as YIELD_TO_WORST.
+   * Sign: positive when the bond yields more than the Treasury curve;
+   *   negative when it yields less.
+   * QuantLib reference: PiecewiseLinearZero curve with Actual365Fixed,
+   *   Continuous compounding and flat extrapolation;
+   *   r_f(T_w) = YieldTermStructure::zeroRate(workout date, Actual365Fixed,
+   *   Compounded, f); YIELD_TO_WORST from BondFunctions::yield on the
+   *   workout flows.
+   * Curve: BondInput.benchmark_curve (SecurityBasedCurveInput), built as that
+   *   message's comment specifies. When this measure is requested, a missing
+   *   or invalid curve fails the request with INVALID_ARGUMENT naming the
+   *   field.
+   * Callable rule (as YIELD_TO_WORST): use the YTW workout flows, the flows to
+   *   ValuationResponseProto.yield_to_worst_date with the principal equal to
+   *   that candidate's redemption price; T_w is that date.
+   *   No call left after settlement: the maturity flows (T_w at maturity_date),
+   *   and summary.warnings gets NO_CALL_AFTER_SETTLEMENT.
+   *   Callable with an empty or make-whole-only call_schedule: the measure is
+   *   absent and summary.errors gets CALLABLE_WITHOUT_SCHEDULE. Never a
+   *   silent fallback to the maturity flows.
+   *   Not callable (BondDetailsProto.callable false): the maturity flows (T_w
+   *   at maturity_date). No warning.
+   * Applicability: CORP_BOND, MUNI_BOND and AGENCY. CONVERTIBLE_BOND and COCO
+   *   are unsupported in v1.
+   * </pre>
+   *
+   * <code>G_SPREAD = 37;</code>
+   */
+  public static final int G_SPREAD_VALUE = 37;
+  /**
+   * <pre>
+   * CS01 (LM-584): the dollar change in the position's value for a 1bp
+   * change in Z_SPREAD. The credit-spread analogue of DV01. See
+   * docs/adr/credit_spread_measures.md. ledger-models only carries the
+   * result; valuation-service computes it.
+   * Formula: a symmetric 1bp bump of Z_SPREAD, the curve held fixed:
+   *   CS01 = (PV(z − 0.0001) − PV(z + 0.0001)) / 2 × face
+   *   Where z = Z_SPREAD, PV(s) = the right side of Z_SPREAD's formula at
+   *   spread s, per unit of face (the per-100 value / 100), and face is the
+   *   position's face, as in DV01. The workout flows are those Z_SPREAD
+   *   priced; the bump never changes the workout date.
+   * Example: PV(z − 1bp) = 1.00512, PV(z + 1bp) = 1.00488 per unit of face,
+   *   face $1,000,000: CS01 = (1.00512 − 1.00488) / 2 × 1,000,000 = $120 per bp.
+   * Units: Dollars per basis point, as DV01.
+   * Sign: positive for a long position (the value falls as the spread
+   *   widens), as DV01.
+   * QuantLib reference: PiecewiseLinearZero curve with Actual365Fixed,
+   *   Continuous compounding and flat extrapolation; reprice the workout flows
+   *   with CashFlows::npv on a ZeroSpreadedTermStructure (Continuous) at
+   *   z − 1bp and z + 1bp, where z comes from BondFunctions::zSpread.
+   * Curve: BondInput.benchmark_curve (SecurityBasedCurveInput), built as that
+   *   message's comment specifies. When this measure is requested, a missing
+   *   or invalid curve fails the request with INVALID_ARGUMENT naming the
+   *   field.
+   * Callable rule (as YIELD_TO_WORST): use the YTW workout flows, the flows to
+   *   ValuationResponseProto.yield_to_worst_date with the principal equal to
+   *   that candidate's redemption price.
+   *   No call left after settlement: the maturity flows, and summary.warnings
+   *   gets NO_CALL_AFTER_SETTLEMENT.
+   *   Callable with an empty or make-whole-only call_schedule: the measure is
+   *   absent and summary.errors gets CALLABLE_WITHOUT_SCHEDULE. Never a
+   *   silent fallback to the maturity flows.
+   *   Not callable (BondDetailsProto.callable false): the maturity flows. No
+   *   warning.
+   * Applicability: CORP_BOND, MUNI_BOND and AGENCY. CONVERTIBLE_BOND and COCO
+   *   are unsupported in v1.
+   * </pre>
+   *
+   * <code>CS01 = 38;</code>
+   */
+  public static final int CS01_VALUE = 38;
+  /**
+   * <pre>
+   * WEIGHTED_AVERAGE_LIFE (LM-590): the principal-weighted average time, in
+   * years, until an agency MBS pool's principal is returned. See
+   * docs/adr/mbs_pool_history_and_prepayment.md. ledger-models only carries
+   * the result; valuation-service computes it (VS-71).
+   * Formula: WAL = Σ t_i × P_i / Σ P_i
+   *   Where P_i = the principal paid in month i (scheduled plus prepaid),
+   *   projected at MbsInput.prepayment, and t_i = ACT/365 years from the
+   *   settlement date to payment date i. Payment date i includes
+   *   MbsInput.payment_delay_days.
+   * Example: principal of 40 paid at 1 year and 60 at 3 years:
+   *   WAL = (1 × 40 + 3 × 60) / 100 = 2.2 years.
+   * Units: years.
+   * Inputs: MbsInput.history, MbsInput.prepayment and the MbsInput terms
+   *   (pass_through_rate, payment_delay_days, program). A missing one fails
+   *   the request with INVALID_ARGUMENT naming the field. Never a fallback to
+   *   bullet maturity: until the MBS engine ships (VS-71), the measure is
+   *   absent.
+   * Applicability: MORTGAGE_BACKED.
+   * </pre>
+   *
+   * <code>WEIGHTED_AVERAGE_LIFE = 39;</code>
+   */
+  public static final int WEIGHTED_AVERAGE_LIFE_VALUE = 39;
 
 
   public final int getNumber() {
@@ -2744,6 +3070,10 @@ public enum MeasureProto
       case 33: return YIELD_TO_WORST;
       case 34: return YIELD_TO_NEXT_CALL;
       case 35: return REALIZED_PROFIT_LOSS;
+      case 36: return Z_SPREAD;
+      case 37: return G_SPREAD;
+      case 38: return CS01;
+      case 39: return WEIGHTED_AVERAGE_LIFE;
       default: return null;
     }
   }

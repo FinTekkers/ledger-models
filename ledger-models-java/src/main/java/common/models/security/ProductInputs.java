@@ -12,18 +12,25 @@ import common.models.errors.MissingMarketDataError;
 import common.models.errors.ModelValidationException;
 import common.models.errors.UnmappedProductTypeError;
 import common.models.price.PriceQuote;
+import common.models.security.mbs.MbsTerms;
 import fintekkers.models.position.MeasureProto;
 import fintekkers.models.price.PriceProto;
 import fintekkers.models.security.CouponTypeProto;
+import fintekkers.models.security.MbsProgramProto;
 import fintekkers.models.security.ProductTypeProto;
 import fintekkers.models.security.SecurityProto;
 import fintekkers.models.util.DecimalValue.DecimalValueProto;
+import fintekkers.requests.util.errors.FieldViolation.FieldViolationProto;
 import fintekkers.requests.valuation.BondInput;
 import fintekkers.requests.valuation.CashInput;
 import fintekkers.requests.valuation.EquityInput;
 import fintekkers.requests.valuation.FrnInput;
 import fintekkers.requests.valuation.InflationIndexInput;
 import fintekkers.requests.valuation.MbsInput;
+import fintekkers.requests.valuation.PoolMonthProto;
+import fintekkers.requests.valuation.PrepaymentAssumptionProto;
+import fintekkers.requests.valuation.PrepaymentConventionProto;
+import fintekkers.requests.valuation.PrepaymentSourceProto;
 import fintekkers.requests.valuation.ProductInput;
 import fintekkers.requests.valuation.TipsInput;
 import protos.serializers.util.proto.ProtoSerializationUtil;
@@ -33,6 +40,7 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -60,7 +68,9 @@ import java.util.UUID;
  * <p>{@link #forSecurity} builds the {@code ProductInput} for that input type from a
  * security, its price and its market data; {@link #checkProductInput} checks
  * a {@code ProductInput} against the same rule (LM-410, see
- * docs/adr/product_input_builders.md).
+ * docs/adr/product_input_builders.md). The MBS overload of {@code forSecurity}
+ * also takes the pool history, prepayment assumption and {@link MbsTerms}
+ * (LM-590, docs/adr/mbs_pool_history_and_prepayment.md).
  *
  * <p>{@link #measuresForInputType} lists the measures valuation-service computes
  * for an input type, read from the bundled {@code /catalog/measures.json} through the
@@ -277,6 +287,58 @@ public final class ProductInputs {
      * @throws MissingMarketDataError   when {@code marketData} lacks a kind the input type requires
      */
     public static ProductInput forSecurity(SecurityProto security, PriceProto price, MarketData marketData) {
+        ProductInput built = build(security, price, marketData).build();
+        checkProductInput(built);
+        return built;
+    }
+
+    /**
+     * LM-590: the {@code mbs} {@code ProductInput} for an agency MBS, with its
+     * pool history, prepayment assumption and terms.
+     *
+     * <p>Builds what {@link #forSecurity(SecurityProto, PriceProto, MarketData)}
+     * builds, then copies {@code history} to {@code MbsInput.history} (10),
+     * {@code prepayment} to {@code prepayment} (11) and {@code terms} to fields
+     * 12-15, as they are: nothing is derived or defaulted. To derive a PSA speed
+     * from the history, call {@code Prepayment.derivedPsa} first. Then runs
+     * {@link #checkProductInput}.
+     *
+     * @param history    the pool months, any order; {@code null} reads as none
+     * @param prepayment the prepayment assumption; {@code null} leaves it unset
+     * @throws ModelValidationException on {@code product_input.mbs} when the mbs
+     *         input type does not value {@code security}; naming the field for a
+     *         month with no month or factor, an UNKNOWN or speedless prepayment,
+     *         a missing term, or no price and no model_yield ({@code mbs.model_yield})
+     * @throws MissingMarketDataError when {@code history} is empty
+     *         ({@code MBS_POOL_HISTORY}) or {@code prepayment} is null
+     *         ({@code PREPAYMENT_ASSUMPTION})
+     * @throws UnmappedProductTypeError when the security's type has no input type
+     */
+    public static ProductInput forSecurity(SecurityProto security, PriceProto price, MarketData marketData,
+                                           List<PoolMonthProto> history, PrepaymentAssumptionProto prepayment,
+                                           MbsTerms terms) {
+        Objects.requireNonNull(terms, "terms");
+        String inputType = inputTypeFor(security);
+        if (!inputType.equals("mbs")) {
+            throw new ModelValidationException(List.of(ModelValidationException.violation("product_input.mbs",
+                    uuidOf(security), "the MBS forSecurity needs a security the mbs input type values; product_type "
+                            + productTypeOf(security) + " has input type " + inputType)));
+        }
+        ProductInput.Builder out = build(security, price, marketData);
+        MbsInput.Builder mbs = out.getMbsBuilder();
+        if (history != null) mbs.addAllHistory(history);
+        if (prepayment != null) mbs.setPrepayment(prepayment);
+        terms.passThroughRate().ifPresent(mbs::setPassThroughRate);
+        terms.paymentDelayDays().ifPresent(mbs::setPaymentDelayDays);
+        mbs.setProgram(terms.program());
+        terms.modelYield().ifPresent(mbs::setModelYield);
+        ProductInput built = out.build();
+        checkProductInput(built);
+        return built;
+    }
+
+    /** The unchecked {@code ProductInput} {@link #forSecurity} returns. */
+    private static ProductInput.Builder build(SecurityProto security, PriceProto price, MarketData marketData) {
         MarketData md = marketData != null ? marketData : MarketData.NONE;
         String inputType = inputTypeFor(security);
         DecimalValueProto p = resolvedPrice(price);
@@ -324,9 +386,7 @@ public final class ProductInputs {
             default:
                 throw new IllegalStateException("forSecurity has no builder for input type " + inputType);
         }
-        ProductInput built = out.build();
-        checkProductInput(built);
-        return built;
+        return out;
     }
 
     /** LM-508: the resolved price decimal for {@link #forSecurity}, or null when none is set. */
@@ -347,7 +407,9 @@ public final class ProductInputs {
 
     /**
      * Checks {@code productInput} is the input type {@link #inputTypeFor} picks for its
-     * security, and holds every market-data kind that input type requires.
+     * security, and holds every market-data kind that input type requires. An
+     * {@code mbs} input must then also pass the LM-590 field rules, with one
+     * violation per bad field.
      *
      * @throws ModelValidationException  when no input type is set, the wrong input type, or a bond
      *                                   with both clean_price and yield_to_maturity set (LM-571)
@@ -382,6 +444,62 @@ public final class ProductInputs {
                 throw new MissingMarketDataError(inputType, kind, inputType + "." + fieldOf(kind), uuidOf(security));
             }
         }
+        if (productInput.hasMbs()) {
+            List<FieldViolationProto> bad = mbsViolations(productInput.getMbs(), uuidOf(security));
+            if (!bad.isEmpty()) throw new ModelValidationException(bad);
+        }
+    }
+
+    /**
+     * LM-590: no hidden defaults on {@code MbsInput}. One violation per bad
+     * field, in field order: a history month with no month or factor, an
+     * UNKNOWN convention or unset speed (both on {@code mbs.prepayment.speed}:
+     * a speed has no unit without its convention), an UNKNOWN source, a
+     * missing pass_through_rate, payment_delay_days (or a negative one) or
+     * program, and neither clean_price nor model_yield ({@code mbs.model_yield}).
+     */
+    private static List<FieldViolationProto> mbsViolations(MbsInput mbs, UUID id) {
+        List<FieldViolationProto> out = new ArrayList<>();
+        for (int i = 0; i < mbs.getHistoryCount(); i++) {
+            PoolMonthProto month = mbs.getHistory(i);
+            if (!month.hasMonth()) {
+                out.add(ModelValidationException.violation("mbs.history[" + i + "].month", id, "month is required"));
+            }
+            if (!month.hasFactor() || ProtoSerializationUtil.isUnsetDecimal(month.getFactor())) {
+                out.add(ModelValidationException.violation("mbs.history[" + i + "].factor", id, "factor is required"));
+            }
+        }
+        PrepaymentAssumptionProto prepayment = mbs.getPrepayment();
+        if (prepayment.getConvention() == PrepaymentConventionProto.UNKNOWN_PREPAYMENT_CONVENTION) {
+            out.add(ModelValidationException.violation("mbs.prepayment.speed", id,
+                    "convention is UNKNOWN_PREPAYMENT_CONVENTION: send PSA or CPR"));
+        }
+        if (!prepayment.hasSpeed() || ProtoSerializationUtil.isUnsetDecimal(prepayment.getSpeed())) {
+            out.add(ModelValidationException.violation("mbs.prepayment.speed", id, "speed is required"));
+        }
+        if (prepayment.getSource() == PrepaymentSourceProto.UNKNOWN_PREPAYMENT_SOURCE) {
+            out.add(ModelValidationException.violation("mbs.prepayment.source", id,
+                    "source is UNKNOWN_PREPAYMENT_SOURCE: send DERIVED or USER"));
+        }
+        if (!mbs.hasPassThroughRate() || ProtoSerializationUtil.isUnsetDecimal(mbs.getPassThroughRate())) {
+            out.add(ModelValidationException.violation("mbs.pass_through_rate", id, "pass_through_rate is required"));
+        }
+        if (!mbs.hasPaymentDelayDays()) {
+            out.add(ModelValidationException.violation("mbs.payment_delay_days", id, "payment_delay_days is required"));
+        } else if (mbs.getPaymentDelayDays() < 0) {
+            out.add(ModelValidationException.violation("mbs.payment_delay_days", id,
+                    "payment_delay_days must not be negative, got " + mbs.getPaymentDelayDays()));
+        }
+        if (mbs.getProgram() == MbsProgramProto.UNKNOWN_MBS_PROGRAM) {
+            out.add(ModelValidationException.violation("mbs.program", id,
+                    "program is required: UNKNOWN_MBS_PROGRAM is invalid"));
+        }
+        boolean cleanPrice = mbs.hasCleanPrice() && !ProtoSerializationUtil.isUnsetDecimal(mbs.getCleanPrice());
+        boolean modelYield = mbs.hasModelYield() && !ProtoSerializationUtil.isUnsetDecimal(mbs.getModelYield());
+        if (!cleanPrice && !modelYield) {
+            out.add(ModelValidationException.violation("mbs.model_yield", id, "a clean_price or a model_yield is required"));
+        }
+        return out;
     }
 
     /** The ProductInput input type's field (and {@link MarketData} field) that holds {@code kind}. */
@@ -390,11 +508,17 @@ public final class ProductInputs {
             case CPI_U: return "cpi";
             case FRN_FIXINGS: return "fixings";
             case FRN_CURVE: return "curve";
+            case MBS_POOL_HISTORY: return "history";
+            case PREPAYMENT_ASSUMPTION: return "prepayment";
             default: throw new IllegalStateException("no field for market data " + kind);
         }
     }
 
-    /** Whether {@code in} holds {@code kind}. A cpi with neither readings nor reference_cpi does not count. */
+    /**
+     * Whether {@code in} holds {@code kind}. A cpi with neither readings nor
+     * reference_cpi does not count. A set prepayment counts, valid or not:
+     * {@link #checkProductInput} then checks its fields (LM-590).
+     */
     private static boolean has(ProductInput in, MarketDataKind kind) {
         switch (kind) {
             case CPI_U:
@@ -403,6 +527,10 @@ public final class ProductInputs {
                 return in.hasFrn() && in.getFrn().getFixingsCount() > 0;
             case FRN_CURVE:
                 return in.hasFrn() && in.getFrn().hasCurve();
+            case MBS_POOL_HISTORY:
+                return in.hasMbs() && in.getMbs().getHistoryCount() > 0;
+            case PREPAYMENT_ASSUMPTION:
+                return in.hasMbs() && in.getMbs().hasPrepayment();
             default:
                 throw new IllegalStateException("no presence rule for market data " + kind);
         }
@@ -575,7 +703,7 @@ public final class ProductInputs {
             return MarketDataKind.valueOf(value);
         } catch (IllegalArgumentException ex) {
             throw new IllegalStateException(bad("requires value '" + value
-                    + "' is not one of CPI_U, FRN_FIXINGS, FRN_CURVE"), ex);
+                    + "' is not one of " + Arrays.toString(MarketDataKind.values())), ex);
         }
     }
 

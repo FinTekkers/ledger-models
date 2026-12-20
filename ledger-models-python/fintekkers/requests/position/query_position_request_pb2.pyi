@@ -15,7 +15,7 @@ from typing import ClassVar as _ClassVar, Optional as _Optional, Union as _Union
 DESCRIPTOR: _descriptor.FileDescriptor
 
 class QueryPositionRequestProto(_message.Message):
-    __slots__ = ("object_type", "version", "operation_type", "position_type", "position_view", "fields", "measures", "filter_fields", "as_of")
+    __slots__ = ("object_type", "version", "operation_type", "position_type", "position_view", "fields", "measures", "filter_fields", "as_of", "lookthrough")
     OBJECT_TYPE_FIELD_NUMBER: _ClassVar[int]
     VERSION_FIELD_NUMBER: _ClassVar[int]
     OPERATION_TYPE_FIELD_NUMBER: _ClassVar[int]
@@ -25,6 +25,7 @@ class QueryPositionRequestProto(_message.Message):
     MEASURES_FIELD_NUMBER: _ClassVar[int]
     FILTER_FIELDS_FIELD_NUMBER: _ClassVar[int]
     AS_OF_FIELD_NUMBER: _ClassVar[int]
+    LOOKTHROUGH_FIELD_NUMBER: _ClassVar[int]
     object_type: _object_type_pb2.ObjectTypeProto
     version: _version_pb2.VersionProto
     operation_type: _operation_pb2.RequestOperationTypeProto
@@ -34,4 +35,5 @@ class QueryPositionRequestProto(_message.Message):
     measures: _containers.RepeatedScalarFieldContainer[_measure_pb2.MeasureProto]
     filter_fields: _position_filter_pb2.PositionFilterProto
     as_of: _local_timestamp_pb2.LocalTimestampProto
-    def __init__(self, object_type: _Optional[_Union[_object_type_pb2.ObjectTypeProto, str]] = ..., version: _Optional[_Union[_version_pb2.VersionProto, _Mapping]] = ..., operation_type: _Optional[_Union[_operation_pb2.RequestOperationTypeProto, str]] = ..., position_type: _Optional[_Union[_position_pb2.PositionTypeProto, str]] = ..., position_view: _Optional[_Union[_position_pb2.PositionViewProto, str]] = ..., fields: _Optional[_Iterable[_Union[_field_pb2.FieldProto, str]]] = ..., measures: _Optional[_Iterable[_Union[_measure_pb2.MeasureProto, str]]] = ..., filter_fields: _Optional[_Union[_position_filter_pb2.PositionFilterProto, _Mapping]] = ..., as_of: _Optional[_Union[_local_timestamp_pb2.LocalTimestampProto, _Mapping]] = ...) -> None: ...
+    lookthrough: bool
+    def __init__(self, object_type: _Optional[_Union[_object_type_pb2.ObjectTypeProto, str]] = ..., version: _Optional[_Union[_version_pb2.VersionProto, _Mapping]] = ..., operation_type: _Optional[_Union[_operation_pb2.RequestOperationTypeProto, str]] = ..., position_type: _Optional[_Union[_position_pb2.PositionTypeProto, str]] = ..., position_view: _Optional[_Union[_position_pb2.PositionViewProto, str]] = ..., fields: _Optional[_Iterable[_Union[_field_pb2.FieldProto, str]]] = ..., measures: _Optional[_Iterable[_Union[_measure_pb2.MeasureProto, str]]] = ..., filter_fields: _Optional[_Union[_position_filter_pb2.PositionFilterProto, _Mapping]] = ..., as_of: _Optional[_Union[_local_timestamp_pb2.LocalTimestampProto, _Mapping]] = ..., lookthrough: bool = ...) -> None: ...

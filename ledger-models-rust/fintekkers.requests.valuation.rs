@@ -276,9 +276,12 @@ pub struct BondInput {
     pub yield_to_maturity: ::core::option::Option<
         super::super::models::util::DecimalValueProto,
     >,
-    /// Optional benchmark curve for Z-spread computation, expressed as a set of
-    /// benchmark securities and their market clean prices. The engine bootstraps
-    /// a zero-coupon spot curve internally. When omitted, Z-spread is not computed.
+    /// The Treasury benchmark curve, as benchmark securities and their market
+    /// clean prices; the engine bootstraps the zero curve from them as
+    /// SecurityBasedCurveInput specifies (LM-584). Required for Z_SPREAD,
+    /// G_SPREAD and CS01: when one of them is requested and this is missing,
+    /// the request fails with INVALID_ARGUMENT naming benchmark_curve. Ignored
+    /// when none of them is requested.
     #[prost(message, optional, tag = "10")]
     pub benchmark_curve: ::core::option::Option<SecurityBasedCurveInput>,
     /// Inputs for ADJUSTED_COST_BASIS; see CostBasisInput.
@@ -417,8 +420,11 @@ pub struct CostBasisInput {
     /// true: valuation-service adds one LotCostBasisProto per open lot.
     /// Products: Bond (TREASURY_NOTE, TREASURY_BOND, SOVEREIGN_BOND, CORP_BOND,
     /// AGENCY, MUNI_BOND, TBILL, STRIPS), TIPS, and FRN (TREASURY_FRN; SOFR and
-    /// FED_FUNDS FRNs). Ignored on MbsInput: MBS has no ADJUSTED_COST_BASIS.
-    /// See docs/adr/per_lot_cost_basis.md.
+    /// FED_FUNDS FRNs). MbsInput.cost_basis lots are accepted (LM-590): the MBS
+    /// engine (VS-71) computes ADJUSTED_COST_BASIS for them on the
+    /// factor-adjusted face; until it ships the breakdown is empty for MBS.
+    /// See docs/adr/per_lot_cost_basis.md and
+    /// docs/adr/mbs_pool_history_and_prepayment.md.
     #[prost(bool, tag = "3")]
     pub include_lot_breakdown: bool,
 }
@@ -633,26 +639,50 @@ pub struct ReferenceRateFixingProto {
 /// ═══════════════════════════════════════════════════════════════════════════
 /// MbsInput — valuation request for a mortgage-backed security (LM-408).
 ///
-/// Static pool data (pass_through_rate, wac, wam, current_factor, psa_speed,
-/// ...) is read from security.bond_details and security.mbs_extension. None
-/// is repeated on this message.
+/// Static pool data (wac, wam, current_factor, original_face_value, ...) is
+/// read from security.bond_details and security.mbs_extension.
+///
+/// The valuation terms (LM-590) are fields 10-15: the pool's month-by-month
+/// history, the prepayment assumption, and four scalar terms
+/// (pass_through_rate, payment_delay_days, program, model_yield). They live
+/// here, not on the security, because they are what this valuation runs on:
+/// the caller states them per request, and valuation reads them from here
+/// only. Three overlap the security's mbs_extension, which keeps its fields
+/// and their meaning unchanged:
+///    - pass_through_rate (12) is a PERCENTAGE (4.5 = 4.5%), like coupon_rate.
+///      mbs_extension.pass_through_rate (5) is a decimal fraction (0.045).
+///    - prepayment (11) replaces mbs_extension.psa_speed (9) for valuation.
+///    - program (14) is the same MbsProgramProto as mbs_extension.program (10).
+/// Valuation uses the MbsInput value; the mbs_extension value is security
+/// master data and a mismatch is ignored, never an error or a fallback.
+/// mbs_extension.wac (3) stays a decimal fraction (0.045 = 4.5%).
+///
+/// history (MBS_POOL_HISTORY) and prepayment (PREPAYMENT_ASSUMPTION) are
+/// required (hierarchy.json valuation_input_types). No hidden defaults: a
+/// missing history, factor, speed, term or price fails with INVALID_ARGUMENT
+/// naming the field; nothing falls back to bullet pricing.
 ///
 /// G8 (valuation-service known gap 8, tracked as VS-71): MORTGAGE_BACKED is
 /// valued as a bullet fixed-rate bond (no amortisation or prepayment), because
 /// it descends from BOND. The mbs input type gives MBS its own route, but it still
 /// uses the bond engine, so the numbers are unchanged until a real MBS engine
-/// replaces it.
+/// replaces it. Until then WEIGHTED_AVERAGE_LIFE is absent from the response,
+/// never a bullet value, and fields 10-15 are carried but not yet read.
 ///
-/// Fields 10-19 are kept free for later prepayment and curve inputs. Do not
+/// Fields 16-19 are kept free for later prepayment and curve inputs. Do not
 /// use them for anything else.
+///
+/// See docs/adr/mbs_pool_history_and_prepayment.md.
 ///
 /// Settlement date is read from ValuationRequestProto.asof_datetime.
 /// When ValuationRequestProto.settlement_convention is set, the settlement date
 /// is the effective settlement date it derives instead (LM-509).
 /// See docs/adr/product_input_engine_input_types.md.
 ///
-/// By design, accepts no yield input (LM-571): price this from clean_price
-/// only. BondInput.yield_to_maturity has no counterpart here.
+/// By design, accepts no yield_to_maturity input (LM-571):
+/// BondInput.yield_to_maturity has no counterpart here. model_yield (15,
+/// LM-590) is a different input: a monthly-compounded cash-flow yield in
+/// percent, not a YIELD_TO_MATURITY input.
 /// ═══════════════════════════════════════════════════════════════════════════
 #[allow(clippy::derive_partial_eq_without_eq)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -664,13 +694,98 @@ pub struct MbsInput {
     /// Market clean price as a percentage of current face: the original face
     /// times mbs_extension.current_factor, not the original face
     /// (e.g. 101.5 = 101.5% of current face).
+    /// clean_price drives the price measures. model_yield (15) is used only
+    /// when clean_price is unset; with neither set the request is invalid.
     #[prost(message, optional, tag = "2")]
     pub clean_price: ::core::option::Option<
         super::super::models::util::DecimalValueProto,
     >,
-    /// Inputs for ADJUSTED_COST_BASIS; see CostBasisInput.
+    /// The pool's month-by-month history, one PoolMonthProto per factor month.
+    /// Order is not significant. At least one month is required
+    /// (MBS_POOL_HISTORY); every month needs month and factor.
+    #[prost(message, repeated, tag = "10")]
+    pub history: ::prost::alloc::vec::Vec<PoolMonthProto>,
+    /// The prepayment speed valuation projects the pool at (PREPAYMENT_ASSUMPTION).
+    /// Required. Overrides mbs_extension.psa_speed (9) for valuation; field 9
+    /// keeps its meaning. An UNKNOWN convention or an unset speed is invalid.
+    #[prost(message, optional, tag = "11")]
+    pub prepayment: ::core::option::Option<PrepaymentAssumptionProto>,
+    /// Pass-through coupon paid to investors, as a PERCENTAGE like coupon_rate:
+    /// 4.5 = 4.5%. Not a decimal fraction, unlike mbs_extension.pass_through_rate
+    /// (5). Required.
+    #[prost(message, optional, tag = "12")]
+    pub pass_through_rate: ::core::option::Option<
+        super::super::models::util::DecimalValueProto,
+    >,
+    /// Days from the end of the accrual month to the payment date, e.g. 24 for
+    /// a UMBS 30-year pool (the 25th of the next month). Required: unset is
+    /// invalid, never 0. Usually the program's payment_delay_days from
+    /// hierarchy.json mbs_program_conventions.
+    #[prost(int32, optional, tag = "13")]
+    pub payment_delay_days: ::core::option::Option<i32>,
+    /// The agency MBS program (LM-588's MbsProgramProto). Required:
+    /// UNKNOWN_MBS_PROGRAM is invalid.
+    #[prost(enumeration = "super::super::models::security::MbsProgramProto", tag = "14")]
+    pub program: i32,
+    /// Model cash-flow yield, as a PERCENTAGE like coupon_rate: 5.1 = 5.1%,
+    /// monthly compounded. Used only when clean_price is unset.
+    #[prost(message, optional, tag = "15")]
+    pub model_yield: ::core::option::Option<
+        super::super::models::util::DecimalValueProto,
+    >,
+    /// Inputs for ADJUSTED_COST_BASIS; see CostBasisInput. MBS lots are
+    /// accepted (LM-590).
     #[prost(message, optional, tag = "20")]
     pub cost_basis: ::core::option::Option<CostBasisInput>,
+}
+/// One month of an agency MBS pool's history (LM-590), e.g. the factor and
+/// prepayment speed the agency published for September 2026.
+#[allow(clippy::derive_partial_eq_without_eq)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct PoolMonthProto {
+    /// The factor month: the first day of the month (2026-09-01).
+    #[prost(message, optional, tag = "1")]
+    pub month: ::core::option::Option<super::super::models::util::LocalDateProto>,
+    /// Pool factor: the fraction of original face still outstanding, a decimal
+    /// fraction like mbs_extension.current_factor (0.91 = 91%). Required.
+    #[prost(message, optional, tag = "2")]
+    pub factor: ::core::option::Option<super::super::models::util::DecimalValueProto>,
+    /// One-month conditional prepayment rate, annualised, as a PERCENTAGE:
+    /// 6 = 6% CPR. Not a decimal fraction. Unset when not published.
+    #[prost(message, optional, tag = "3")]
+    pub cpr: ::core::option::Option<super::super::models::util::DecimalValueProto>,
+    /// Weighted-average loan age at the month, in months.
+    #[prost(int32, tag = "4")]
+    pub wala: i32,
+}
+/// A prepayment speed and where it came from (LM-590). PSA is the
+/// user-facing convention; CPR is accepted, and SMM is internal and never on
+/// the wire.
+///
+/// A DERIVED PSA speed is cprToPsa's result over history (every language has
+/// the helper):
+///    PSA = 100 × avgCPR / (6 × min(WALA, 30) / 30)
+/// where avgCPR is the mean cpr of the latest 3 months and WALA is the latest
+/// month's wala. Only the latest WALA is used, not each month's own ramp
+/// point, so at WALA 28-30 the result differs slightly from averaging each
+/// month's PSA. Rounded to 6 decimal places, half-even. Fewer than 3 months,
+/// a missing or negative cpr in those months, a duplicate month, or a WALA of
+/// 0 or less is a typed input error naming history.
+/// See docs/adr/mbs_pool_history_and_prepayment.md.
+#[allow(clippy::derive_partial_eq_without_eq)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct PrepaymentAssumptionProto {
+    /// PSA or CPR. UNKNOWN_PREPAYMENT_CONVENTION is invalid.
+    #[prost(enumeration = "PrepaymentConventionProto", tag = "1")]
+    pub convention: i32,
+    /// PSA: 100 = 100% PSA. CPR: a PERCENTAGE, 6 = 6% CPR. Required.
+    #[prost(message, optional, tag = "2")]
+    pub speed: ::core::option::Option<super::super::models::util::DecimalValueProto>,
+    /// DERIVED: speed is cprToPsa over MbsInput.history, computed by the caller
+    /// before building the input; the builder never derives it. USER: speed
+    /// was chosen by the user. UNKNOWN_PREPAYMENT_SOURCE is invalid.
+    #[prost(enumeration = "PrepaymentSourceProto", tag = "3")]
+    pub source: i32,
 }
 /// ═══════════════════════════════════════════════════════════════════════════
 /// EquityInput — valuation request for an equity or fund priced per share
@@ -752,8 +867,38 @@ pub struct CurvePoint {
 /// securities and their observed market clean prices.
 ///
 /// The valuation engine bootstraps a zero-coupon spot rate curve from these
-/// inputs using a closed-form iterative bootstrap (shortest maturity first).
-/// Callers do not supply rates directly; the engine derives them internally.
+/// inputs. Callers do not supply rates directly; the engine derives them
+/// internally. This is the curve Z_SPREAD, G_SPREAD and CS01 use (LM-584; see
+/// docs/adr/credit_spread_measures.md):
+///
+/// Prices: each point's dirty price is its clean_price plus accrued interest
+///    at reference_date on the security's day count, per 100 face.
+/// Time: t is ACT/365F (Actual/365 Fixed) years from reference_date to a
+///    date: t = days / 365.
+/// Zero rates: continuously compounded (CC), r(t), with discount factor
+///    exp(−r(t) × t).
+/// Bills as zero points: a bill (TBILL, no coupon) has one flow, so its zero
+///    rate is direct: r(T) = −ln(P_dirty / 100) / T, T to its maturity_date.
+/// Bootstrap: shortest-first. Points are solved in maturity order; each
+///    coupon point's zero rate r(T_k) is the one at which its remaining flows,
+///    discounted on the curve so far (the zeros already solved) plus the
+///    segment to T_k, sum to its dirty price.
+/// Interpolation: linear in zero rate between points (linear-in-zero):
+///    r(t) = r(T_k) + (t − T_k) / (T_{k+1} − T_k) × (r(T_{k+1}) − r(T_k)).
+/// Extrapolation: flat at both ends: r(t) = r(T_1) before the first point and
+///    r(T_n) after the last.
+/// QuantLib reference: PiecewiseLinearZero (ZeroYield, Linear) with
+///    Actual365Fixed and Continuous compounding, bills as zero-coupon bond
+///    helpers, extrapolation flat at both ends (QuantLib's own default past the
+///    last point is linear: flat is the contract here).
+/// Errors: when Z_SPREAD, G_SPREAD or CS01 is requested, each of these fails
+///    the request with INVALID_ARGUMENT naming the field:
+///    - a missing curve: names benchmark_curve;
+///    - fewer than 2 points: names benchmark_curve.points;
+///    - a duplicate maturity (two points with the same maturity_date): names
+///      benchmark_curve.points;
+///    - points not in strictly ascending maturity order: names
+///      benchmark_curve.points (see points).
 /// ═══════════════════════════════════════════════════════════════════════════
 #[allow(clippy::derive_partial_eq_without_eq)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -767,14 +912,17 @@ pub struct SecurityBasedCurveInput {
     )]
     pub index: i32,
     /// As-of date for the curve, typically today or the most recent business day.
+    /// The curve's time origin: t = 0 here.
     #[prost(message, optional, tag = "2")]
     pub reference_date: ::core::option::Option<
         super::super::models::util::LocalDateProto,
     >,
-    /// Benchmark securities sorted by maturity ascending. Each entry pairs a
-    /// security with its observed clean price. The engine processes them in order,
-    /// bootstrapping the zero rate at each maturity from the previously solved
-    /// shorter-dated zeros.
+    /// Benchmark securities, each paired with its observed clean price. The
+    /// engine processes them in order, bootstrapping the zero rate at each
+    /// maturity from the previously solved shorter-dated zeros.
+    /// Point order: strictly ascending by security maturity_date. Points out of
+    /// order return INVALID_ARGUMENT naming benchmark_curve.points; the engine
+    /// never re-sorts them. At least 2 points; no duplicate maturity.
     #[prost(message, repeated, tag = "3")]
     pub points: ::prost::alloc::vec::Vec<SecurityCurvePoint>,
 }
@@ -783,8 +931,9 @@ pub struct SecurityBasedCurveInput {
 #[allow(clippy::derive_partial_eq_without_eq)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct SecurityCurvePoint {
-    /// The benchmark bond (must have fixed coupon, maturity_date, coupon_frequency,
-    /// face_value, and coupon_rate populated).
+    /// The benchmark security: a bill (TBILL, no coupon) as a zero point, or a
+    /// fixed-coupon bond with maturity_date, coupon_frequency, face_value and
+    /// coupon_rate populated. Both need maturity_date and face_value.
     #[prost(message, optional, tag = "1")]
     pub security: ::core::option::Option<super::super::models::security::SecurityProto>,
     /// Market clean price as a percentage of face value (e.g. 99.50 = 99.50% of par).
@@ -823,6 +972,75 @@ impl YieldConventionProto {
         match value {
             "COMPOUNDED" => Some(Self::Compounded),
             "STREET" => Some(Self::Street),
+            _ => None,
+        }
+    }
+}
+/// The unit of PrepaymentAssumptionProto.speed (LM-590). Never renumber.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum PrepaymentConventionProto {
+    /// Not a convention. Invalid: a typed input error, never a default.
+    UnknownPrepaymentConvention = 0,
+    /// Public Securities Association ramp: 100 PSA is 0.2% CPR in month 1,
+    /// rising 0.2% a month to 6% CPR at month 30 and flat after.
+    Psa = 1,
+    /// Constant prepayment rate, annualised, as a percentage.
+    Cpr = 2,
+}
+impl PrepaymentConventionProto {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            PrepaymentConventionProto::UnknownPrepaymentConvention => {
+                "UNKNOWN_PREPAYMENT_CONVENTION"
+            }
+            PrepaymentConventionProto::Psa => "PSA",
+            PrepaymentConventionProto::Cpr => "CPR",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "UNKNOWN_PREPAYMENT_CONVENTION" => Some(Self::UnknownPrepaymentConvention),
+            "PSA" => Some(Self::Psa),
+            "CPR" => Some(Self::Cpr),
+            _ => None,
+        }
+    }
+}
+/// Where PrepaymentAssumptionProto.speed came from (LM-590). Never renumber.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum PrepaymentSourceProto {
+    /// Not a source. Invalid: a typed input error, never a default.
+    UnknownPrepaymentSource = 0,
+    /// Derived from the pool's history by cprToPsa.
+    Derived = 1,
+    /// Chosen by the user.
+    User = 2,
+}
+impl PrepaymentSourceProto {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            PrepaymentSourceProto::UnknownPrepaymentSource => "UNKNOWN_PREPAYMENT_SOURCE",
+            PrepaymentSourceProto::Derived => "DERIVED",
+            PrepaymentSourceProto::User => "USER",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "UNKNOWN_PREPAYMENT_SOURCE" => Some(Self::UnknownPrepaymentSource),
+            "DERIVED" => Some(Self::Derived),
+            "USER" => Some(Self::User),
             _ => None,
         }
     }

@@ -5,9 +5,9 @@ no clean_price, CLEAN_PRICE is the solved clean price; both set is
 INVALID_ARGUMENT. It is in the CLEAN_PRICE comment of measure.proto and the
 CLEAN_PRICE description of the catalogs. Earlier items freeze that text; their
 tests swap it back to the snapshot in test-fixtures/catalog/lm-571-before.json
-(main at 33592d96, after LM-585) and then run their own check unchanged.
-lm585_undo applies this first, and every earlier undo reaches it through
-lm585_undo, so it can run twice on one text: a swap already made is left
+(main at ae9c5717, after LM-590) and then run their own check unchanged.
+lm590_undo applies this first, and every earlier undo reaches it through
+lm590_undo, so it can run twice on one text: a swap already made is left
 alone. test_lm571_bond_yield_input.py checks the swap gives back main's
 measure.proto and catalogs.
 """

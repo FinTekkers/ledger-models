@@ -44,6 +44,11 @@ export class PositionProto extends jspb.Message {
     getPriceUsed(): PriceUsedProto | undefined;
     setPriceUsed(value?: PriceUsedProto): PositionProto;
 
+    hasLookthrough(): boolean;
+    clearLookthrough(): void;
+    getLookthrough(): PositionLookthroughProto | undefined;
+    setLookthrough(value?: PositionLookthroughProto): PositionProto;
+
     serializeBinary(): Uint8Array;
     toObject(includeInstance?: boolean): PositionProto.AsObject;
     static toObject(includeInstance: boolean, msg: PositionProto): PositionProto.AsObject;
@@ -64,6 +69,7 @@ export namespace PositionProto {
         fieldsList: Array<fintekkers_models_position_position_util_pb.FieldMapEntry.AsObject>,
         reportingCurrency?: fintekkers_models_security_security_pb.SecurityProto.AsObject,
         priceUsed?: PriceUsedProto.AsObject,
+        lookthrough?: PositionLookthroughProto.AsObject,
     }
 }
 
@@ -99,6 +105,32 @@ export namespace PriceUsedProto {
     }
 }
 
+export class PositionLookthroughProto extends jspb.Message { 
+
+    hasViaSecurity(): boolean;
+    clearViaSecurity(): void;
+    getViaSecurity(): fintekkers_models_security_security_pb.SecurityProto | undefined;
+    setViaSecurity(value?: fintekkers_models_security_security_pb.SecurityProto): PositionLookthroughProto;
+    getLineKind(): LookthroughLineKindProto;
+    setLineKind(value: LookthroughLineKindProto): PositionLookthroughProto;
+
+    serializeBinary(): Uint8Array;
+    toObject(includeInstance?: boolean): PositionLookthroughProto.AsObject;
+    static toObject(includeInstance: boolean, msg: PositionLookthroughProto): PositionLookthroughProto.AsObject;
+    static extensions: {[key: number]: jspb.ExtensionFieldInfo<jspb.Message>};
+    static extensionsBinary: {[key: number]: jspb.ExtensionFieldBinaryInfo<jspb.Message>};
+    static serializeBinaryToWriter(message: PositionLookthroughProto, writer: jspb.BinaryWriter): void;
+    static deserializeBinary(bytes: Uint8Array): PositionLookthroughProto;
+    static deserializeBinaryFromReader(message: PositionLookthroughProto, reader: jspb.BinaryReader): PositionLookthroughProto;
+}
+
+export namespace PositionLookthroughProto {
+    export type AsObject = {
+        viaSecurity?: fintekkers_models_security_security_pb.SecurityProto.AsObject,
+        lineKind: LookthroughLineKindProto,
+    }
+}
+
 export enum PositionViewProto {
     UNKNOWN_POSITION_VIEW = 0,
     DEFAULT_VIEW = 1,
@@ -109,4 +141,12 @@ export enum PositionTypeProto {
     UNKNOWN_POSITION_TYPE = 0,
     TRANSACTION = 1,
     TAX_LOT = 2,
+}
+
+export enum LookthroughLineKindProto {
+    UNKNOWN_LINE_KIND = 0,
+    DIRECT = 1,
+    DERIVED = 2,
+    CASH_AND_OTHER = 3,
+    PREMIUM_DISCOUNT = 4,
 }

@@ -46,6 +46,10 @@ Presence is read from the built `ProductInput`, in one function per binding (`ha
 - `CPI_U`: `tips.cpi` has `readings` or `reference_cpi` set. An `InflationIndexInput` with only `index` does not count.
 - `FRN_FIXINGS`: `frn.fixings` is not empty.
 - `FRN_CURVE`: `frn.curve` is set.
+- `MBS_POOL_HISTORY` (LM-590): `mbs.history` has at least one month.
+- `PREPAYMENT_ASSUMPTION` (LM-590): `mbs.prepayment` is set. Its fields are then checked as field rules, not presence; see [`mbs_pool_history_and_prepayment.md`](mbs_pool_history_and_prepayment.md).
+
+The two MBS kinds are not `MarketData` fields: the MBS overload of `forSecurity` (`for_security_mbs` in Python and Rust) takes them as arguments.
 
 `forSecurity` with no market data (Python `None`, JS `undefined` or `null`, Java `null`, Rust `MarketData::default()`) behaves as an empty `MarketData`.
 

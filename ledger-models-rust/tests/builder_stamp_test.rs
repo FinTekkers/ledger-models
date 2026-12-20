@@ -36,7 +36,9 @@ use ledger_models::fintekkers::models::security::security_proto::NonBondDetails;
 use ledger_models::fintekkers::models::security::{
     CashDetailsProto, CouponFrequencyProto, CouponTypeProto, ProductTypeProto, SecurityProto,
 };
+use ledger_models::fintekkers::models::security::corporate_action::{DividendProto, SplitProto};
 use ledger_models::fintekkers::models::util::LocalTimestampProto;
+use ledger_models::fintekkers::wrappers::models::corporate_action::{Dividend, Split};
 use ledger_models::fintekkers::proto::LEDGER_MODELS_PROTO_FILE_DESCRIPTOR_SET;
 use ledger_models::fintekkers::wrappers::models::bond_security::BondSecurity;
 use ledger_models::fintekkers::wrappers::models::floating_rate_note::FloatingRateNote;
@@ -71,6 +73,8 @@ const GET_LATEST_SECURITY_METRIC_REQUEST: &str = "fintekkers.requests.security_m
 const SEARCH_SECURITY_METRIC_REQUEST: &str = "fintekkers.requests.security_metric.SearchSecurityMetricRequestProto";
 const CREATE_SECURITY_METRIC_REQUEST: &str = "fintekkers.requests.security_metric.CreateSecurityMetricRequestProto";
 const QUERY_PRICE_REQUEST: &str = "fintekkers.requests.price.QueryPriceRequestProto";
+const DIVIDEND: &str = "fintekkers.models.security.corporate_action.DividendProto";
+const SPLIT: &str = "fintekkers.models.security.corporate_action.SplitProto";
 
 /// A builder: its scan name, the proto full name it returns, a call that
 /// returns the encoded message, and the nested paths the walk must check.
@@ -118,6 +122,9 @@ const BUILDERS: &[Builder] = &[
         close_query,
         &["$", "$.search_price_input", "$.date_range"],
     ),
+    // LM-591: a stamped copy of the wrapped dividend or split.
+    ("Dividend::to_proto", DIVIDEND, || Dividend::from_proto(DividendProto::default()).to_proto().encode_to_vec(), &["$"]),
+    ("Split::to_proto", SPLIT, || Split::from_proto(SplitProto::default()).to_proto().encode_to_vec(), &["$"]),
 ];
 
 /// Public functions that return a message they did not build, with why.
@@ -147,6 +154,8 @@ const EXCLUDED: &[(&str, &str)] = &[
     ("price_selection::select_close", "wraps one of the caller's prices"),
     ("PriceService::get_price", "returns a price fetched from the price service"),
     ("PriceService::get_close_price", "returns a price fetched from the price service"),
+    ("Dividend::from_proto", "wraps the caller's proto"),
+    ("Split::from_proto", "wraps the caller's proto"),
 ];
 
 // ---------- builder calls ----------

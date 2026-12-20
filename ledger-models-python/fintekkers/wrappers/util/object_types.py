@@ -79,6 +79,13 @@ _OWN_TYPES: Dict[str, int] = {
     "fintekkers.requests.security_metric.GetLatestSecurityMetricResponseProto": ObjectTypeProto.OBJECT_TYPE_GET_LATEST_SECURITY_METRIC_RESPONSE,
     "fintekkers.requests.security_metric.SearchSecurityMetricRequestProto": ObjectTypeProto.OBJECT_TYPE_SEARCH_SECURITY_METRIC_REQUEST,
     "fintekkers.requests.security_metric.SearchSecurityMetricResponseProto": ObjectTypeProto.OBJECT_TYPE_SEARCH_SECURITY_METRIC_RESPONSE,
+    # LM-591: dividends, splits and the corporate-action requests.
+    "fintekkers.models.security.corporate_action.DividendProto": ObjectTypeProto.OBJECT_TYPE_DIVIDEND,
+    "fintekkers.models.security.corporate_action.SplitProto": ObjectTypeProto.OBJECT_TYPE_SPLIT,
+    "fintekkers.requests.security.CreateCorporateActionsRequestProto": ObjectTypeProto.OBJECT_TYPE_CREATE_CORPORATE_ACTIONS_REQUEST,
+    "fintekkers.requests.security.CreateCorporateActionsResponseProto": ObjectTypeProto.OBJECT_TYPE_CREATE_CORPORATE_ACTIONS_RESPONSE,
+    "fintekkers.requests.security.QueryCorporateActionsRequestProto": ObjectTypeProto.OBJECT_TYPE_QUERY_CORPORATE_ACTIONS_REQUEST,
+    "fintekkers.requests.security.QueryCorporateActionsResponseProto": ObjectTypeProto.OBJECT_TYPE_QUERY_CORPORATE_ACTIONS_RESPONSE,
 }
 
 

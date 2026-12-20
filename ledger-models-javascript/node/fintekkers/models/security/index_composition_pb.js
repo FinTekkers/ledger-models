@@ -771,7 +771,8 @@ proto.fintekkers.models.security.IndexConstituentProto.toObject = function(inclu
   var f, obj = {
     security: (f = msg.getSecurity()) && fintekkers_models_security_security_pb.SecurityProto.toObject(includeInstance, f),
     weight: (f = msg.getWeight()) && fintekkers_models_util_decimal_value_pb.DecimalValueProto.toObject(includeInstance, f),
-    sharesInIndex: (f = msg.getSharesInIndex()) && fintekkers_models_util_decimal_value_pb.DecimalValueProto.toObject(includeInstance, f)
+    sharesInIndex: (f = msg.getSharesInIndex()) && fintekkers_models_util_decimal_value_pb.DecimalValueProto.toObject(includeInstance, f),
+    sharesHeld: (f = msg.getSharesHeld()) && fintekkers_models_util_decimal_value_pb.DecimalValueProto.toObject(includeInstance, f)
   };
 
   if (includeInstance) {
@@ -823,6 +824,11 @@ proto.fintekkers.models.security.IndexConstituentProto.deserializeBinaryFromRead
       reader.readMessage(value,fintekkers_models_util_decimal_value_pb.DecimalValueProto.deserializeBinaryFromReader);
       msg.setSharesInIndex(value);
       break;
+    case 4:
+      var value = new fintekkers_models_util_decimal_value_pb.DecimalValueProto;
+      reader.readMessage(value,fintekkers_models_util_decimal_value_pb.DecimalValueProto.deserializeBinaryFromReader);
+      msg.setSharesHeld(value);
+      break;
     default:
       reader.skipField();
       break;
@@ -872,6 +878,14 @@ proto.fintekkers.models.security.IndexConstituentProto.serializeBinaryToWriter =
   if (f != null) {
     writer.writeMessage(
       3,
+      f,
+      fintekkers_models_util_decimal_value_pb.DecimalValueProto.serializeBinaryToWriter
+    );
+  }
+  f = message.getSharesHeld();
+  if (f != null) {
+    writer.writeMessage(
+      4,
       f,
       fintekkers_models_util_decimal_value_pb.DecimalValueProto.serializeBinaryToWriter
     );
@@ -987,6 +1001,43 @@ proto.fintekkers.models.security.IndexConstituentProto.prototype.clearSharesInIn
  */
 proto.fintekkers.models.security.IndexConstituentProto.prototype.hasSharesInIndex = function() {
   return jspb.Message.getField(this, 3) != null;
+};
+
+
+/**
+ * optional fintekkers.models.util.DecimalValueProto shares_held = 4;
+ * @return {?proto.fintekkers.models.util.DecimalValueProto}
+ */
+proto.fintekkers.models.security.IndexConstituentProto.prototype.getSharesHeld = function() {
+  return /** @type{?proto.fintekkers.models.util.DecimalValueProto} */ (
+    jspb.Message.getWrapperField(this, fintekkers_models_util_decimal_value_pb.DecimalValueProto, 4));
+};
+
+
+/**
+ * @param {?proto.fintekkers.models.util.DecimalValueProto|undefined} value
+ * @return {!proto.fintekkers.models.security.IndexConstituentProto} returns this
+*/
+proto.fintekkers.models.security.IndexConstituentProto.prototype.setSharesHeld = function(value) {
+  return jspb.Message.setWrapperField(this, 4, value);
+};
+
+
+/**
+ * Clears the message field making it undefined.
+ * @return {!proto.fintekkers.models.security.IndexConstituentProto} returns this
+ */
+proto.fintekkers.models.security.IndexConstituentProto.prototype.clearSharesHeld = function() {
+  return this.setSharesHeld(undefined);
+};
+
+
+/**
+ * Returns whether this field is set.
+ * @return {boolean}
+ */
+proto.fintekkers.models.security.IndexConstituentProto.prototype.hasSharesHeld = function() {
+  return jspb.Message.getField(this, 4) != null;
 };
 
 

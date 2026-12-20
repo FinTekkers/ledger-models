@@ -16,7 +16,13 @@ from fintekkers.services.valuation_service.valuation_service_pb2_grpc import Val
 from fintekkers.wrappers.models.errors import ModelValidationError, violation
 from fintekkers.wrappers.models.position import Position
 from fintekkers.wrappers.models.price import Price
-from fintekkers.wrappers.models.security.product_inputs import MarketData, PriceSide, for_security
+from fintekkers.wrappers.models.security.product_inputs import (
+    MarketData,
+    MbsInputs,
+    PriceSide,
+    for_security,
+    for_security_mbs,
+)
 from fintekkers.wrappers.models.security.security import Security
 from fintekkers.wrappers.requests.valuation import ValuationRequests
 from fintekkers.wrappers.models.util.serialization import ProtoSerializationUtil
@@ -58,7 +64,8 @@ class ValuationService:
                      asOf: datetime = datetime.now(),
                      market_data: Optional[MarketData] = None, *,
                      settlement_convention: Optional[SettlementConventionProto] = None,
-                     price_side: PriceSide = PriceSide.MID) -> ValuationResponseProto:
+                     price_side: PriceSide = PriceSide.MID,
+                     mbs: Optional[MbsInputs] = None) -> ValuationResponseProto:
         """
         Runs a valuation with the provided inputs.
 
@@ -80,6 +87,10 @@ class ValuationService:
                 resolved price (price, else the bid/ask midpoint, else the one side
                 set). BID or ASK sends that side and never falls back. Bid and
                 ask analytics are two calls, one per side.
+            mbs: Keyword only (LM-590). An MBS's pool history, prepayment
+                assumption and MbsTerms; the input is then built by
+                for_security_mbs. An MBS needs it: without it the call raises
+                MissingMarketDataError naming mbs.history and sends nothing.
 
         Returns:
             ValuationResponseProto containing the valuation results
@@ -89,7 +100,8 @@ class ValuationService:
             MissingPriceSideError: If price_side is BID or ASK and the price lacks
                 that side; nothing is sent
             UnmappedProductTypeError: If the security's type has no ProductInput input type
-            MissingMarketDataError: If market_data lacks a kind the input type requires
+            MissingMarketDataError: If market_data (or, for an MBS, mbs) lacks a kind
+                the input type requires
             RpcError: If the gRPC call fails
         """
         missing = [violation(name, None, f"{name} is required")
@@ -100,7 +112,11 @@ class ValuationService:
         # Typed request: product_input (70) and position_input (21) (LM-410).
         # The caller's protos are copied in as they are, not stamped (LM-322).
         asOfProto: LocalTimestampProto = ProtoSerializationUtil.serialize(asOf)
-        product_input = for_security(security.proto, price.proto, market_data, price_side=price_side)
+        if mbs is None:
+            product_input = for_security(security.proto, price.proto, market_data, price_side=price_side)
+        else:
+            product_input = for_security_mbs(security.proto, price.proto, market_data, mbs.history,
+                                             mbs.prepayment, mbs.terms, price_side=price_side)
         request = ValuationRequests.typed(asOfProto, product_input, position.positionProto, measures or [],
                                           settlement_convention=settlement_convention)
         try:

@@ -220,7 +220,9 @@ pub enum MeasureProto {
     /// amortization, accretion, or corporate actions.
     ///
     /// Formula: Returns the input price as-is (quoted as % of par for bonds).
-    ///    Over time this may incorporate adjustments such as stock splits.
+    ///    A split (LM-591, docs/adr/split.md) arrives already applied: the
+    ///    input price is the per-share cost restated for the split. The measure
+    ///    does no split maths.
     ///    The input price is UNADJUSTED_COST_BASIS in
     ///    ValuationRequestProto.position_input.
     /// From the open lots (LM-572): when cost_basis.lots is sent and no input
@@ -425,8 +427,12 @@ pub enum MeasureProto {
     ///    CostBasisInput and the elections are not read for equities.
     ///    UNADJUSTED_COST_BASIS absent: the measure is absent, with a warning,
     ///    never 0.
-    ///    Owner ruling, 29 Oct 2026. Reviewed when corporate actions land
-    ///    (splits, return of capital, spin-offs), which change equity basis.
+    ///    Owner ruling, 29 Oct 2026.
+    ///    Splits (LM-591, docs/adr/split.md): a split restates lot quantity and
+    ///    per-share cost; total cost is unchanged. Equity ADJUSTED_COST_BASIS
+    ///    still equals UNADJUSTED_COST_BASIS across a split: both are the
+    ///    restated per-share cost, and the measure does no split maths. Return
+    ///    of capital and spin-offs are still open.
     /// No lots: the measure is absent, with a "no open lots" warning, never 0.
     ///
     /// Scope: tax basis only. Book (GAAP/IFRS) cost is out of scope.
@@ -1039,7 +1045,7 @@ pub enum MeasureProto {
     ///      price.
     ///    - Both clean_price and yield_to_maturity set: INVALID_ARGUMENT. Neither
     ///      one wins.
-    ///    TipsInput, FrnInput and MbsInput accept no yield (by design).
+    ///    TipsInput, FrnInput and MbsInput accept no yield_to_maturity (by design).
     ///
     /// Units: Percentage of par (e.g. 98.75 = 98.75% of par).
     CleanPrice = 23,
@@ -1422,6 +1428,147 @@ pub enum MeasureProto {
     /// Applicability: as PROFIT_LOSS.
     /// Units: Dollars (or settlement currency), signed like PROFIT_LOSS.
     RealizedProfitLoss = 35,
+    /// Z-spread (LM-584): the constant spread over the Treasury zero curve that
+    /// reprices the bond's workout flows to its dirty price. See
+    /// docs/adr/credit_spread_measures.md. ledger-models only carries the
+    /// result; valuation-service computes it.
+    ///
+    /// Formula: solve for the constant z such that
+    ///    DIRTY_PRICE = Σ_i CF_i × exp(−(r(t_i) + z) × t_i) / exp(−(r(t_s) + z) × t_s)
+    ///    Where CF_i = the i-th remaining flow after settlement per 100 face
+    ///    (coupons, plus the redemption price at the workout date), r(t) = the
+    ///    curve's continuously compounded zero rate at t, and DIRTY_PRICE is per
+    ///    100 face (% of par), so both sides are per 100 face.
+    /// Time base: t is ACT/365F years from SecurityBasedCurveInput.reference_date;
+    ///    t_i to the flow's payment date and t_s to the settlement date. Flows are
+    ///    discounted to reference_date and then divided by the settlement
+    ///    discount factor, so the price is as of settlement. When reference_date
+    ///    equals settlement, t_s = 0 and the divisor is 1.
+    /// Units: Decimal (0-1 scale; e.g. 0.0125 = 125bp), a continuously
+    ///    compounded rate on ACT/365F, as the curve's zero rates.
+    /// Sign: positive when the bond is cheaper than the Treasury curve (it
+    ///    yields more than Treasuries); negative when it is richer.
+    /// QuantLib reference: PiecewiseLinearZero curve with Actual365Fixed,
+    ///    Continuous compounding and flat extrapolation; the spread from
+    ///    BondFunctions::zSpread (Continuous, Actual365Fixed) on the workout flows.
+    /// Curve: BondInput.benchmark_curve (SecurityBasedCurveInput), built as that
+    ///    message's comment specifies. When this measure is requested, a missing
+    ///    or invalid curve fails the request with INVALID_ARGUMENT naming the
+    ///    field.
+    /// Callable rule (as YIELD_TO_WORST): use the YTW workout flows, the flows to
+    ///    ValuationResponseProto.yield_to_worst_date with the principal equal to
+    ///    that candidate's redemption price.
+    ///    No call left after settlement: the maturity flows, and summary.warnings
+    ///    gets NO_CALL_AFTER_SETTLEMENT.
+    ///    Callable with an empty or make-whole-only call_schedule: the measure is
+    ///    absent and summary.errors gets CALLABLE_WITHOUT_SCHEDULE. Never a
+    ///    silent fallback to the maturity flows.
+    ///    Not callable (BondDetailsProto.callable false): the maturity flows. No
+    ///    warning.
+    ///
+    /// Applicability: CORP_BOND, MUNI_BOND and AGENCY. CONVERTIBLE_BOND and COCO
+    ///    are unsupported in v1.
+    ZSpread = 36,
+    /// G-spread (LM-584): the bond's yield to worst over the Treasury curve's
+    /// zero rate at the workout date. See docs/adr/credit_spread_measures.md.
+    /// ledger-models only carries the result; valuation-service computes it.
+    ///
+    /// Formula:
+    ///    GSpread = YIELD_TO_WORST − r_f(T_w)
+    ///    r_f(T_w) = f × (exp(r(T_w) / f) − 1)
+    ///    Where T_w = ACT/365F years from SecurityBasedCurveInput.reference_date
+    ///    to the workout date (ValuationResponseProto.yield_to_worst_date),
+    ///    r(T_w) = the curve's continuously compounded zero rate at T_w, and
+    ///    f = the bond's coupon frequency, so r_f is the zero rate converted to
+    ///    the compounding YIELD_TO_WORST is quoted at.
+    ///    Zero-coupon bonds: f = 1 (annual compounding), as YIELD_TO_MATURITY's
+    ///    zero-coupon form: r_f(T_w) = exp(r(T_w)) − 1.
+    /// Units: Decimal (0-1 scale; e.g. 0.0125 = 125bp), compounded at the
+    ///    coupon frequency (annual for zero-coupon bonds), as YIELD_TO_WORST.
+    /// Sign: positive when the bond yields more than the Treasury curve;
+    ///    negative when it yields less.
+    /// QuantLib reference: PiecewiseLinearZero curve with Actual365Fixed,
+    ///    Continuous compounding and flat extrapolation;
+    ///    r_f(T_w) = YieldTermStructure::zeroRate(workout date, Actual365Fixed,
+    ///    Compounded, f); YIELD_TO_WORST from BondFunctions::yield on the
+    ///    workout flows.
+    /// Curve: BondInput.benchmark_curve (SecurityBasedCurveInput), built as that
+    ///    message's comment specifies. When this measure is requested, a missing
+    ///    or invalid curve fails the request with INVALID_ARGUMENT naming the
+    ///    field.
+    /// Callable rule (as YIELD_TO_WORST): use the YTW workout flows, the flows to
+    ///    ValuationResponseProto.yield_to_worst_date with the principal equal to
+    ///    that candidate's redemption price; T_w is that date.
+    ///    No call left after settlement: the maturity flows (T_w at maturity_date),
+    ///    and summary.warnings gets NO_CALL_AFTER_SETTLEMENT.
+    ///    Callable with an empty or make-whole-only call_schedule: the measure is
+    ///    absent and summary.errors gets CALLABLE_WITHOUT_SCHEDULE. Never a
+    ///    silent fallback to the maturity flows.
+    ///    Not callable (BondDetailsProto.callable false): the maturity flows (T_w
+    ///    at maturity_date). No warning.
+    ///
+    /// Applicability: CORP_BOND, MUNI_BOND and AGENCY. CONVERTIBLE_BOND and COCO
+    ///    are unsupported in v1.
+    GSpread = 37,
+    /// CS01 (LM-584): the dollar change in the position's value for a 1bp
+    /// change in Z_SPREAD. The credit-spread analogue of DV01. See
+    /// docs/adr/credit_spread_measures.md. ledger-models only carries the
+    /// result; valuation-service computes it.
+    ///
+    /// Formula: a symmetric 1bp bump of Z_SPREAD, the curve held fixed:
+    ///    CS01 = (PV(z − 0.0001) − PV(z + 0.0001)) / 2 × face
+    ///    Where z = Z_SPREAD, PV(s) = the right side of Z_SPREAD's formula at
+    ///    spread s, per unit of face (the per-100 value / 100), and face is the
+    ///    position's face, as in DV01. The workout flows are those Z_SPREAD
+    ///    priced; the bump never changes the workout date.
+    /// Example: PV(z − 1bp) = 1.00512, PV(z + 1bp) = 1.00488 per unit of face,
+    ///    face $1,000,000: CS01 = (1.00512 − 1.00488) / 2 × 1,000,000 = $120 per bp.
+    /// Units: Dollars per basis point, as DV01.
+    /// Sign: positive for a long position (the value falls as the spread
+    ///    widens), as DV01.
+    /// QuantLib reference: PiecewiseLinearZero curve with Actual365Fixed,
+    ///    Continuous compounding and flat extrapolation; reprice the workout flows
+    ///    with CashFlows::npv on a ZeroSpreadedTermStructure (Continuous) at
+    ///    z − 1bp and z + 1bp, where z comes from BondFunctions::zSpread.
+    /// Curve: BondInput.benchmark_curve (SecurityBasedCurveInput), built as that
+    ///    message's comment specifies. When this measure is requested, a missing
+    ///    or invalid curve fails the request with INVALID_ARGUMENT naming the
+    ///    field.
+    /// Callable rule (as YIELD_TO_WORST): use the YTW workout flows, the flows to
+    ///    ValuationResponseProto.yield_to_worst_date with the principal equal to
+    ///    that candidate's redemption price.
+    ///    No call left after settlement: the maturity flows, and summary.warnings
+    ///    gets NO_CALL_AFTER_SETTLEMENT.
+    ///    Callable with an empty or make-whole-only call_schedule: the measure is
+    ///    absent and summary.errors gets CALLABLE_WITHOUT_SCHEDULE. Never a
+    ///    silent fallback to the maturity flows.
+    ///    Not callable (BondDetailsProto.callable false): the maturity flows. No
+    ///    warning.
+    ///
+    /// Applicability: CORP_BOND, MUNI_BOND and AGENCY. CONVERTIBLE_BOND and COCO
+    ///    are unsupported in v1.
+    Cs01 = 38,
+    /// WEIGHTED_AVERAGE_LIFE (LM-590): the principal-weighted average time, in
+    /// years, until an agency MBS pool's principal is returned. See
+    /// docs/adr/mbs_pool_history_and_prepayment.md. ledger-models only carries
+    /// the result; valuation-service computes it (VS-71).
+    ///
+    /// Formula: WAL = Σ t_i × P_i / Σ P_i
+    ///    Where P_i = the principal paid in month i (scheduled plus prepaid),
+    ///    projected at MbsInput.prepayment, and t_i = ACT/365 years from the
+    ///    settlement date to payment date i. Payment date i includes
+    ///    MbsInput.payment_delay_days.
+    /// Example: principal of 40 paid at 1 year and 60 at 3 years:
+    ///    WAL = (1 × 40 + 3 × 60) / 100 = 2.2 years.
+    /// Units: years.
+    /// Inputs: MbsInput.history, MbsInput.prepayment and the MbsInput terms
+    ///    (pass_through_rate, payment_delay_days, program). A missing one fails
+    ///    the request with INVALID_ARGUMENT naming the field. Never a fallback to
+    ///    bullet maturity: until the MBS engine ships (VS-71), the measure is
+    ///    absent.
+    ///
+    /// Applicability: MORTGAGE_BACKED.
+    WeightedAverageLife = 39,
 }
 impl MeasureProto {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -1464,6 +1611,10 @@ impl MeasureProto {
             MeasureProto::YieldToWorst => "YIELD_TO_WORST",
             MeasureProto::YieldToNextCall => "YIELD_TO_NEXT_CALL",
             MeasureProto::RealizedProfitLoss => "REALIZED_PROFIT_LOSS",
+            MeasureProto::ZSpread => "Z_SPREAD",
+            MeasureProto::GSpread => "G_SPREAD",
+            MeasureProto::Cs01 => "CS01",
+            MeasureProto::WeightedAverageLife => "WEIGHTED_AVERAGE_LIFE",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -1503,6 +1654,10 @@ impl MeasureProto {
             "YIELD_TO_WORST" => Some(Self::YieldToWorst),
             "YIELD_TO_NEXT_CALL" => Some(Self::YieldToNextCall),
             "REALIZED_PROFIT_LOSS" => Some(Self::RealizedProfitLoss),
+            "Z_SPREAD" => Some(Self::ZSpread),
+            "G_SPREAD" => Some(Self::GSpread),
+            "CS01" => Some(Self::Cs01),
+            "WEIGHTED_AVERAGE_LIFE" => Some(Self::WeightedAverageLife),
             _ => None,
         }
     }
@@ -1612,6 +1767,14 @@ pub struct PositionProto {
     /// See docs/adr/pnl_contract.md.
     #[prost(message, optional, tag = "23")]
     pub price_used: ::core::option::Option<PriceUsedProto>,
+    /// ETF look-through tag (LM-587). Set on every row only when the request has
+    /// QueryPositionRequestProto.lookthrough = true; unset otherwise, so
+    /// responses without look-through are unchanged. Tag 24, because LM-585
+    /// took 23 for price_used. Derived lines never carry
+    /// P&L or cost basis: they belong to the ETF lot. See
+    /// QueryPositionRequestProto.lookthrough for the method.
+    #[prost(message, optional, tag = "24")]
+    pub lookthrough: ::core::option::Option<PositionLookthroughProto>,
 }
 /// LM-585: the price behind a position's P&L measures, with its business date
 /// and source. See docs/adr/pnl_contract.md.
@@ -1629,6 +1792,16 @@ pub struct PriceUsedProto {
     /// Where the price came from (PriceProto.price_source's vocabulary).
     #[prost(enumeration = "super::price::PriceSourceProto", tag = "3")]
     pub source: i32,
+}
+/// Where a position row comes from under ETF look-through (LM-587).
+#[allow(clippy::derive_partial_eq_without_eq)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct PositionLookthroughProto {
+    /// The ETF this line comes from. Unset on DIRECT lines.
+    #[prost(message, optional, tag = "1")]
+    pub via_security: ::core::option::Option<super::security::SecurityProto>,
+    #[prost(enumeration = "LookthroughLineKindProto", tag = "2")]
+    pub line_kind: i32,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
@@ -1684,6 +1857,54 @@ impl PositionTypeProto {
             "UNKNOWN_POSITION_TYPE" => Some(Self::UnknownPositionType),
             "TRANSACTION" => Some(Self::Transaction),
             "TAX_LOT" => Some(Self::TaxLot),
+            _ => None,
+        }
+    }
+}
+/// The kind of a look-through line. On DERIVED, CASH_AND_OTHER and
+/// PREMIUM_DISCOUNT lines, P&L and cost-basis measures are absent, not zero.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum LookthroughLineKindProto {
+    UnknownLineKind = 0,
+    /// Held directly, not through an ETF; via_security unset. The row is as it
+    /// would be without look-through.
+    Direct = 1,
+    /// A constituent held through via_security. The SECURITY field is the
+    /// constituent; DIRECTED_QUANTITY = ETF qty × shares_held ÷
+    /// SHARES_OUTSTANDING and MARKET_VALUE = derived qty × constituent price.
+    Derived = 2,
+    /// The ETF's cash and holdings not listed in its composition:
+    /// ETF qty × NAV − Σ derived MV, the residual. SECURITY field and
+    /// DIRECTED_QUANTITY unset; MARKET_VALUE only.
+    CashAndOther = 3,
+    /// The ETF price's premium (positive) or discount (negative) to NAV:
+    /// ETF qty × (price − NAV). SECURITY field and DIRECTED_QUANTITY unset;
+    /// MARKET_VALUE only.
+    PremiumDiscount = 4,
+}
+impl LookthroughLineKindProto {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            LookthroughLineKindProto::UnknownLineKind => "UNKNOWN_LINE_KIND",
+            LookthroughLineKindProto::Direct => "DIRECT",
+            LookthroughLineKindProto::Derived => "DERIVED",
+            LookthroughLineKindProto::CashAndOther => "CASH_AND_OTHER",
+            LookthroughLineKindProto::PremiumDiscount => "PREMIUM_DISCOUNT",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "UNKNOWN_LINE_KIND" => Some(Self::UnknownLineKind),
+            "DIRECT" => Some(Self::Direct),
+            "DERIVED" => Some(Self::Derived),
+            "CASH_AND_OTHER" => Some(Self::CashAndOther),
+            "PREMIUM_DISCOUNT" => Some(Self::PremiumDiscount),
             _ => None,
         }
     }

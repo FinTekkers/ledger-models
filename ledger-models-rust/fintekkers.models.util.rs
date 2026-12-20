@@ -42,6 +42,8 @@ pub enum ObjectTypeProto {
     ObjectTypeTenor = 15,
     ObjectTypeTransaction = 16,
     ObjectTypeSecurityMetricSeries = 17,
+    ObjectTypeDividend = 18,
+    ObjectTypeSplit = 19,
     /// fintekkers/requests/**
     ObjectTypeCreateIndexCompositionRequest = 101,
     ObjectTypeCreateIndexCompositionResponse = 102,
@@ -82,6 +84,10 @@ pub enum ObjectTypeProto {
     ObjectTypeGetLatestSecurityMetricResponse = 137,
     ObjectTypeSearchSecurityMetricRequest = 138,
     ObjectTypeSearchSecurityMetricResponse = 139,
+    ObjectTypeCreateCorporateActionsRequest = 140,
+    ObjectTypeCreateCorporateActionsResponse = 141,
+    ObjectTypeQueryCorporateActionsRequest = 142,
+    ObjectTypeQueryCorporateActionsResponse = 143,
 }
 impl ObjectTypeProto {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -114,6 +120,8 @@ impl ObjectTypeProto {
             ObjectTypeProto::ObjectTypeSecurityMetricSeries => {
                 "OBJECT_TYPE_SECURITY_METRIC_SERIES"
             }
+            ObjectTypeProto::ObjectTypeDividend => "OBJECT_TYPE_DIVIDEND",
+            ObjectTypeProto::ObjectTypeSplit => "OBJECT_TYPE_SPLIT",
             ObjectTypeProto::ObjectTypeCreateIndexCompositionRequest => {
                 "OBJECT_TYPE_CREATE_INDEX_COMPOSITION_REQUEST"
             }
@@ -219,6 +227,18 @@ impl ObjectTypeProto {
             ObjectTypeProto::ObjectTypeSearchSecurityMetricResponse => {
                 "OBJECT_TYPE_SEARCH_SECURITY_METRIC_RESPONSE"
             }
+            ObjectTypeProto::ObjectTypeCreateCorporateActionsRequest => {
+                "OBJECT_TYPE_CREATE_CORPORATE_ACTIONS_REQUEST"
+            }
+            ObjectTypeProto::ObjectTypeCreateCorporateActionsResponse => {
+                "OBJECT_TYPE_CREATE_CORPORATE_ACTIONS_RESPONSE"
+            }
+            ObjectTypeProto::ObjectTypeQueryCorporateActionsRequest => {
+                "OBJECT_TYPE_QUERY_CORPORATE_ACTIONS_REQUEST"
+            }
+            ObjectTypeProto::ObjectTypeQueryCorporateActionsResponse => {
+                "OBJECT_TYPE_QUERY_CORPORATE_ACTIONS_RESPONSE"
+            }
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -244,6 +264,8 @@ impl ObjectTypeProto {
             "OBJECT_TYPE_SECURITY_METRIC_SERIES" => {
                 Some(Self::ObjectTypeSecurityMetricSeries)
             }
+            "OBJECT_TYPE_DIVIDEND" => Some(Self::ObjectTypeDividend),
+            "OBJECT_TYPE_SPLIT" => Some(Self::ObjectTypeSplit),
             "OBJECT_TYPE_CREATE_INDEX_COMPOSITION_REQUEST" => {
                 Some(Self::ObjectTypeCreateIndexCompositionRequest)
             }
@@ -340,6 +362,18 @@ impl ObjectTypeProto {
             }
             "OBJECT_TYPE_SEARCH_SECURITY_METRIC_RESPONSE" => {
                 Some(Self::ObjectTypeSearchSecurityMetricResponse)
+            }
+            "OBJECT_TYPE_CREATE_CORPORATE_ACTIONS_REQUEST" => {
+                Some(Self::ObjectTypeCreateCorporateActionsRequest)
+            }
+            "OBJECT_TYPE_CREATE_CORPORATE_ACTIONS_RESPONSE" => {
+                Some(Self::ObjectTypeCreateCorporateActionsResponse)
+            }
+            "OBJECT_TYPE_QUERY_CORPORATE_ACTIONS_REQUEST" => {
+                Some(Self::ObjectTypeQueryCorporateActionsRequest)
+            }
+            "OBJECT_TYPE_QUERY_CORPORATE_ACTIONS_RESPONSE" => {
+                Some(Self::ObjectTypeQueryCorporateActionsResponse)
             }
             _ => None,
         }

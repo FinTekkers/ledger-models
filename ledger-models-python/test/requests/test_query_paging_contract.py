@@ -63,6 +63,8 @@ EXPECTED_RPCS = {
         "CreateOrUpdate": False, "GetByIds": False, "Search": True, "ListIds": False, "Delete": False,
         "ValidateCreateOrUpdate": False, "ValidateQueryRequest": False, "GetFields": False,
         "GetFieldValues": False,
+        # LM-591: two new unary RPCs; every existing one is unchanged.
+        "CreateOrUpdateCorporateActions": False, "SearchCorporateActions": False,
     }),
     "Transaction": (transaction_service_pb2, {
         "CreateOrUpdate": False, "GetByIds": False, "Search": True, "ListIds": False, "Delete": False,

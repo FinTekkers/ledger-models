@@ -17,6 +17,7 @@ import "fintekkers/models/security/security_quantity_type.proto";
 import "fintekkers/models/security/coupon_frequency.proto";
 import "fintekkers/models/security/coupon_type.proto";
 import "fintekkers/models/security/day_count_convention.proto";
+import "fintekkers/models/security/mbs_program.proto";
 import "fintekkers/models/security/index/index_type.proto";
 import "fintekkers/models/util/object_type.proto";
 import "fintekkers/models/util/version.proto";
@@ -229,6 +230,14 @@ message MbsExtensionProto {
   fintekkers.models.util.DecimalValueProto original_face_value = 7;    // Original face / par at issuance
   fintekkers.models.util.DecimalValueProto current_upb = 8;            // Current unpaid principal balance
   fintekkers.models.util.DecimalValueProto psa_speed = 9;              // Prepayment speed assumption (PSA model multiplier)
+
+  // The agency MBS program of the pool (LM-588). It picks the payment delay,
+  // record date and day count from hierarchy.json mbs_program_conventions.
+  // Required: unset (UNKNOWN_MBS_PROGRAM) or a value with no table row is a
+  // typed input error. agency is never a fallback: UMBS has two issuers, and
+  // GNMA I and GNMA II have different delays. See
+  // docs/adr/mbs_program_conventions.md.
+  MbsProgramProto program = 10;
 }
 
 // Index security details (e.g. CPI-U, SOFR index, S&P 500).

@@ -13,18 +13,19 @@ an undo already made is left alone.
 test_lm585_undo.py checks the undo gives back main's measure.proto and
 catalogs byte for byte.
 
+LM-584's later Z_SPREAD, G_SPREAD and CS01 blocks and catalog entries are
+undone first (lm584_undo), so these helpers still give the text as LM-585
+left it.
+
 error.proto and position.proto are not undone: no earlier item freezes their
 bytes, and LM-585 only appends to them.
-
-LM-571's later CLEAN_PRICE text is swapped back first (lm571_undo), so these
-helpers still give the text as LM-585 left it.
 """
 import copy
 import json
 import re
 from pathlib import Path
 
-import lm571_undo
+import lm584_undo
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 # A missing file fails at import: never skipped.
@@ -54,7 +55,7 @@ def undo_proto(text: str) -> str:
     blank line above it), and with LM-585's comment lines swapped back to
     main's. Earlier tests also pass a single other block: each part is undone
     only when its text is present, and never more than once."""
-    text = lm571_undo.undo_proto(text)
+    text = lm584_undo.undo_proto(text)
     if _declares(text, NAME):
         added = "\n" + block(text, NAME)
         assert text.count(added) == 1, NAME
@@ -73,7 +74,7 @@ def undo_catalog(catalog: dict) -> dict:
     any LM-585 line must hold LM-585's list exactly: a drifted entry fails
     here. A key with no LM-585 value was already undone (and maybe since
     swapped by an earlier item's undo) and is left alone."""
-    undone = lm571_undo.undo_catalog(catalog)
+    undone = lm584_undo.undo_catalog(catalog)
     undone["measures"] = [m for m in undone["measures"] if m["name"] != NAME]
     for swap in BEFORE["catalog_swaps"]:
         matches = [m for m in undone["measures"] if m["name"] == swap["measure"]]

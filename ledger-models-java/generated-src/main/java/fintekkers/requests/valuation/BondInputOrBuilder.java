@@ -186,9 +186,12 @@ public interface BondInputOrBuilder extends
 
   /**
    * <pre>
-   * Optional benchmark curve for Z-spread computation, expressed as a set of
-   * benchmark securities and their market clean prices. The engine bootstraps
-   * a zero-coupon spot curve internally. When omitted, Z-spread is not computed.
+   * The Treasury benchmark curve, as benchmark securities and their market
+   * clean prices; the engine bootstraps the zero curve from them as
+   * SecurityBasedCurveInput specifies (LM-584). Required for Z_SPREAD,
+   * G_SPREAD and CS01: when one of them is requested and this is missing,
+   * the request fails with INVALID_ARGUMENT naming benchmark_curve. Ignored
+   * when none of them is requested.
    * </pre>
    *
    * <code>.fintekkers.requests.valuation.SecurityBasedCurveInput benchmark_curve = 10;</code>
@@ -197,9 +200,12 @@ public interface BondInputOrBuilder extends
   boolean hasBenchmarkCurve();
   /**
    * <pre>
-   * Optional benchmark curve for Z-spread computation, expressed as a set of
-   * benchmark securities and their market clean prices. The engine bootstraps
-   * a zero-coupon spot curve internally. When omitted, Z-spread is not computed.
+   * The Treasury benchmark curve, as benchmark securities and their market
+   * clean prices; the engine bootstraps the zero curve from them as
+   * SecurityBasedCurveInput specifies (LM-584). Required for Z_SPREAD,
+   * G_SPREAD and CS01: when one of them is requested and this is missing,
+   * the request fails with INVALID_ARGUMENT naming benchmark_curve. Ignored
+   * when none of them is requested.
    * </pre>
    *
    * <code>.fintekkers.requests.valuation.SecurityBasedCurveInput benchmark_curve = 10;</code>
@@ -208,9 +214,12 @@ public interface BondInputOrBuilder extends
   fintekkers.requests.valuation.SecurityBasedCurveInput getBenchmarkCurve();
   /**
    * <pre>
-   * Optional benchmark curve for Z-spread computation, expressed as a set of
-   * benchmark securities and their market clean prices. The engine bootstraps
-   * a zero-coupon spot curve internally. When omitted, Z-spread is not computed.
+   * The Treasury benchmark curve, as benchmark securities and their market
+   * clean prices; the engine bootstraps the zero curve from them as
+   * SecurityBasedCurveInput specifies (LM-584). Required for Z_SPREAD,
+   * G_SPREAD and CS01: when one of them is requested and this is missing,
+   * the request fails with INVALID_ARGUMENT naming benchmark_curve. Ignored
+   * when none of them is requested.
    * </pre>
    *
    * <code>.fintekkers.requests.valuation.SecurityBasedCurveInput benchmark_curve = 10;</code>

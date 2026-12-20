@@ -13,7 +13,9 @@
  *
  * forSecurity builds the ProductInput for that input type from a security, its
  * price and its market data; checkProductInput checks a ProductInput against the
- * same rule (LM-410). See docs/adr/product_input_builders.md.
+ * same rule (LM-410). See docs/adr/product_input_builders.md. For an MBS,
+ * forSecurity's mbs argument adds the pool history, prepayment assumption and
+ * MbsTerms (LM-590, docs/adr/mbs_pool_history_and_prepayment.md).
  *
  * measuresForInputType lists the measures valuation-service computes for an
  * input type, read from the bundled catalog/measures.json through the same
@@ -24,11 +26,13 @@
  * valuation_arms / arm keys.
  */
 import { MeasureProto } from '../../../fintekkers/models/position/measure_pb';
+import { MbsProgramProto } from '../../../fintekkers/models/security/mbs_program_pb';
 import type { PriceProto } from '../../../fintekkers/models/price/price_pb';
 import { SecurityProto } from '../../../fintekkers/models/security/security_pb';
-import { InflationIndexInput, ProductInput, ReferenceRateFixingProto, YieldCurveInput } from '../../../fintekkers/requests/valuation/product_inputs_pb';
+import type { DecimalValueProto } from '../../../fintekkers/models/util/decimal_value_pb';
+import { InflationIndexInput, type PoolMonthProto, type PrepaymentAssumptionProto, ProductInput, ReferenceRateFixingProto, YieldCurveInput } from '../../../fintekkers/requests/valuation/product_inputs_pb';
 /** The closed requires vocabulary: market data an input type needs beyond the price. */
-export type MarketDataKind = 'CPI_U' | 'FRN_FIXINGS' | 'FRN_CURVE';
+export type MarketDataKind = 'CPI_U' | 'FRN_FIXINGS' | 'FRN_CURVE' | 'MBS_POOL_HISTORY' | 'PREPAYMENT_ASSUMPTION';
 interface InputTypeEntry {
     readonly inputType: string;
     /** @deprecated Use inputType. Removed in a later release (LM-418). */
@@ -113,7 +117,9 @@ export declare function shippedValuationArms(): ValuationInputTypes;
  * Market data for forSecurity, one field per MarketDataKind: CPI_U is `cpi`,
  * FRN_FIXINGS is `fixings`, FRN_CURVE is `curve`. Each is copied to the input type
  * field of the same name (TipsInput.cpi, FrnInput.fixings, FrnInput.curve)
- * when the input type has one; the others are ignored.
+ * when the input type has one; the others are ignored. The MBS kinds
+ * (MBS_POOL_HISTORY, PREPAYMENT_ASSUMPTION) are not here: they are forSecurity's
+ * mbs argument (LM-590).
  */
 export interface MarketData {
     cpi?: InflationIndexInput;
@@ -132,13 +138,48 @@ export interface MarketData {
  * cost_basis. Throws UnmappedProductTypeError when the type has no input type and
  * MissingMarketDataError when `marketData` lacks a kind the input type requires.
  * The caller's protos are set as they are, not copied or stamped (LM-322).
+ *
+ * LM-590: with `mbs`, builds the mbs input for an agency MBS and copies
+ * `mbs.history` to MbsInput.history (10), `mbs.prepayment` to prepayment (11)
+ * and `mbs.terms` to fields 12-15, as they are: nothing is derived or
+ * defaulted. To derive a PSA speed from the history, call
+ * prepayment.derivedPsa first. Throws ModelValidationError on
+ * product_input.mbs when the mbs input type does not value `security`;
+ * MissingMarketDataError when the history is empty (MBS_POOL_HISTORY) or the
+ * prepayment is unset (PREPAYMENT_ASSUMPTION); ModelValidationError naming the
+ * field for a month with no month or factor, an UNKNOWN or speedless
+ * prepayment, a missing term, or no price and no model_yield (mbs.model_yield).
+ * Without `mbs` an MBS throws MissingMarketDataError naming mbs.history.
  */
-export declare function forSecurity(security: SecurityProto, price: PriceProto, marketData?: MarketData | null): ProductInput;
+export declare function forSecurity(security: SecurityProto, price: PriceProto, marketData?: MarketData | null, mbs?: MbsInputs): ProductInput;
+/**
+ * LM-590: the four scalar MbsInput terms for forSecurity's mbs argument,
+ * copied to fields 12-15 as they are. An unset term (or UNKNOWN_MBS_PROGRAM)
+ * leaves the field unset, and checkProductInput then rejects it: there is no
+ * default. passThroughRate and modelYield are PERCENTAGES like coupon_rate
+ * (4.5 = 4.5%); paymentDelayDays is days after the accrual month end (24 for
+ * UMBS 30-year). modelYield is needed only when the price resolves to nothing.
+ * See docs/adr/mbs_pool_history_and_prepayment.md.
+ */
+export interface MbsTerms {
+    passThroughRate?: DecimalValueProto;
+    paymentDelayDays?: number;
+    program?: MbsProgramProto;
+    modelYield?: DecimalValueProto;
+}
+/** LM-590: the MBS-only inputs of forSecurity: pool history, prepayment assumption and terms. */
+export interface MbsInputs {
+    history: ReadonlyArray<PoolMonthProto>;
+    prepayment?: PrepaymentAssumptionProto | null;
+    terms: MbsTerms;
+}
 /**
  * Checks `productInput` is the input type inputTypeFor picks for its security, and holds
  * every market-data kind that input type requires. Throws ModelValidationError (no
  * input type, the wrong input type, or a bond with both clean_price and yield_to_maturity
  * set, LM-571), UnmappedProductTypeError or MissingMarketDataError.
+ * An mbs input must then also pass the LM-590 field rules: ModelValidationError
+ * with one violation per bad field.
  */
 export declare function checkProductInput(productInput: ProductInput): void;
 export {};

@@ -12,7 +12,9 @@
 //! [`for_security`] builds the `ProductInput` for that input type from a
 //! security, its price and its market data; [`check_product_input`] checks a
 //! `ProductInput` against the same rule (LM-410, see
-//! docs/adr/product_input_builders.md).
+//! docs/adr/product_input_builders.md). [`for_security_mbs`] does the same for
+//! an MBS with its pool history, prepayment assumption and [`MbsTerms`]
+//! (LM-590, docs/adr/mbs_pool_history_and_prepayment.md).
 //!
 //! [`measures_for_input_type`] lists the measures valuation-service computes
 //! for an input type, read from the embedded catalog/measures.json through the
@@ -29,17 +31,19 @@
 
 use crate::fintekkers::models::position::MeasureProto;
 use crate::fintekkers::models::price::PriceProto;
-use crate::fintekkers::models::security::{CouponTypeProto, ProductTypeProto, SecurityProto};
-use crate::fintekkers::models::util::UuidProto;
+use crate::fintekkers::models::security::{CouponTypeProto, MbsProgramProto, ProductTypeProto, SecurityProto};
+use crate::fintekkers::models::util::{DecimalValueProto, UuidProto};
 use crate::fintekkers::proto::LEDGER_MODELS_PROTO_FILE_DESCRIPTOR_SET;
 use crate::fintekkers::requests::util::errors::FieldViolationProto;
 use crate::fintekkers::requests::valuation::product_input::Input;
 use crate::fintekkers::requests::valuation::{
-    BondInput, CashInput, EquityInput, FrnInput, InflationIndexInput, MbsInput, ProductInput,
+    BondInput, CashInput, EquityInput, FrnInput, InflationIndexInput, MbsInput, PoolMonthProto,
+    PrepaymentAssumptionProto, PrepaymentConventionProto, PrepaymentSourceProto, ProductInput,
     ReferenceRateFixingProto, TipsInput, YieldCurveInput,
 };
 use crate::fintekkers::wrappers::models::price::resolved_price_decimal;
 use crate::fintekkers::wrappers::models::product_hierarchy;
+use crate::fintekkers::wrappers::models::utils::decimal::is_unset_decimal;
 use crate::fintekkers::wrappers::models::utils::errors::object_id_of;
 use prost::Message;
 use serde_json::{Map, Value};
@@ -66,6 +70,12 @@ pub enum MarketDataKind {
     FrnFixings,
     /// Forward curve for projecting floating coupons.
     FrnCurve,
+    /// An MBS pool's month-by-month history, `MbsInput.history` (LM-590).
+    /// Supplied through [`for_security_mbs`], not [`MarketData`].
+    MbsPoolHistory,
+    /// An MBS pool's prepayment speed, `MbsInput.prepayment` (LM-590).
+    /// Supplied through [`for_security_mbs`], not [`MarketData`].
+    PrepaymentAssumption,
 }
 
 impl MarketDataKind {
@@ -75,6 +85,8 @@ impl MarketDataKind {
             MarketDataKind::CpiU => "CPI_U",
             MarketDataKind::FrnFixings => "FRN_FIXINGS",
             MarketDataKind::FrnCurve => "FRN_CURVE",
+            MarketDataKind::MbsPoolHistory => "MBS_POOL_HISTORY",
+            MarketDataKind::PrepaymentAssumption => "PREPAYMENT_ASSUMPTION",
         }
     }
 
@@ -83,6 +95,8 @@ impl MarketDataKind {
             "CPI_U" => Some(MarketDataKind::CpiU),
             "FRN_FIXINGS" => Some(MarketDataKind::FrnFixings),
             "FRN_CURVE" => Some(MarketDataKind::FrnCurve),
+            "MBS_POOL_HISTORY" => Some(MarketDataKind::MbsPoolHistory),
+            "PREPAYMENT_ASSUMPTION" => Some(MarketDataKind::PrepaymentAssumption),
             _ => None,
         }
     }
@@ -367,7 +381,9 @@ pub fn parse_valuation_input_types(json: &str) -> Result<ValuationInputTypes, Pr
             .into_iter()
             .map(|r| {
                 MarketDataKind::from_str_name(r).ok_or_else(|| {
-                    bad(format!("requires value '{r}' is not one of CPI_U, FRN_FIXINGS, FRN_CURVE"))
+                    bad(format!(
+                        "requires value '{r}' is not one of CPI_U, FRN_FIXINGS, FRN_CURVE, MBS_POOL_HISTORY, PREPAYMENT_ASSUMPTION"
+                    ))
                 })
             })
             .collect::<Result<Vec<_>, _>>()?;
@@ -580,7 +596,9 @@ pub(crate) fn applies_to_any(m: &Value, nodes: &HashSet<String>) -> Result<bool,
 /// `CpiU` is `cpi`, `FrnFixings` is `fixings`, `FrnCurve` is `curve`. Each is
 /// copied to the input type's field of the same name (`TipsInput.cpi`,
 /// `FrnInput.fixings`, `FrnInput.curve`) when the input type has one; the
-/// others are ignored.
+/// others are ignored. The MBS kinds (`MbsPoolHistory`,
+/// `PrepaymentAssumption`) are not here: they are [`for_security_mbs`]'s
+/// history and prepayment arguments (LM-590).
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct MarketData {
     pub cpi: Option<InflationIndexInput>,
@@ -605,6 +623,73 @@ pub fn for_security(
     price: &PriceProto,
     market_data: &MarketData,
 ) -> Result<ProductInput, ProductInputError> {
+    let out = build(security, price, market_data)?;
+    check_product_input(&out)?;
+    Ok(out)
+}
+
+/// LM-590: the four scalar `MbsInput` terms for [`for_security_mbs`], copied
+/// to fields 12-15 as they are. `None` (or `UnknownMbsProgram`) leaves the
+/// field unset, and [`check_product_input`] then rejects it: there is no
+/// default. `pass_through_rate` and `model_yield` are PERCENTAGES like
+/// `coupon_rate` (4.5 = 4.5%); `payment_delay_days` is days after the accrual
+/// month end (24 for UMBS 30-year). `model_yield` is needed only when the
+/// price resolves to nothing. See docs/adr/mbs_pool_history_and_prepayment.md.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct MbsTerms {
+    pub pass_through_rate: Option<DecimalValueProto>,
+    pub payment_delay_days: Option<i32>,
+    pub program: MbsProgramProto,
+    pub model_yield: Option<DecimalValueProto>,
+}
+
+/// LM-590: the `mbs` `ProductInput` for an agency MBS, with its pool history,
+/// prepayment assumption and terms; the MBS counterpart of [`for_security`].
+///
+/// Builds what [`for_security`] builds, then copies `history` to
+/// `MbsInput.history` (10), `prepayment` to `prepayment` (11) and `terms` to
+/// fields 12-15, as they are: nothing is derived or defaulted. To derive a PSA
+/// speed from the history, call `prepayment::derived_psa` first. Then runs
+/// [`check_product_input`]. `Err(Validation)` on `product_input.mbs` when the
+/// mbs input type does not value `security`; `Err(MissingMarketData)` when
+/// `history` is empty (`MBS_POOL_HISTORY`) or `prepayment` is `None`
+/// (`PREPAYMENT_ASSUMPTION`); `Err(Validation)` naming the field for a month
+/// with no month or factor, an UNKNOWN or speedless prepayment, a missing
+/// term, or no price and no model_yield (`mbs.model_yield`).
+pub fn for_security_mbs(
+    security: &SecurityProto,
+    price: &PriceProto,
+    market_data: &MarketData,
+    history: &[PoolMonthProto],
+    prepayment: Option<&PrepaymentAssumptionProto>,
+    terms: &MbsTerms,
+) -> Result<ProductInput, ProductInputError> {
+    let input_type = input_type_for(security)?;
+    if input_type != "mbs" {
+        return Err(ProductInputError::Validation(vec![FieldViolationProto {
+            field: "product_input.mbs".to_string(),
+            object_id: object_id_of(security.uuid.as_ref()),
+            message: format!(
+                "for_security_mbs needs a security the mbs input type values; product_type {} has input type {input_type}",
+                product_type_of(security)
+            ),
+        }]));
+    }
+    let mut out = build(security, price, market_data)?;
+    if let Some(Input::Mbs(mbs)) = &mut out.input {
+        mbs.history = history.to_vec();
+        mbs.prepayment = prepayment.cloned();
+        mbs.pass_through_rate = terms.pass_through_rate.clone();
+        mbs.payment_delay_days = terms.payment_delay_days;
+        mbs.program = terms.program as i32;
+        mbs.model_yield = terms.model_yield.clone();
+    }
+    check_product_input(&out)?;
+    Ok(out)
+}
+
+/// The unchecked `ProductInput` [`for_security`] returns.
+fn build(security: &SecurityProto, price: &PriceProto, market_data: &MarketData) -> Result<ProductInput, ProductInputError> {
     let input_type = input_type_for(security)?;
     let security_field = Some(security.clone());
     let price_field = resolved_price_decimal(price)
@@ -629,9 +714,7 @@ pub fn for_security(
         "cash" => Input::Cash(CashInput { security: security_field, unit_price: price_field }),
         other => return Err(bad(format!("for_security has no builder for input type {other}"))),
     };
-    let out = ProductInput { input: Some(input) };
-    check_product_input(&out)?;
-    Ok(out)
+    Ok(ProductInput { input: Some(input) })
 }
 
 /// Checks `product_input` is the input type [`input_type_for`] picks for its
@@ -639,7 +722,8 @@ pub fn for_security(
 /// `Err(Validation)` when no input type is set, it is the wrong input type, or
 /// a bond has both `clean_price` and `yield_to_maturity` set (LM-571),
 /// `Err(Unmapped)`, or
-/// `Err(MissingMarketData)`.
+/// `Err(MissingMarketData)`. An `mbs` input must then also pass the LM-590
+/// field rules: `Err(Validation)` with one violation per bad field.
 pub fn check_product_input(product_input: &ProductInput) -> Result<(), ProductInputError> {
     let Some(input) = &product_input.input else {
         return Err(ProductInputError::Validation(vec![FieldViolationProto {
@@ -688,8 +772,73 @@ pub fn check_product_input(product_input: &ProductInput) -> Result<(), ProductIn
             field: format!("{input_type}.{}", field_of(*kind)),
             object_id,
         })),
-        None => Ok(()),
+        None => match input {
+            Input::Mbs(mbs) => {
+                let bad = mbs_violations(mbs, object_id);
+                if bad.is_empty() { Ok(()) } else { Err(ProductInputError::Validation(bad)) }
+            }
+            _ => Ok(()),
+        },
     }
+}
+
+fn decimal_set(d: &Option<DecimalValueProto>) -> bool {
+    d.as_ref().is_some_and(|d| !is_unset_decimal(d))
+}
+
+/// LM-590: no hidden defaults on `MbsInput`. One violation per bad field, in
+/// field order: a history month with no month or factor, an UNKNOWN
+/// convention or unset speed (both on `mbs.prepayment.speed`: a speed has no
+/// unit without its convention), an UNKNOWN source, a missing
+/// pass_through_rate, payment_delay_days (or a negative one) or program, and
+/// neither clean_price nor model_yield (`mbs.model_yield`).
+fn mbs_violations(mbs: &MbsInput, object_id: Option<UuidProto>) -> Vec<FieldViolationProto> {
+    let mut out = Vec::new();
+    let mut add = |field: String, message: String| {
+        out.push(FieldViolationProto { field, object_id: object_id.clone(), message })
+    };
+    for (i, month) in mbs.history.iter().enumerate() {
+        if month.month.is_none() {
+            add(format!("mbs.history[{i}].month"), "month is required".to_string());
+        }
+        if !decimal_set(&month.factor) {
+            add(format!("mbs.history[{i}].factor"), "factor is required".to_string());
+        }
+    }
+    let prepayment = mbs.prepayment.clone().unwrap_or_default();
+    if prepayment.convention == PrepaymentConventionProto::UnknownPrepaymentConvention as i32 {
+        add(
+            "mbs.prepayment.speed".to_string(),
+            "convention is UNKNOWN_PREPAYMENT_CONVENTION: send PSA or CPR".to_string(),
+        );
+    }
+    if !decimal_set(&prepayment.speed) {
+        add("mbs.prepayment.speed".to_string(), "speed is required".to_string());
+    }
+    if prepayment.source == PrepaymentSourceProto::UnknownPrepaymentSource as i32 {
+        add(
+            "mbs.prepayment.source".to_string(),
+            "source is UNKNOWN_PREPAYMENT_SOURCE: send DERIVED or USER".to_string(),
+        );
+    }
+    if !decimal_set(&mbs.pass_through_rate) {
+        add("mbs.pass_through_rate".to_string(), "pass_through_rate is required".to_string());
+    }
+    match mbs.payment_delay_days {
+        None => add("mbs.payment_delay_days".to_string(), "payment_delay_days is required".to_string()),
+        Some(days) if days < 0 => add(
+            "mbs.payment_delay_days".to_string(),
+            format!("payment_delay_days must not be negative, got {days}"),
+        ),
+        Some(_) => {}
+    }
+    if mbs.program == MbsProgramProto::UnknownMbsProgram as i32 {
+        add("mbs.program".to_string(), "program is required: UNKNOWN_MBS_PROGRAM is invalid".to_string());
+    }
+    if !decimal_set(&mbs.clean_price) && !decimal_set(&mbs.model_yield) {
+        add("mbs.model_yield".to_string(), "a clean_price or a model_yield is required".to_string());
+    }
+    out
 }
 
 /// The `ProductInput` input type's field (and [`MarketData`] field) that holds `kind`.
@@ -698,16 +847,21 @@ fn field_of(kind: MarketDataKind) -> &'static str {
         MarketDataKind::CpiU => "cpi",
         MarketDataKind::FrnFixings => "fixings",
         MarketDataKind::FrnCurve => "curve",
+        MarketDataKind::MbsPoolHistory => "history",
+        MarketDataKind::PrepaymentAssumption => "prepayment",
     }
 }
 
 /// Whether `product_input` holds `kind`. A cpi with neither readings nor
-/// reference_cpi does not count.
+/// reference_cpi does not count. A set prepayment counts, valid or not:
+/// [`check_product_input`] then checks its fields (LM-590).
 fn has(product_input: &ProductInput, kind: MarketDataKind) -> bool {
     match (&product_input.input, kind) {
         (Some(Input::Tips(t)), MarketDataKind::CpiU) => t.cpi.as_ref().is_some_and(|c| c.cpi.is_some()),
         (Some(Input::Frn(f)), MarketDataKind::FrnFixings) => !f.fixings.is_empty(),
         (Some(Input::Frn(f)), MarketDataKind::FrnCurve) => f.curve.is_some(),
+        (Some(Input::Mbs(m)), MarketDataKind::MbsPoolHistory) => !m.history.is_empty(),
+        (Some(Input::Mbs(m)), MarketDataKind::PrepaymentAssumption) => m.prepayment.is_some(),
         _ => false,
     }
 }

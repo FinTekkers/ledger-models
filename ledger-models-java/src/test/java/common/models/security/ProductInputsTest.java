@@ -202,7 +202,7 @@ class ProductInputsTest {
 
     @Test
     void shippedRequiresInVocabulary() throws IOException {
-        Set<String> allowed = Set.of("CPI_U", "FRN_FIXINGS", "FRN_CURVE");
+        Set<String> allowed = Set.of("CPI_U", "FRN_FIXINGS", "FRN_CURVE", "MBS_POOL_HISTORY", "PREPAYMENT_ASSUMPTION");
         int seen = 0;
         for (JsonElement el : sourceSection().getAsJsonArray("entries")) {
             for (JsonElement r : el.getAsJsonObject().getAsJsonArray("requires")) {
@@ -212,6 +212,26 @@ class ProductInputsTest {
         }
         assertTrue(seen > 0, "no requires values in the shipped section");
         assertEquals(allowed, Stream.of(MarketDataKind.values()).map(Enum::name).collect(Collectors.toSet()));
+    }
+
+    /** LM-590 metric 4: the mbs row requires the pool history and the prepayment assumption. */
+    @Test
+    void mbsRequiresPoolHistoryAndPrepaymentAssumption() throws IOException {
+        JsonObject mbs = null;
+        for (JsonElement el : sourceSection().getAsJsonArray("entries")) {
+            if (el.getAsJsonObject().get("input_type").getAsString().equals("mbs")) {
+                assertEquals(null, mbs, "one mbs row");
+                mbs = el.getAsJsonObject();
+            }
+        }
+        assertNotNull(mbs);
+        assertEquals("MORTGAGE_BACKED", mbs.get("node").getAsString());
+        List<String> requires = new ArrayList<>();
+        for (JsonElement r : mbs.getAsJsonArray("requires")) requires.add(r.getAsString());
+        assertEquals(List.of("MBS_POOL_HISTORY", "PREPAYMENT_ASSUMPTION"), requires);
+        SecurityProto pool = SecurityProto.newBuilder().setProductType(ProductTypeProto.MORTGAGE_BACKED).build();
+        assertEquals(List.of(MarketDataKind.MBS_POOL_HISTORY, MarketDataKind.PREPAYMENT_ASSUMPTION),
+                ProductInputs.requiredMarketData(pool));
     }
 
     @Test

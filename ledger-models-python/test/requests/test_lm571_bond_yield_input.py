@@ -4,8 +4,8 @@ BondInput gains yield_to_maturity = 3, an optional DecimalValueProto in the
 units of the YIELD_TO_MATURITY measure. A yield with no clean_price gets the
 solved clean price; both set is INVALID_ARGUMENT, which the shared validator
 reports on product_input.bond.yield_to_maturity. yield_convention (30)
-governs both directions. TipsInput, FrnInput and MbsInput accept no yield, by
-design. The BondInput comment, the CLEAN_PRICE text in measure.proto and every
+governs both directions. TipsInput, FrnInput and MbsInput accept no
+yield_to_maturity, by design. The BondInput comment, the CLEAN_PRICE text in measure.proto and every
 measures.json copy (amending LM-400) and docs/adr/bond_yield_input.md say so.
 
 Blocks and entries are found by name, never by line number.
@@ -55,7 +55,13 @@ BEFORE = lm571_undo.BEFORE
 SECURITY_UUID = UUID(int=571)
 FIELD = "product_input.bond.yield_to_maturity"
 RISK = ("MACAULAY_DURATION", "MODIFIED_DURATION", "DV01", "CONVEXITY")
-BY_DESIGN = "By design, accepts no yield input (LM-571): price this from clean_price only."
+BY_DESIGN = {
+    "TipsInput": "By design, accepts no yield input (LM-571): price this from clean_price only.",
+    "FrnInput": "By design, accepts no yield input (LM-571): price this from clean_price only.",
+    # LM-590's model_yield (15) is not a YIELD_TO_MATURITY input.
+    "MbsInput": ("By design, accepts no yield_to_maturity input (LM-571): BondInput.yield_to_maturity "
+                 "has no counterpart here. model_yield (15, LM-590) is a different input"),
+}
 
 
 def _prose(lines) -> str:
@@ -155,7 +161,9 @@ def test_zero_yield_survives_the_wire():
 @pytest.mark.parametrize("message", ["TipsInput", "FrnInput", "MbsInput"])
 def test_other_inputs_have_no_yield_field(message):
     fields = getattr(product_inputs_pb2, message).DESCRIPTOR.fields_by_name
-    assert not [name for name in fields if "yield" in name]
+    # MbsInput.model_yield (15) is LM-590's, not this item's.
+    existing = {"MbsInput": ["model_yield"]}.get(message, [])
+    assert [name for name in fields if "yield" in name] == existing
 
 
 # ---------- guardrail 1: the validator, both directions ----------
@@ -255,7 +263,7 @@ def test_clean_price_comment_points_at_the_yield():
 
 @pytest.mark.parametrize("message", ["TipsInput", "FrnInput", "MbsInput"])
 def test_by_design_text_on_other_inputs(message):
-    assert BY_DESIGN in _header(message)
+    assert BY_DESIGN[message] in _header(message)
 
 
 def test_clean_price_measure_proto_states_the_amendment():
@@ -268,7 +276,7 @@ def test_clean_price_measure_proto_states_the_amendment():
     assert ("CLEAN_PRICE, DIRTY_PRICE, ACCRUED_INTEREST and the risk measures (MACAULAY_DURATION, "
             "MODIFIED_DURATION, DV01, CONVEXITY) use that solved price") in prose
     assert "Both clean_price and yield_to_maturity set: INVALID_ARGUMENT. Neither one wins." in prose
-    assert "TipsInput, FrnInput and MbsInput accept no yield (by design)." in prose
+    assert "TipsInput, FrnInput and MbsInput accept no yield_to_maturity (by design)." in prose
     assert MeasureProto.Value("CLEAN_PRICE") == 23
 
 
@@ -282,7 +290,7 @@ def test_catalog_states_the_amendment(path):
             "MODIFIED_DURATION, DV01, CONVEXITY) use that solved price") in text
     assert "BondInput.yield_convention (30), which governs both directions" in text
     assert "Both clean_price and yield_to_maturity set: INVALID_ARGUMENT, neither one wins." in text
-    assert "TipsInput, FrnInput and MbsInput accept no yield (by design)." in text
+    assert "TipsInput, FrnInput and MbsInput accept no yield_to_maturity (by design)." in text
     # Still an input until the solver ships (VS-217).
     assert (entry["computed_by"], entry["depends_on"], entry["implemented"]) == ("input", [], False)
 

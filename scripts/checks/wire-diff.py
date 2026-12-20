@@ -694,6 +694,102 @@ def lm585(key: str, old, new, head: dict) -> bool:
     return not any(int(s[0]) <= int(number) <= int(s[-1]) for s in spans)
 
 
+LM584_SPEC = json.loads((REPO / "test-fixtures/field-changes/lm-584.json").read_text())
+LM584 = {f"value {v['enum']} = {v['number']}": v["name"] for v in LM584_SPEC["added_values"]}
+
+
+def lm584(key: str, old, new, head: dict) -> bool:
+    """LM-584: MeasureProto Z_SPREAD = 36, G_SPREAD = 37 and CS01 = 38 added
+    (LM-585 merged first and took 35). Additions of exactly these only; 31
+    stays reserved, every existing value keeps its number and name, and
+    SecurityBasedCurveInput and BondInput get no new or renumbered field
+    (their changes are comments)."""
+    return old is None and key in LM584 and new == LM584[key]
+
+
+
+LM588_SPEC = json.loads((REPO / "test-fixtures/field-changes/lm-588.json").read_text())
+LM588 = {
+    **{f"field {f['message']} = {f['number']}": f"{f['type']} {f['name']}" for f in LM588_SPEC["added"]},
+    **{f"enum {e['enum']}": "enum" for e in LM588_SPEC["added_enums"]},
+    **{f"value {e['enum']} = {v['number']}": v["name"] for e in LM588_SPEC["added_enums"] for v in e["values"]},
+    **{f"value {v['enum']} = {v['number']}": v["name"] for v in LM588_SPEC["added_values"]},
+}
+
+
+def lm588(key: str, old, new, head: dict) -> bool:
+    """LM-588: SecurityMetricTypeProto POOL_FACTOR = 5, POOL_WAC = 6,
+    POOL_WAM = 7, POOL_WALA = 8 and POOL_CPR_1M = 9, enum MbsProgramProto
+    (UNKNOWN_MBS_PROGRAM, UMBS, FNMA, FHLMC_GOLD, GNMA_I, GNMA_II) and
+    MbsExtensionProto.program = 10 added. Additions of exactly these only;
+    MbsExtensionProto fields 1-9, including wac = 3, and every existing value
+    keep their numbers, names and types."""
+    return old is None and key in LM588 and new == LM588[key]
+
+
+LM591_SPEC = json.loads((REPO / "test-fixtures/field-changes/lm-591.json").read_text())
+LM591 = {
+    **{f"message {m}": "message" for m in LM591_SPEC["added_messages"]},
+    **{f"field {f['message']} = {f['number']}": f"{'repeated ' if f.get('repeated') else ''}{f['type']} {f['name']}"
+       for f in LM591_SPEC["added"]},
+    **{f"enum {e['enum']}": "enum" for e in LM591_SPEC["added_enums"]},
+    **{f"value {e['enum']} = {v['number']}": v["name"] for e in LM591_SPEC["added_enums"] for v in e["values"]},
+    **{f"value {v['enum']} = {v['number']}": v["name"] for v in LM591_SPEC["added_values"]},
+}
+
+
+def lm591(key: str, old, new, head: dict) -> bool:
+    """LM-591: DividendProto, DividendTypeProto, SplitProto, the Create and
+    Query corporate-action request and response messages, and ObjectTypeProto
+    18, 19 and 140-143 added. Additions of exactly these only: no SPLIT
+    TransactionTypeProto value, no new PriceTypeProto value, and every existing
+    field and enum value keeps its number, name and type."""
+    return old is None and key in LM591 and new == LM591[key]
+
+
+LM590_SPEC = json.loads((REPO / "test-fixtures/field-changes/lm-590.json").read_text())
+LM590 = {
+    **{f"message {m}": "message" for m in LM590_SPEC["added_messages"]},
+    **{f"field {f['message']} = {f['number']}": f"{'repeated ' if f.get('repeated') else ''}{f['type']} {f['name']}"
+       for f in LM590_SPEC["added"]},
+    **{f"enum {e['enum']}": "enum" for e in LM590_SPEC["added_enums"]},
+    **{f"value {e['enum']} = {v['number']}": v["name"] for e in LM590_SPEC["added_enums"] for v in e["values"]},
+    **{f"value {v['enum']} = {v['number']}": v["name"] for v in LM590_SPEC["added_values"]},
+}
+
+
+def lm590(key: str, old, new, head: dict) -> bool:
+    """LM-590: MbsInput history = 10, prepayment = 11, pass_through_rate = 12,
+    payment_delay_days = 13, program = 14 and model_yield = 15, messages
+    PoolMonthProto and PrepaymentAssumptionProto, enums
+    PrepaymentConventionProto and PrepaymentSourceProto, and MeasureProto
+    WEIGHTED_AVERAGE_LIFE = 39 added. Additions of exactly these only;
+    MbsInput 1, 2 and 20 and every MbsExtensionProto field (wac = 3 stays a
+    decimal fraction) keep their numbers, names and types."""
+    return old is None and key in LM590 and new == LM590[key]
+
+
+LM587_SPEC = json.loads((REPO / "test-fixtures/field-changes/lm-587.json").read_text())
+LM587 = {
+    **{f"message {m}": "message" for m in LM587_SPEC["added_messages"]},
+    **{f"field {f['message']} = {f['number']}": f"{'repeated ' if f.get('repeated') else ''}{f['type']} {f['name']}"
+       for f in LM587_SPEC["added"]},
+    **{f"enum {e['enum']}": "enum" for e in LM587_SPEC["added_enums"]},
+    **{f"value {e['enum']} = {v['number']}": v["name"] for e in LM587_SPEC["added_enums"] for v in e["values"]},
+}
+
+
+def lm587(key: str, old, new, head: dict) -> bool:
+    """LM-587: IndexConstituentProto.shares_held = 4,
+    QueryPositionRequestProto.lookthrough = 34 (bool), message
+    PositionLookthroughProto (via_security = 1, line_kind = 2), enum
+    LookthroughLineKindProto (UNKNOWN_LINE_KIND, DIRECT, DERIVED,
+    CASH_AND_OTHER, PREMIUM_DISCOUNT) and PositionProto.lookthrough = 24
+    added. Additions of exactly these only; IndexConstituentProto keeps
+    fields 1-3 and every existing field keeps its number, name and type."""
+    return old is None and key in LM587 and new == LM587[key]
+
+
 LM571 = {
     f"field {f['message']} = {f['number']}": f"{f['type']} {f['name']}"
     for f in json.loads((REPO / "test-fixtures/field-changes/lm-571.json").read_text())["added"]
@@ -710,7 +806,8 @@ def lm571(key: str, old, new, head: dict) -> bool:
 
 ALLOWED = [lm318, lm332, lm343, lm348, lm349, lm344, lm365, lm367, lm364, lm382, lm389, lm395, lm408, lm412, lm411,
            lm433, lm465, lm477, lm484, lm491, lm498, lm508, lm509, lm514,
-           lm522, lm529, lm531, lm532, lm536, lm540, lm520, lm551, lm574, lm585, lm571]
+           lm522, lm529, lm531, lm532, lm536, lm540, lm520, lm551, lm574, lm585, lm584,
+           lm588, lm591, lm587, lm590, lm571]
 
 
 def main() -> int:

@@ -53,12 +53,14 @@ Proto3 `optional`, so every binding can tell unset from an explicit value (`hasD
   "STRIPS":        "ACT_ACT_ICMA",
   "TBILL":         "ACT_360",
   "CORP_BOND":     "THIRTY_360_US",
-  "AGENCY":        "THIRTY_360_US"
+  "AGENCY":        "THIRTY_360_US",
+  "MORTGAGE_BACKED": "THIRTY_360_US"
 }
 ```
 
-- **Leaf keys only.** There is no entry on `GOV_BOND` or `BOND`. Otherwise `TREASURY_FRN`, `SOVEREIGN_BOND`, `MUNI_BOND` and `MORTGAGE_BACKED` would inherit a convention nobody chose for them. They resolve to `UNKNOWN_DAY_COUNT` until an item classifies them.
-- **`AGENCY` (LM-529) maps to `THIRTY_360_US`, like `CORP_BOND`.** Agency MBS (`MORTGAGE_BACKED`) has no entry. See `docs/adr/agency_product_type.md`.
+- **Leaf keys only.** There is no entry on `GOV_BOND` or `BOND`. Otherwise `TREASURY_FRN`, `SOVEREIGN_BOND` and `MUNI_BOND` would inherit a convention nobody chose for them. They resolve to `UNKNOWN_DAY_COUNT` until an item classifies them.
+- **`AGENCY` (LM-529) maps to `THIRTY_360_US`, like `CORP_BOND`.** See `docs/adr/agency_product_type.md`.
+- **`MORTGAGE_BACKED` (LM-588) maps to `THIRTY_360_US`.** For an MBS the program row in `mbs_program_conventions` wins; this entry only serves the generic day-count getter. See `docs/adr/mbs_program_conventions.md`.
 - There is no mapping table in any binding. `ledger-models-protos/fixtures/default_day_count_cases.json` lists every `ProductTypeProto` value with its expected convention (or `UNKNOWN_DAY_COUNT`); every binding's tests check against it and check its keys equal the enum's names, so a new product fails all four suites until someone classifies it.
 
 ### Resolution rule (identical in every binding)

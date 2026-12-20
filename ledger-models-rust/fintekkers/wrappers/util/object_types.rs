@@ -143,6 +143,13 @@ object_typed! {
     crate::fintekkers::requests::security_metric::GetLatestSecurityMetricResponseProto = "fintekkers.requests.security_metric.GetLatestSecurityMetricResponseProto" => ObjectTypeGetLatestSecurityMetricResponse,
     crate::fintekkers::requests::security_metric::SearchSecurityMetricRequestProto = "fintekkers.requests.security_metric.SearchSecurityMetricRequestProto" => ObjectTypeSearchSecurityMetricRequest,
     crate::fintekkers::requests::security_metric::SearchSecurityMetricResponseProto = "fintekkers.requests.security_metric.SearchSecurityMetricResponseProto" => ObjectTypeSearchSecurityMetricResponse,
+    // LM-591: dividends, splits and the corporate-action requests.
+    crate::fintekkers::models::security::corporate_action::DividendProto = "fintekkers.models.security.corporate_action.DividendProto" => ObjectTypeDividend,
+    crate::fintekkers::models::security::corporate_action::SplitProto = "fintekkers.models.security.corporate_action.SplitProto" => ObjectTypeSplit,
+    crate::fintekkers::requests::security::CreateCorporateActionsRequestProto = "fintekkers.requests.security.CreateCorporateActionsRequestProto" => ObjectTypeCreateCorporateActionsRequest,
+    crate::fintekkers::requests::security::CreateCorporateActionsResponseProto = "fintekkers.requests.security.CreateCorporateActionsResponseProto" => ObjectTypeCreateCorporateActionsResponse,
+    crate::fintekkers::requests::security::QueryCorporateActionsRequestProto = "fintekkers.requests.security.QueryCorporateActionsRequestProto" => ObjectTypeQueryCorporateActionsRequest,
+    crate::fintekkers::requests::security::QueryCorporateActionsResponseProto = "fintekkers.requests.security.QueryCorporateActionsResponseProto" => ObjectTypeQueryCorporateActionsResponse,
 }
 
 /// Sets `object_type` and `version` ([`SCHEMA_VERSION`]) on `message`; returns it.

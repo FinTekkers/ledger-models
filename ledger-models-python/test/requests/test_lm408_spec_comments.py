@@ -77,8 +77,9 @@ def test_mbs_comment_states_g8():
     assert "numbers are unchanged until a real mbs engine replaces it" in text
 
 
-def test_mbs_comment_keeps_10_to_19_free():
-    assert "fields 10-19 are kept free" in _prose(_message_header("MbsInput"))
+def test_mbs_comment_keeps_16_to_19_free():
+    """LM-590 took fields 10-15 for the pool history and prepayment inputs."""
+    assert "fields 16-19 are kept free" in _prose(_message_header("MbsInput"))
 
 
 def test_bond_input_type_names_fixed():
