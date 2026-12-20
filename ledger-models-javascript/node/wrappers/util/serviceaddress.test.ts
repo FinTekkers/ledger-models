@@ -29,6 +29,7 @@ interface FixtureCase {
 
 interface Fixture {
   standard_ports: Record<string, number>;
+  security_metric_env_vars: string[];
   cases: FixtureCase[];
 }
 
@@ -48,9 +49,9 @@ function serviceNamed(name: string): Service {
 
 describe('service-address-cases.json', () => {
   test('has cases covering every step, so an emptied fixture cannot pass', () => {
-    // 30 cases expanding to 55 (case, service) checks.
-    expect(fixture.cases.length).toBeGreaterThanOrEqual(30);
-    expect(rows.length).toBeGreaterThanOrEqual(55);
+    // 31 cases expanding to 62 (case, service) checks.
+    expect(fixture.cases.length).toBeGreaterThanOrEqual(31);
+    expect(rows.length).toBeGreaterThanOrEqual(62);
     expect(new Set(fixture.cases.map((c) => c.step))).toEqual(new Set(['a', 'b', 'c', 'd']));
     for (const c of fixture.cases) {
       expect(c.services.length).toBeGreaterThan(0);
@@ -68,6 +69,11 @@ describe('service-address-cases.json', () => {
     for (const s of Object.values(Service)) {
       expect(standardPort(s)).toBe(fixture.standard_ports[envPrefix(s)]);
     }
+  });
+
+  test('SECURITY_METRIC env vars match the shared list', () => {
+    const prefix = envPrefix(Service.SECURITY_METRIC);
+    expect([`${prefix}_SERVICE_HOST`, `${prefix}_SERVICE_PORT`]).toEqual(fixture.security_metric_env_vars);
   });
 
   test.each(rows)('%s [%s]', (_name, serviceName, c) => {

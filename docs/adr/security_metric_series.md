@@ -193,12 +193,14 @@ them to INVALID_ARGUMENT or UNAVAILABLE.
 ### Address and fetcher seam
 
 The default client finds the service through the existing service config
-(`ServiceAddress` / `EnvConfig`) as **`PRICE`**: price-service-rust serves
-this data (PSR-54/55). `BROKER_HOST` still wins, as for every service, so
+(`ServiceAddress` / `EnvConfig`) as **`SECURITY_METRIC`** (LM-602), which
+shares `PRICE`'s variables (`PRICE_SERVICE_HOST` / `PRICE_SERVICE_PORT`) and
+port (default `localhost:8083`): price-service-rust serves this data
+(PSR-54/55). `BROKER_HOST` still wins, as for every service, so
 calls go through the broker; until the broker routes `SecurityMetric`
 (BS-45), they fail with a service error naming the broker address and
 `UNIMPLEMENTED`. No new environment variable. Changing the host later means
-changing the `PRICE` argument in each language.
+changing the `SECURITY_METRIC` entry's prefix in each language.
 
 A server can install a local source instead of the gRPC client, as with the
 link fetchers: `SecurityMetricService.setFetcher` (Java),

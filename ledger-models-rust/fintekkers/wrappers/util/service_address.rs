@@ -32,6 +32,9 @@ pub enum Service {
     Portfolio,
     Valuation,
     Price,
+    /// SecurityMetric is served by price-service, so it shares `Price`'s
+    /// variables and port.
+    SecurityMetric,
 }
 
 impl Service {
@@ -41,7 +44,7 @@ impl Service {
             Service::Broker => "BROKER",
             Service::Security | Service::Transaction | Service::Portfolio => "LEDGER",
             Service::Valuation => "VALUATION",
-            Service::Price => "PRICE",
+            Service::Price | Service::SecurityMetric => "PRICE",
         }
     }
 
@@ -50,7 +53,7 @@ impl Service {
             Service::Broker => BROKER_PORT,
             Service::Security | Service::Transaction | Service::Portfolio => LEDGER_PORT,
             Service::Valuation => VALUATION_PORT,
-            Service::Price => PRICE_PORT,
+            Service::Price | Service::SecurityMetric => PRICE_PORT,
         }
     }
 }
@@ -198,6 +201,7 @@ mod tests {
             "PORTFOLIO" => Service::Portfolio,
             "VALUATION" => Service::Valuation,
             "PRICE" => Service::Price,
+            "SECURITY_METRIC" => Service::SecurityMetric,
             other => panic!("unknown service in fixture: {}", other),
         }
     }
@@ -234,10 +238,23 @@ mod tests {
                 checked += 1;
             }
         }
-        // 28 cases expanding to 48 (case, service) checks; a truncated or
+        // 31 cases expanding to 62 (case, service) checks; a truncated or
         // emptied fixture must not pass silently.
-        assert!(cases.len() >= 28, "fixture has only {} cases", cases.len());
-        assert!(checked >= 48, "only {} checks ran", checked);
+        assert!(cases.len() >= 31, "fixture has only {} cases", cases.len());
+        assert!(checked >= 62, "only {} checks ran", checked);
+    }
+
+    #[test]
+    fn security_metric_env_vars_match_the_shared_fixture() {
+        let fixture = fixture();
+        let expected: Vec<&str> = fixture["security_metric_env_vars"]
+            .as_array()
+            .expect("security_metric_env_vars is an array")
+            .iter()
+            .map(|v| v.as_str().unwrap())
+            .collect();
+        let prefix = Service::SecurityMetric.env_prefix();
+        assert_eq!(vec![format!("{}_SERVICE_HOST", prefix), format!("{}_SERVICE_PORT", prefix)], expected);
     }
 
     #[test]

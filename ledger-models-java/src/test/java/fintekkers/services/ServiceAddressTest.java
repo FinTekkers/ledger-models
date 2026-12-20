@@ -77,6 +77,19 @@ class ServiceAddressTest {
         Set<String> steps = new HashSet<>();
         cases.forEach(c -> steps.add(c.getAsJsonObject().get("step").getAsString()));
         assertEquals(Set.of("a", "b", "c", "d"), steps);
+        // 31 cases expanding to 62 (case, service) checks; a truncated or
+        // emptied fixture must not pass silently.
+        assertTrue(cases.size() >= 31, "fixture has only " + cases.size() + " cases");
+        long rows = cases().count();
+        assertTrue(rows >= 62, "only " + rows + " (case, service) rows");
+    }
+
+    @Test
+    void securityMetricEnvVarsMatchTheSharedList() throws IOException {
+        List<String> expected = new ArrayList<>();
+        fixture().getAsJsonArray("security_metric_env_vars").forEach(v -> expected.add(v.getAsString()));
+        String prefix = ServiceAddress.Service.SECURITY_METRIC.envPrefix();
+        assertEquals(expected, List.of(prefix + "_SERVICE_HOST", prefix + "_SERVICE_PORT"));
     }
 
     @Test

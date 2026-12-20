@@ -32,6 +32,8 @@ export enum Service {
   PORTFOLIO = 'PORTFOLIO',
   VALUATION = 'VALUATION',
   PRICE = 'PRICE',
+  /** SecurityMetric is served by price-service, so it shares PRICE's variables and port. */
+  SECURITY_METRIC = 'SECURITY_METRIC',
   /** JS only: the position client talks to ledger-service. */
   POSITION = 'POSITION',
 }
@@ -44,6 +46,7 @@ const SERVICE_ENV: Record<Service, { envPrefix: string; standardPort: number }> 
   [Service.PORTFOLIO]: { envPrefix: 'LEDGER', standardPort: LEDGER_PORT },
   [Service.VALUATION]: { envPrefix: 'VALUATION', standardPort: VALUATION_PORT },
   [Service.PRICE]: { envPrefix: 'PRICE', standardPort: PRICE_PORT },
+  [Service.SECURITY_METRIC]: { envPrefix: 'PRICE', standardPort: PRICE_PORT },
   [Service.POSITION]: { envPrefix: 'LEDGER', standardPort: LEDGER_PORT },
 };
 

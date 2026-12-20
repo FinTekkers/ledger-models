@@ -6,12 +6,13 @@
     "VALUATION": 8080,
     "PRICE": 8083
   },
+  "security_metric_env_vars": ["PRICE_SERVICE_HOST", "PRICE_SERVICE_PORT"],
   "cases": [
     {
       "name": "BROKER_HOST with a port routes every service to the broker",
       "step": "a",
       "env": {"BROKER_HOST": "h:9000"},
-      "services": ["BROKER", "SECURITY", "TRANSACTION", "PORTFOLIO", "VALUATION", "PRICE"],
+      "services": ["BROKER", "SECURITY", "TRANSACTION", "PORTFOLIO", "VALUATION", "PRICE", "SECURITY_METRIC"],
       "expected": {"host": "h", "port": 9000, "plaintext": false}
     },
     {
@@ -60,7 +61,7 @@
       "name": "BROKER_HOST wins over API_URL=localhost for every service, as the UI runs",
       "step": "a",
       "env": {"BROKER_HOST": "127.0.0.1:8085", "API_URL": "localhost"},
-      "services": ["BROKER", "SECURITY", "TRANSACTION", "PORTFOLIO", "VALUATION", "PRICE"],
+      "services": ["BROKER", "SECURITY", "TRANSACTION", "PORTFOLIO", "VALUATION", "PRICE", "SECURITY_METRIC"],
       "expected": {"host": "127.0.0.1", "port": 8085, "plaintext": true}
     },
     {
@@ -109,8 +110,15 @@
       "name": "PRICE_SERVICE_HOST serves price",
       "step": "b",
       "env": {"PRICE_SERVICE_HOST": "price"},
-      "services": ["PRICE"],
+      "services": ["PRICE", "SECURITY_METRIC"],
       "expected": {"host": "price", "port": 8083, "plaintext": false}
+    },
+    {
+      "name": "PRICE_SERVICE_HOST and PRICE_SERVICE_PORT serve price and security metric",
+      "step": "b",
+      "env": {"PRICE_SERVICE_HOST": "127.0.0.1", "PRICE_SERVICE_PORT": "9083"},
+      "services": ["PRICE", "SECURITY_METRIC"],
+      "expected": {"host": "127.0.0.1", "port": 9083, "plaintext": true}
     },
     {
       "name": "BROKER_SERVICE_HOST serves the broker itself",
@@ -151,7 +159,7 @@
       "name": "API_URL=localhost gives price the price port",
       "step": "c",
       "env": {"API_URL": "localhost"},
-      "services": ["PRICE"],
+      "services": ["PRICE", "SECURITY_METRIC"],
       "expected": {"host": "localhost", "port": 8083, "plaintext": true}
     },
     {
@@ -200,7 +208,7 @@
       "name": "nothing set: price on localhost",
       "step": "d",
       "env": {},
-      "services": ["PRICE"],
+      "services": ["PRICE", "SECURITY_METRIC"],
       "expected": {"host": "localhost", "port": 8083, "plaintext": true}
     },
     {

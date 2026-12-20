@@ -5,7 +5,8 @@ import java.util.function.Function;
 /**
  * Finds the address of a FinTekkers service from the environment. Every
  * default client ({@link SecurityService}, {@link TransactionService},
- * {@link PortfolioService}, {@link ValuationService}) resolves through here,
+ * {@link PortfolioService}, {@link ValuationService},
+ * {@link SecurityMetricService}) resolves through here,
  * in this order:
  *
  * <ol>
@@ -40,7 +41,9 @@ public final class ServiceAddress {
         TRANSACTION("LEDGER", LEDGER_PORT),
         PORTFOLIO("LEDGER", LEDGER_PORT),
         VALUATION("VALUATION", VALUATION_PORT),
-        PRICE("PRICE", PRICE_PORT);
+        PRICE("PRICE", PRICE_PORT),
+        /** SecurityMetric is served by price-service, so it shares PRICE's variables and port. */
+        SECURITY_METRIC("PRICE", PRICE_PORT);
 
         private final String envPrefix;
         private final int standardPort;
