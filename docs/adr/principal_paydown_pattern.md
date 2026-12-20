@@ -47,7 +47,7 @@ The pair mirrors the existing `MATURATION` / `MATURATION_OFFSET` shape:
 - `PRINCIPAL_PAYDOWN` is the security leg — face decreases by `quantity`.
 - `PRINCIPAL_PAYDOWN_OFFSET` is the cash leg — the offsetting cash credit, attached as a child transaction.
 
-Unlike `MATURATION_OFFSET`, which is a second security leg with its own cash child, `PRINCIPAL_PAYDOWN_OFFSET` is itself the cash inflow child of a paydown. Java and JS `createCashTransaction` build it for a `PRINCIPAL_PAYDOWN`, and refuse an offset parent with a typed input error on `transaction_type` (an offset has no cash child). Python and Rust have no cash-child builder.
+Unlike `MATURATION_OFFSET`, which is a second security leg with its own cash child, `PRINCIPAL_PAYDOWN_OFFSET` is itself the cash inflow child of a paydown. Java and JS `createCashTransaction` build it for a `PRINCIPAL_PAYDOWN`. For an offset parent on a non-cash security, Java keeps its pre-LM-603 `WITHDRAWAL` child at par (that shape fails `TransactionRules.validate`), and JS refuses it, as before, now with a typed input error on `transaction_type`. Python and Rust have no cash-child builder.
 
 ### Shape rule (LM-603)
 

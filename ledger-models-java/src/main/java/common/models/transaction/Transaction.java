@@ -695,12 +695,11 @@ public class Transaction extends RawDataModelObject implements ITransaction {
                 // LM-603: the paydown's cash child is its PRINCIPAL_PAYDOWN_OFFSET, the face returned at par.
                 return addCashChild(cashSecurity, parentTransaction,
                         TransactionType.PRINCIPAL_PAYDOWN_OFFSET, parentTransaction.getQuantity());
-            case PRINCIPAL_PAYDOWN_OFFSET:
-                throw new ModelValidationException(List.of(ModelValidationException.violation(
-                        TransactionRules.TRANSACTION_TYPE, parentTransaction.getID(),
-                        TransactionRules.PAYDOWN_OFFSET_HAS_NO_CASH_CHILD)));
             case BUY:
             case MATURATION_OFFSET:
+            // An offset on cash never gets here (addCashImpact skips cash); on a non-cash security it keeps
+            // its pre-LM-603 WITHDRAWAL at par (guardrail 1). TransactionRules.validate flags that shape.
+            case PRINCIPAL_PAYDOWN_OFFSET:
                 transactionType = TransactionType.WITHDRAWAL;
                 break;
             case SELL:

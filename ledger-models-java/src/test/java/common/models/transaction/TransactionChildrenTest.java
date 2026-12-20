@@ -270,17 +270,18 @@ class TransactionChildrenTest {
                         || t.getTransactionType() == TransactionType.DEPOSIT));
     }
 
-    /** LM-603: an offset is itself the cash leg; asking for its cash child is an input error. */
+    /** LM-603 guardrail 1: an offset on a bond keeps its pre-LM-603 WITHDRAWAL child at par. */
     @Test
-    void addCashImpact_offsetOnBond_throwsTypedErrorOnTransactionType() {
-        Transaction offset = trade(bond(), TransactionType.PRINCIPAL_PAYDOWN_OFFSET, BigDecimal.valueOf(1000), null);
+    void addCashImpact_offsetOnBond_keepsWithdrawalAtPar() {
+        BigDecimal face = new BigDecimal("58823.529411764706");
+        Transaction offset = trade(bond(), TransactionType.PRINCIPAL_PAYDOWN_OFFSET, face, null);
 
-        ModelValidationException e = assertThrows(ModelValidationException.class,
-                () -> Transaction.addCashImpact(offset));
-        assertEquals(1, e.getViolations().size());
-        assertEquals(TransactionRules.TRANSACTION_TYPE, e.getField());
-        assertEquals(TransactionRules.PAYDOWN_OFFSET_HAS_NO_CASH_CHILD, e.getViolations().get(0).getMessage());
-        assertTrue(offset.getChildTransactions().isEmpty());
+        Transaction.addCashImpact(offset);
+
+        assertEquals(1, offset.getChildTransactions().size());
+        Transaction cash = offset.getChildTransactions().get(0);
+        assertEquals(TransactionType.WITHDRAWAL, cash.getTransactionType());
+        assertEquals(0, face.compareTo(cash.getQuantity()));
     }
 
     @Test
