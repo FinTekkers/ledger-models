@@ -276,6 +276,18 @@ public enum ObjectTypeProto
    * <code>OBJECT_TYPE_QUERY_CORPORATE_ACTIONS_RESPONSE = 143;</code>
    */
   OBJECT_TYPE_QUERY_CORPORATE_ACTIONS_RESPONSE(143),
+  /**
+   * <code>OBJECT_TYPE_PRICE_SERIES_REQUEST = 144;</code>
+   */
+  OBJECT_TYPE_PRICE_SERIES_REQUEST(144),
+  /**
+   * <code>OBJECT_TYPE_PRICE_SERIES_INPUT = 145;</code>
+   */
+  OBJECT_TYPE_PRICE_SERIES_INPUT(145),
+  /**
+   * <code>OBJECT_TYPE_PRICE_SERIES_RESPONSE = 146;</code>
+   */
+  OBJECT_TYPE_PRICE_SERIES_RESPONSE(146),
   UNRECOGNIZED(-1),
   ;
 
@@ -539,6 +551,18 @@ public enum ObjectTypeProto
    * <code>OBJECT_TYPE_QUERY_CORPORATE_ACTIONS_RESPONSE = 143;</code>
    */
   public static final int OBJECT_TYPE_QUERY_CORPORATE_ACTIONS_RESPONSE_VALUE = 143;
+  /**
+   * <code>OBJECT_TYPE_PRICE_SERIES_REQUEST = 144;</code>
+   */
+  public static final int OBJECT_TYPE_PRICE_SERIES_REQUEST_VALUE = 144;
+  /**
+   * <code>OBJECT_TYPE_PRICE_SERIES_INPUT = 145;</code>
+   */
+  public static final int OBJECT_TYPE_PRICE_SERIES_INPUT_VALUE = 145;
+  /**
+   * <code>OBJECT_TYPE_PRICE_SERIES_RESPONSE = 146;</code>
+   */
+  public static final int OBJECT_TYPE_PRICE_SERIES_RESPONSE_VALUE = 146;
 
 
   public final int getNumber() {
@@ -628,6 +652,9 @@ public enum ObjectTypeProto
       case 141: return OBJECT_TYPE_CREATE_CORPORATE_ACTIONS_RESPONSE;
       case 142: return OBJECT_TYPE_QUERY_CORPORATE_ACTIONS_REQUEST;
       case 143: return OBJECT_TYPE_QUERY_CORPORATE_ACTIONS_RESPONSE;
+      case 144: return OBJECT_TYPE_PRICE_SERIES_REQUEST;
+      case 145: return OBJECT_TYPE_PRICE_SERIES_INPUT;
+      case 146: return OBJECT_TYPE_PRICE_SERIES_RESPONSE;
       default: return null;
     }
   }

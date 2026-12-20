@@ -3,6 +3,8 @@
 import grpc
 import warnings
 
+from fintekkers.requests.price import price_series_request_pb2 as fintekkers_dot_requests_dot_price_dot_price__series__request__pb2
+from fintekkers.requests.price import price_series_response_pb2 as fintekkers_dot_requests_dot_price_dot_price__series__response__pb2
 from fintekkers.requests.security import create_corporate_actions_request_pb2 as fintekkers_dot_requests_dot_security_dot_create__corporate__actions__request__pb2
 from fintekkers.requests.security import create_corporate_actions_response_pb2 as fintekkers_dot_requests_dot_security_dot_create__corporate__actions__response__pb2
 from fintekkers.requests.security import create_security_request_pb2 as fintekkers_dot_requests_dot_security_dot_create__security__request__pb2
@@ -102,6 +104,11 @@ class SecurityStub(object):
                 request_serializer=fintekkers_dot_requests_dot_security_dot_query__corporate__actions__request__pb2.QueryCorporateActionsRequestProto.SerializeToString,
                 response_deserializer=fintekkers_dot_requests_dot_security_dot_query__corporate__actions__response__pb2.QueryCorporateActionsResponseProto.FromString,
                 _registered_method=True)
+        self.GetPriceSeries = channel.unary_unary(
+                '/fintekkers.services.security_service.Security/GetPriceSeries',
+                request_serializer=fintekkers_dot_requests_dot_price_dot_price__series__request__pb2.PriceSeriesRequestProto.SerializeToString,
+                response_deserializer=fintekkers_dot_requests_dot_price_dot_price__series__response__pb2.PriceSeriesResponseProto.FromString,
+                _registered_method=True)
 
 
 class SecurityServicer(object):
@@ -182,6 +189,16 @@ class SecurityServicer(object):
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
+    def GetPriceSeries(self, request, context):
+        """LM-592: price series. See docs/adr/price_series.md. Unary, not a
+        stream. The closes, dividends and splits are gathered and passed to
+        Valuation.RunPriceSeries, which computes the series; this RPC does no
+        maths of its own.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
 
 def add_SecurityServicer_to_server(servicer, server):
     rpc_method_handlers = {
@@ -239,6 +256,11 @@ def add_SecurityServicer_to_server(servicer, server):
                     servicer.SearchCorporateActions,
                     request_deserializer=fintekkers_dot_requests_dot_security_dot_query__corporate__actions__request__pb2.QueryCorporateActionsRequestProto.FromString,
                     response_serializer=fintekkers_dot_requests_dot_security_dot_query__corporate__actions__response__pb2.QueryCorporateActionsResponseProto.SerializeToString,
+            ),
+            'GetPriceSeries': grpc.unary_unary_rpc_method_handler(
+                    servicer.GetPriceSeries,
+                    request_deserializer=fintekkers_dot_requests_dot_price_dot_price__series__request__pb2.PriceSeriesRequestProto.FromString,
+                    response_serializer=fintekkers_dot_requests_dot_price_dot_price__series__response__pb2.PriceSeriesResponseProto.SerializeToString,
             ),
     }
     generic_handler = grpc.method_handlers_generic_handler(
@@ -538,6 +560,33 @@ class Security(object):
             '/fintekkers.services.security_service.Security/SearchCorporateActions',
             fintekkers_dot_requests_dot_security_dot_query__corporate__actions__request__pb2.QueryCorporateActionsRequestProto.SerializeToString,
             fintekkers_dot_requests_dot_security_dot_query__corporate__actions__response__pb2.QueryCorporateActionsResponseProto.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def GetPriceSeries(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/fintekkers.services.security_service.Security/GetPriceSeries',
+            fintekkers_dot_requests_dot_price_dot_price__series__request__pb2.PriceSeriesRequestProto.SerializeToString,
+            fintekkers_dot_requests_dot_price_dot_price__series__response__pb2.PriceSeriesResponseProto.FromString,
             options,
             channel_credentials,
             insecure,

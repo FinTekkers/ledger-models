@@ -1,0 +1,51 @@
+{
+  "item": "LM-592",
+  "note": "Additions only. PriceSeriesBasisProto, PriceSeriesProto, PriceSeriesPointProto, PriceSeriesRequestProto, PriceSeriesInputProto, PriceSeriesResponseProto and ObjectTypeProto 144-146. The input reuses LM-591's DividendProto and SplitProto. No existing field, enum value or RPC is renumbered, renamed, retyped or removed; Valuation.RunPriceSeries and Security.GetPriceSeries are appended (RPCs are not wire keys here).",
+  "added_messages": [
+    ".fintekkers.models.price.PriceSeriesProto",
+    ".fintekkers.models.price.PriceSeriesPointProto",
+    ".fintekkers.requests.price.PriceSeriesRequestProto",
+    ".fintekkers.requests.valuation.PriceSeriesInputProto",
+    ".fintekkers.requests.price.PriceSeriesResponseProto"
+  ],
+  "added": [
+    {"message": ".fintekkers.models.price.PriceSeriesProto", "number": 1, "name": "basis", "type": ".fintekkers.models.price.PriceSeriesBasisProto"},
+    {"message": ".fintekkers.models.price.PriceSeriesProto", "number": 2, "name": "points", "type": ".fintekkers.models.price.PriceSeriesPointProto", "repeated": true},
+    {"message": ".fintekkers.models.price.PriceSeriesPointProto", "number": 1, "name": "date", "type": ".fintekkers.models.util.LocalDateProto"},
+    {"message": ".fintekkers.models.price.PriceSeriesPointProto", "number": 2, "name": "value", "type": ".fintekkers.models.util.DecimalValueProto"},
+    {"message": ".fintekkers.requests.price.PriceSeriesRequestProto", "number": 1, "name": "object_type", "type": ".fintekkers.models.util.ObjectTypeProto"},
+    {"message": ".fintekkers.requests.price.PriceSeriesRequestProto", "number": 2, "name": "version", "type": ".fintekkers.models.util.VersionProto"},
+    {"message": ".fintekkers.requests.price.PriceSeriesRequestProto", "number": 10, "name": "security_id", "type": ".fintekkers.models.util.UUIDProto"},
+    {"message": ".fintekkers.requests.price.PriceSeriesRequestProto", "number": 11, "name": "start_date", "type": ".fintekkers.models.util.LocalDateProto"},
+    {"message": ".fintekkers.requests.price.PriceSeriesRequestProto", "number": 12, "name": "end_date", "type": ".fintekkers.models.util.LocalDateProto"},
+    {"message": ".fintekkers.requests.price.PriceSeriesRequestProto", "number": 13, "name": "bases", "type": ".fintekkers.models.price.PriceSeriesBasisProto", "repeated": true},
+    {"message": ".fintekkers.requests.price.PriceSeriesRequestProto", "number": 14, "name": "as_of", "type": ".fintekkers.models.util.LocalTimestampProto"},
+    {"message": ".fintekkers.requests.valuation.PriceSeriesInputProto", "number": 1, "name": "object_type", "type": ".fintekkers.models.util.ObjectTypeProto"},
+    {"message": ".fintekkers.requests.valuation.PriceSeriesInputProto", "number": 2, "name": "version", "type": ".fintekkers.models.util.VersionProto"},
+    {"message": ".fintekkers.requests.valuation.PriceSeriesInputProto", "number": 10, "name": "security_id", "type": ".fintekkers.models.util.UUIDProto"},
+    {"message": ".fintekkers.requests.valuation.PriceSeriesInputProto", "number": 11, "name": "start_date", "type": ".fintekkers.models.util.LocalDateProto"},
+    {"message": ".fintekkers.requests.valuation.PriceSeriesInputProto", "number": 12, "name": "end_date", "type": ".fintekkers.models.util.LocalDateProto"},
+    {"message": ".fintekkers.requests.valuation.PriceSeriesInputProto", "number": 13, "name": "bases", "type": ".fintekkers.models.price.PriceSeriesBasisProto", "repeated": true},
+    {"message": ".fintekkers.requests.valuation.PriceSeriesInputProto", "number": 14, "name": "as_of", "type": ".fintekkers.models.util.LocalTimestampProto"},
+    {"message": ".fintekkers.requests.valuation.PriceSeriesInputProto", "number": 20, "name": "closes", "type": ".fintekkers.models.price.PriceSeriesPointProto", "repeated": true},
+    {"message": ".fintekkers.requests.valuation.PriceSeriesInputProto", "number": 21, "name": "dividends", "type": ".fintekkers.models.security.corporate_action.DividendProto", "repeated": true},
+    {"message": ".fintekkers.requests.valuation.PriceSeriesInputProto", "number": 22, "name": "splits", "type": ".fintekkers.models.security.corporate_action.SplitProto", "repeated": true},
+    {"message": ".fintekkers.requests.price.PriceSeriesResponseProto", "number": 1, "name": "object_type", "type": ".fintekkers.models.util.ObjectTypeProto"},
+    {"message": ".fintekkers.requests.price.PriceSeriesResponseProto", "number": 2, "name": "version", "type": ".fintekkers.models.util.VersionProto"},
+    {"message": ".fintekkers.requests.price.PriceSeriesResponseProto", "number": 10, "name": "security_id", "type": ".fintekkers.models.util.UUIDProto"},
+    {"message": ".fintekkers.requests.price.PriceSeriesResponseProto", "number": 11, "name": "series", "type": ".fintekkers.models.price.PriceSeriesProto", "repeated": true}
+  ],
+  "added_enums": [
+    {"enum": ".fintekkers.models.price.PriceSeriesBasisProto", "values": [
+      {"number": 0, "name": "UNKNOWN_PRICE_SERIES_BASIS"},
+      {"number": 1, "name": "RAW"},
+      {"number": 2, "name": "PRICE_RETURN"},
+      {"number": 3, "name": "TOTAL_RETURN"}
+    ]}
+  ],
+  "added_values": [
+    {"enum": ".fintekkers.models.util.ObjectTypeProto", "number": 144, "name": "OBJECT_TYPE_PRICE_SERIES_REQUEST"},
+    {"enum": ".fintekkers.models.util.ObjectTypeProto", "number": 145, "name": "OBJECT_TYPE_PRICE_SERIES_INPUT"},
+    {"enum": ".fintekkers.models.util.ObjectTypeProto", "number": 146, "name": "OBJECT_TYPE_PRICE_SERIES_RESPONSE"}
+  ]
+}

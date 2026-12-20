@@ -162,6 +162,62 @@ pub struct CurveResponseProto {
     #[prost(message, optional, tag = "30")]
     pub summary: ::core::option::Option<super::util::errors::SummaryProto>,
 }
+/// Input for Valuation.RunPriceSeries (LM-592): the request fields plus every
+/// raw close, dividend and split the series needs. Valuation is stateless and
+/// reads nothing else. See docs/adr/price_series.md; the formulas are on
+/// PriceSeriesResponseProto.
+///
+/// Fields 10-14 mirror PriceSeriesRequestProto with the same tags.
+///
+/// INVALID_ARGUMENT when security_id is unset, start_date or end_date is
+/// unset, start_date is after end_date, bases is empty or contains
+/// UNKNOWN_PRICE_SERIES_BASIS, or a close, dividend or split has no date.
+#[allow(clippy::derive_partial_eq_without_eq)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct PriceSeriesInputProto {
+    #[prost(enumeration = "super::super::models::util::ObjectTypeProto", tag = "1")]
+    pub object_type: i32,
+    #[prost(message, optional, tag = "2")]
+    pub version: ::core::option::Option<super::super::models::util::VersionProto>,
+    /// The security. Only its UUID. Required.
+    #[prost(message, optional, tag = "10")]
+    pub security_id: ::core::option::Option<super::super::models::util::UuidProto>,
+    /// First date of the series, inclusive. Required.
+    #[prost(message, optional, tag = "11")]
+    pub start_date: ::core::option::Option<super::super::models::util::LocalDateProto>,
+    /// Last date of the series, inclusive. Required.
+    #[prost(message, optional, tag = "12")]
+    pub end_date: ::core::option::Option<super::super::models::util::LocalDateProto>,
+    /// The series to return, at least one. A repeated basis is returned once.
+    #[prost(
+        enumeration = "super::super::models::price::PriceSeriesBasisProto",
+        repeated,
+        tag = "13"
+    )]
+    pub bases: ::prost::alloc::vec::Vec<i32>,
+    /// Echoed back only: the knowledge time the caller read the closes,
+    /// dividends and splits at. Valuation is stateless and does not use it.
+    #[prost(message, optional, tag = "14")]
+    pub as_of: ::core::option::Option<super::super::models::util::LocalTimestampProto>,
+    /// The raw traded closes P_t from start_date to end_date, at most one per
+    /// date (PriceTypeProto.ABSOLUTE, PriceSourceProto.MARKET with
+    /// PriceKindProto.CLOSE), never adjusted.
+    #[prost(message, repeated, tag = "20")]
+    pub closes: ::prost::alloc::vec::Vec<
+        super::super::models::price::PriceSeriesPointProto,
+    >,
+    /// The security's dividends with ex_date from start_date to end_date.
+    #[prost(message, repeated, tag = "21")]
+    pub dividends: ::prost::alloc::vec::Vec<
+        super::super::models::security::corporate_action::DividendProto,
+    >,
+    /// The security's splits with ex_date from start_date to end_date.
+    /// Back-adjustment needs no later split: the series ends at end_date.
+    #[prost(message, repeated, tag = "22")]
+    pub splits: ::prost::alloc::vec::Vec<
+        super::super::models::security::corporate_action::SplitProto,
+    >,
+}
 /// ═══════════════════════════════════════════════════════════════════════════
 /// ProductInput — the dispatch field on ValuationRequestProto.
 ///

@@ -24,7 +24,7 @@ public final class ObjectTypeProtos {
   static {
     java.lang.String[] descriptorData = {
       "\n(fintekkers/models/util/object_type.pro" +
-      "to\022\026fintekkers.models.util*\361\022\n\017ObjectTyp" +
+      "to\022\026fintekkers.models.util*\345\023\n\017ObjectTyp" +
       "eProto\022\027\n\023OBJECT_TYPE_UNKNOWN\020\000\022\027\n\023OBJEC" +
       "T_TYPE_API_KEY\020\001\022\032\n\026OBJECT_TYPE_DATE_RAN" +
       "GE\020\002\022\032\n\026OBJECT_TYPE_IDENTIFIER\020\003\022!\n\035OBJE" +
@@ -85,7 +85,10 @@ public final class ObjectTypeProtos {
       "ORATE_ACTIONS_RESPONSE\020\215\001\0220\n+OBJECT_TYPE" +
       "_QUERY_CORPORATE_ACTIONS_REQUEST\020\216\001\0221\n,O" +
       "BJECT_TYPE_QUERY_CORPORATE_ACTIONS_RESPO" +
-      "NSE\020\217\001B\024B\020ObjectTypeProtosP\001b\006proto3"
+      "NSE\020\217\001\022%\n OBJECT_TYPE_PRICE_SERIES_REQUE" +
+      "ST\020\220\001\022#\n\036OBJECT_TYPE_PRICE_SERIES_INPUT\020" +
+      "\221\001\022&\n!OBJECT_TYPE_PRICE_SERIES_RESPONSE\020" +
+      "\222\001B\024B\020ObjectTypeProtosP\001b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,

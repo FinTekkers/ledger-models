@@ -12,6 +12,8 @@ import "fintekkers/requests/security/query_corporate_actions_request.proto";
 import "fintekkers/requests/security/query_corporate_actions_response.proto";
 import "fintekkers/requests/security/get_field_values_request.proto";
 import "fintekkers/requests/security/get_field_values_response.proto";
+import "fintekkers/requests/price/price_series_request.proto";
+import "fintekkers/requests/price/price_series_response.proto";
 import "fintekkers/requests/util/errors/summary.proto";
 import "fintekkers/requests/util/delete_request.proto";
 import "google/protobuf/empty.proto";
@@ -45,4 +47,10 @@ service Security {
     // traded close and raw rows are MARKET/CLOSE; adjusted series come only
     // from Valuation.RunPriceSeries, served by Security.GetPriceSeries.
     rpc SearchCorporateActions   (fintekkers.requests.security.QueryCorporateActionsRequestProto) returns   (fintekkers.requests.security.QueryCorporateActionsResponseProto);
+
+    // LM-592: price series. See docs/adr/price_series.md. Unary, not a
+    // stream. The closes, dividends and splits are gathered and passed to
+    // Valuation.RunPriceSeries, which computes the series; this RPC does no
+    // maths of its own.
+    rpc GetPriceSeries   (fintekkers.requests.price.PriceSeriesRequestProto) returns   (fintekkers.requests.price.PriceSeriesResponseProto);
 }

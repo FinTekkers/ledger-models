@@ -106,6 +106,27 @@ test('the LM-536 leaves now support ADJUSTED_COST_BASIS', () => {
   }
 });
 
+// LM-604 narrows mbs to MARKET_VALUE and YIELD_TO_MATURITY: these 9 no longer
+// reach MORTGAGE_BACKED. Listed by name, never derived from the catalog.
+const LM604_NOT_APPLICABLE_FOR_MBS = [
+  'CURRENT_YIELD', 'MACAULAY_DURATION', 'PRESENT_VALUE', 'PRESENT_VALUE_CASHFLOWS', 'ACCRUED_INTEREST',
+  'CONVEXITY', 'DIRTY_PRICE', 'MODIFIED_DURATION', 'DV01',
+];
+
+test('LM-604: the 9 narrowed measures are NOT_APPLICABLE for MORTGAGE_BACKED', () => {
+  const before: Record<string, string> =
+    readJson('../test-fixtures/catalog/lm-529-before.json').measure_support.MORTGAGE_BACKED;
+  const measures = MeasureProto as unknown as Record<string, MeasureProto>;
+  expect(LM604_NOT_APPLICABLE_FOR_MBS).toHaveLength(9);
+  for (const name of LM604_NOT_APPLICABLE_FOR_MBS) {
+    expect([name, before[name]]).toEqual([name, 'SUPPORTED']);
+    expect([name, measureSupport(measures[name], ProductTypeProto.MORTGAGE_BACKED)])
+      .toEqual([name, MeasureSupport.NOT_APPLICABLE]);
+  }
+  expect(measureSupport(MeasureProto.MARKET_VALUE, ProductTypeProto.MORTGAGE_BACKED)).toBe(MeasureSupport.SUPPORTED);
+  expect(measureSupport(MeasureProto.YIELD_TO_MATURITY, ProductTypeProto.MORTGAGE_BACKED)).toBe(MeasureSupport.SUPPORTED);
+});
+
 test('every pre-LM-529 product type x measure answer is unchanged', () => {
   const before: Record<string, Record<string, string>> =
     readJson('../test-fixtures/catalog/lm-529-before.json').measure_support;
@@ -124,6 +145,7 @@ test('every pre-LM-529 product type x measure answer is unchanged', () => {
     expect(Object.keys(row).sort()).toEqual(ALL_MEASURES.map(([n]) => n).filter((n) => !added.includes(n)).sort());
     for (const [name, expected] of Object.entries(row)) {
       if (name === 'ADJUSTED_COST_BASIS' && LM536_ACB_LEAVES.includes(product)) continue;
+      if (product === 'MORTGAGE_BACKED' && LM604_NOT_APPLICABLE_FOR_MBS.includes(name)) continue;
       expect([product, name, measureSupport(measures[name], products[product])]).toEqual([product, name, expected]);
     }
   }

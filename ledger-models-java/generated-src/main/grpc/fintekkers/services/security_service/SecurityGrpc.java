@@ -353,6 +353,37 @@ public final class SecurityGrpc {
     return getSearchCorporateActionsMethod;
   }
 
+  private static volatile io.grpc.MethodDescriptor<fintekkers.requests.price.PriceSeriesRequestProto,
+      fintekkers.requests.price.PriceSeriesResponseProto> getGetPriceSeriesMethod;
+
+  @io.grpc.stub.annotations.RpcMethod(
+      fullMethodName = SERVICE_NAME + '/' + "GetPriceSeries",
+      requestType = fintekkers.requests.price.PriceSeriesRequestProto.class,
+      responseType = fintekkers.requests.price.PriceSeriesResponseProto.class,
+      methodType = io.grpc.MethodDescriptor.MethodType.UNARY)
+  public static io.grpc.MethodDescriptor<fintekkers.requests.price.PriceSeriesRequestProto,
+      fintekkers.requests.price.PriceSeriesResponseProto> getGetPriceSeriesMethod() {
+    io.grpc.MethodDescriptor<fintekkers.requests.price.PriceSeriesRequestProto, fintekkers.requests.price.PriceSeriesResponseProto> getGetPriceSeriesMethod;
+    if ((getGetPriceSeriesMethod = SecurityGrpc.getGetPriceSeriesMethod) == null) {
+      synchronized (SecurityGrpc.class) {
+        if ((getGetPriceSeriesMethod = SecurityGrpc.getGetPriceSeriesMethod) == null) {
+          SecurityGrpc.getGetPriceSeriesMethod = getGetPriceSeriesMethod =
+              io.grpc.MethodDescriptor.<fintekkers.requests.price.PriceSeriesRequestProto, fintekkers.requests.price.PriceSeriesResponseProto>newBuilder()
+              .setType(io.grpc.MethodDescriptor.MethodType.UNARY)
+              .setFullMethodName(generateFullMethodName(SERVICE_NAME, "GetPriceSeries"))
+              .setSampledToLocalTracing(true)
+              .setRequestMarshaller(io.grpc.protobuf.ProtoUtils.marshaller(
+                  fintekkers.requests.price.PriceSeriesRequestProto.getDefaultInstance()))
+              .setResponseMarshaller(io.grpc.protobuf.ProtoUtils.marshaller(
+                  fintekkers.requests.price.PriceSeriesResponseProto.getDefaultInstance()))
+              .setSchemaDescriptor(new SecurityMethodDescriptorSupplier("GetPriceSeries"))
+              .build();
+        }
+      }
+    }
+    return getGetPriceSeriesMethod;
+  }
+
   /**
    * Creates a new async stub that supports all call types for the service
    */
@@ -505,6 +536,19 @@ public final class SecurityGrpc {
         io.grpc.stub.StreamObserver<fintekkers.requests.security.QueryCorporateActionsResponseProto> responseObserver) {
       io.grpc.stub.ServerCalls.asyncUnimplementedUnaryCall(getSearchCorporateActionsMethod(), responseObserver);
     }
+
+    /**
+     * <pre>
+     * LM-592: price series. See docs/adr/price_series.md. Unary, not a
+     * stream. The closes, dividends and splits are gathered and passed to
+     * Valuation.RunPriceSeries, which computes the series; this RPC does no
+     * maths of its own.
+     * </pre>
+     */
+    default void getPriceSeries(fintekkers.requests.price.PriceSeriesRequestProto request,
+        io.grpc.stub.StreamObserver<fintekkers.requests.price.PriceSeriesResponseProto> responseObserver) {
+      io.grpc.stub.ServerCalls.asyncUnimplementedUnaryCall(getGetPriceSeriesMethod(), responseObserver);
+    }
   }
 
   /**
@@ -634,6 +678,20 @@ public final class SecurityGrpc {
       io.grpc.stub.ClientCalls.asyncUnaryCall(
           getChannel().newCall(getSearchCorporateActionsMethod(), getCallOptions()), request, responseObserver);
     }
+
+    /**
+     * <pre>
+     * LM-592: price series. See docs/adr/price_series.md. Unary, not a
+     * stream. The closes, dividends and splits are gathered and passed to
+     * Valuation.RunPriceSeries, which computes the series; this RPC does no
+     * maths of its own.
+     * </pre>
+     */
+    public void getPriceSeries(fintekkers.requests.price.PriceSeriesRequestProto request,
+        io.grpc.stub.StreamObserver<fintekkers.requests.price.PriceSeriesResponseProto> responseObserver) {
+      io.grpc.stub.ClientCalls.asyncUnaryCall(
+          getChannel().newCall(getGetPriceSeriesMethod(), getCallOptions()), request, responseObserver);
+    }
   }
 
   /**
@@ -743,6 +801,19 @@ public final class SecurityGrpc {
       return io.grpc.stub.ClientCalls.blockingV2UnaryCall(
           getChannel(), getSearchCorporateActionsMethod(), getCallOptions(), request);
     }
+
+    /**
+     * <pre>
+     * LM-592: price series. See docs/adr/price_series.md. Unary, not a
+     * stream. The closes, dividends and splits are gathered and passed to
+     * Valuation.RunPriceSeries, which computes the series; this RPC does no
+     * maths of its own.
+     * </pre>
+     */
+    public fintekkers.requests.price.PriceSeriesResponseProto getPriceSeries(fintekkers.requests.price.PriceSeriesRequestProto request) throws io.grpc.StatusException {
+      return io.grpc.stub.ClientCalls.blockingV2UnaryCall(
+          getChannel(), getGetPriceSeriesMethod(), getCallOptions(), request);
+    }
   }
 
   /**
@@ -850,6 +921,19 @@ public final class SecurityGrpc {
     public fintekkers.requests.security.QueryCorporateActionsResponseProto searchCorporateActions(fintekkers.requests.security.QueryCorporateActionsRequestProto request) {
       return io.grpc.stub.ClientCalls.blockingUnaryCall(
           getChannel(), getSearchCorporateActionsMethod(), getCallOptions(), request);
+    }
+
+    /**
+     * <pre>
+     * LM-592: price series. See docs/adr/price_series.md. Unary, not a
+     * stream. The closes, dividends and splits are gathered and passed to
+     * Valuation.RunPriceSeries, which computes the series; this RPC does no
+     * maths of its own.
+     * </pre>
+     */
+    public fintekkers.requests.price.PriceSeriesResponseProto getPriceSeries(fintekkers.requests.price.PriceSeriesRequestProto request) {
+      return io.grpc.stub.ClientCalls.blockingUnaryCall(
+          getChannel(), getGetPriceSeriesMethod(), getCallOptions(), request);
     }
   }
 
@@ -961,6 +1045,20 @@ public final class SecurityGrpc {
       return io.grpc.stub.ClientCalls.futureUnaryCall(
           getChannel().newCall(getSearchCorporateActionsMethod(), getCallOptions()), request);
     }
+
+    /**
+     * <pre>
+     * LM-592: price series. See docs/adr/price_series.md. Unary, not a
+     * stream. The closes, dividends and splits are gathered and passed to
+     * Valuation.RunPriceSeries, which computes the series; this RPC does no
+     * maths of its own.
+     * </pre>
+     */
+    public com.google.common.util.concurrent.ListenableFuture<fintekkers.requests.price.PriceSeriesResponseProto> getPriceSeries(
+        fintekkers.requests.price.PriceSeriesRequestProto request) {
+      return io.grpc.stub.ClientCalls.futureUnaryCall(
+          getChannel().newCall(getGetPriceSeriesMethod(), getCallOptions()), request);
+    }
   }
 
   private static final int METHODID_CREATE_OR_UPDATE = 0;
@@ -974,6 +1072,7 @@ public final class SecurityGrpc {
   private static final int METHODID_GET_FIELD_VALUES = 8;
   private static final int METHODID_CREATE_OR_UPDATE_CORPORATE_ACTIONS = 9;
   private static final int METHODID_SEARCH_CORPORATE_ACTIONS = 10;
+  private static final int METHODID_GET_PRICE_SERIES = 11;
 
   private static final class MethodHandlers<Req, Resp> implements
       io.grpc.stub.ServerCalls.UnaryMethod<Req, Resp>,
@@ -1035,6 +1134,10 @@ public final class SecurityGrpc {
         case METHODID_SEARCH_CORPORATE_ACTIONS:
           serviceImpl.searchCorporateActions((fintekkers.requests.security.QueryCorporateActionsRequestProto) request,
               (io.grpc.stub.StreamObserver<fintekkers.requests.security.QueryCorporateActionsResponseProto>) responseObserver);
+          break;
+        case METHODID_GET_PRICE_SERIES:
+          serviceImpl.getPriceSeries((fintekkers.requests.price.PriceSeriesRequestProto) request,
+              (io.grpc.stub.StreamObserver<fintekkers.requests.price.PriceSeriesResponseProto>) responseObserver);
           break;
         default:
           throw new AssertionError();
@@ -1131,6 +1234,13 @@ public final class SecurityGrpc {
               fintekkers.requests.security.QueryCorporateActionsRequestProto,
               fintekkers.requests.security.QueryCorporateActionsResponseProto>(
                 service, METHODID_SEARCH_CORPORATE_ACTIONS)))
+        .addMethod(
+          getGetPriceSeriesMethod(),
+          io.grpc.stub.ServerCalls.asyncUnaryCall(
+            new MethodHandlers<
+              fintekkers.requests.price.PriceSeriesRequestProto,
+              fintekkers.requests.price.PriceSeriesResponseProto>(
+                service, METHODID_GET_PRICE_SERIES)))
         .build();
   }
 
@@ -1190,6 +1300,7 @@ public final class SecurityGrpc {
               .addMethod(getGetFieldValuesMethod())
               .addMethod(getCreateOrUpdateCorporateActionsMethod())
               .addMethod(getSearchCorporateActionsMethod())
+              .addMethod(getGetPriceSeriesMethod())
               .build();
         }
       }

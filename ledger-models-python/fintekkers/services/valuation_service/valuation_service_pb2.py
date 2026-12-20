@@ -26,9 +26,11 @@ from fintekkers.requests.valuation import valuation_request_pb2 as fintekkers_do
 from fintekkers.requests.valuation import valuation_response_pb2 as fintekkers_dot_requests_dot_valuation_dot_valuation__response__pb2
 from fintekkers.requests.valuation import curve_request_pb2 as fintekkers_dot_requests_dot_valuation_dot_curve__request__pb2
 from fintekkers.requests.valuation import curve_response_pb2 as fintekkers_dot_requests_dot_valuation_dot_curve__response__pb2
+from fintekkers.requests.valuation import price_series_input_pb2 as fintekkers_dot_requests_dot_valuation_dot_price__series__input__pb2
+from fintekkers.requests.price import price_series_response_pb2 as fintekkers_dot_requests_dot_price_dot_price__series__response__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n=fintekkers/services/valuation-service/valuation_service.proto\x12%fintekkers.services.valuation_service\x1a\x35\x66intekkers/requests/valuation/valuation_request.proto\x1a\x36\x66intekkers/requests/valuation/valuation_response.proto\x1a\x31\x66intekkers/requests/valuation/curve_request.proto\x1a\x32\x66intekkers/requests/valuation/curve_response.proto2\xf9\x01\n\tValuation\x12{\n\x0cRunValuation\x12\x34.fintekkers.requests.valuation.ValuationRequestProto\x1a\x35.fintekkers.requests.valuation.ValuationResponseProto\x12o\n\x08RunCurve\x12\x30.fintekkers.requests.valuation.CurveRequestProto\x1a\x31.fintekkers.requests.valuation.CurveResponseProtoB\x06\x88\x01\x01\x90\x01\x01\x62\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n=fintekkers/services/valuation-service/valuation_service.proto\x12%fintekkers.services.valuation_service\x1a\x35\x66intekkers/requests/valuation/valuation_request.proto\x1a\x36\x66intekkers/requests/valuation/valuation_response.proto\x1a\x31\x66intekkers/requests/valuation/curve_request.proto\x1a\x32\x66intekkers/requests/valuation/curve_response.proto\x1a\x36\x66intekkers/requests/valuation/price_series_input.proto\x1a\x35\x66intekkers/requests/price/price_series_response.proto2\xf6\x02\n\tValuation\x12{\n\x0cRunValuation\x12\x34.fintekkers.requests.valuation.ValuationRequestProto\x1a\x35.fintekkers.requests.valuation.ValuationResponseProto\x12o\n\x08RunCurve\x12\x30.fintekkers.requests.valuation.CurveRequestProto\x1a\x31.fintekkers.requests.valuation.CurveResponseProto\x12{\n\x0eRunPriceSeries\x12\x34.fintekkers.requests.valuation.PriceSeriesInputProto\x1a\x33.fintekkers.requests.price.PriceSeriesResponseProtoB\x06\x88\x01\x01\x90\x01\x01\x62\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -36,7 +38,7 @@ _builder.BuildTopDescriptorsAndMessages(DESCRIPTOR, 'fintekkers.services.valuati
 if not _descriptor._USE_C_DESCRIPTORS:
   _globals['DESCRIPTOR']._loaded_options = None
   _globals['DESCRIPTOR']._serialized_options = b'\210\001\001\220\001\001'
-  _globals['_VALUATION']._serialized_start=319
-  _globals['_VALUATION']._serialized_end=568
+  _globals['_VALUATION']._serialized_start=430
+  _globals['_VALUATION']._serialized_end=804
 _builder.BuildServices(DESCRIPTOR, 'fintekkers.services.valuation_service.valuation_service_pb2', _globals)
 # @@protoc_insertion_point(module_scope)

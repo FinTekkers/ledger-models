@@ -55,6 +55,9 @@ import { CreateCorporateActionsRequestProto } from '../../fintekkers/requests/se
 import { CreateCorporateActionsResponseProto } from '../../fintekkers/requests/security/create_corporate_actions_response_pb';
 import { QueryCorporateActionsRequestProto } from '../../fintekkers/requests/security/query_corporate_actions_request_pb';
 import { QueryCorporateActionsResponseProto } from '../../fintekkers/requests/security/query_corporate_actions_response_pb';
+import { PriceSeriesRequestProto } from '../../fintekkers/requests/price/price_series_request_pb';
+import { PriceSeriesResponseProto } from '../../fintekkers/requests/price/price_series_response_pb';
+import { PriceSeriesInputProto } from '../../fintekkers/requests/valuation/price_series_input_pb';
 import { CreateTransactionRequestProto } from '../../fintekkers/requests/transaction/create_transaction_request_pb';
 import { CreateTransactionResponseProto } from '../../fintekkers/requests/transaction/create_transaction_response_pb';
 import { QueryTransactionRequestProto } from '../../fintekkers/requests/transaction/query_transaction_request_pb';
@@ -162,6 +165,10 @@ const OWN_TYPE_ROWS: ReadonlyArray<[string, Function, ObjectTypeProto]> = [
   ['fintekkers.requests.security.CreateCorporateActionsResponseProto', CreateCorporateActionsResponseProto, ObjectTypeProto.OBJECT_TYPE_CREATE_CORPORATE_ACTIONS_RESPONSE],
   ['fintekkers.requests.security.QueryCorporateActionsRequestProto', QueryCorporateActionsRequestProto, ObjectTypeProto.OBJECT_TYPE_QUERY_CORPORATE_ACTIONS_REQUEST],
   ['fintekkers.requests.security.QueryCorporateActionsResponseProto', QueryCorporateActionsResponseProto, ObjectTypeProto.OBJECT_TYPE_QUERY_CORPORATE_ACTIONS_RESPONSE],
+  // LM-592: price series request, valuation input and response.
+  ['fintekkers.requests.price.PriceSeriesRequestProto', PriceSeriesRequestProto, ObjectTypeProto.OBJECT_TYPE_PRICE_SERIES_REQUEST],
+  ['fintekkers.requests.valuation.PriceSeriesInputProto', PriceSeriesInputProto, ObjectTypeProto.OBJECT_TYPE_PRICE_SERIES_INPUT],
+  ['fintekkers.requests.price.PriceSeriesResponseProto', PriceSeriesResponseProto, ObjectTypeProto.OBJECT_TYPE_PRICE_SERIES_RESPONSE],
 ];
 
 const OWN_TYPES: ReadonlyMap<Function, ObjectTypeProto> = new Map(

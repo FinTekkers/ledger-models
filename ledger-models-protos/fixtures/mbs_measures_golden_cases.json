@@ -1,0 +1,96 @@
+{
+  "item": "LM-604",
+  "note": "The 4 approved golden cases (approved by Admin), copied verbatim; unit is added per case (LM-604 review): YIELD_TO_MATURITY expected values are percent (15.2529 = 15.2529%), and the catalog's YIELD_TO_MATURITY is a decimal, 0-1 scale, so divide by 100 on the wire. MARKET_VALUE is a dirty price per 100 face. Expected values and tolerances come from here, never from the code under test. ledger-models computes no yield: test_lm604_mbs_golden_cases.py checks each value against a street-convention oracle in test code, and no engine runs. Never edit a case.",
+  "cases": [
+    {
+      "id": "ytm-ct925-2030-actact",
+      "inputs": {
+        "coupon_rate": 0.0925,
+        "frequency": 2,
+        "issue_coupon_dates": "Jun 1 / Dec 1",
+        "maturity": "2030-06-01",
+        "settlement": "2027-03-01",
+        "day_count": "ACT/ACT ICMA",
+        "clean_price": 85,
+        "face": 100,
+        "redemption": 100,
+        "calendar": "none (no date adjusted)"
+      },
+      "measure": "YIELD_TO_MATURITY",
+      "expected": 15.2529,
+      "tolerance": {
+        "abs": 5e-05
+      },
+      "source": "fintekkers-horizon__farm-projects-fintekkers-knowledge-bond-maths-c8759be5f1#yield",
+      "unit": "percent"
+    },
+    {
+      "id": "ytm-ct925-2030-30360",
+      "inputs": {
+        "coupon_rate": 0.0925,
+        "frequency": 2,
+        "issue_coupon_dates": "Jun 1 / Dec 1",
+        "maturity": "2030-06-01",
+        "settlement": "2027-03-01",
+        "day_count": "30/360 US",
+        "clean_price": 85,
+        "face": 100,
+        "redemption": 100,
+        "calendar": "none (no date adjusted)"
+      },
+      "measure": "YIELD_TO_MATURITY",
+      "expected": 15.2573,
+      "tolerance": {
+        "abs": 5e-05
+      },
+      "source": "fintekkers-horizon__farm-projects-fintekkers-knowledge-bond-maths-c8759be5f1#yield",
+      "unit": "percent"
+    },
+    {
+      "id": "mv-ct925-2030-actact",
+      "inputs": {
+        "coupon_rate": 0.0925,
+        "frequency": 2,
+        "issue_coupon_dates": "Jun 1 / Dec 1",
+        "maturity": "2030-06-01",
+        "settlement": "2027-03-01",
+        "day_count": "ACT/ACT ICMA",
+        "yield_pct": 15.2529,
+        "face": 100,
+        "redemption": 100,
+        "calendar": "none (no date adjusted)",
+        "basis": "dirty price per 100 face"
+      },
+      "measure": "MARKET_VALUE",
+      "expected": 87.287088,
+      "tolerance": {
+        "abs": 0.0002
+      },
+      "source": "fintekkers-horizon__farm-projects-fintekkers-knowledge-bond-maths-c8759be5f1#price",
+      "unit": "per 100 face"
+    },
+    {
+      "id": "mv-ct925-2030-30360",
+      "inputs": {
+        "coupon_rate": 0.0925,
+        "frequency": 2,
+        "issue_coupon_dates": "Jun 1 / Dec 1",
+        "maturity": "2030-06-01",
+        "settlement": "2027-03-01",
+        "day_count": "30/360 US",
+        "yield_pct": 15.2573,
+        "face": 100,
+        "redemption": 100,
+        "calendar": "none (no date adjusted)",
+        "basis": "dirty price per 100 face"
+      },
+      "measure": "MARKET_VALUE",
+      "expected": 87.3125,
+      "tolerance": {
+        "abs": 0.0002
+      },
+      "source": "fintekkers-horizon__farm-projects-fintekkers-knowledge-bond-maths-c8759be5f1#price",
+      "unit": "per 100 face"
+    }
+  ]
+}

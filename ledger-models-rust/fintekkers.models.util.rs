@@ -88,6 +88,9 @@ pub enum ObjectTypeProto {
     ObjectTypeCreateCorporateActionsResponse = 141,
     ObjectTypeQueryCorporateActionsRequest = 142,
     ObjectTypeQueryCorporateActionsResponse = 143,
+    ObjectTypePriceSeriesRequest = 144,
+    ObjectTypePriceSeriesInput = 145,
+    ObjectTypePriceSeriesResponse = 146,
 }
 impl ObjectTypeProto {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -239,6 +242,15 @@ impl ObjectTypeProto {
             ObjectTypeProto::ObjectTypeQueryCorporateActionsResponse => {
                 "OBJECT_TYPE_QUERY_CORPORATE_ACTIONS_RESPONSE"
             }
+            ObjectTypeProto::ObjectTypePriceSeriesRequest => {
+                "OBJECT_TYPE_PRICE_SERIES_REQUEST"
+            }
+            ObjectTypeProto::ObjectTypePriceSeriesInput => {
+                "OBJECT_TYPE_PRICE_SERIES_INPUT"
+            }
+            ObjectTypeProto::ObjectTypePriceSeriesResponse => {
+                "OBJECT_TYPE_PRICE_SERIES_RESPONSE"
+            }
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -374,6 +386,13 @@ impl ObjectTypeProto {
             }
             "OBJECT_TYPE_QUERY_CORPORATE_ACTIONS_RESPONSE" => {
                 Some(Self::ObjectTypeQueryCorporateActionsResponse)
+            }
+            "OBJECT_TYPE_PRICE_SERIES_REQUEST" => {
+                Some(Self::ObjectTypePriceSeriesRequest)
+            }
+            "OBJECT_TYPE_PRICE_SERIES_INPUT" => Some(Self::ObjectTypePriceSeriesInput),
+            "OBJECT_TYPE_PRICE_SERIES_RESPONSE" => {
+                Some(Self::ObjectTypePriceSeriesResponse)
             }
             _ => None,
         }

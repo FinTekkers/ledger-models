@@ -69,3 +69,11 @@ catalog (gRPC `INTERNAL`), never a guessed status. Bad caller input is
 - Each binding's test derives the expected status for every catalog entry from
   `ledger-models-protos/catalog/measures.json` and `hierarchy.json`, while the
   binding reads its own bundled copy, so a stale copy fails CI.
+- LM-604: `MORTGAGE_BACKED` answers `NOT_APPLICABLE` for `CURRENT_YIELD`,
+  `MACAULAY_DURATION`, `PRESENT_VALUE`, `PRESENT_VALUE_CASHFLOWS`,
+  `ACCRUED_INTEREST`, `CONVEXITY`, `DIRTY_PRICE`, `MODIFIED_DURATION` and
+  `DV01` (was `SUPPORTED`), because their `applies_to` no longer reaches it;
+  only `MARKET_VALUE` and `YIELD_TO_MATURITY` stay `SUPPORTED`, the measures
+  the MBS cashflow engine computes. `implemented` is per measure, not per
+  product, so narrowing `applies_to` is the only lever the catalog schema
+  gives; it does not mean those measures are meaningless for an MBS.

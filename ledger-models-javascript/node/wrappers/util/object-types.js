@@ -58,6 +58,9 @@ const create_corporate_actions_request_pb_1 = require("../../fintekkers/requests
 const create_corporate_actions_response_pb_1 = require("../../fintekkers/requests/security/create_corporate_actions_response_pb");
 const query_corporate_actions_request_pb_1 = require("../../fintekkers/requests/security/query_corporate_actions_request_pb");
 const query_corporate_actions_response_pb_1 = require("../../fintekkers/requests/security/query_corporate_actions_response_pb");
+const price_series_request_pb_1 = require("../../fintekkers/requests/price/price_series_request_pb");
+const price_series_response_pb_1 = require("../../fintekkers/requests/price/price_series_response_pb");
+const price_series_input_pb_1 = require("../../fintekkers/requests/valuation/price_series_input_pb");
 const create_transaction_request_pb_1 = require("../../fintekkers/requests/transaction/create_transaction_request_pb");
 const create_transaction_response_pb_1 = require("../../fintekkers/requests/transaction/create_transaction_response_pb");
 const query_transaction_request_pb_1 = require("../../fintekkers/requests/transaction/query_transaction_request_pb");
@@ -151,6 +154,10 @@ const OWN_TYPE_ROWS = [
     ['fintekkers.requests.security.CreateCorporateActionsResponseProto', create_corporate_actions_response_pb_1.CreateCorporateActionsResponseProto, object_type_pb_1.ObjectTypeProto.OBJECT_TYPE_CREATE_CORPORATE_ACTIONS_RESPONSE],
     ['fintekkers.requests.security.QueryCorporateActionsRequestProto', query_corporate_actions_request_pb_1.QueryCorporateActionsRequestProto, object_type_pb_1.ObjectTypeProto.OBJECT_TYPE_QUERY_CORPORATE_ACTIONS_REQUEST],
     ['fintekkers.requests.security.QueryCorporateActionsResponseProto', query_corporate_actions_response_pb_1.QueryCorporateActionsResponseProto, object_type_pb_1.ObjectTypeProto.OBJECT_TYPE_QUERY_CORPORATE_ACTIONS_RESPONSE],
+    // LM-592: price series request, valuation input and response.
+    ['fintekkers.requests.price.PriceSeriesRequestProto', price_series_request_pb_1.PriceSeriesRequestProto, object_type_pb_1.ObjectTypeProto.OBJECT_TYPE_PRICE_SERIES_REQUEST],
+    ['fintekkers.requests.valuation.PriceSeriesInputProto', price_series_input_pb_1.PriceSeriesInputProto, object_type_pb_1.ObjectTypeProto.OBJECT_TYPE_PRICE_SERIES_INPUT],
+    ['fintekkers.requests.price.PriceSeriesResponseProto', price_series_response_pb_1.PriceSeriesResponseProto, object_type_pb_1.ObjectTypeProto.OBJECT_TYPE_PRICE_SERIES_RESPONSE],
 ];
 const OWN_TYPES = new Map(OWN_TYPE_ROWS.map(([, messageClass, objectType]) => [messageClass, objectType]));
 /** Each message with object_type, by proto full name, to its own ObjectTypeProto value. */

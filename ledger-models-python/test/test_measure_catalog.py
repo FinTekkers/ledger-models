@@ -245,7 +245,10 @@ def test_lm425_changes_per_input_type_are_only_the_listed_ones():
         # LM-536: equity ADJUSTED_COST_BASIS is UNADJUSTED_COST_BASIS; the
         # STOCK leaves joined applies_to (awaits valuation-service).
         "equity": (pnl, {"ADJUSTED_COST_BASIS", "TAX_PROFIT_LOSS"}),
-        "mbs": (pnl, set()),
+        # LM-604: mbs keeps only MARKET_VALUE and YIELD_TO_MATURITY, the only
+        # measures the MBS cashflow engine computes.
+        "mbs": (pnl | {"CURRENT_YIELD", "MACAULAY_DURATION", "PRESENT_VALUE", "PRESENT_VALUE_CASHFLOWS",
+                       "ACCRUED_INTEREST", "CONVEXITY", "DIRTY_PRICE", "MODIFIED_DURATION", "DV01"}, set()),
         "cash": (pnl, set()),
     }
     # What src/engine/frn.rs computes, ADJUSTED_COST_BASIS included (LM-429:
