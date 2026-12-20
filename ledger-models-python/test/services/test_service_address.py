@@ -46,10 +46,10 @@ def test_resolves_as_the_shared_fixture_says(case, service_name):
 
 def test_fixture_has_cases_covering_every_step():
     cases = _fixture()["cases"]
-    # 30 cases expanding to 55 (case, service) checks; an emptied or
+    # 31 cases expanding to 62 (case, service) checks; an emptied or
     # truncated fixture must not pass silently.
-    assert len(cases) >= 30
-    assert len(list(_rows())) >= 55
+    assert len(cases) >= 31
+    assert len(list(_rows())) >= 62
     assert {c["step"] for c in cases} == {"a", "b", "c", "d"}
     for c in cases:
         assert c["services"]
@@ -66,6 +66,11 @@ def test_standard_ports_match_the_shared_fixture():
     ports = _fixture()["standard_ports"]
     for service in Service:
         assert service.standard_port == ports[service.env_prefix]
+
+
+def test_security_metric_env_vars_match_the_shared_list():
+    prefix = Service.SECURITY_METRIC.env_prefix
+    assert [f"{prefix}_SERVICE_HOST", f"{prefix}_SERVICE_PORT"] == _fixture()["security_metric_env_vars"]
 
 
 def test_standard_ports():

@@ -55,8 +55,9 @@ Security metrics
 ================
 
 Shares outstanding, NAV per share and total net assets by date (LM-485). The helpers hang off any
-``Security`` you already hold and need no setup: the address comes from the service config
-(``BROKER_HOST``, then ``PRICE_SERVICE_HOST``). A missing point is ``None``, never 0. See
+``Security`` you already hold and need no setup: the address comes from the service config as
+``Service.SECURITY_METRIC``, which shares the price service's variables and port (``BROKER_HOST``,
+then ``PRICE_SERVICE_HOST`` / ``PRICE_SERVICE_PORT``, then ``API_URL``, then ``localhost:8083``). A missing point is ``None``, never 0. See
 ``docs/adr/security_metric_series.md``.
 
 .. code-block:: python

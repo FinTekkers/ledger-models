@@ -26,7 +26,7 @@ async fn get_metric_and_shortcuts_use_the_default_instance() {
     let monday = Some(d("2026-11-23"));
 
     // 1. A fetcher installed with set_default_fetcher.
-    let address = resolve_with(Service::Price, fake.env()).expect("address resolves");
+    let address = resolve_with(Service::SecurityMetric, fake.env()).expect("address resolves");
     SecurityMetricService::set_default_fetcher(Some(Arc::new(GrpcSecurityMetricFetcher::new(
         address,
         Duration::from_secs(5),

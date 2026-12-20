@@ -25,7 +25,7 @@ Consumers install it from the public registry. No `.npmrc` is needed.
 
 # Security metrics (LM-485)
 
-Shares outstanding, NAV per share and total net assets are dated series per security, served by the SecurityMetric service at the PRICE service address (`BROKER_HOST`, else `PRICE_SERVICE_HOST`/`PRICE_SERVICE_PORT`, ...). `Security` reads them by its UUID (a link-mode `Security` is never hydrated for this); `SecurityMetricService` also reads many securities at once and records points. Values are decimal.js `Decimal`s; a metric is a `SecurityMetricTypeProto` value or its name. A missing value is `undefined`, never 0.
+Shares outstanding, NAV per share and total net assets are dated series per security, served by the SecurityMetric service at `resolve(Service.SECURITY_METRIC)`, which shares the PRICE service's variables and port (`BROKER_HOST`, else `PRICE_SERVICE_HOST`/`PRICE_SERVICE_PORT`, else `API_URL`, else `localhost:8083`). `Security` reads them by its UUID (a link-mode `Security` is never hydrated for this); `SecurityMetricService` also reads many securities at once and records points. Values are decimal.js `Decimal`s; a metric is a `SecurityMetricTypeProto` value or its name. A missing value is `undefined`, never 0.
 
 ```ts
 import { SecurityMetricTypeProto } from '@fintekkers/ledger-models/node/fintekkers/models/security/security_metric_type_pb';

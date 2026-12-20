@@ -7,7 +7,7 @@
  *   const latest = await service.get('SHARES_OUTSTANDING', [spyUuid]);
  *
  * Every call goes through a `SecurityMetricFetcher`. The default one is a
- * gRPC client for `resolve(Service.PRICE)` (BROKER_HOST first, then
+ * gRPC client for `resolve(Service.SECURITY_METRIC)` (BROKER_HOST first, then
  * PRICE_SERVICE_HOST/_PORT, ...; plaintext for loopback, TLS otherwise) with
  * a per-call deadline. `setSecurityMetricFetcher` installs another fetcher
  * for every service instance in the process (tests, alternate transports).
@@ -137,7 +137,7 @@ export class GrpcSecurityMetricFetcher implements SecurityMetricFetcher {
 }
 
 export interface SecurityMetricServiceOptions {
-  /** Fetcher for this instance only. Default: gRPC to `resolve(Service.PRICE, env)`. */
+  /** Fetcher for this instance only. Default: gRPC to `resolve(Service.SECURITY_METRIC, env)`. */
   fetcher?: SecurityMetricFetcher;
   /** Environment the default address is resolved from (default `process.env`). */
   env?: Env;
@@ -161,7 +161,7 @@ class SecurityMetricService {
   }
 
   /**
-   * A service whose default gRPC fetcher resolves the PRICE address from
+   * A service whose default gRPC fetcher resolves the SECURITY_METRIC address from
    * `env` instead of `process.env`.
    */
   static fromEnv(env: Env, options: { deadlineMs?: number } = {}): SecurityMetricService {
@@ -174,7 +174,7 @@ class SecurityMetricService {
     if (installedFetcher) return installedFetcher;
     if (!this.grpcFetcher) {
       this.grpcFetcher = new GrpcSecurityMetricFetcher(
-        resolve(Service.PRICE, this.env ?? process.env), { deadlineMs: this.deadlineMs });
+        resolve(Service.SECURITY_METRIC, this.env ?? process.env), { deadlineMs: this.deadlineMs });
     }
     return this.grpcFetcher;
   }

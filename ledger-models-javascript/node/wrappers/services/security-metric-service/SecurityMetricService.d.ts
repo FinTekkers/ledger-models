@@ -35,7 +35,7 @@ export declare class GrpcSecurityMetricFetcher implements SecurityMetricFetcher 
     createOrUpdate(request: CreateSecurityMetricRequestProto): Promise<CreateSecurityMetricResponseProto>;
 }
 export interface SecurityMetricServiceOptions {
-    /** Fetcher for this instance only. Default: gRPC to `resolve(Service.PRICE, env)`. */
+    /** Fetcher for this instance only. Default: gRPC to `resolve(Service.SECURITY_METRIC, env)`. */
     fetcher?: SecurityMetricFetcher;
     /** Environment the default address is resolved from (default `process.env`). */
     env?: Env;
@@ -49,7 +49,7 @@ declare class SecurityMetricService {
     private grpcFetcher?;
     constructor(options?: SecurityMetricServiceOptions);
     /**
-     * A service whose default gRPC fetcher resolves the PRICE address from
+     * A service whose default gRPC fetcher resolves the SECURITY_METRIC address from
      * `env` instead of `process.env`.
      */
     static fromEnv(env: Env, options?: {

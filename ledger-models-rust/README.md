@@ -31,8 +31,9 @@ to publish a new version do the following
 
 Shares outstanding, NAV per share and total net assets of a security, read
 and written through the SecurityMetric service in native types
-(`NaiveDate`, `rust_decimal::Decimal`, `Uuid`). The service address is the
-PRICE service's (`BROKER_HOST` wins, then `PRICE_SERVICE_HOST` /
+(`NaiveDate`, `rust_decimal::Decimal`, `Uuid`). The service address is
+`service_address::Service::SecurityMetric`, which shares the PRICE
+service's variables and port (`BROKER_HOST` wins, then `PRICE_SERVICE_HOST` /
 `PRICE_SERVICE_PORT`, `API_URL`, `localhost:8083`); each call has a 30 second
 deadline (`with_timeout` changes it).
 

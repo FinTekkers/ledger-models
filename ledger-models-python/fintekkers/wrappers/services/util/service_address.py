@@ -39,6 +39,9 @@ class Service(Enum):
     PORTFOLIO = "PORTFOLIO"
     VALUATION = "VALUATION"
     PRICE = "PRICE"
+    # SecurityMetric is served by price-service, so it shares PRICE's
+    # variables and port.
+    SECURITY_METRIC = "SECURITY_METRIC"
 
     @property
     def env_prefix(self) -> str:
@@ -57,6 +60,7 @@ _SERVICE_ENV = {
     Service.PORTFOLIO: ("LEDGER", LEDGER_PORT),
     Service.VALUATION: ("VALUATION", VALUATION_PORT),
     Service.PRICE: ("PRICE", PRICE_PORT),
+    Service.SECURITY_METRIC: ("PRICE", PRICE_PORT),
 }
 
 

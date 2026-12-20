@@ -6,7 +6,7 @@ security metric series (shares outstanding, NAV per share, total net assets).
     service.get_history(SHARES_OUTSTANDING, uuid1, date(2026, 1, 1))
     service.record(SHARES_OUTSTANDING, uuid1, {date(2026, 11, 20): 15204137000})
 
-No setup: the address comes from ``service_address.resolve(Service.PRICE)``
+No setup: the address comes from ``service_address.resolve(Service.SECURITY_METRIC)``
 (BROKER_HOST first), as for the other service wrappers. A server can install
 a local source with ``set_security_metric_fetcher`` instead, as with
 ``set_security_fetcher``. The rules live in
@@ -164,7 +164,7 @@ class SecurityMetricService:
         if _installed_fetcher is not None:
             return _installed_fetcher
         if self._grpc is None:
-            self._grpc = GrpcSecurityMetricFetcher(resolve(Service.PRICE, self._env))
+            self._grpc = GrpcSecurityMetricFetcher(resolve(Service.SECURITY_METRIC, self._env))
         return self._grpc
 
     def get(self, metric: MetricLike, uuids: Sequence[UUID],

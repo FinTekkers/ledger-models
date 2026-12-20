@@ -39,8 +39,9 @@ import java.util.function.Supplier;
  * share and total net assets of a security, by date. Mirrors the shape of
  * {@link SecurityService}.
  *
- * <p>The default endpoint comes from {@link ServiceAddress} for the price
- * service: the broker when {@code BROKER_HOST} is set, else
+ * <p>The default endpoint comes from {@link ServiceAddress} for
+ * {@code SECURITY_METRIC}, which shares the price service's variables: the
+ * broker when {@code BROKER_HOST} is set, else
  * {@code PRICE_SERVICE_HOST/_PORT}, else {@code API_URL}, else
  * {@code localhost}, on the price port.
  *
@@ -82,7 +83,7 @@ public class SecurityMetricService {
     }
 
     static SecurityMetricService fromEnv(Function<String, String> env) {
-        Endpoint e = ServiceAddress.resolve(ServiceAddress.Service.PRICE, env);
+        Endpoint e = ServiceAddress.resolve(ServiceAddress.Service.SECURITY_METRIC, env);
         return new SecurityMetricService(e.url(), e.port(), e.isHttp());
     }
 

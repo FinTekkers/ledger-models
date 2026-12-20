@@ -4,7 +4,8 @@
 //! [`models::security_metric`](crate::fintekkers::wrappers::models::security_metric);
 //! this module only makes the calls.
 //!
-//! The address comes from [`service_address`] with [`Service::Price`]
+//! The address comes from [`service_address`] with
+//! [`Service::SecurityMetric`], which shares price's variables and port
 //! (`BROKER_HOST` wins, then `PRICE_SERVICE_HOST/_PORT`, `API_URL`,
 //! `localhost:8083`). Loopback is plaintext, any other host TLS. Each call
 //! has a deadline, 30 seconds unless set with
@@ -181,16 +182,16 @@ fn default_slot() -> &'static RwLock<Option<Arc<SecurityMetricService>>> {
 }
 
 impl SecurityMetricService {
-    /// The service at the PRICE address in the process environment. Does
+    /// The service at the SECURITY_METRIC address in the process environment. Does
     /// not connect: the first call does.
     pub fn from_env() -> Result<Self, SecurityMetricError> {
         Self::from_env_with(|name| std::env::var(name).ok())
     }
 
-    /// The service at the PRICE address resolved from `env`, a variable
+    /// The service at the SECURITY_METRIC address resolved from `env`, a variable
     /// lookup returning `None` when unset (no process environment read).
     pub fn from_env_with(env: impl Fn(&str) -> Option<String>) -> Result<Self, SecurityMetricError> {
-        let address = service_address::resolve_with(Service::Price, env)?;
+        let address = service_address::resolve_with(Service::SecurityMetric, env)?;
         Ok(Self::from_address(address, DEFAULT_TIMEOUT))
     }
 

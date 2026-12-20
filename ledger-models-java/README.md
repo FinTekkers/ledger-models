@@ -27,9 +27,10 @@ All of the above are RawDataModelObjects meaning they are bi-temporal in nature.
 Shares outstanding, NAV per share and total net assets of a security, by date, from the
 SecurityMetric service. `Security.getMetric` and the shortcuts (`sharesOutstanding`,
 `navPerShare`, `totalNetAssets` and their `...History` forms) go through
-`SecurityMetricService.getInstance()`, which finds the service like every other client: the
-broker when `BROKER_HOST` is set, else `PRICE_SERVICE_HOST`/`PRICE_SERVICE_PORT`, else
-`API_URL`, else `localhost:8083`.
+`SecurityMetricService.getInstance()`, which finds the service like every other client, as
+`ServiceAddress.Service.SECURITY_METRIC`: the broker when `BROKER_HOST` is set, else
+`PRICE_SERVICE_HOST`/`PRICE_SERVICE_PORT`, else `API_URL`, else `localhost:8083`. It shares
+`PRICE`'s variables and port because price-service serves it.
 
 A missing value is `null`, never 0. Bad input (no UUID, an unknown metric, fractional share
 counts, duplicate dates) throws a `SecurityMetricException` before any call. Service failures

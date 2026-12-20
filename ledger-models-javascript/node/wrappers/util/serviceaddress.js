@@ -34,6 +34,8 @@ var Service;
     Service["PORTFOLIO"] = "PORTFOLIO";
     Service["VALUATION"] = "VALUATION";
     Service["PRICE"] = "PRICE";
+    /** SecurityMetric is served by price-service, so it shares PRICE's variables and port. */
+    Service["SECURITY_METRIC"] = "SECURITY_METRIC";
     /** JS only: the position client talks to ledger-service. */
     Service["POSITION"] = "POSITION";
 })(Service || (exports.Service = Service = {}));
@@ -45,6 +47,7 @@ const SERVICE_ENV = {
     [Service.PORTFOLIO]: { envPrefix: 'LEDGER', standardPort: exports.LEDGER_PORT },
     [Service.VALUATION]: { envPrefix: 'VALUATION', standardPort: exports.VALUATION_PORT },
     [Service.PRICE]: { envPrefix: 'PRICE', standardPort: exports.PRICE_PORT },
+    [Service.SECURITY_METRIC]: { envPrefix: 'PRICE', standardPort: exports.PRICE_PORT },
     [Service.POSITION]: { envPrefix: 'LEDGER', standardPort: exports.LEDGER_PORT },
 };
 function envPrefix(service) {

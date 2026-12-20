@@ -30,6 +30,8 @@ export declare enum Service {
     PORTFOLIO = "PORTFOLIO",
     VALUATION = "VALUATION",
     PRICE = "PRICE",
+    /** SecurityMetric is served by price-service, so it shares PRICE's variables and port. */
+    SECURITY_METRIC = "SECURITY_METRIC",
     /** JS only: the position client talks to ledger-service. */
     POSITION = "POSITION"
 }
