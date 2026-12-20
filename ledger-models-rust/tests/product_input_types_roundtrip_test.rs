@@ -47,6 +47,7 @@ fn mbs_input_type_round_trips() {
             }],
             ..Default::default()
         }),
+        ..Default::default()
     };
 
     let (original, decoded) = roundtrip(product_input::Input::Mbs(mbs));

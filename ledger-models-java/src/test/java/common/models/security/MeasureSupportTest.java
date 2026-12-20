@@ -130,10 +130,6 @@ class MeasureSupportTest {
         }
     }
 
-    /**
-     * Guardrail 2: every pre-LM-529 product type x measure answer is unchanged,
-     * except ADJUSTED_COST_BASIS for the LM-536 leaves.
-     */
     /** LM-590: listed for MORTGAGE_BACKED with implemented false; never a bullet value. */
     @Test
     void weightedAverageLifeNotImplementedForMbsOnly() {
@@ -145,6 +141,10 @@ class MeasureSupportTest {
         }
     }
 
+    /**
+     * Guardrail 2: every pre-LM-529 product type x measure answer is unchanged,
+     * except ADJUSTED_COST_BASIS for the LM-536 leaves.
+     */
     @Test
     void preLm529AnswersAreUnchanged() throws IOException {
         JsonObject before = readJson(Path.of("..", "test-fixtures", "catalog", "lm-529-before.json"))
