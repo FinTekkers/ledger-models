@@ -15,6 +15,8 @@ import copy
 import json
 from pathlib import Path
 
+import lm604_undo
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 # A missing file fails at import: never skipped.
 BEFORE = json.loads((REPO_ROOT / "test-fixtures" / "catalog" / "lm-571-before.json").read_text())
@@ -35,8 +37,9 @@ def undo_proto(text: str) -> str:
 def undo_catalog(catalog: dict) -> dict:
     """A copy of a parsed measures.json with LM-571's text set back to main's.
     A changed key must hold LM-571's text or main's: a drifted entry fails
-    here. A key that holds main's text was already undone and is left alone."""
-    undone = copy.deepcopy(catalog)
+    here. A key that holds main's text was already undone and is left alone.
+    LM-604's later applies_to edits are undone first (lm604_undo)."""
+    undone = lm604_undo.undo_catalog(catalog)
     for swap in BEFORE["catalog_swaps"]:
         matches = [m for m in undone["measures"] if m["name"] == swap["measure"]]
         assert len(matches) == 1, (swap["measure"], len(matches))

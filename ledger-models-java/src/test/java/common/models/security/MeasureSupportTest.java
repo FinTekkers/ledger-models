@@ -142,8 +142,31 @@ class MeasureSupportTest {
     }
 
     /**
+     * LM-604 narrows mbs to MARKET_VALUE and YIELD_TO_MATURITY: these 9 no
+     * longer reach MORTGAGE_BACKED. Listed by name, never derived from the catalog.
+     */
+    private static final Set<String> LM604_NOT_APPLICABLE_FOR_MBS = Set.of(
+            "CURRENT_YIELD", "MACAULAY_DURATION", "PRESENT_VALUE", "PRESENT_VALUE_CASHFLOWS", "ACCRUED_INTEREST",
+            "CONVEXITY", "DIRTY_PRICE", "MODIFIED_DURATION", "DV01");
+
+    @Test
+    void lm604MbsAnswersAreNotApplicable() throws IOException {
+        JsonObject mbsBefore = readJson(Path.of("..", "test-fixtures", "catalog", "lm-529-before.json"))
+                .getAsJsonObject("measure_support").getAsJsonObject("MORTGAGE_BACKED");
+        assertEquals(9, LM604_NOT_APPLICABLE_FOR_MBS.size());
+        for (String name : LM604_NOT_APPLICABLE_FOR_MBS) {
+            assertEquals("SUPPORTED", mbsBefore.get(name).getAsString(), name);
+            assertEquals(MeasureSupport.NOT_APPLICABLE,
+                    MeasureSupport.of(MeasureProto.valueOf(name), ProductTypeProto.MORTGAGE_BACKED), name);
+        }
+        for (MeasureProto kept : new MeasureProto[] {MeasureProto.MARKET_VALUE, MeasureProto.YIELD_TO_MATURITY}) {
+            assertEquals(MeasureSupport.SUPPORTED, MeasureSupport.of(kept, ProductTypeProto.MORTGAGE_BACKED), kept.name());
+        }
+    }
+
+    /**
      * Guardrail 2: every pre-LM-529 product type x measure answer is unchanged,
-     * except ADJUSTED_COST_BASIS for the LM-536 leaves.
+     * except ADJUSTED_COST_BASIS for the LM-536 leaves and the LM-604 MBS answers.
      */
     @Test
     void preLm529AnswersAreUnchanged() throws IOException {
@@ -165,6 +188,7 @@ class MeasureSupportTest {
                     row.size(), product.getKey());
             for (Map.Entry<String, JsonElement> m : row.entrySet()) {
                 if (m.getKey().equals("ADJUSTED_COST_BASIS") && LM536_ACB_LEAVES.contains(product.getKey())) continue;
+                if (product.getKey().equals("MORTGAGE_BACKED") && LM604_NOT_APPLICABLE_FOR_MBS.contains(m.getKey())) continue;
                 assertEquals(MeasureSupport.valueOf(m.getValue().getAsString()),
                         MeasureSupport.of(MeasureProto.valueOf(m.getKey()), ProductTypeProto.valueOf(product.getKey())),
                         product.getKey() + " " + m.getKey());

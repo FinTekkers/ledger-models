@@ -118,6 +118,12 @@ LM551_ADDED = {name for _, name in lm551_undo.added_values(".fintekkers.models.p
 LM585_ADDED = {lm585_undo.NAME}
 LM584_ADDED = {name for _, name in lm584_undo.added_values(".fintekkers.models.position.MeasureProto")}
 LM590_ADDED = {name for _, name in lm590_undo.added_values(".fintekkers.models.position.MeasureProto")}
+# LM-604 narrows mbs to MARKET_VALUE and YIELD_TO_MATURITY: these 9 no longer
+# reach MORTGAGE_BACKED. Listed by name, never derived from the catalog.
+LM604_NOT_APPLICABLE_FOR_MBS = (
+    "CURRENT_YIELD", "MACAULAY_DURATION", "PRESENT_VALUE", "PRESENT_VALUE_CASHFLOWS", "ACCRUED_INTEREST",
+    "CONVEXITY", "DIRTY_PRICE", "MODIFIED_DURATION", "DV01",
+)
 
 
 def test_pre_lm529_answers_are_unchanged():
@@ -133,8 +139,20 @@ def test_pre_lm529_answers_are_unchanged():
         for name, expected in row.items():
             if name == "ADJUSTED_COST_BASIS" and product in LM536_ACB_LEAVES:
                 continue
+            if product == "MORTGAGE_BACKED" and name in LM604_NOT_APPLICABLE_FOR_MBS:
+                continue
             actual = measure_support(MeasureProto.Value(name), ProductTypeProto.Value(product))
             assert actual.value == expected, (product, name)
+
+
+def test_lm604_mbs_answers_are_not_applicable():
+    for name in LM604_NOT_APPLICABLE_FOR_MBS:
+        assert LM529_BEFORE["measure_support"]["MORTGAGE_BACKED"][name] == MeasureSupport.SUPPORTED.value, name
+        actual = measure_support(MeasureProto.Value(name), ProductTypeProto.MORTGAGE_BACKED)
+        assert actual is MeasureSupport.NOT_APPLICABLE, name
+    for name in ("MARKET_VALUE", "YIELD_TO_MATURITY"):
+        actual = measure_support(MeasureProto.Value(name), ProductTypeProto.MORTGAGE_BACKED)
+        assert actual is MeasureSupport.SUPPORTED, name
 
 
 def test_lm536_leaves_now_support_adjusted_cost_basis():
