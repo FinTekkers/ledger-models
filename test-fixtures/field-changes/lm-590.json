@@ -1,0 +1,38 @@
+{
+  "item": "LM-590",
+  "note": "Additions only. MbsInput fields 10-15 (history, prepayment, pass_through_rate, payment_delay_days, program, model_yield); messages PoolMonthProto and PrepaymentAssumptionProto; enums PrepaymentConventionProto and PrepaymentSourceProto; MeasureProto WEIGHTED_AVERAGE_LIFE = 39 (35-38 were taken by LM-585 and LM-584). MbsInput fields 1, 2 and 20 and every MbsExtensionProto field, including wac = 3 and pass_through_rate = 5, keep their numbers, names and types. program reuses LM-588's MbsProgramProto.",
+  "added_messages": [
+    ".fintekkers.requests.valuation.PoolMonthProto",
+    ".fintekkers.requests.valuation.PrepaymentAssumptionProto"
+  ],
+  "added": [
+    {"message": ".fintekkers.requests.valuation.MbsInput", "number": 10, "name": "history", "type": ".fintekkers.requests.valuation.PoolMonthProto", "repeated": true},
+    {"message": ".fintekkers.requests.valuation.MbsInput", "number": 11, "name": "prepayment", "type": ".fintekkers.requests.valuation.PrepaymentAssumptionProto"},
+    {"message": ".fintekkers.requests.valuation.MbsInput", "number": 12, "name": "pass_through_rate", "type": ".fintekkers.models.util.DecimalValueProto"},
+    {"message": ".fintekkers.requests.valuation.MbsInput", "number": 13, "name": "payment_delay_days", "type": "int32"},
+    {"message": ".fintekkers.requests.valuation.MbsInput", "number": 14, "name": "program", "type": ".fintekkers.models.security.MbsProgramProto"},
+    {"message": ".fintekkers.requests.valuation.MbsInput", "number": 15, "name": "model_yield", "type": ".fintekkers.models.util.DecimalValueProto"},
+    {"message": ".fintekkers.requests.valuation.PoolMonthProto", "number": 1, "name": "month", "type": ".fintekkers.models.util.LocalDateProto"},
+    {"message": ".fintekkers.requests.valuation.PoolMonthProto", "number": 2, "name": "factor", "type": ".fintekkers.models.util.DecimalValueProto"},
+    {"message": ".fintekkers.requests.valuation.PoolMonthProto", "number": 3, "name": "cpr", "type": ".fintekkers.models.util.DecimalValueProto"},
+    {"message": ".fintekkers.requests.valuation.PoolMonthProto", "number": 4, "name": "wala", "type": "int32"},
+    {"message": ".fintekkers.requests.valuation.PrepaymentAssumptionProto", "number": 1, "name": "convention", "type": ".fintekkers.requests.valuation.PrepaymentConventionProto"},
+    {"message": ".fintekkers.requests.valuation.PrepaymentAssumptionProto", "number": 2, "name": "speed", "type": ".fintekkers.models.util.DecimalValueProto"},
+    {"message": ".fintekkers.requests.valuation.PrepaymentAssumptionProto", "number": 3, "name": "source", "type": ".fintekkers.requests.valuation.PrepaymentSourceProto"}
+  ],
+  "added_enums": [
+    {"enum": ".fintekkers.requests.valuation.PrepaymentConventionProto", "values": [
+      {"number": 0, "name": "UNKNOWN_PREPAYMENT_CONVENTION"},
+      {"number": 1, "name": "PSA"},
+      {"number": 2, "name": "CPR"}
+    ]},
+    {"enum": ".fintekkers.requests.valuation.PrepaymentSourceProto", "values": [
+      {"number": 0, "name": "UNKNOWN_PREPAYMENT_SOURCE"},
+      {"number": 1, "name": "DERIVED"},
+      {"number": 2, "name": "USER"}
+    ]}
+  ],
+  "added_values": [
+    {"enum": ".fintekkers.models.position.MeasureProto", "number": 39, "name": "WEIGHTED_AVERAGE_LIFE"}
+  ]
+}

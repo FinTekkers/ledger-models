@@ -11,7 +11,9 @@ there is no default input type. A broken section raises InvalidRegistryError.
 
 for_security builds the ProductInput for that input type from a security, its
 price and its market data; check_product_input checks a ProductInput against the
-same rule (LM-410). See docs/adr/product_input_builders.md.
+same rule (LM-410). See docs/adr/product_input_builders.md. for_security_mbs
+does the same for an MBS with its pool history, prepayment assumption and
+MbsTerms (LM-590, docs/adr/mbs_pool_history_and_prepayment.md).
 
 measures_for_input_type lists the measures valuation-service computes for an
 input type, read from the packaged catalog/measures.json through the same lookup (LM-427).
@@ -30,12 +32,13 @@ from dataclasses import dataclass
 from enum import Enum
 from functools import lru_cache
 from importlib import resources
-from typing import Any, Dict, FrozenSet, List, NamedTuple, Optional, Set, Tuple
+from typing import Any, Dict, FrozenSet, List, NamedTuple, Optional, Sequence, Set, Tuple
 from uuid import UUID
 
 from fintekkers.models.position.measure_pb2 import MeasureProto
 from fintekkers.models.price.price_pb2 import PriceProto
 from fintekkers.models.security.coupon_type_pb2 import CouponTypeProto
+from fintekkers.models.security.mbs_program_pb2 import MbsProgramProto
 from fintekkers.models.security.product_type_pb2 import ProductTypeProto
 from fintekkers.models.security.security_pb2 import SecurityProto
 from fintekkers.models.util.decimal_value_pb2 import DecimalValueProto
@@ -46,6 +49,10 @@ from fintekkers.requests.valuation.product_inputs_pb2 import (
     FrnInput,
     InflationIndexInput,
     MbsInput,
+    PoolMonthProto,
+    PrepaymentAssumptionProto,
+    PrepaymentConventionProto,
+    PrepaymentSourceProto,
     ProductInput,
     ReferenceRateFixingProto,
     TipsInput,
@@ -77,6 +84,10 @@ class MarketDataKind(str, Enum):
     CPI_U = "CPI_U"
     FRN_FIXINGS = "FRN_FIXINGS"
     FRN_CURVE = "FRN_CURVE"
+    # LM-590: MbsInput.history and MbsInput.prepayment. Supplied through
+    # for_security_mbs, not MarketData.
+    MBS_POOL_HISTORY = "MBS_POOL_HISTORY"
+    PREPAYMENT_ASSUMPTION = "PREPAYMENT_ASSUMPTION"
 
 
 class _InputTypeEntry(NamedTuple):
@@ -243,10 +254,12 @@ def _shipped_measures() -> List[Dict[str, Any]]:
 
 @dataclass(frozen=True)
 class MarketData:
-    """Market data for for_security, one field per MarketDataKind: CPI_U is
-    `cpi`, FRN_FIXINGS is `fixings`, FRN_CURVE is `curve`. Each is copied to
-    the input type field of the same name (TipsInput.cpi, FrnInput.fixings,
-    FrnInput.curve) when the input type has one; the others are ignored."""
+    """Market data for for_security: CPI_U is `cpi`, FRN_FIXINGS is
+    `fixings`, FRN_CURVE is `curve`. Each is copied to the input type field of
+    the same name (TipsInput.cpi, FrnInput.fixings, FrnInput.curve) when the
+    input type has one; the others are ignored. The MBS kinds
+    (MBS_POOL_HISTORY, PREPAYMENT_ASSUMPTION) are not here: they are
+    for_security_mbs's history and prepayment arguments (LM-590)."""
 
     cpi: Optional[InflationIndexInput] = None
     fixings: Tuple[ReferenceRateFixingProto, ...] = ()
@@ -312,6 +325,81 @@ def for_security(security: SecurityProto, price: PriceProto,
     Never sets cost_basis. Raises UnmappedProductTypeError when the type has no input type and
     MissingMarketDataError when `market_data` lacks a kind the input type requires.
     """
+    out = _build(security, price, market_data, price_side)
+    check_product_input(out)
+    return out
+
+
+@dataclass(frozen=True)
+class MbsTerms:
+    """LM-590: the four scalar MbsInput terms for for_security_mbs, copied to
+    MbsInput fields 12-15 as they are. None (or UNKNOWN_MBS_PROGRAM) leaves the
+    field unset, and check_product_input then rejects it: there is no default.
+    pass_through_rate and model_yield are PERCENTAGES like coupon_rate (4.5 =
+    4.5%); payment_delay_days is days after the accrual month end (24 for UMBS
+    30-year). model_yield is needed only when the price resolves to nothing.
+    See docs/adr/mbs_pool_history_and_prepayment.md."""
+
+    pass_through_rate: Optional[DecimalValueProto] = None
+    payment_delay_days: Optional[int] = None
+    program: int = MbsProgramProto.UNKNOWN_MBS_PROGRAM
+    model_yield: Optional[DecimalValueProto] = None
+
+
+@dataclass(frozen=True)
+class MbsInputs:
+    """LM-590: the MBS-only inputs of for_security_mbs in one value, for
+    callers that pass them through (ValuationService.run_valuation's `mbs`)."""
+
+    history: Tuple[PoolMonthProto, ...]
+    prepayment: Optional[PrepaymentAssumptionProto]
+    terms: MbsTerms
+
+
+def for_security_mbs(security: SecurityProto, price: PriceProto, market_data: Optional[MarketData],
+                     history: Sequence[PoolMonthProto], prepayment: Optional[PrepaymentAssumptionProto],
+                     terms: MbsTerms, *, price_side: PriceSide = PriceSide.MID) -> ProductInput:
+    """LM-590: the mbs ProductInput for an agency MBS, with its pool history,
+    prepayment assumption and terms. for_security's other overload for MBS.
+
+    Builds what for_security builds (security, the price per `price_side`),
+    then copies `history` to MbsInput.history (10), `prepayment` to
+    prepayment (11) and `terms` to fields 12-15, as they are: nothing is
+    derived or defaulted. To derive a PSA speed from the history, call
+    prepayment.derived_psa first. Then runs check_product_input. Raises
+    ModelValidationError on product_input.mbs when `security` is not valued
+    by the mbs input type; MissingMarketDataError when `history` is empty
+    (MBS_POOL_HISTORY) or `prepayment` is None (PREPAYMENT_ASSUMPTION);
+    ModelValidationError naming the field for a month with no month or
+    factor, an UNKNOWN or speedless prepayment, a missing term, or no price
+    and no model_yield (mbs.model_yield). The caller's protos are only read."""
+    if not isinstance(terms, MbsTerms):
+        raise TypeError(f"terms must be MbsTerms, got {terms!r}")
+    input_type = input_type_for(security)
+    if input_type != "mbs":
+        raise ModelValidationError([violation(
+            "product_input.mbs", _uuid_of(security),
+            f"for_security_mbs needs a security the mbs input type values; product_type "
+            f"{_product_type_of(security)} has input type {input_type}")])
+    out = _build(security, price, market_data, price_side)
+    mbs = out.mbs
+    mbs.history.extend(history)
+    if prepayment is not None:
+        mbs.prepayment.CopyFrom(prepayment)
+    if terms.pass_through_rate is not None:
+        mbs.pass_through_rate.CopyFrom(terms.pass_through_rate)
+    if terms.payment_delay_days is not None:
+        mbs.payment_delay_days = terms.payment_delay_days
+    mbs.program = terms.program
+    if terms.model_yield is not None:
+        mbs.model_yield.CopyFrom(terms.model_yield)
+    check_product_input(out)
+    return out
+
+
+def _build(security: SecurityProto, price: PriceProto, market_data: Optional[MarketData],
+           price_side: PriceSide) -> ProductInput:
+    """The unchecked ProductInput for_security returns."""
     if not isinstance(price_side, PriceSide):
         raise TypeError(f"price_side must be a PriceSide, got {price_side!r}")
     md = market_data if market_data is not None else MarketData()
@@ -332,7 +420,6 @@ def for_security(security: SecurityProto, price: PriceProto,
         out.cash.CopyFrom(CashInput(security=security, unit_price=p))
     else:
         raise InvalidRegistryError(f"for_security has no builder for input type {input_type}")
-    check_product_input(out)
     return out
 
 
@@ -340,7 +427,9 @@ def check_product_input(product_input: ProductInput) -> None:
     """Checks `product_input` is the input type input_type_for picks for its security, and
     holds every market-data kind that input type requires. Raises ModelValidationError
     (no input type, or the wrong input type), UnmappedProductTypeError or
-    MissingMarketDataError."""
+    MissingMarketDataError. An mbs input must then also pass the LM-590 field
+    rules (_mbs_violations): ModelValidationError with one violation per bad
+    field."""
     input_type = product_input.WhichOneof("input")
     if input_type is None:
         raise ModelValidationError([violation("product_input", None, "no ProductInput input type is set")])
@@ -354,6 +443,50 @@ def check_product_input(product_input: ProductInput) -> None:
     for kind in resolved.requires:
         if not _has(product_input, kind):
             raise MissingMarketDataError(input_type, kind.value, f"{input_type}.{_FIELD_OF[kind]}", _uuid_of(security))
+    if input_type == "mbs":
+        bad = _mbs_violations(product_input.mbs, _uuid_of(security))
+        if bad:
+            raise ModelValidationError(bad)
+
+
+def _decimal_set(message: Any, field: str) -> bool:
+    return message.HasField(field) and is_decimal_set(getattr(message, field))
+
+
+def _mbs_violations(mbs: MbsInput, object_id: Optional[UUID]) -> List[Any]:
+    """LM-590: no hidden defaults on MbsInput. One violation per bad field, in
+    field order: a history month with no month or factor, an UNKNOWN
+    convention or unset speed (both on mbs.prepayment.speed: a speed has no
+    unit without its convention), an UNKNOWN source, a missing
+    pass_through_rate, payment_delay_days (or a negative one) or program, and
+    neither clean_price nor model_yield (mbs.model_yield)."""
+    out = []
+    for i, month in enumerate(mbs.history):
+        if not month.HasField("month"):
+            out.append(violation(f"mbs.history[{i}].month", object_id, "month is required"))
+        if not _decimal_set(month, "factor"):
+            out.append(violation(f"mbs.history[{i}].factor", object_id, "factor is required"))
+    prepayment = mbs.prepayment
+    if prepayment.convention == PrepaymentConventionProto.UNKNOWN_PREPAYMENT_CONVENTION:
+        out.append(violation("mbs.prepayment.speed", object_id,
+                             "convention is UNKNOWN_PREPAYMENT_CONVENTION: send PSA or CPR"))
+    if not _decimal_set(prepayment, "speed"):
+        out.append(violation("mbs.prepayment.speed", object_id, "speed is required"))
+    if prepayment.source == PrepaymentSourceProto.UNKNOWN_PREPAYMENT_SOURCE:
+        out.append(violation("mbs.prepayment.source", object_id,
+                             "source is UNKNOWN_PREPAYMENT_SOURCE: send DERIVED or USER"))
+    if not _decimal_set(mbs, "pass_through_rate"):
+        out.append(violation("mbs.pass_through_rate", object_id, "pass_through_rate is required"))
+    if not mbs.HasField("payment_delay_days"):
+        out.append(violation("mbs.payment_delay_days", object_id, "payment_delay_days is required"))
+    elif mbs.payment_delay_days < 0:
+        out.append(violation("mbs.payment_delay_days", object_id,
+                             f"payment_delay_days must not be negative, got {mbs.payment_delay_days}"))
+    if mbs.program == MbsProgramProto.UNKNOWN_MBS_PROGRAM:
+        out.append(violation("mbs.program", object_id, "program is required: UNKNOWN_MBS_PROGRAM is invalid"))
+    if not _decimal_set(mbs, "clean_price") and not _decimal_set(mbs, "model_yield"):
+        out.append(violation("mbs.model_yield", object_id, "a clean_price or a model_yield is required"))
+    return out
 
 
 # The ProductInput input type field (and MarketData field) that holds each kind.
@@ -361,18 +494,25 @@ _FIELD_OF = {
     MarketDataKind.CPI_U: "cpi",
     MarketDataKind.FRN_FIXINGS: "fixings",
     MarketDataKind.FRN_CURVE: "curve",
+    MarketDataKind.MBS_POOL_HISTORY: "history",
+    MarketDataKind.PREPAYMENT_ASSUMPTION: "prepayment",
 }
 
 
 def _has(product_input: ProductInput, kind: MarketDataKind) -> bool:
     """Whether `product_input` holds `kind`. A cpi with neither readings nor
-    reference_cpi does not count."""
+    reference_cpi does not count. A set prepayment counts, valid or not:
+    check_product_input then checks its fields (LM-590)."""
     if kind == MarketDataKind.CPI_U:
         return product_input.HasField("tips") and product_input.tips.cpi.WhichOneof("cpi") is not None
     if kind == MarketDataKind.FRN_FIXINGS:
         return product_input.HasField("frn") and len(product_input.frn.fixings) > 0
     if kind == MarketDataKind.FRN_CURVE:
         return product_input.HasField("frn") and product_input.frn.HasField("curve")
+    if kind == MarketDataKind.MBS_POOL_HISTORY:
+        return product_input.HasField("mbs") and len(product_input.mbs.history) > 0
+    if kind == MarketDataKind.PREPAYMENT_ASSUMPTION:
+        return product_input.HasField("mbs") and product_input.mbs.HasField("prepayment")
     raise InvalidRegistryError(f"no presence rule for market data {kind}")
 
 
@@ -454,7 +594,7 @@ def _parse_valuation_input_types(section: Dict[str, Any]) -> _ValuationInputType
         requires = []
         for value in _strings(body, "requires"):
             if value not in kinds:
-                raise _bad(f"requires value '{value}' is not one of CPI_U, FRN_FIXINGS, FRN_CURVE")
+                raise _bad(f"requires value '{value}' is not one of {', '.join(kinds)}")
             requires.append(kinds[value])
         coupons: List[Optional[str]] = [None]
         if "coupon_types" in body:

@@ -13,6 +13,8 @@ import copy
 import json
 from pathlib import Path
 
+import lm590_undo
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 # A missing file fails at import: never skipped.
 BEFORE = json.loads((REPO_ROOT / "test-fixtures" / "catalog" / "lm-591-before.json").read_text())
@@ -21,7 +23,9 @@ BEFORE = json.loads((REPO_ROOT / "test-fixtures" / "catalog" / "lm-591-before.js
 def undo_proto(text: str) -> str:
     """measure.proto text with LM-591's comment lines swapped back to main's.
     Earlier tests also pass a single other block: each swap is made only when
-    its text is present."""
+    its text is present. LM-590's later WEIGHTED_AVERAGE_LIFE block is undone
+    first (lm590_undo)."""
+    text = lm590_undo.undo_proto(text)
     for swap in BEFORE["proto_swaps"]:
         count = text.count(swap["after"])
         assert count <= 1, swap["after"]
@@ -32,8 +36,9 @@ def undo_proto(text: str) -> str:
 
 def undo_catalog(catalog: dict) -> dict:
     """A copy of a parsed measures.json with LM-591's line swapped back. A line
-    already swapped is left alone; a line listed twice fails."""
-    undone = copy.deepcopy(catalog)
+    already swapped is left alone; a line listed twice fails. LM-590's later
+    entry and _doc change are undone first (lm590_undo)."""
+    undone = lm590_undo.undo_catalog(catalog)
     for swap in BEFORE["catalog_swaps"]:
         matches = [m for m in undone["measures"] if m["name"] == swap["measure"]]
         assert len(matches) == 1, (swap["measure"], len(matches))

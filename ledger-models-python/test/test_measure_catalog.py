@@ -56,7 +56,8 @@ OTHER_MIRRORS = {
     "rust": _REPO / "ledger-models-rust" / "catalog" / "measures.json",
 }
 COMPUTED_BY = {"input", "ledger-service", "valuation-service"}
-INPUTS = {"TAX_LOTS", "SECURITY_TERMS", "CPI_U", "BILL_FIXINGS", "YIELD_CURVE", "TREASURY_PRICES"}
+INPUTS = {"TAX_LOTS", "SECURITY_TERMS", "CPI_U", "BILL_FIXINGS", "YIELD_CURVE", "TREASURY_PRICES",
+          "MBS_POOL_HISTORY", "PREPAYMENT_ASSUMPTION"}
 LM403_KEYS = {"computed_by", "depends_on"}
 LM364_UNCHANGED = json.loads((_REPO / "test-fixtures" / "catalog" / "lm-364-unchanged.json").read_text())
 

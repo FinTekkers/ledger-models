@@ -171,8 +171,9 @@ def test_bundled_section_matches_source():
 def test_shipped_requires_in_vocabulary():
     values = [r for e in _source_section()["entries"] for r in e["requires"]]
     assert values
-    assert set(values) <= {"CPI_U", "FRN_FIXINGS", "FRN_CURVE"}
-    assert {k.value for k in PI.MarketDataKind} == {"CPI_U", "FRN_FIXINGS", "FRN_CURVE"}
+    vocabulary = {"CPI_U", "FRN_FIXINGS", "FRN_CURVE", "MBS_POOL_HISTORY", "PREPAYMENT_ASSUMPTION"}
+    assert set(values) <= vocabulary
+    assert {k.value for k in PI.MarketDataKind} == vocabulary
 
 
 def test_parse_rejects_unknown_requires():

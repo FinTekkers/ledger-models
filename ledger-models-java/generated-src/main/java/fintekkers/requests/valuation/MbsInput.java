@@ -7,16 +7,35 @@ package fintekkers.requests.valuation;
  * <pre>
  * ═══════════════════════════════════════════════════════════════════════════
  * MbsInput — valuation request for a mortgage-backed security (LM-408).
- * Static pool data (pass_through_rate, wac, wam, current_factor, psa_speed,
- * ...) is read from security.bond_details and security.mbs_extension. None
- * is repeated on this message.
+ * Static pool data (wac, wam, current_factor, original_face_value, ...) is
+ * read from security.bond_details and security.mbs_extension.
+ * The valuation terms (LM-590) are fields 10-15: the pool's month-by-month
+ * history, the prepayment assumption, and four scalar terms
+ * (pass_through_rate, payment_delay_days, program, model_yield). They live
+ * here, not on the security, because they are what this valuation runs on:
+ * the caller states them per request, and valuation reads them from here
+ * only. Three overlap the security's mbs_extension, which keeps its fields
+ * and their meaning unchanged:
+ *   - pass_through_rate (12) is a PERCENTAGE (4.5 = 4.5%), like coupon_rate.
+ *     mbs_extension.pass_through_rate (5) is a decimal fraction (0.045).
+ *   - prepayment (11) replaces mbs_extension.psa_speed (9) for valuation.
+ *   - program (14) is the same MbsProgramProto as mbs_extension.program (10).
+ * Valuation uses the MbsInput value; the mbs_extension value is security
+ * master data and a mismatch is ignored, never an error or a fallback.
+ * mbs_extension.wac (3) stays a decimal fraction (0.045 = 4.5%).
+ * history (MBS_POOL_HISTORY) and prepayment (PREPAYMENT_ASSUMPTION) are
+ * required (hierarchy.json valuation_input_types). No hidden defaults: a
+ * missing history, factor, speed, term or price fails with INVALID_ARGUMENT
+ * naming the field; nothing falls back to bullet pricing.
  * G8 (valuation-service known gap 8, tracked as VS-71): MORTGAGE_BACKED is
  * valued as a bullet fixed-rate bond (no amortisation or prepayment), because
  * it descends from BOND. The mbs input type gives MBS its own route, but it still
  * uses the bond engine, so the numbers are unchanged until a real MBS engine
- * replaces it.
- * Fields 10-19 are kept free for later prepayment and curve inputs. Do not
+ * replaces it. Until then WEIGHTED_AVERAGE_LIFE is absent from the response,
+ * never a bullet value, and fields 10-15 are carried but not yet read.
+ * Fields 16-19 are kept free for later prepayment and curve inputs. Do not
  * use them for anything else.
+ * See docs/adr/mbs_pool_history_and_prepayment.md.
  * Settlement date is read from ValuationRequestProto.asof_datetime.
  * When ValuationRequestProto.settlement_convention is set, the settlement date
  * is the effective settlement date it derives instead (LM-509).
@@ -36,6 +55,8 @@ private static final long serialVersionUID = 0L;
     super(builder);
   }
   private MbsInput() {
+    history_ = java.util.Collections.emptyList();
+    program_ = 0;
   }
 
   @java.lang.Override
@@ -63,6 +84,7 @@ private static final long serialVersionUID = 0L;
             fintekkers.requests.valuation.MbsInput.class, fintekkers.requests.valuation.MbsInput.Builder.class);
   }
 
+  private int bitField0_;
   public static final int SECURITY_FIELD_NUMBER = 1;
   private fintekkers.models.security.SecurityProto security_;
   /**
@@ -111,6 +133,8 @@ private static final long serialVersionUID = 0L;
    * Market clean price as a percentage of current face: the original face
    * times mbs_extension.current_factor, not the original face
    * (e.g. 101.5 = 101.5% of current face).
+   * clean_price drives the price measures. model_yield (15) is used only
+   * when clean_price is unset; with neither set the request is invalid.
    * </pre>
    *
    * <code>.fintekkers.models.util.DecimalValueProto clean_price = 2;</code>
@@ -125,6 +149,8 @@ private static final long serialVersionUID = 0L;
    * Market clean price as a percentage of current face: the original face
    * times mbs_extension.current_factor, not the original face
    * (e.g. 101.5 = 101.5% of current face).
+   * clean_price drives the price measures. model_yield (15) is used only
+   * when clean_price is unset; with neither set the request is invalid.
    * </pre>
    *
    * <code>.fintekkers.models.util.DecimalValueProto clean_price = 2;</code>
@@ -139,6 +165,8 @@ private static final long serialVersionUID = 0L;
    * Market clean price as a percentage of current face: the original face
    * times mbs_extension.current_factor, not the original face
    * (e.g. 101.5 = 101.5% of current face).
+   * clean_price drives the price measures. model_yield (15) is used only
+   * when clean_price is unset; with neither set the request is invalid.
    * </pre>
    *
    * <code>.fintekkers.models.util.DecimalValueProto clean_price = 2;</code>
@@ -148,11 +176,273 @@ private static final long serialVersionUID = 0L;
     return cleanPrice_ == null ? fintekkers.models.util.DecimalValue.DecimalValueProto.getDefaultInstance() : cleanPrice_;
   }
 
+  public static final int HISTORY_FIELD_NUMBER = 10;
+  @SuppressWarnings("serial")
+  private java.util.List<fintekkers.requests.valuation.PoolMonthProto> history_;
+  /**
+   * <pre>
+   * The pool's month-by-month history, one PoolMonthProto per factor month.
+   * Order is not significant. At least one month is required
+   * (MBS_POOL_HISTORY); every month needs month and factor.
+   * </pre>
+   *
+   * <code>repeated .fintekkers.requests.valuation.PoolMonthProto history = 10;</code>
+   */
+  @java.lang.Override
+  public java.util.List<fintekkers.requests.valuation.PoolMonthProto> getHistoryList() {
+    return history_;
+  }
+  /**
+   * <pre>
+   * The pool's month-by-month history, one PoolMonthProto per factor month.
+   * Order is not significant. At least one month is required
+   * (MBS_POOL_HISTORY); every month needs month and factor.
+   * </pre>
+   *
+   * <code>repeated .fintekkers.requests.valuation.PoolMonthProto history = 10;</code>
+   */
+  @java.lang.Override
+  public java.util.List<? extends fintekkers.requests.valuation.PoolMonthProtoOrBuilder> 
+      getHistoryOrBuilderList() {
+    return history_;
+  }
+  /**
+   * <pre>
+   * The pool's month-by-month history, one PoolMonthProto per factor month.
+   * Order is not significant. At least one month is required
+   * (MBS_POOL_HISTORY); every month needs month and factor.
+   * </pre>
+   *
+   * <code>repeated .fintekkers.requests.valuation.PoolMonthProto history = 10;</code>
+   */
+  @java.lang.Override
+  public int getHistoryCount() {
+    return history_.size();
+  }
+  /**
+   * <pre>
+   * The pool's month-by-month history, one PoolMonthProto per factor month.
+   * Order is not significant. At least one month is required
+   * (MBS_POOL_HISTORY); every month needs month and factor.
+   * </pre>
+   *
+   * <code>repeated .fintekkers.requests.valuation.PoolMonthProto history = 10;</code>
+   */
+  @java.lang.Override
+  public fintekkers.requests.valuation.PoolMonthProto getHistory(int index) {
+    return history_.get(index);
+  }
+  /**
+   * <pre>
+   * The pool's month-by-month history, one PoolMonthProto per factor month.
+   * Order is not significant. At least one month is required
+   * (MBS_POOL_HISTORY); every month needs month and factor.
+   * </pre>
+   *
+   * <code>repeated .fintekkers.requests.valuation.PoolMonthProto history = 10;</code>
+   */
+  @java.lang.Override
+  public fintekkers.requests.valuation.PoolMonthProtoOrBuilder getHistoryOrBuilder(
+      int index) {
+    return history_.get(index);
+  }
+
+  public static final int PREPAYMENT_FIELD_NUMBER = 11;
+  private fintekkers.requests.valuation.PrepaymentAssumptionProto prepayment_;
+  /**
+   * <pre>
+   * The prepayment speed valuation projects the pool at (PREPAYMENT_ASSUMPTION).
+   * Required. Overrides mbs_extension.psa_speed (9) for valuation; field 9
+   * keeps its meaning. An UNKNOWN convention or an unset speed is invalid.
+   * </pre>
+   *
+   * <code>.fintekkers.requests.valuation.PrepaymentAssumptionProto prepayment = 11;</code>
+   * @return Whether the prepayment field is set.
+   */
+  @java.lang.Override
+  public boolean hasPrepayment() {
+    return prepayment_ != null;
+  }
+  /**
+   * <pre>
+   * The prepayment speed valuation projects the pool at (PREPAYMENT_ASSUMPTION).
+   * Required. Overrides mbs_extension.psa_speed (9) for valuation; field 9
+   * keeps its meaning. An UNKNOWN convention or an unset speed is invalid.
+   * </pre>
+   *
+   * <code>.fintekkers.requests.valuation.PrepaymentAssumptionProto prepayment = 11;</code>
+   * @return The prepayment.
+   */
+  @java.lang.Override
+  public fintekkers.requests.valuation.PrepaymentAssumptionProto getPrepayment() {
+    return prepayment_ == null ? fintekkers.requests.valuation.PrepaymentAssumptionProto.getDefaultInstance() : prepayment_;
+  }
+  /**
+   * <pre>
+   * The prepayment speed valuation projects the pool at (PREPAYMENT_ASSUMPTION).
+   * Required. Overrides mbs_extension.psa_speed (9) for valuation; field 9
+   * keeps its meaning. An UNKNOWN convention or an unset speed is invalid.
+   * </pre>
+   *
+   * <code>.fintekkers.requests.valuation.PrepaymentAssumptionProto prepayment = 11;</code>
+   */
+  @java.lang.Override
+  public fintekkers.requests.valuation.PrepaymentAssumptionProtoOrBuilder getPrepaymentOrBuilder() {
+    return prepayment_ == null ? fintekkers.requests.valuation.PrepaymentAssumptionProto.getDefaultInstance() : prepayment_;
+  }
+
+  public static final int PASS_THROUGH_RATE_FIELD_NUMBER = 12;
+  private fintekkers.models.util.DecimalValue.DecimalValueProto passThroughRate_;
+  /**
+   * <pre>
+   * Pass-through coupon paid to investors, as a PERCENTAGE like coupon_rate:
+   * 4.5 = 4.5%. Not a decimal fraction, unlike mbs_extension.pass_through_rate
+   * (5). Required.
+   * </pre>
+   *
+   * <code>.fintekkers.models.util.DecimalValueProto pass_through_rate = 12;</code>
+   * @return Whether the passThroughRate field is set.
+   */
+  @java.lang.Override
+  public boolean hasPassThroughRate() {
+    return passThroughRate_ != null;
+  }
+  /**
+   * <pre>
+   * Pass-through coupon paid to investors, as a PERCENTAGE like coupon_rate:
+   * 4.5 = 4.5%. Not a decimal fraction, unlike mbs_extension.pass_through_rate
+   * (5). Required.
+   * </pre>
+   *
+   * <code>.fintekkers.models.util.DecimalValueProto pass_through_rate = 12;</code>
+   * @return The passThroughRate.
+   */
+  @java.lang.Override
+  public fintekkers.models.util.DecimalValue.DecimalValueProto getPassThroughRate() {
+    return passThroughRate_ == null ? fintekkers.models.util.DecimalValue.DecimalValueProto.getDefaultInstance() : passThroughRate_;
+  }
+  /**
+   * <pre>
+   * Pass-through coupon paid to investors, as a PERCENTAGE like coupon_rate:
+   * 4.5 = 4.5%. Not a decimal fraction, unlike mbs_extension.pass_through_rate
+   * (5). Required.
+   * </pre>
+   *
+   * <code>.fintekkers.models.util.DecimalValueProto pass_through_rate = 12;</code>
+   */
+  @java.lang.Override
+  public fintekkers.models.util.DecimalValue.DecimalValueProtoOrBuilder getPassThroughRateOrBuilder() {
+    return passThroughRate_ == null ? fintekkers.models.util.DecimalValue.DecimalValueProto.getDefaultInstance() : passThroughRate_;
+  }
+
+  public static final int PAYMENT_DELAY_DAYS_FIELD_NUMBER = 13;
+  private int paymentDelayDays_ = 0;
+  /**
+   * <pre>
+   * Days from the end of the accrual month to the payment date, e.g. 24 for
+   * a UMBS 30-year pool (the 25th of the next month). Required: unset is
+   * invalid, never 0. Usually the program's payment_delay_days from
+   * hierarchy.json mbs_program_conventions.
+   * </pre>
+   *
+   * <code>optional int32 payment_delay_days = 13;</code>
+   * @return Whether the paymentDelayDays field is set.
+   */
+  @java.lang.Override
+  public boolean hasPaymentDelayDays() {
+    return ((bitField0_ & 0x00000001) != 0);
+  }
+  /**
+   * <pre>
+   * Days from the end of the accrual month to the payment date, e.g. 24 for
+   * a UMBS 30-year pool (the 25th of the next month). Required: unset is
+   * invalid, never 0. Usually the program's payment_delay_days from
+   * hierarchy.json mbs_program_conventions.
+   * </pre>
+   *
+   * <code>optional int32 payment_delay_days = 13;</code>
+   * @return The paymentDelayDays.
+   */
+  @java.lang.Override
+  public int getPaymentDelayDays() {
+    return paymentDelayDays_;
+  }
+
+  public static final int PROGRAM_FIELD_NUMBER = 14;
+  private int program_ = 0;
+  /**
+   * <pre>
+   * The agency MBS program (LM-588's MbsProgramProto). Required:
+   * UNKNOWN_MBS_PROGRAM is invalid.
+   * </pre>
+   *
+   * <code>.fintekkers.models.security.MbsProgramProto program = 14;</code>
+   * @return The enum numeric value on the wire for program.
+   */
+  @java.lang.Override public int getProgramValue() {
+    return program_;
+  }
+  /**
+   * <pre>
+   * The agency MBS program (LM-588's MbsProgramProto). Required:
+   * UNKNOWN_MBS_PROGRAM is invalid.
+   * </pre>
+   *
+   * <code>.fintekkers.models.security.MbsProgramProto program = 14;</code>
+   * @return The program.
+   */
+  @java.lang.Override public fintekkers.models.security.MbsProgramProto getProgram() {
+    fintekkers.models.security.MbsProgramProto result = fintekkers.models.security.MbsProgramProto.forNumber(program_);
+    return result == null ? fintekkers.models.security.MbsProgramProto.UNRECOGNIZED : result;
+  }
+
+  public static final int MODEL_YIELD_FIELD_NUMBER = 15;
+  private fintekkers.models.util.DecimalValue.DecimalValueProto modelYield_;
+  /**
+   * <pre>
+   * Model cash-flow yield, as a PERCENTAGE like coupon_rate: 5.1 = 5.1%,
+   * monthly compounded. Used only when clean_price is unset.
+   * </pre>
+   *
+   * <code>.fintekkers.models.util.DecimalValueProto model_yield = 15;</code>
+   * @return Whether the modelYield field is set.
+   */
+  @java.lang.Override
+  public boolean hasModelYield() {
+    return modelYield_ != null;
+  }
+  /**
+   * <pre>
+   * Model cash-flow yield, as a PERCENTAGE like coupon_rate: 5.1 = 5.1%,
+   * monthly compounded. Used only when clean_price is unset.
+   * </pre>
+   *
+   * <code>.fintekkers.models.util.DecimalValueProto model_yield = 15;</code>
+   * @return The modelYield.
+   */
+  @java.lang.Override
+  public fintekkers.models.util.DecimalValue.DecimalValueProto getModelYield() {
+    return modelYield_ == null ? fintekkers.models.util.DecimalValue.DecimalValueProto.getDefaultInstance() : modelYield_;
+  }
+  /**
+   * <pre>
+   * Model cash-flow yield, as a PERCENTAGE like coupon_rate: 5.1 = 5.1%,
+   * monthly compounded. Used only when clean_price is unset.
+   * </pre>
+   *
+   * <code>.fintekkers.models.util.DecimalValueProto model_yield = 15;</code>
+   */
+  @java.lang.Override
+  public fintekkers.models.util.DecimalValue.DecimalValueProtoOrBuilder getModelYieldOrBuilder() {
+    return modelYield_ == null ? fintekkers.models.util.DecimalValue.DecimalValueProto.getDefaultInstance() : modelYield_;
+  }
+
   public static final int COST_BASIS_FIELD_NUMBER = 20;
   private fintekkers.requests.valuation.CostBasisInput costBasis_;
   /**
    * <pre>
-   * Inputs for ADJUSTED_COST_BASIS; see CostBasisInput.
+   * Inputs for ADJUSTED_COST_BASIS; see CostBasisInput. MBS lots are
+   * accepted (LM-590).
    * </pre>
    *
    * <code>.fintekkers.requests.valuation.CostBasisInput cost_basis = 20;</code>
@@ -164,7 +454,8 @@ private static final long serialVersionUID = 0L;
   }
   /**
    * <pre>
-   * Inputs for ADJUSTED_COST_BASIS; see CostBasisInput.
+   * Inputs for ADJUSTED_COST_BASIS; see CostBasisInput. MBS lots are
+   * accepted (LM-590).
    * </pre>
    *
    * <code>.fintekkers.requests.valuation.CostBasisInput cost_basis = 20;</code>
@@ -176,7 +467,8 @@ private static final long serialVersionUID = 0L;
   }
   /**
    * <pre>
-   * Inputs for ADJUSTED_COST_BASIS; see CostBasisInput.
+   * Inputs for ADJUSTED_COST_BASIS; see CostBasisInput. MBS lots are
+   * accepted (LM-590).
    * </pre>
    *
    * <code>.fintekkers.requests.valuation.CostBasisInput cost_basis = 20;</code>
@@ -206,6 +498,24 @@ private static final long serialVersionUID = 0L;
     if (cleanPrice_ != null) {
       output.writeMessage(2, getCleanPrice());
     }
+    for (int i = 0; i < history_.size(); i++) {
+      output.writeMessage(10, history_.get(i));
+    }
+    if (prepayment_ != null) {
+      output.writeMessage(11, getPrepayment());
+    }
+    if (passThroughRate_ != null) {
+      output.writeMessage(12, getPassThroughRate());
+    }
+    if (((bitField0_ & 0x00000001) != 0)) {
+      output.writeInt32(13, paymentDelayDays_);
+    }
+    if (program_ != fintekkers.models.security.MbsProgramProto.UNKNOWN_MBS_PROGRAM.getNumber()) {
+      output.writeEnum(14, program_);
+    }
+    if (modelYield_ != null) {
+      output.writeMessage(15, getModelYield());
+    }
     if (costBasis_ != null) {
       output.writeMessage(20, getCostBasis());
     }
@@ -225,6 +535,30 @@ private static final long serialVersionUID = 0L;
     if (cleanPrice_ != null) {
       size += com.google.protobuf.CodedOutputStream
         .computeMessageSize(2, getCleanPrice());
+    }
+    for (int i = 0; i < history_.size(); i++) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeMessageSize(10, history_.get(i));
+    }
+    if (prepayment_ != null) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeMessageSize(11, getPrepayment());
+    }
+    if (passThroughRate_ != null) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeMessageSize(12, getPassThroughRate());
+    }
+    if (((bitField0_ & 0x00000001) != 0)) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeInt32Size(13, paymentDelayDays_);
+    }
+    if (program_ != fintekkers.models.security.MbsProgramProto.UNKNOWN_MBS_PROGRAM.getNumber()) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeEnumSize(14, program_);
+    }
+    if (modelYield_ != null) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeMessageSize(15, getModelYield());
     }
     if (costBasis_ != null) {
       size += com.google.protobuf.CodedOutputStream
@@ -255,6 +589,29 @@ private static final long serialVersionUID = 0L;
       if (!getCleanPrice()
           .equals(other.getCleanPrice())) return false;
     }
+    if (!getHistoryList()
+        .equals(other.getHistoryList())) return false;
+    if (hasPrepayment() != other.hasPrepayment()) return false;
+    if (hasPrepayment()) {
+      if (!getPrepayment()
+          .equals(other.getPrepayment())) return false;
+    }
+    if (hasPassThroughRate() != other.hasPassThroughRate()) return false;
+    if (hasPassThroughRate()) {
+      if (!getPassThroughRate()
+          .equals(other.getPassThroughRate())) return false;
+    }
+    if (hasPaymentDelayDays() != other.hasPaymentDelayDays()) return false;
+    if (hasPaymentDelayDays()) {
+      if (getPaymentDelayDays()
+          != other.getPaymentDelayDays()) return false;
+    }
+    if (program_ != other.program_) return false;
+    if (hasModelYield() != other.hasModelYield()) return false;
+    if (hasModelYield()) {
+      if (!getModelYield()
+          .equals(other.getModelYield())) return false;
+    }
     if (hasCostBasis() != other.hasCostBasis()) return false;
     if (hasCostBasis()) {
       if (!getCostBasis()
@@ -278,6 +635,28 @@ private static final long serialVersionUID = 0L;
     if (hasCleanPrice()) {
       hash = (37 * hash) + CLEAN_PRICE_FIELD_NUMBER;
       hash = (53 * hash) + getCleanPrice().hashCode();
+    }
+    if (getHistoryCount() > 0) {
+      hash = (37 * hash) + HISTORY_FIELD_NUMBER;
+      hash = (53 * hash) + getHistoryList().hashCode();
+    }
+    if (hasPrepayment()) {
+      hash = (37 * hash) + PREPAYMENT_FIELD_NUMBER;
+      hash = (53 * hash) + getPrepayment().hashCode();
+    }
+    if (hasPassThroughRate()) {
+      hash = (37 * hash) + PASS_THROUGH_RATE_FIELD_NUMBER;
+      hash = (53 * hash) + getPassThroughRate().hashCode();
+    }
+    if (hasPaymentDelayDays()) {
+      hash = (37 * hash) + PAYMENT_DELAY_DAYS_FIELD_NUMBER;
+      hash = (53 * hash) + getPaymentDelayDays();
+    }
+    hash = (37 * hash) + PROGRAM_FIELD_NUMBER;
+    hash = (53 * hash) + program_;
+    if (hasModelYield()) {
+      hash = (37 * hash) + MODEL_YIELD_FIELD_NUMBER;
+      hash = (53 * hash) + getModelYield().hashCode();
     }
     if (hasCostBasis()) {
       hash = (37 * hash) + COST_BASIS_FIELD_NUMBER;
@@ -382,16 +761,35 @@ private static final long serialVersionUID = 0L;
    * <pre>
    * ═══════════════════════════════════════════════════════════════════════════
    * MbsInput — valuation request for a mortgage-backed security (LM-408).
-   * Static pool data (pass_through_rate, wac, wam, current_factor, psa_speed,
-   * ...) is read from security.bond_details and security.mbs_extension. None
-   * is repeated on this message.
+   * Static pool data (wac, wam, current_factor, original_face_value, ...) is
+   * read from security.bond_details and security.mbs_extension.
+   * The valuation terms (LM-590) are fields 10-15: the pool's month-by-month
+   * history, the prepayment assumption, and four scalar terms
+   * (pass_through_rate, payment_delay_days, program, model_yield). They live
+   * here, not on the security, because they are what this valuation runs on:
+   * the caller states them per request, and valuation reads them from here
+   * only. Three overlap the security's mbs_extension, which keeps its fields
+   * and their meaning unchanged:
+   *   - pass_through_rate (12) is a PERCENTAGE (4.5 = 4.5%), like coupon_rate.
+   *     mbs_extension.pass_through_rate (5) is a decimal fraction (0.045).
+   *   - prepayment (11) replaces mbs_extension.psa_speed (9) for valuation.
+   *   - program (14) is the same MbsProgramProto as mbs_extension.program (10).
+   * Valuation uses the MbsInput value; the mbs_extension value is security
+   * master data and a mismatch is ignored, never an error or a fallback.
+   * mbs_extension.wac (3) stays a decimal fraction (0.045 = 4.5%).
+   * history (MBS_POOL_HISTORY) and prepayment (PREPAYMENT_ASSUMPTION) are
+   * required (hierarchy.json valuation_input_types). No hidden defaults: a
+   * missing history, factor, speed, term or price fails with INVALID_ARGUMENT
+   * naming the field; nothing falls back to bullet pricing.
    * G8 (valuation-service known gap 8, tracked as VS-71): MORTGAGE_BACKED is
    * valued as a bullet fixed-rate bond (no amortisation or prepayment), because
    * it descends from BOND. The mbs input type gives MBS its own route, but it still
    * uses the bond engine, so the numbers are unchanged until a real MBS engine
-   * replaces it.
-   * Fields 10-19 are kept free for later prepayment and curve inputs. Do not
+   * replaces it. Until then WEIGHTED_AVERAGE_LIFE is absent from the response,
+   * never a bullet value, and fields 10-15 are carried but not yet read.
+   * Fields 16-19 are kept free for later prepayment and curve inputs. Do not
    * use them for anything else.
+   * See docs/adr/mbs_pool_history_and_prepayment.md.
    * Settlement date is read from ValuationRequestProto.asof_datetime.
    * When ValuationRequestProto.settlement_convention is set, the settlement date
    * is the effective settlement date it derives instead (LM-509).
@@ -442,6 +840,30 @@ private static final long serialVersionUID = 0L;
         cleanPriceBuilder_.dispose();
         cleanPriceBuilder_ = null;
       }
+      if (historyBuilder_ == null) {
+        history_ = java.util.Collections.emptyList();
+      } else {
+        history_ = null;
+        historyBuilder_.clear();
+      }
+      bitField0_ = (bitField0_ & ~0x00000004);
+      prepayment_ = null;
+      if (prepaymentBuilder_ != null) {
+        prepaymentBuilder_.dispose();
+        prepaymentBuilder_ = null;
+      }
+      passThroughRate_ = null;
+      if (passThroughRateBuilder_ != null) {
+        passThroughRateBuilder_.dispose();
+        passThroughRateBuilder_ = null;
+      }
+      paymentDelayDays_ = 0;
+      program_ = 0;
+      modelYield_ = null;
+      if (modelYieldBuilder_ != null) {
+        modelYieldBuilder_.dispose();
+        modelYieldBuilder_ = null;
+      }
       costBasis_ = null;
       if (costBasisBuilder_ != null) {
         costBasisBuilder_.dispose();
@@ -473,9 +895,22 @@ private static final long serialVersionUID = 0L;
     @java.lang.Override
     public fintekkers.requests.valuation.MbsInput buildPartial() {
       fintekkers.requests.valuation.MbsInput result = new fintekkers.requests.valuation.MbsInput(this);
+      buildPartialRepeatedFields(result);
       if (bitField0_ != 0) { buildPartial0(result); }
       onBuilt();
       return result;
+    }
+
+    private void buildPartialRepeatedFields(fintekkers.requests.valuation.MbsInput result) {
+      if (historyBuilder_ == null) {
+        if (((bitField0_ & 0x00000004) != 0)) {
+          history_ = java.util.Collections.unmodifiableList(history_);
+          bitField0_ = (bitField0_ & ~0x00000004);
+        }
+        result.history_ = history_;
+      } else {
+        result.history_ = historyBuilder_.build();
+      }
     }
 
     private void buildPartial0(fintekkers.requests.valuation.MbsInput result) {
@@ -490,11 +925,35 @@ private static final long serialVersionUID = 0L;
             ? cleanPrice_
             : cleanPriceBuilder_.build();
       }
-      if (((from_bitField0_ & 0x00000004) != 0)) {
+      if (((from_bitField0_ & 0x00000008) != 0)) {
+        result.prepayment_ = prepaymentBuilder_ == null
+            ? prepayment_
+            : prepaymentBuilder_.build();
+      }
+      if (((from_bitField0_ & 0x00000010) != 0)) {
+        result.passThroughRate_ = passThroughRateBuilder_ == null
+            ? passThroughRate_
+            : passThroughRateBuilder_.build();
+      }
+      int to_bitField0_ = 0;
+      if (((from_bitField0_ & 0x00000020) != 0)) {
+        result.paymentDelayDays_ = paymentDelayDays_;
+        to_bitField0_ |= 0x00000001;
+      }
+      if (((from_bitField0_ & 0x00000040) != 0)) {
+        result.program_ = program_;
+      }
+      if (((from_bitField0_ & 0x00000080) != 0)) {
+        result.modelYield_ = modelYieldBuilder_ == null
+            ? modelYield_
+            : modelYieldBuilder_.build();
+      }
+      if (((from_bitField0_ & 0x00000100) != 0)) {
         result.costBasis_ = costBasisBuilder_ == null
             ? costBasis_
             : costBasisBuilder_.build();
       }
+      result.bitField0_ |= to_bitField0_;
     }
 
     @java.lang.Override
@@ -547,6 +1006,47 @@ private static final long serialVersionUID = 0L;
       if (other.hasCleanPrice()) {
         mergeCleanPrice(other.getCleanPrice());
       }
+      if (historyBuilder_ == null) {
+        if (!other.history_.isEmpty()) {
+          if (history_.isEmpty()) {
+            history_ = other.history_;
+            bitField0_ = (bitField0_ & ~0x00000004);
+          } else {
+            ensureHistoryIsMutable();
+            history_.addAll(other.history_);
+          }
+          onChanged();
+        }
+      } else {
+        if (!other.history_.isEmpty()) {
+          if (historyBuilder_.isEmpty()) {
+            historyBuilder_.dispose();
+            historyBuilder_ = null;
+            history_ = other.history_;
+            bitField0_ = (bitField0_ & ~0x00000004);
+            historyBuilder_ = 
+              com.google.protobuf.GeneratedMessageV3.alwaysUseFieldBuilders ?
+                 getHistoryFieldBuilder() : null;
+          } else {
+            historyBuilder_.addAllMessages(other.history_);
+          }
+        }
+      }
+      if (other.hasPrepayment()) {
+        mergePrepayment(other.getPrepayment());
+      }
+      if (other.hasPassThroughRate()) {
+        mergePassThroughRate(other.getPassThroughRate());
+      }
+      if (other.hasPaymentDelayDays()) {
+        setPaymentDelayDays(other.getPaymentDelayDays());
+      }
+      if (other.program_ != 0) {
+        setProgramValue(other.getProgramValue());
+      }
+      if (other.hasModelYield()) {
+        mergeModelYield(other.getModelYield());
+      }
       if (other.hasCostBasis()) {
         mergeCostBasis(other.getCostBasis());
       }
@@ -590,11 +1090,55 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000002;
               break;
             } // case 18
+            case 82: {
+              fintekkers.requests.valuation.PoolMonthProto m =
+                  input.readMessage(
+                      fintekkers.requests.valuation.PoolMonthProto.parser(),
+                      extensionRegistry);
+              if (historyBuilder_ == null) {
+                ensureHistoryIsMutable();
+                history_.add(m);
+              } else {
+                historyBuilder_.addMessage(m);
+              }
+              break;
+            } // case 82
+            case 90: {
+              input.readMessage(
+                  getPrepaymentFieldBuilder().getBuilder(),
+                  extensionRegistry);
+              bitField0_ |= 0x00000008;
+              break;
+            } // case 90
+            case 98: {
+              input.readMessage(
+                  getPassThroughRateFieldBuilder().getBuilder(),
+                  extensionRegistry);
+              bitField0_ |= 0x00000010;
+              break;
+            } // case 98
+            case 104: {
+              paymentDelayDays_ = input.readInt32();
+              bitField0_ |= 0x00000020;
+              break;
+            } // case 104
+            case 112: {
+              program_ = input.readEnum();
+              bitField0_ |= 0x00000040;
+              break;
+            } // case 112
+            case 122: {
+              input.readMessage(
+                  getModelYieldFieldBuilder().getBuilder(),
+                  extensionRegistry);
+              bitField0_ |= 0x00000080;
+              break;
+            } // case 122
             case 162: {
               input.readMessage(
                   getCostBasisFieldBuilder().getBuilder(),
                   extensionRegistry);
-              bitField0_ |= 0x00000004;
+              bitField0_ |= 0x00000100;
               break;
             } // case 162
             default: {
@@ -786,6 +1330,8 @@ private static final long serialVersionUID = 0L;
      * Market clean price as a percentage of current face: the original face
      * times mbs_extension.current_factor, not the original face
      * (e.g. 101.5 = 101.5% of current face).
+     * clean_price drives the price measures. model_yield (15) is used only
+     * when clean_price is unset; with neither set the request is invalid.
      * </pre>
      *
      * <code>.fintekkers.models.util.DecimalValueProto clean_price = 2;</code>
@@ -799,6 +1345,8 @@ private static final long serialVersionUID = 0L;
      * Market clean price as a percentage of current face: the original face
      * times mbs_extension.current_factor, not the original face
      * (e.g. 101.5 = 101.5% of current face).
+     * clean_price drives the price measures. model_yield (15) is used only
+     * when clean_price is unset; with neither set the request is invalid.
      * </pre>
      *
      * <code>.fintekkers.models.util.DecimalValueProto clean_price = 2;</code>
@@ -816,6 +1364,8 @@ private static final long serialVersionUID = 0L;
      * Market clean price as a percentage of current face: the original face
      * times mbs_extension.current_factor, not the original face
      * (e.g. 101.5 = 101.5% of current face).
+     * clean_price drives the price measures. model_yield (15) is used only
+     * when clean_price is unset; with neither set the request is invalid.
      * </pre>
      *
      * <code>.fintekkers.models.util.DecimalValueProto clean_price = 2;</code>
@@ -838,6 +1388,8 @@ private static final long serialVersionUID = 0L;
      * Market clean price as a percentage of current face: the original face
      * times mbs_extension.current_factor, not the original face
      * (e.g. 101.5 = 101.5% of current face).
+     * clean_price drives the price measures. model_yield (15) is used only
+     * when clean_price is unset; with neither set the request is invalid.
      * </pre>
      *
      * <code>.fintekkers.models.util.DecimalValueProto clean_price = 2;</code>
@@ -858,6 +1410,8 @@ private static final long serialVersionUID = 0L;
      * Market clean price as a percentage of current face: the original face
      * times mbs_extension.current_factor, not the original face
      * (e.g. 101.5 = 101.5% of current face).
+     * clean_price drives the price measures. model_yield (15) is used only
+     * when clean_price is unset; with neither set the request is invalid.
      * </pre>
      *
      * <code>.fintekkers.models.util.DecimalValueProto clean_price = 2;</code>
@@ -883,6 +1437,8 @@ private static final long serialVersionUID = 0L;
      * Market clean price as a percentage of current face: the original face
      * times mbs_extension.current_factor, not the original face
      * (e.g. 101.5 = 101.5% of current face).
+     * clean_price drives the price measures. model_yield (15) is used only
+     * when clean_price is unset; with neither set the request is invalid.
      * </pre>
      *
      * <code>.fintekkers.models.util.DecimalValueProto clean_price = 2;</code>
@@ -902,6 +1458,8 @@ private static final long serialVersionUID = 0L;
      * Market clean price as a percentage of current face: the original face
      * times mbs_extension.current_factor, not the original face
      * (e.g. 101.5 = 101.5% of current face).
+     * clean_price drives the price measures. model_yield (15) is used only
+     * when clean_price is unset; with neither set the request is invalid.
      * </pre>
      *
      * <code>.fintekkers.models.util.DecimalValueProto clean_price = 2;</code>
@@ -916,6 +1474,8 @@ private static final long serialVersionUID = 0L;
      * Market clean price as a percentage of current face: the original face
      * times mbs_extension.current_factor, not the original face
      * (e.g. 101.5 = 101.5% of current face).
+     * clean_price drives the price measures. model_yield (15) is used only
+     * when clean_price is unset; with neither set the request is invalid.
      * </pre>
      *
      * <code>.fintekkers.models.util.DecimalValueProto clean_price = 2;</code>
@@ -933,6 +1493,8 @@ private static final long serialVersionUID = 0L;
      * Market clean price as a percentage of current face: the original face
      * times mbs_extension.current_factor, not the original face
      * (e.g. 101.5 = 101.5% of current face).
+     * clean_price drives the price measures. model_yield (15) is used only
+     * when clean_price is unset; with neither set the request is invalid.
      * </pre>
      *
      * <code>.fintekkers.models.util.DecimalValueProto clean_price = 2;</code>
@@ -951,23 +1513,1029 @@ private static final long serialVersionUID = 0L;
       return cleanPriceBuilder_;
     }
 
+    private java.util.List<fintekkers.requests.valuation.PoolMonthProto> history_ =
+      java.util.Collections.emptyList();
+    private void ensureHistoryIsMutable() {
+      if (!((bitField0_ & 0x00000004) != 0)) {
+        history_ = new java.util.ArrayList<fintekkers.requests.valuation.PoolMonthProto>(history_);
+        bitField0_ |= 0x00000004;
+       }
+    }
+
+    private com.google.protobuf.RepeatedFieldBuilderV3<
+        fintekkers.requests.valuation.PoolMonthProto, fintekkers.requests.valuation.PoolMonthProto.Builder, fintekkers.requests.valuation.PoolMonthProtoOrBuilder> historyBuilder_;
+
+    /**
+     * <pre>
+     * The pool's month-by-month history, one PoolMonthProto per factor month.
+     * Order is not significant. At least one month is required
+     * (MBS_POOL_HISTORY); every month needs month and factor.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.requests.valuation.PoolMonthProto history = 10;</code>
+     */
+    public java.util.List<fintekkers.requests.valuation.PoolMonthProto> getHistoryList() {
+      if (historyBuilder_ == null) {
+        return java.util.Collections.unmodifiableList(history_);
+      } else {
+        return historyBuilder_.getMessageList();
+      }
+    }
+    /**
+     * <pre>
+     * The pool's month-by-month history, one PoolMonthProto per factor month.
+     * Order is not significant. At least one month is required
+     * (MBS_POOL_HISTORY); every month needs month and factor.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.requests.valuation.PoolMonthProto history = 10;</code>
+     */
+    public int getHistoryCount() {
+      if (historyBuilder_ == null) {
+        return history_.size();
+      } else {
+        return historyBuilder_.getCount();
+      }
+    }
+    /**
+     * <pre>
+     * The pool's month-by-month history, one PoolMonthProto per factor month.
+     * Order is not significant. At least one month is required
+     * (MBS_POOL_HISTORY); every month needs month and factor.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.requests.valuation.PoolMonthProto history = 10;</code>
+     */
+    public fintekkers.requests.valuation.PoolMonthProto getHistory(int index) {
+      if (historyBuilder_ == null) {
+        return history_.get(index);
+      } else {
+        return historyBuilder_.getMessage(index);
+      }
+    }
+    /**
+     * <pre>
+     * The pool's month-by-month history, one PoolMonthProto per factor month.
+     * Order is not significant. At least one month is required
+     * (MBS_POOL_HISTORY); every month needs month and factor.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.requests.valuation.PoolMonthProto history = 10;</code>
+     */
+    public Builder setHistory(
+        int index, fintekkers.requests.valuation.PoolMonthProto value) {
+      if (historyBuilder_ == null) {
+        if (value == null) {
+          throw new NullPointerException();
+        }
+        ensureHistoryIsMutable();
+        history_.set(index, value);
+        onChanged();
+      } else {
+        historyBuilder_.setMessage(index, value);
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * The pool's month-by-month history, one PoolMonthProto per factor month.
+     * Order is not significant. At least one month is required
+     * (MBS_POOL_HISTORY); every month needs month and factor.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.requests.valuation.PoolMonthProto history = 10;</code>
+     */
+    public Builder setHistory(
+        int index, fintekkers.requests.valuation.PoolMonthProto.Builder builderForValue) {
+      if (historyBuilder_ == null) {
+        ensureHistoryIsMutable();
+        history_.set(index, builderForValue.build());
+        onChanged();
+      } else {
+        historyBuilder_.setMessage(index, builderForValue.build());
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * The pool's month-by-month history, one PoolMonthProto per factor month.
+     * Order is not significant. At least one month is required
+     * (MBS_POOL_HISTORY); every month needs month and factor.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.requests.valuation.PoolMonthProto history = 10;</code>
+     */
+    public Builder addHistory(fintekkers.requests.valuation.PoolMonthProto value) {
+      if (historyBuilder_ == null) {
+        if (value == null) {
+          throw new NullPointerException();
+        }
+        ensureHistoryIsMutable();
+        history_.add(value);
+        onChanged();
+      } else {
+        historyBuilder_.addMessage(value);
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * The pool's month-by-month history, one PoolMonthProto per factor month.
+     * Order is not significant. At least one month is required
+     * (MBS_POOL_HISTORY); every month needs month and factor.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.requests.valuation.PoolMonthProto history = 10;</code>
+     */
+    public Builder addHistory(
+        int index, fintekkers.requests.valuation.PoolMonthProto value) {
+      if (historyBuilder_ == null) {
+        if (value == null) {
+          throw new NullPointerException();
+        }
+        ensureHistoryIsMutable();
+        history_.add(index, value);
+        onChanged();
+      } else {
+        historyBuilder_.addMessage(index, value);
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * The pool's month-by-month history, one PoolMonthProto per factor month.
+     * Order is not significant. At least one month is required
+     * (MBS_POOL_HISTORY); every month needs month and factor.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.requests.valuation.PoolMonthProto history = 10;</code>
+     */
+    public Builder addHistory(
+        fintekkers.requests.valuation.PoolMonthProto.Builder builderForValue) {
+      if (historyBuilder_ == null) {
+        ensureHistoryIsMutable();
+        history_.add(builderForValue.build());
+        onChanged();
+      } else {
+        historyBuilder_.addMessage(builderForValue.build());
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * The pool's month-by-month history, one PoolMonthProto per factor month.
+     * Order is not significant. At least one month is required
+     * (MBS_POOL_HISTORY); every month needs month and factor.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.requests.valuation.PoolMonthProto history = 10;</code>
+     */
+    public Builder addHistory(
+        int index, fintekkers.requests.valuation.PoolMonthProto.Builder builderForValue) {
+      if (historyBuilder_ == null) {
+        ensureHistoryIsMutable();
+        history_.add(index, builderForValue.build());
+        onChanged();
+      } else {
+        historyBuilder_.addMessage(index, builderForValue.build());
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * The pool's month-by-month history, one PoolMonthProto per factor month.
+     * Order is not significant. At least one month is required
+     * (MBS_POOL_HISTORY); every month needs month and factor.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.requests.valuation.PoolMonthProto history = 10;</code>
+     */
+    public Builder addAllHistory(
+        java.lang.Iterable<? extends fintekkers.requests.valuation.PoolMonthProto> values) {
+      if (historyBuilder_ == null) {
+        ensureHistoryIsMutable();
+        com.google.protobuf.AbstractMessageLite.Builder.addAll(
+            values, history_);
+        onChanged();
+      } else {
+        historyBuilder_.addAllMessages(values);
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * The pool's month-by-month history, one PoolMonthProto per factor month.
+     * Order is not significant. At least one month is required
+     * (MBS_POOL_HISTORY); every month needs month and factor.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.requests.valuation.PoolMonthProto history = 10;</code>
+     */
+    public Builder clearHistory() {
+      if (historyBuilder_ == null) {
+        history_ = java.util.Collections.emptyList();
+        bitField0_ = (bitField0_ & ~0x00000004);
+        onChanged();
+      } else {
+        historyBuilder_.clear();
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * The pool's month-by-month history, one PoolMonthProto per factor month.
+     * Order is not significant. At least one month is required
+     * (MBS_POOL_HISTORY); every month needs month and factor.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.requests.valuation.PoolMonthProto history = 10;</code>
+     */
+    public Builder removeHistory(int index) {
+      if (historyBuilder_ == null) {
+        ensureHistoryIsMutable();
+        history_.remove(index);
+        onChanged();
+      } else {
+        historyBuilder_.remove(index);
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * The pool's month-by-month history, one PoolMonthProto per factor month.
+     * Order is not significant. At least one month is required
+     * (MBS_POOL_HISTORY); every month needs month and factor.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.requests.valuation.PoolMonthProto history = 10;</code>
+     */
+    public fintekkers.requests.valuation.PoolMonthProto.Builder getHistoryBuilder(
+        int index) {
+      return getHistoryFieldBuilder().getBuilder(index);
+    }
+    /**
+     * <pre>
+     * The pool's month-by-month history, one PoolMonthProto per factor month.
+     * Order is not significant. At least one month is required
+     * (MBS_POOL_HISTORY); every month needs month and factor.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.requests.valuation.PoolMonthProto history = 10;</code>
+     */
+    public fintekkers.requests.valuation.PoolMonthProtoOrBuilder getHistoryOrBuilder(
+        int index) {
+      if (historyBuilder_ == null) {
+        return history_.get(index);  } else {
+        return historyBuilder_.getMessageOrBuilder(index);
+      }
+    }
+    /**
+     * <pre>
+     * The pool's month-by-month history, one PoolMonthProto per factor month.
+     * Order is not significant. At least one month is required
+     * (MBS_POOL_HISTORY); every month needs month and factor.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.requests.valuation.PoolMonthProto history = 10;</code>
+     */
+    public java.util.List<? extends fintekkers.requests.valuation.PoolMonthProtoOrBuilder> 
+         getHistoryOrBuilderList() {
+      if (historyBuilder_ != null) {
+        return historyBuilder_.getMessageOrBuilderList();
+      } else {
+        return java.util.Collections.unmodifiableList(history_);
+      }
+    }
+    /**
+     * <pre>
+     * The pool's month-by-month history, one PoolMonthProto per factor month.
+     * Order is not significant. At least one month is required
+     * (MBS_POOL_HISTORY); every month needs month and factor.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.requests.valuation.PoolMonthProto history = 10;</code>
+     */
+    public fintekkers.requests.valuation.PoolMonthProto.Builder addHistoryBuilder() {
+      return getHistoryFieldBuilder().addBuilder(
+          fintekkers.requests.valuation.PoolMonthProto.getDefaultInstance());
+    }
+    /**
+     * <pre>
+     * The pool's month-by-month history, one PoolMonthProto per factor month.
+     * Order is not significant. At least one month is required
+     * (MBS_POOL_HISTORY); every month needs month and factor.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.requests.valuation.PoolMonthProto history = 10;</code>
+     */
+    public fintekkers.requests.valuation.PoolMonthProto.Builder addHistoryBuilder(
+        int index) {
+      return getHistoryFieldBuilder().addBuilder(
+          index, fintekkers.requests.valuation.PoolMonthProto.getDefaultInstance());
+    }
+    /**
+     * <pre>
+     * The pool's month-by-month history, one PoolMonthProto per factor month.
+     * Order is not significant. At least one month is required
+     * (MBS_POOL_HISTORY); every month needs month and factor.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.requests.valuation.PoolMonthProto history = 10;</code>
+     */
+    public java.util.List<fintekkers.requests.valuation.PoolMonthProto.Builder> 
+         getHistoryBuilderList() {
+      return getHistoryFieldBuilder().getBuilderList();
+    }
+    private com.google.protobuf.RepeatedFieldBuilderV3<
+        fintekkers.requests.valuation.PoolMonthProto, fintekkers.requests.valuation.PoolMonthProto.Builder, fintekkers.requests.valuation.PoolMonthProtoOrBuilder> 
+        getHistoryFieldBuilder() {
+      if (historyBuilder_ == null) {
+        historyBuilder_ = new com.google.protobuf.RepeatedFieldBuilderV3<
+            fintekkers.requests.valuation.PoolMonthProto, fintekkers.requests.valuation.PoolMonthProto.Builder, fintekkers.requests.valuation.PoolMonthProtoOrBuilder>(
+                history_,
+                ((bitField0_ & 0x00000004) != 0),
+                getParentForChildren(),
+                isClean());
+        history_ = null;
+      }
+      return historyBuilder_;
+    }
+
+    private fintekkers.requests.valuation.PrepaymentAssumptionProto prepayment_;
+    private com.google.protobuf.SingleFieldBuilderV3<
+        fintekkers.requests.valuation.PrepaymentAssumptionProto, fintekkers.requests.valuation.PrepaymentAssumptionProto.Builder, fintekkers.requests.valuation.PrepaymentAssumptionProtoOrBuilder> prepaymentBuilder_;
+    /**
+     * <pre>
+     * The prepayment speed valuation projects the pool at (PREPAYMENT_ASSUMPTION).
+     * Required. Overrides mbs_extension.psa_speed (9) for valuation; field 9
+     * keeps its meaning. An UNKNOWN convention or an unset speed is invalid.
+     * </pre>
+     *
+     * <code>.fintekkers.requests.valuation.PrepaymentAssumptionProto prepayment = 11;</code>
+     * @return Whether the prepayment field is set.
+     */
+    public boolean hasPrepayment() {
+      return ((bitField0_ & 0x00000008) != 0);
+    }
+    /**
+     * <pre>
+     * The prepayment speed valuation projects the pool at (PREPAYMENT_ASSUMPTION).
+     * Required. Overrides mbs_extension.psa_speed (9) for valuation; field 9
+     * keeps its meaning. An UNKNOWN convention or an unset speed is invalid.
+     * </pre>
+     *
+     * <code>.fintekkers.requests.valuation.PrepaymentAssumptionProto prepayment = 11;</code>
+     * @return The prepayment.
+     */
+    public fintekkers.requests.valuation.PrepaymentAssumptionProto getPrepayment() {
+      if (prepaymentBuilder_ == null) {
+        return prepayment_ == null ? fintekkers.requests.valuation.PrepaymentAssumptionProto.getDefaultInstance() : prepayment_;
+      } else {
+        return prepaymentBuilder_.getMessage();
+      }
+    }
+    /**
+     * <pre>
+     * The prepayment speed valuation projects the pool at (PREPAYMENT_ASSUMPTION).
+     * Required. Overrides mbs_extension.psa_speed (9) for valuation; field 9
+     * keeps its meaning. An UNKNOWN convention or an unset speed is invalid.
+     * </pre>
+     *
+     * <code>.fintekkers.requests.valuation.PrepaymentAssumptionProto prepayment = 11;</code>
+     */
+    public Builder setPrepayment(fintekkers.requests.valuation.PrepaymentAssumptionProto value) {
+      if (prepaymentBuilder_ == null) {
+        if (value == null) {
+          throw new NullPointerException();
+        }
+        prepayment_ = value;
+      } else {
+        prepaymentBuilder_.setMessage(value);
+      }
+      bitField0_ |= 0x00000008;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * The prepayment speed valuation projects the pool at (PREPAYMENT_ASSUMPTION).
+     * Required. Overrides mbs_extension.psa_speed (9) for valuation; field 9
+     * keeps its meaning. An UNKNOWN convention or an unset speed is invalid.
+     * </pre>
+     *
+     * <code>.fintekkers.requests.valuation.PrepaymentAssumptionProto prepayment = 11;</code>
+     */
+    public Builder setPrepayment(
+        fintekkers.requests.valuation.PrepaymentAssumptionProto.Builder builderForValue) {
+      if (prepaymentBuilder_ == null) {
+        prepayment_ = builderForValue.build();
+      } else {
+        prepaymentBuilder_.setMessage(builderForValue.build());
+      }
+      bitField0_ |= 0x00000008;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * The prepayment speed valuation projects the pool at (PREPAYMENT_ASSUMPTION).
+     * Required. Overrides mbs_extension.psa_speed (9) for valuation; field 9
+     * keeps its meaning. An UNKNOWN convention or an unset speed is invalid.
+     * </pre>
+     *
+     * <code>.fintekkers.requests.valuation.PrepaymentAssumptionProto prepayment = 11;</code>
+     */
+    public Builder mergePrepayment(fintekkers.requests.valuation.PrepaymentAssumptionProto value) {
+      if (prepaymentBuilder_ == null) {
+        if (((bitField0_ & 0x00000008) != 0) &&
+          prepayment_ != null &&
+          prepayment_ != fintekkers.requests.valuation.PrepaymentAssumptionProto.getDefaultInstance()) {
+          getPrepaymentBuilder().mergeFrom(value);
+        } else {
+          prepayment_ = value;
+        }
+      } else {
+        prepaymentBuilder_.mergeFrom(value);
+      }
+      bitField0_ |= 0x00000008;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * The prepayment speed valuation projects the pool at (PREPAYMENT_ASSUMPTION).
+     * Required. Overrides mbs_extension.psa_speed (9) for valuation; field 9
+     * keeps its meaning. An UNKNOWN convention or an unset speed is invalid.
+     * </pre>
+     *
+     * <code>.fintekkers.requests.valuation.PrepaymentAssumptionProto prepayment = 11;</code>
+     */
+    public Builder clearPrepayment() {
+      bitField0_ = (bitField0_ & ~0x00000008);
+      prepayment_ = null;
+      if (prepaymentBuilder_ != null) {
+        prepaymentBuilder_.dispose();
+        prepaymentBuilder_ = null;
+      }
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * The prepayment speed valuation projects the pool at (PREPAYMENT_ASSUMPTION).
+     * Required. Overrides mbs_extension.psa_speed (9) for valuation; field 9
+     * keeps its meaning. An UNKNOWN convention or an unset speed is invalid.
+     * </pre>
+     *
+     * <code>.fintekkers.requests.valuation.PrepaymentAssumptionProto prepayment = 11;</code>
+     */
+    public fintekkers.requests.valuation.PrepaymentAssumptionProto.Builder getPrepaymentBuilder() {
+      bitField0_ |= 0x00000008;
+      onChanged();
+      return getPrepaymentFieldBuilder().getBuilder();
+    }
+    /**
+     * <pre>
+     * The prepayment speed valuation projects the pool at (PREPAYMENT_ASSUMPTION).
+     * Required. Overrides mbs_extension.psa_speed (9) for valuation; field 9
+     * keeps its meaning. An UNKNOWN convention or an unset speed is invalid.
+     * </pre>
+     *
+     * <code>.fintekkers.requests.valuation.PrepaymentAssumptionProto prepayment = 11;</code>
+     */
+    public fintekkers.requests.valuation.PrepaymentAssumptionProtoOrBuilder getPrepaymentOrBuilder() {
+      if (prepaymentBuilder_ != null) {
+        return prepaymentBuilder_.getMessageOrBuilder();
+      } else {
+        return prepayment_ == null ?
+            fintekkers.requests.valuation.PrepaymentAssumptionProto.getDefaultInstance() : prepayment_;
+      }
+    }
+    /**
+     * <pre>
+     * The prepayment speed valuation projects the pool at (PREPAYMENT_ASSUMPTION).
+     * Required. Overrides mbs_extension.psa_speed (9) for valuation; field 9
+     * keeps its meaning. An UNKNOWN convention or an unset speed is invalid.
+     * </pre>
+     *
+     * <code>.fintekkers.requests.valuation.PrepaymentAssumptionProto prepayment = 11;</code>
+     */
+    private com.google.protobuf.SingleFieldBuilderV3<
+        fintekkers.requests.valuation.PrepaymentAssumptionProto, fintekkers.requests.valuation.PrepaymentAssumptionProto.Builder, fintekkers.requests.valuation.PrepaymentAssumptionProtoOrBuilder> 
+        getPrepaymentFieldBuilder() {
+      if (prepaymentBuilder_ == null) {
+        prepaymentBuilder_ = new com.google.protobuf.SingleFieldBuilderV3<
+            fintekkers.requests.valuation.PrepaymentAssumptionProto, fintekkers.requests.valuation.PrepaymentAssumptionProto.Builder, fintekkers.requests.valuation.PrepaymentAssumptionProtoOrBuilder>(
+                getPrepayment(),
+                getParentForChildren(),
+                isClean());
+        prepayment_ = null;
+      }
+      return prepaymentBuilder_;
+    }
+
+    private fintekkers.models.util.DecimalValue.DecimalValueProto passThroughRate_;
+    private com.google.protobuf.SingleFieldBuilderV3<
+        fintekkers.models.util.DecimalValue.DecimalValueProto, fintekkers.models.util.DecimalValue.DecimalValueProto.Builder, fintekkers.models.util.DecimalValue.DecimalValueProtoOrBuilder> passThroughRateBuilder_;
+    /**
+     * <pre>
+     * Pass-through coupon paid to investors, as a PERCENTAGE like coupon_rate:
+     * 4.5 = 4.5%. Not a decimal fraction, unlike mbs_extension.pass_through_rate
+     * (5). Required.
+     * </pre>
+     *
+     * <code>.fintekkers.models.util.DecimalValueProto pass_through_rate = 12;</code>
+     * @return Whether the passThroughRate field is set.
+     */
+    public boolean hasPassThroughRate() {
+      return ((bitField0_ & 0x00000010) != 0);
+    }
+    /**
+     * <pre>
+     * Pass-through coupon paid to investors, as a PERCENTAGE like coupon_rate:
+     * 4.5 = 4.5%. Not a decimal fraction, unlike mbs_extension.pass_through_rate
+     * (5). Required.
+     * </pre>
+     *
+     * <code>.fintekkers.models.util.DecimalValueProto pass_through_rate = 12;</code>
+     * @return The passThroughRate.
+     */
+    public fintekkers.models.util.DecimalValue.DecimalValueProto getPassThroughRate() {
+      if (passThroughRateBuilder_ == null) {
+        return passThroughRate_ == null ? fintekkers.models.util.DecimalValue.DecimalValueProto.getDefaultInstance() : passThroughRate_;
+      } else {
+        return passThroughRateBuilder_.getMessage();
+      }
+    }
+    /**
+     * <pre>
+     * Pass-through coupon paid to investors, as a PERCENTAGE like coupon_rate:
+     * 4.5 = 4.5%. Not a decimal fraction, unlike mbs_extension.pass_through_rate
+     * (5). Required.
+     * </pre>
+     *
+     * <code>.fintekkers.models.util.DecimalValueProto pass_through_rate = 12;</code>
+     */
+    public Builder setPassThroughRate(fintekkers.models.util.DecimalValue.DecimalValueProto value) {
+      if (passThroughRateBuilder_ == null) {
+        if (value == null) {
+          throw new NullPointerException();
+        }
+        passThroughRate_ = value;
+      } else {
+        passThroughRateBuilder_.setMessage(value);
+      }
+      bitField0_ |= 0x00000010;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * Pass-through coupon paid to investors, as a PERCENTAGE like coupon_rate:
+     * 4.5 = 4.5%. Not a decimal fraction, unlike mbs_extension.pass_through_rate
+     * (5). Required.
+     * </pre>
+     *
+     * <code>.fintekkers.models.util.DecimalValueProto pass_through_rate = 12;</code>
+     */
+    public Builder setPassThroughRate(
+        fintekkers.models.util.DecimalValue.DecimalValueProto.Builder builderForValue) {
+      if (passThroughRateBuilder_ == null) {
+        passThroughRate_ = builderForValue.build();
+      } else {
+        passThroughRateBuilder_.setMessage(builderForValue.build());
+      }
+      bitField0_ |= 0x00000010;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * Pass-through coupon paid to investors, as a PERCENTAGE like coupon_rate:
+     * 4.5 = 4.5%. Not a decimal fraction, unlike mbs_extension.pass_through_rate
+     * (5). Required.
+     * </pre>
+     *
+     * <code>.fintekkers.models.util.DecimalValueProto pass_through_rate = 12;</code>
+     */
+    public Builder mergePassThroughRate(fintekkers.models.util.DecimalValue.DecimalValueProto value) {
+      if (passThroughRateBuilder_ == null) {
+        if (((bitField0_ & 0x00000010) != 0) &&
+          passThroughRate_ != null &&
+          passThroughRate_ != fintekkers.models.util.DecimalValue.DecimalValueProto.getDefaultInstance()) {
+          getPassThroughRateBuilder().mergeFrom(value);
+        } else {
+          passThroughRate_ = value;
+        }
+      } else {
+        passThroughRateBuilder_.mergeFrom(value);
+      }
+      bitField0_ |= 0x00000010;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * Pass-through coupon paid to investors, as a PERCENTAGE like coupon_rate:
+     * 4.5 = 4.5%. Not a decimal fraction, unlike mbs_extension.pass_through_rate
+     * (5). Required.
+     * </pre>
+     *
+     * <code>.fintekkers.models.util.DecimalValueProto pass_through_rate = 12;</code>
+     */
+    public Builder clearPassThroughRate() {
+      bitField0_ = (bitField0_ & ~0x00000010);
+      passThroughRate_ = null;
+      if (passThroughRateBuilder_ != null) {
+        passThroughRateBuilder_.dispose();
+        passThroughRateBuilder_ = null;
+      }
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * Pass-through coupon paid to investors, as a PERCENTAGE like coupon_rate:
+     * 4.5 = 4.5%. Not a decimal fraction, unlike mbs_extension.pass_through_rate
+     * (5). Required.
+     * </pre>
+     *
+     * <code>.fintekkers.models.util.DecimalValueProto pass_through_rate = 12;</code>
+     */
+    public fintekkers.models.util.DecimalValue.DecimalValueProto.Builder getPassThroughRateBuilder() {
+      bitField0_ |= 0x00000010;
+      onChanged();
+      return getPassThroughRateFieldBuilder().getBuilder();
+    }
+    /**
+     * <pre>
+     * Pass-through coupon paid to investors, as a PERCENTAGE like coupon_rate:
+     * 4.5 = 4.5%. Not a decimal fraction, unlike mbs_extension.pass_through_rate
+     * (5). Required.
+     * </pre>
+     *
+     * <code>.fintekkers.models.util.DecimalValueProto pass_through_rate = 12;</code>
+     */
+    public fintekkers.models.util.DecimalValue.DecimalValueProtoOrBuilder getPassThroughRateOrBuilder() {
+      if (passThroughRateBuilder_ != null) {
+        return passThroughRateBuilder_.getMessageOrBuilder();
+      } else {
+        return passThroughRate_ == null ?
+            fintekkers.models.util.DecimalValue.DecimalValueProto.getDefaultInstance() : passThroughRate_;
+      }
+    }
+    /**
+     * <pre>
+     * Pass-through coupon paid to investors, as a PERCENTAGE like coupon_rate:
+     * 4.5 = 4.5%. Not a decimal fraction, unlike mbs_extension.pass_through_rate
+     * (5). Required.
+     * </pre>
+     *
+     * <code>.fintekkers.models.util.DecimalValueProto pass_through_rate = 12;</code>
+     */
+    private com.google.protobuf.SingleFieldBuilderV3<
+        fintekkers.models.util.DecimalValue.DecimalValueProto, fintekkers.models.util.DecimalValue.DecimalValueProto.Builder, fintekkers.models.util.DecimalValue.DecimalValueProtoOrBuilder> 
+        getPassThroughRateFieldBuilder() {
+      if (passThroughRateBuilder_ == null) {
+        passThroughRateBuilder_ = new com.google.protobuf.SingleFieldBuilderV3<
+            fintekkers.models.util.DecimalValue.DecimalValueProto, fintekkers.models.util.DecimalValue.DecimalValueProto.Builder, fintekkers.models.util.DecimalValue.DecimalValueProtoOrBuilder>(
+                getPassThroughRate(),
+                getParentForChildren(),
+                isClean());
+        passThroughRate_ = null;
+      }
+      return passThroughRateBuilder_;
+    }
+
+    private int paymentDelayDays_ ;
+    /**
+     * <pre>
+     * Days from the end of the accrual month to the payment date, e.g. 24 for
+     * a UMBS 30-year pool (the 25th of the next month). Required: unset is
+     * invalid, never 0. Usually the program's payment_delay_days from
+     * hierarchy.json mbs_program_conventions.
+     * </pre>
+     *
+     * <code>optional int32 payment_delay_days = 13;</code>
+     * @return Whether the paymentDelayDays field is set.
+     */
+    @java.lang.Override
+    public boolean hasPaymentDelayDays() {
+      return ((bitField0_ & 0x00000020) != 0);
+    }
+    /**
+     * <pre>
+     * Days from the end of the accrual month to the payment date, e.g. 24 for
+     * a UMBS 30-year pool (the 25th of the next month). Required: unset is
+     * invalid, never 0. Usually the program's payment_delay_days from
+     * hierarchy.json mbs_program_conventions.
+     * </pre>
+     *
+     * <code>optional int32 payment_delay_days = 13;</code>
+     * @return The paymentDelayDays.
+     */
+    @java.lang.Override
+    public int getPaymentDelayDays() {
+      return paymentDelayDays_;
+    }
+    /**
+     * <pre>
+     * Days from the end of the accrual month to the payment date, e.g. 24 for
+     * a UMBS 30-year pool (the 25th of the next month). Required: unset is
+     * invalid, never 0. Usually the program's payment_delay_days from
+     * hierarchy.json mbs_program_conventions.
+     * </pre>
+     *
+     * <code>optional int32 payment_delay_days = 13;</code>
+     * @param value The paymentDelayDays to set.
+     * @return This builder for chaining.
+     */
+    public Builder setPaymentDelayDays(int value) {
+      
+      paymentDelayDays_ = value;
+      bitField0_ |= 0x00000020;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * Days from the end of the accrual month to the payment date, e.g. 24 for
+     * a UMBS 30-year pool (the 25th of the next month). Required: unset is
+     * invalid, never 0. Usually the program's payment_delay_days from
+     * hierarchy.json mbs_program_conventions.
+     * </pre>
+     *
+     * <code>optional int32 payment_delay_days = 13;</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearPaymentDelayDays() {
+      bitField0_ = (bitField0_ & ~0x00000020);
+      paymentDelayDays_ = 0;
+      onChanged();
+      return this;
+    }
+
+    private int program_ = 0;
+    /**
+     * <pre>
+     * The agency MBS program (LM-588's MbsProgramProto). Required:
+     * UNKNOWN_MBS_PROGRAM is invalid.
+     * </pre>
+     *
+     * <code>.fintekkers.models.security.MbsProgramProto program = 14;</code>
+     * @return The enum numeric value on the wire for program.
+     */
+    @java.lang.Override public int getProgramValue() {
+      return program_;
+    }
+    /**
+     * <pre>
+     * The agency MBS program (LM-588's MbsProgramProto). Required:
+     * UNKNOWN_MBS_PROGRAM is invalid.
+     * </pre>
+     *
+     * <code>.fintekkers.models.security.MbsProgramProto program = 14;</code>
+     * @param value The enum numeric value on the wire for program to set.
+     * @return This builder for chaining.
+     */
+    public Builder setProgramValue(int value) {
+      program_ = value;
+      bitField0_ |= 0x00000040;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * The agency MBS program (LM-588's MbsProgramProto). Required:
+     * UNKNOWN_MBS_PROGRAM is invalid.
+     * </pre>
+     *
+     * <code>.fintekkers.models.security.MbsProgramProto program = 14;</code>
+     * @return The program.
+     */
+    @java.lang.Override
+    public fintekkers.models.security.MbsProgramProto getProgram() {
+      fintekkers.models.security.MbsProgramProto result = fintekkers.models.security.MbsProgramProto.forNumber(program_);
+      return result == null ? fintekkers.models.security.MbsProgramProto.UNRECOGNIZED : result;
+    }
+    /**
+     * <pre>
+     * The agency MBS program (LM-588's MbsProgramProto). Required:
+     * UNKNOWN_MBS_PROGRAM is invalid.
+     * </pre>
+     *
+     * <code>.fintekkers.models.security.MbsProgramProto program = 14;</code>
+     * @param value The program to set.
+     * @return This builder for chaining.
+     */
+    public Builder setProgram(fintekkers.models.security.MbsProgramProto value) {
+      if (value == null) {
+        throw new NullPointerException();
+      }
+      bitField0_ |= 0x00000040;
+      program_ = value.getNumber();
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * The agency MBS program (LM-588's MbsProgramProto). Required:
+     * UNKNOWN_MBS_PROGRAM is invalid.
+     * </pre>
+     *
+     * <code>.fintekkers.models.security.MbsProgramProto program = 14;</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearProgram() {
+      bitField0_ = (bitField0_ & ~0x00000040);
+      program_ = 0;
+      onChanged();
+      return this;
+    }
+
+    private fintekkers.models.util.DecimalValue.DecimalValueProto modelYield_;
+    private com.google.protobuf.SingleFieldBuilderV3<
+        fintekkers.models.util.DecimalValue.DecimalValueProto, fintekkers.models.util.DecimalValue.DecimalValueProto.Builder, fintekkers.models.util.DecimalValue.DecimalValueProtoOrBuilder> modelYieldBuilder_;
+    /**
+     * <pre>
+     * Model cash-flow yield, as a PERCENTAGE like coupon_rate: 5.1 = 5.1%,
+     * monthly compounded. Used only when clean_price is unset.
+     * </pre>
+     *
+     * <code>.fintekkers.models.util.DecimalValueProto model_yield = 15;</code>
+     * @return Whether the modelYield field is set.
+     */
+    public boolean hasModelYield() {
+      return ((bitField0_ & 0x00000080) != 0);
+    }
+    /**
+     * <pre>
+     * Model cash-flow yield, as a PERCENTAGE like coupon_rate: 5.1 = 5.1%,
+     * monthly compounded. Used only when clean_price is unset.
+     * </pre>
+     *
+     * <code>.fintekkers.models.util.DecimalValueProto model_yield = 15;</code>
+     * @return The modelYield.
+     */
+    public fintekkers.models.util.DecimalValue.DecimalValueProto getModelYield() {
+      if (modelYieldBuilder_ == null) {
+        return modelYield_ == null ? fintekkers.models.util.DecimalValue.DecimalValueProto.getDefaultInstance() : modelYield_;
+      } else {
+        return modelYieldBuilder_.getMessage();
+      }
+    }
+    /**
+     * <pre>
+     * Model cash-flow yield, as a PERCENTAGE like coupon_rate: 5.1 = 5.1%,
+     * monthly compounded. Used only when clean_price is unset.
+     * </pre>
+     *
+     * <code>.fintekkers.models.util.DecimalValueProto model_yield = 15;</code>
+     */
+    public Builder setModelYield(fintekkers.models.util.DecimalValue.DecimalValueProto value) {
+      if (modelYieldBuilder_ == null) {
+        if (value == null) {
+          throw new NullPointerException();
+        }
+        modelYield_ = value;
+      } else {
+        modelYieldBuilder_.setMessage(value);
+      }
+      bitField0_ |= 0x00000080;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * Model cash-flow yield, as a PERCENTAGE like coupon_rate: 5.1 = 5.1%,
+     * monthly compounded. Used only when clean_price is unset.
+     * </pre>
+     *
+     * <code>.fintekkers.models.util.DecimalValueProto model_yield = 15;</code>
+     */
+    public Builder setModelYield(
+        fintekkers.models.util.DecimalValue.DecimalValueProto.Builder builderForValue) {
+      if (modelYieldBuilder_ == null) {
+        modelYield_ = builderForValue.build();
+      } else {
+        modelYieldBuilder_.setMessage(builderForValue.build());
+      }
+      bitField0_ |= 0x00000080;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * Model cash-flow yield, as a PERCENTAGE like coupon_rate: 5.1 = 5.1%,
+     * monthly compounded. Used only when clean_price is unset.
+     * </pre>
+     *
+     * <code>.fintekkers.models.util.DecimalValueProto model_yield = 15;</code>
+     */
+    public Builder mergeModelYield(fintekkers.models.util.DecimalValue.DecimalValueProto value) {
+      if (modelYieldBuilder_ == null) {
+        if (((bitField0_ & 0x00000080) != 0) &&
+          modelYield_ != null &&
+          modelYield_ != fintekkers.models.util.DecimalValue.DecimalValueProto.getDefaultInstance()) {
+          getModelYieldBuilder().mergeFrom(value);
+        } else {
+          modelYield_ = value;
+        }
+      } else {
+        modelYieldBuilder_.mergeFrom(value);
+      }
+      bitField0_ |= 0x00000080;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * Model cash-flow yield, as a PERCENTAGE like coupon_rate: 5.1 = 5.1%,
+     * monthly compounded. Used only when clean_price is unset.
+     * </pre>
+     *
+     * <code>.fintekkers.models.util.DecimalValueProto model_yield = 15;</code>
+     */
+    public Builder clearModelYield() {
+      bitField0_ = (bitField0_ & ~0x00000080);
+      modelYield_ = null;
+      if (modelYieldBuilder_ != null) {
+        modelYieldBuilder_.dispose();
+        modelYieldBuilder_ = null;
+      }
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * Model cash-flow yield, as a PERCENTAGE like coupon_rate: 5.1 = 5.1%,
+     * monthly compounded. Used only when clean_price is unset.
+     * </pre>
+     *
+     * <code>.fintekkers.models.util.DecimalValueProto model_yield = 15;</code>
+     */
+    public fintekkers.models.util.DecimalValue.DecimalValueProto.Builder getModelYieldBuilder() {
+      bitField0_ |= 0x00000080;
+      onChanged();
+      return getModelYieldFieldBuilder().getBuilder();
+    }
+    /**
+     * <pre>
+     * Model cash-flow yield, as a PERCENTAGE like coupon_rate: 5.1 = 5.1%,
+     * monthly compounded. Used only when clean_price is unset.
+     * </pre>
+     *
+     * <code>.fintekkers.models.util.DecimalValueProto model_yield = 15;</code>
+     */
+    public fintekkers.models.util.DecimalValue.DecimalValueProtoOrBuilder getModelYieldOrBuilder() {
+      if (modelYieldBuilder_ != null) {
+        return modelYieldBuilder_.getMessageOrBuilder();
+      } else {
+        return modelYield_ == null ?
+            fintekkers.models.util.DecimalValue.DecimalValueProto.getDefaultInstance() : modelYield_;
+      }
+    }
+    /**
+     * <pre>
+     * Model cash-flow yield, as a PERCENTAGE like coupon_rate: 5.1 = 5.1%,
+     * monthly compounded. Used only when clean_price is unset.
+     * </pre>
+     *
+     * <code>.fintekkers.models.util.DecimalValueProto model_yield = 15;</code>
+     */
+    private com.google.protobuf.SingleFieldBuilderV3<
+        fintekkers.models.util.DecimalValue.DecimalValueProto, fintekkers.models.util.DecimalValue.DecimalValueProto.Builder, fintekkers.models.util.DecimalValue.DecimalValueProtoOrBuilder> 
+        getModelYieldFieldBuilder() {
+      if (modelYieldBuilder_ == null) {
+        modelYieldBuilder_ = new com.google.protobuf.SingleFieldBuilderV3<
+            fintekkers.models.util.DecimalValue.DecimalValueProto, fintekkers.models.util.DecimalValue.DecimalValueProto.Builder, fintekkers.models.util.DecimalValue.DecimalValueProtoOrBuilder>(
+                getModelYield(),
+                getParentForChildren(),
+                isClean());
+        modelYield_ = null;
+      }
+      return modelYieldBuilder_;
+    }
+
     private fintekkers.requests.valuation.CostBasisInput costBasis_;
     private com.google.protobuf.SingleFieldBuilderV3<
         fintekkers.requests.valuation.CostBasisInput, fintekkers.requests.valuation.CostBasisInput.Builder, fintekkers.requests.valuation.CostBasisInputOrBuilder> costBasisBuilder_;
     /**
      * <pre>
-     * Inputs for ADJUSTED_COST_BASIS; see CostBasisInput.
+     * Inputs for ADJUSTED_COST_BASIS; see CostBasisInput. MBS lots are
+     * accepted (LM-590).
      * </pre>
      *
      * <code>.fintekkers.requests.valuation.CostBasisInput cost_basis = 20;</code>
      * @return Whether the costBasis field is set.
      */
     public boolean hasCostBasis() {
-      return ((bitField0_ & 0x00000004) != 0);
+      return ((bitField0_ & 0x00000100) != 0);
     }
     /**
      * <pre>
-     * Inputs for ADJUSTED_COST_BASIS; see CostBasisInput.
+     * Inputs for ADJUSTED_COST_BASIS; see CostBasisInput. MBS lots are
+     * accepted (LM-590).
      * </pre>
      *
      * <code>.fintekkers.requests.valuation.CostBasisInput cost_basis = 20;</code>
@@ -982,7 +2550,8 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * Inputs for ADJUSTED_COST_BASIS; see CostBasisInput.
+     * Inputs for ADJUSTED_COST_BASIS; see CostBasisInput. MBS lots are
+     * accepted (LM-590).
      * </pre>
      *
      * <code>.fintekkers.requests.valuation.CostBasisInput cost_basis = 20;</code>
@@ -996,13 +2565,14 @@ private static final long serialVersionUID = 0L;
       } else {
         costBasisBuilder_.setMessage(value);
       }
-      bitField0_ |= 0x00000004;
+      bitField0_ |= 0x00000100;
       onChanged();
       return this;
     }
     /**
      * <pre>
-     * Inputs for ADJUSTED_COST_BASIS; see CostBasisInput.
+     * Inputs for ADJUSTED_COST_BASIS; see CostBasisInput. MBS lots are
+     * accepted (LM-590).
      * </pre>
      *
      * <code>.fintekkers.requests.valuation.CostBasisInput cost_basis = 20;</code>
@@ -1014,20 +2584,21 @@ private static final long serialVersionUID = 0L;
       } else {
         costBasisBuilder_.setMessage(builderForValue.build());
       }
-      bitField0_ |= 0x00000004;
+      bitField0_ |= 0x00000100;
       onChanged();
       return this;
     }
     /**
      * <pre>
-     * Inputs for ADJUSTED_COST_BASIS; see CostBasisInput.
+     * Inputs for ADJUSTED_COST_BASIS; see CostBasisInput. MBS lots are
+     * accepted (LM-590).
      * </pre>
      *
      * <code>.fintekkers.requests.valuation.CostBasisInput cost_basis = 20;</code>
      */
     public Builder mergeCostBasis(fintekkers.requests.valuation.CostBasisInput value) {
       if (costBasisBuilder_ == null) {
-        if (((bitField0_ & 0x00000004) != 0) &&
+        if (((bitField0_ & 0x00000100) != 0) &&
           costBasis_ != null &&
           costBasis_ != fintekkers.requests.valuation.CostBasisInput.getDefaultInstance()) {
           getCostBasisBuilder().mergeFrom(value);
@@ -1037,19 +2608,20 @@ private static final long serialVersionUID = 0L;
       } else {
         costBasisBuilder_.mergeFrom(value);
       }
-      bitField0_ |= 0x00000004;
+      bitField0_ |= 0x00000100;
       onChanged();
       return this;
     }
     /**
      * <pre>
-     * Inputs for ADJUSTED_COST_BASIS; see CostBasisInput.
+     * Inputs for ADJUSTED_COST_BASIS; see CostBasisInput. MBS lots are
+     * accepted (LM-590).
      * </pre>
      *
      * <code>.fintekkers.requests.valuation.CostBasisInput cost_basis = 20;</code>
      */
     public Builder clearCostBasis() {
-      bitField0_ = (bitField0_ & ~0x00000004);
+      bitField0_ = (bitField0_ & ~0x00000100);
       costBasis_ = null;
       if (costBasisBuilder_ != null) {
         costBasisBuilder_.dispose();
@@ -1060,19 +2632,21 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * Inputs for ADJUSTED_COST_BASIS; see CostBasisInput.
+     * Inputs for ADJUSTED_COST_BASIS; see CostBasisInput. MBS lots are
+     * accepted (LM-590).
      * </pre>
      *
      * <code>.fintekkers.requests.valuation.CostBasisInput cost_basis = 20;</code>
      */
     public fintekkers.requests.valuation.CostBasisInput.Builder getCostBasisBuilder() {
-      bitField0_ |= 0x00000004;
+      bitField0_ |= 0x00000100;
       onChanged();
       return getCostBasisFieldBuilder().getBuilder();
     }
     /**
      * <pre>
-     * Inputs for ADJUSTED_COST_BASIS; see CostBasisInput.
+     * Inputs for ADJUSTED_COST_BASIS; see CostBasisInput. MBS lots are
+     * accepted (LM-590).
      * </pre>
      *
      * <code>.fintekkers.requests.valuation.CostBasisInput cost_basis = 20;</code>
@@ -1087,7 +2661,8 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * Inputs for ADJUSTED_COST_BASIS; see CostBasisInput.
+     * Inputs for ADJUSTED_COST_BASIS; see CostBasisInput. MBS lots are
+     * accepted (LM-590).
      * </pre>
      *
      * <code>.fintekkers.requests.valuation.CostBasisInput cost_basis = 20;</code>

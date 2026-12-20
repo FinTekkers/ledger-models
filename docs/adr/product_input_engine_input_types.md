@@ -43,6 +43,7 @@ The comments say "intended", not "routes": nothing enforces the coupon type toda
 
 - **No pool fields.** Pool data (`pool_number`, `wac`, `wam`, `pass_through_rate`, `current_factor`, `psa_speed`, ...) lives in `MbsExtensionProto` on `security.mbs_extension` (207), next to `bond_details`. Repeating it on the input would give two sources for the same fact.
 - **Fields 10–19 are kept free** for later prepayment and curve inputs. This is a comment, not `reserved`: `reserved` means retired numbers, and these are not retired. A later item uses them without deleting a `reserved` line.
+- **LM-590 used 10–15** for the pool history, the prepayment assumption and four valuation terms (`pass_through_rate`, `payment_delay_days`, `program`, `model_yield`); 16–19 stay free. That supersedes "no pool fields" for those terms only: valuation reads them from `MbsInput`, and the `mbs_extension` copies stay security master data. See [`mbs_pool_history_and_prepayment.md`](mbs_pool_history_and_prepayment.md).
 - **G8.** valuation-service's known gap 8 (its `docs/product-inputs.md`, Known gaps table), tracked as VS-71: `MORTGAGE_BACKED` is valued as a bullet fixed-rate bond (no amortisation or prepayment), because it descends from `BOND`. The `mbs` input type gives MBS its own route, but it still uses the bond engine, so the numbers are unchanged until a real MBS engine replaces it.
 
 ### EquityInput and CashInput

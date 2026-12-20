@@ -14,6 +14,10 @@ import java.util.Optional;
  * {@link #curve()}. Each is copied to the input type's field of the same name
  * ({@code TipsInput.cpi}, {@code FrnInput.fixings}, {@code FrnInput.curve})
  * when the input type has one; the others are ignored. Immutable.
+ *
+ * <p>The MBS kinds ({@code MBS_POOL_HISTORY}, {@code PREPAYMENT_ASSUMPTION})
+ * are not here: they are the history and prepayment arguments of the MBS
+ * {@code forSecurity} overload (LM-590).
  */
 public final class MarketData {
     /** No market data: enough for input types that require none. */

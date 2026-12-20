@@ -1,8 +1,8 @@
 """ProductInput gains mbs = 13, equity = 14 and cash = 15 (LM-408). The oneof
 is exactly bond, tips, frn, mbs, equity and cash; bond, tips and frn keep their
 numbers, names and types. EquityInput and CashInput have exactly security and
-unit_price; MbsInput has exactly security, clean_price and cost_basis, with
-10-19 unused. Each new input type round-trips through bytes as the same input type, with its
+unit_price; MbsInput has security, clean_price and cost_basis, with
+16-19 unused (LM-590 took 10-15). Each new input type round-trips through bytes as the same input type, with its
 values.
 
 Expectations come from test-fixtures/field-changes/lm-408.json, the same file
@@ -34,8 +34,17 @@ def _expected(message: str, entries: list) -> dict:
     return {e["number"]: (e["name"], e["type"]) for e in entries if e["message"] == message}
 
 
+# LM-590 added MbsInput fields 10-15; they are checked in test_lm590_mbs_input.py.
+LM590_FIELDS = {(f["message"], f["number"]) for f in json.loads(
+    (REPO_ROOT / "test-fixtures" / "field-changes" / "lm-590.json").read_text())["added"]}
+
+
+def _lm408_fields(descriptor) -> list:
+    return [f for f in descriptor.fields if (f".{descriptor.full_name}", f.number) not in LM590_FIELDS]
+
+
 def _actual(descriptor) -> dict:
-    return {f.number: (f.name, _type_name(f)) for f in descriptor.fields}
+    return {f.number: (f.name, _type_name(f)) for f in _lm408_fields(descriptor)}
 
 
 def test_oneof_is_exactly_the_kept_and_added_input_types():
@@ -52,7 +61,7 @@ def test_new_message_has_exactly_its_fields(message):
     descriptor = product_inputs_pb2.DESCRIPTOR.message_types_by_name[message.rsplit(".", 1)[1]]
     assert f".{descriptor.full_name}" == message
     assert _actual(descriptor) == _expected(message, SPEC["added"])
-    assert all(f.label == FieldDescriptor.LABEL_OPTIONAL for f in descriptor.fields)
+    assert all(f.label == FieldDescriptor.LABEL_OPTIONAL for f in _lm408_fields(descriptor))
 
 
 def test_equity_and_cash_have_security_and_unit_price():
@@ -60,10 +69,12 @@ def test_equity_and_cash_have_security_and_unit_price():
         assert {f.number: f.name for f in message.DESCRIPTOR.fields} == {1: "security", 2: "unit_price"}
 
 
-def test_mbs_has_security_clean_price_and_cost_basis_and_leaves_10_to_19_free():
+def test_mbs_has_security_clean_price_and_cost_basis_and_leaves_16_to_19_free():
+    """LM-590 added fields 10-15 (test_lm590_mbs_input.py); 16-19 stay free."""
     fields = product_inputs_pb2.MbsInput.DESCRIPTOR.fields_by_number
-    assert {n: f.name for n, f in fields.items()} == {1: "security", 2: "clean_price", 20: "cost_basis"}
-    assert not set(fields) & set(range(10, 20))
+    assert {n: fields[n].name for n in (1, 2, 20)} == {1: "security", 2: "clean_price", 20: "cost_basis"}
+    assert set(fields) == {1, 2, 10, 11, 12, 13, 14, 15, 20}
+    assert not set(fields) & set(range(16, 20))
     assert fields[20].message_type is product_inputs_pb2.CostBasisInput.DESCRIPTOR
 
 

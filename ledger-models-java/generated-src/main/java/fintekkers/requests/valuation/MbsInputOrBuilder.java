@@ -42,6 +42,8 @@ public interface MbsInputOrBuilder extends
    * Market clean price as a percentage of current face: the original face
    * times mbs_extension.current_factor, not the original face
    * (e.g. 101.5 = 101.5% of current face).
+   * clean_price drives the price measures. model_yield (15) is used only
+   * when clean_price is unset; with neither set the request is invalid.
    * </pre>
    *
    * <code>.fintekkers.models.util.DecimalValueProto clean_price = 2;</code>
@@ -53,6 +55,8 @@ public interface MbsInputOrBuilder extends
    * Market clean price as a percentage of current face: the original face
    * times mbs_extension.current_factor, not the original face
    * (e.g. 101.5 = 101.5% of current face).
+   * clean_price drives the price measures. model_yield (15) is used only
+   * when clean_price is unset; with neither set the request is invalid.
    * </pre>
    *
    * <code>.fintekkers.models.util.DecimalValueProto clean_price = 2;</code>
@@ -64,6 +68,8 @@ public interface MbsInputOrBuilder extends
    * Market clean price as a percentage of current face: the original face
    * times mbs_extension.current_factor, not the original face
    * (e.g. 101.5 = 101.5% of current face).
+   * clean_price drives the price measures. model_yield (15) is used only
+   * when clean_price is unset; with neither set the request is invalid.
    * </pre>
    *
    * <code>.fintekkers.models.util.DecimalValueProto clean_price = 2;</code>
@@ -72,7 +78,204 @@ public interface MbsInputOrBuilder extends
 
   /**
    * <pre>
-   * Inputs for ADJUSTED_COST_BASIS; see CostBasisInput.
+   * The pool's month-by-month history, one PoolMonthProto per factor month.
+   * Order is not significant. At least one month is required
+   * (MBS_POOL_HISTORY); every month needs month and factor.
+   * </pre>
+   *
+   * <code>repeated .fintekkers.requests.valuation.PoolMonthProto history = 10;</code>
+   */
+  java.util.List<fintekkers.requests.valuation.PoolMonthProto> 
+      getHistoryList();
+  /**
+   * <pre>
+   * The pool's month-by-month history, one PoolMonthProto per factor month.
+   * Order is not significant. At least one month is required
+   * (MBS_POOL_HISTORY); every month needs month and factor.
+   * </pre>
+   *
+   * <code>repeated .fintekkers.requests.valuation.PoolMonthProto history = 10;</code>
+   */
+  fintekkers.requests.valuation.PoolMonthProto getHistory(int index);
+  /**
+   * <pre>
+   * The pool's month-by-month history, one PoolMonthProto per factor month.
+   * Order is not significant. At least one month is required
+   * (MBS_POOL_HISTORY); every month needs month and factor.
+   * </pre>
+   *
+   * <code>repeated .fintekkers.requests.valuation.PoolMonthProto history = 10;</code>
+   */
+  int getHistoryCount();
+  /**
+   * <pre>
+   * The pool's month-by-month history, one PoolMonthProto per factor month.
+   * Order is not significant. At least one month is required
+   * (MBS_POOL_HISTORY); every month needs month and factor.
+   * </pre>
+   *
+   * <code>repeated .fintekkers.requests.valuation.PoolMonthProto history = 10;</code>
+   */
+  java.util.List<? extends fintekkers.requests.valuation.PoolMonthProtoOrBuilder> 
+      getHistoryOrBuilderList();
+  /**
+   * <pre>
+   * The pool's month-by-month history, one PoolMonthProto per factor month.
+   * Order is not significant. At least one month is required
+   * (MBS_POOL_HISTORY); every month needs month and factor.
+   * </pre>
+   *
+   * <code>repeated .fintekkers.requests.valuation.PoolMonthProto history = 10;</code>
+   */
+  fintekkers.requests.valuation.PoolMonthProtoOrBuilder getHistoryOrBuilder(
+      int index);
+
+  /**
+   * <pre>
+   * The prepayment speed valuation projects the pool at (PREPAYMENT_ASSUMPTION).
+   * Required. Overrides mbs_extension.psa_speed (9) for valuation; field 9
+   * keeps its meaning. An UNKNOWN convention or an unset speed is invalid.
+   * </pre>
+   *
+   * <code>.fintekkers.requests.valuation.PrepaymentAssumptionProto prepayment = 11;</code>
+   * @return Whether the prepayment field is set.
+   */
+  boolean hasPrepayment();
+  /**
+   * <pre>
+   * The prepayment speed valuation projects the pool at (PREPAYMENT_ASSUMPTION).
+   * Required. Overrides mbs_extension.psa_speed (9) for valuation; field 9
+   * keeps its meaning. An UNKNOWN convention or an unset speed is invalid.
+   * </pre>
+   *
+   * <code>.fintekkers.requests.valuation.PrepaymentAssumptionProto prepayment = 11;</code>
+   * @return The prepayment.
+   */
+  fintekkers.requests.valuation.PrepaymentAssumptionProto getPrepayment();
+  /**
+   * <pre>
+   * The prepayment speed valuation projects the pool at (PREPAYMENT_ASSUMPTION).
+   * Required. Overrides mbs_extension.psa_speed (9) for valuation; field 9
+   * keeps its meaning. An UNKNOWN convention or an unset speed is invalid.
+   * </pre>
+   *
+   * <code>.fintekkers.requests.valuation.PrepaymentAssumptionProto prepayment = 11;</code>
+   */
+  fintekkers.requests.valuation.PrepaymentAssumptionProtoOrBuilder getPrepaymentOrBuilder();
+
+  /**
+   * <pre>
+   * Pass-through coupon paid to investors, as a PERCENTAGE like coupon_rate:
+   * 4.5 = 4.5%. Not a decimal fraction, unlike mbs_extension.pass_through_rate
+   * (5). Required.
+   * </pre>
+   *
+   * <code>.fintekkers.models.util.DecimalValueProto pass_through_rate = 12;</code>
+   * @return Whether the passThroughRate field is set.
+   */
+  boolean hasPassThroughRate();
+  /**
+   * <pre>
+   * Pass-through coupon paid to investors, as a PERCENTAGE like coupon_rate:
+   * 4.5 = 4.5%. Not a decimal fraction, unlike mbs_extension.pass_through_rate
+   * (5). Required.
+   * </pre>
+   *
+   * <code>.fintekkers.models.util.DecimalValueProto pass_through_rate = 12;</code>
+   * @return The passThroughRate.
+   */
+  fintekkers.models.util.DecimalValue.DecimalValueProto getPassThroughRate();
+  /**
+   * <pre>
+   * Pass-through coupon paid to investors, as a PERCENTAGE like coupon_rate:
+   * 4.5 = 4.5%. Not a decimal fraction, unlike mbs_extension.pass_through_rate
+   * (5). Required.
+   * </pre>
+   *
+   * <code>.fintekkers.models.util.DecimalValueProto pass_through_rate = 12;</code>
+   */
+  fintekkers.models.util.DecimalValue.DecimalValueProtoOrBuilder getPassThroughRateOrBuilder();
+
+  /**
+   * <pre>
+   * Days from the end of the accrual month to the payment date, e.g. 24 for
+   * a UMBS 30-year pool (the 25th of the next month). Required: unset is
+   * invalid, never 0. Usually the program's payment_delay_days from
+   * hierarchy.json mbs_program_conventions.
+   * </pre>
+   *
+   * <code>optional int32 payment_delay_days = 13;</code>
+   * @return Whether the paymentDelayDays field is set.
+   */
+  boolean hasPaymentDelayDays();
+  /**
+   * <pre>
+   * Days from the end of the accrual month to the payment date, e.g. 24 for
+   * a UMBS 30-year pool (the 25th of the next month). Required: unset is
+   * invalid, never 0. Usually the program's payment_delay_days from
+   * hierarchy.json mbs_program_conventions.
+   * </pre>
+   *
+   * <code>optional int32 payment_delay_days = 13;</code>
+   * @return The paymentDelayDays.
+   */
+  int getPaymentDelayDays();
+
+  /**
+   * <pre>
+   * The agency MBS program (LM-588's MbsProgramProto). Required:
+   * UNKNOWN_MBS_PROGRAM is invalid.
+   * </pre>
+   *
+   * <code>.fintekkers.models.security.MbsProgramProto program = 14;</code>
+   * @return The enum numeric value on the wire for program.
+   */
+  int getProgramValue();
+  /**
+   * <pre>
+   * The agency MBS program (LM-588's MbsProgramProto). Required:
+   * UNKNOWN_MBS_PROGRAM is invalid.
+   * </pre>
+   *
+   * <code>.fintekkers.models.security.MbsProgramProto program = 14;</code>
+   * @return The program.
+   */
+  fintekkers.models.security.MbsProgramProto getProgram();
+
+  /**
+   * <pre>
+   * Model cash-flow yield, as a PERCENTAGE like coupon_rate: 5.1 = 5.1%,
+   * monthly compounded. Used only when clean_price is unset.
+   * </pre>
+   *
+   * <code>.fintekkers.models.util.DecimalValueProto model_yield = 15;</code>
+   * @return Whether the modelYield field is set.
+   */
+  boolean hasModelYield();
+  /**
+   * <pre>
+   * Model cash-flow yield, as a PERCENTAGE like coupon_rate: 5.1 = 5.1%,
+   * monthly compounded. Used only when clean_price is unset.
+   * </pre>
+   *
+   * <code>.fintekkers.models.util.DecimalValueProto model_yield = 15;</code>
+   * @return The modelYield.
+   */
+  fintekkers.models.util.DecimalValue.DecimalValueProto getModelYield();
+  /**
+   * <pre>
+   * Model cash-flow yield, as a PERCENTAGE like coupon_rate: 5.1 = 5.1%,
+   * monthly compounded. Used only when clean_price is unset.
+   * </pre>
+   *
+   * <code>.fintekkers.models.util.DecimalValueProto model_yield = 15;</code>
+   */
+  fintekkers.models.util.DecimalValue.DecimalValueProtoOrBuilder getModelYieldOrBuilder();
+
+  /**
+   * <pre>
+   * Inputs for ADJUSTED_COST_BASIS; see CostBasisInput. MBS lots are
+   * accepted (LM-590).
    * </pre>
    *
    * <code>.fintekkers.requests.valuation.CostBasisInput cost_basis = 20;</code>
@@ -81,7 +284,8 @@ public interface MbsInputOrBuilder extends
   boolean hasCostBasis();
   /**
    * <pre>
-   * Inputs for ADJUSTED_COST_BASIS; see CostBasisInput.
+   * Inputs for ADJUSTED_COST_BASIS; see CostBasisInput. MBS lots are
+   * accepted (LM-590).
    * </pre>
    *
    * <code>.fintekkers.requests.valuation.CostBasisInput cost_basis = 20;</code>
@@ -90,7 +294,8 @@ public interface MbsInputOrBuilder extends
   fintekkers.requests.valuation.CostBasisInput getCostBasis();
   /**
    * <pre>
-   * Inputs for ADJUSTED_COST_BASIS; see CostBasisInput.
+   * Inputs for ADJUSTED_COST_BASIS; see CostBasisInput. MBS lots are
+   * accepted (LM-590).
    * </pre>
    *
    * <code>.fintekkers.requests.valuation.CostBasisInput cost_basis = 20;</code>

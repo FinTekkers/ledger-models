@@ -1475,6 +1475,31 @@ public enum MeasureProto
    * <code>CS01 = 38;</code>
    */
   CS01(38),
+  /**
+   * <pre>
+   * WEIGHTED_AVERAGE_LIFE (LM-590): the principal-weighted average time, in
+   * years, until an agency MBS pool's principal is returned. See
+   * docs/adr/mbs_pool_history_and_prepayment.md. ledger-models only carries
+   * the result; valuation-service computes it (VS-71).
+   * Formula: WAL = Σ t_i × P_i / Σ P_i
+   *   Where P_i = the principal paid in month i (scheduled plus prepaid),
+   *   projected at MbsInput.prepayment, and t_i = ACT/365 years from the
+   *   settlement date to payment date i. Payment date i includes
+   *   MbsInput.payment_delay_days.
+   * Example: principal of 40 paid at 1 year and 60 at 3 years:
+   *   WAL = (1 × 40 + 3 × 60) / 100 = 2.2 years.
+   * Units: years.
+   * Inputs: MbsInput.history, MbsInput.prepayment and the MbsInput terms
+   *   (pass_through_rate, payment_delay_days, program). A missing one fails
+   *   the request with INVALID_ARGUMENT naming the field. Never a fallback to
+   *   bullet maturity: until the MBS engine ships (VS-71), the measure is
+   *   absent.
+   * Applicability: MORTGAGE_BACKED.
+   * </pre>
+   *
+   * <code>WEIGHTED_AVERAGE_LIFE = 39;</code>
+   */
+  WEIGHTED_AVERAGE_LIFE(39),
   UNRECOGNIZED(-1),
   ;
 
@@ -2934,6 +2959,31 @@ public enum MeasureProto
    * <code>CS01 = 38;</code>
    */
   public static final int CS01_VALUE = 38;
+  /**
+   * <pre>
+   * WEIGHTED_AVERAGE_LIFE (LM-590): the principal-weighted average time, in
+   * years, until an agency MBS pool's principal is returned. See
+   * docs/adr/mbs_pool_history_and_prepayment.md. ledger-models only carries
+   * the result; valuation-service computes it (VS-71).
+   * Formula: WAL = Σ t_i × P_i / Σ P_i
+   *   Where P_i = the principal paid in month i (scheduled plus prepaid),
+   *   projected at MbsInput.prepayment, and t_i = ACT/365 years from the
+   *   settlement date to payment date i. Payment date i includes
+   *   MbsInput.payment_delay_days.
+   * Example: principal of 40 paid at 1 year and 60 at 3 years:
+   *   WAL = (1 × 40 + 3 × 60) / 100 = 2.2 years.
+   * Units: years.
+   * Inputs: MbsInput.history, MbsInput.prepayment and the MbsInput terms
+   *   (pass_through_rate, payment_delay_days, program). A missing one fails
+   *   the request with INVALID_ARGUMENT naming the field. Never a fallback to
+   *   bullet maturity: until the MBS engine ships (VS-71), the measure is
+   *   absent.
+   * Applicability: MORTGAGE_BACKED.
+   * </pre>
+   *
+   * <code>WEIGHTED_AVERAGE_LIFE = 39;</code>
+   */
+  public static final int WEIGHTED_AVERAGE_LIFE_VALUE = 39;
 
 
   public final int getNumber() {
@@ -2997,6 +3047,7 @@ public enum MeasureProto
       case 36: return Z_SPREAD;
       case 37: return G_SPREAD;
       case 38: return CS01;
+      case 39: return WEIGHTED_AVERAGE_LIFE;
       default: return null;
     }
   }

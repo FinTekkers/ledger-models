@@ -7,6 +7,7 @@
 import * as jspb from "google-protobuf";
 import * as fintekkers_models_portfolio_amortisation_elections_pb from "../../../fintekkers/models/portfolio/amortisation_elections_pb";
 import * as fintekkers_models_position_tax_lot_pb from "../../../fintekkers/models/position/tax_lot_pb";
+import * as fintekkers_models_security_mbs_program_pb from "../../../fintekkers/models/security/mbs_program_pb";
 import * as fintekkers_models_security_security_pb from "../../../fintekkers/models/security/security_pb";
 import * as fintekkers_models_security_index_index_type_pb from "../../../fintekkers/models/security/index/index_type_pb";
 import * as fintekkers_models_util_decimal_value_pb from "../../../fintekkers/models/util/decimal_value_pb";
@@ -396,6 +397,32 @@ export class MbsInput extends jspb.Message {
     clearCleanPrice(): void;
     getCleanPrice(): fintekkers_models_util_decimal_value_pb.DecimalValueProto | undefined;
     setCleanPrice(value?: fintekkers_models_util_decimal_value_pb.DecimalValueProto): MbsInput;
+    clearHistoryList(): void;
+    getHistoryList(): Array<PoolMonthProto>;
+    setHistoryList(value: Array<PoolMonthProto>): MbsInput;
+    addHistory(value?: PoolMonthProto, index?: number): PoolMonthProto;
+
+    hasPrepayment(): boolean;
+    clearPrepayment(): void;
+    getPrepayment(): PrepaymentAssumptionProto | undefined;
+    setPrepayment(value?: PrepaymentAssumptionProto): MbsInput;
+
+    hasPassThroughRate(): boolean;
+    clearPassThroughRate(): void;
+    getPassThroughRate(): fintekkers_models_util_decimal_value_pb.DecimalValueProto | undefined;
+    setPassThroughRate(value?: fintekkers_models_util_decimal_value_pb.DecimalValueProto): MbsInput;
+
+    hasPaymentDelayDays(): boolean;
+    clearPaymentDelayDays(): void;
+    getPaymentDelayDays(): number | undefined;
+    setPaymentDelayDays(value: number): MbsInput;
+    getProgram(): fintekkers_models_security_mbs_program_pb.MbsProgramProto;
+    setProgram(value: fintekkers_models_security_mbs_program_pb.MbsProgramProto): MbsInput;
+
+    hasModelYield(): boolean;
+    clearModelYield(): void;
+    getModelYield(): fintekkers_models_util_decimal_value_pb.DecimalValueProto | undefined;
+    setModelYield(value?: fintekkers_models_util_decimal_value_pb.DecimalValueProto): MbsInput;
 
     hasCostBasis(): boolean;
     clearCostBasis(): void;
@@ -416,7 +443,80 @@ export namespace MbsInput {
     export type AsObject = {
         security?: fintekkers_models_security_security_pb.SecurityProto.AsObject,
         cleanPrice?: fintekkers_models_util_decimal_value_pb.DecimalValueProto.AsObject,
+        historyList: Array<PoolMonthProto.AsObject>,
+        prepayment?: PrepaymentAssumptionProto.AsObject,
+        passThroughRate?: fintekkers_models_util_decimal_value_pb.DecimalValueProto.AsObject,
+        paymentDelayDays?: number,
+        program: fintekkers_models_security_mbs_program_pb.MbsProgramProto,
+        modelYield?: fintekkers_models_util_decimal_value_pb.DecimalValueProto.AsObject,
         costBasis?: CostBasisInput.AsObject,
+    }
+}
+
+export class PoolMonthProto extends jspb.Message { 
+
+    hasMonth(): boolean;
+    clearMonth(): void;
+    getMonth(): fintekkers_models_util_local_date_pb.LocalDateProto | undefined;
+    setMonth(value?: fintekkers_models_util_local_date_pb.LocalDateProto): PoolMonthProto;
+
+    hasFactor(): boolean;
+    clearFactor(): void;
+    getFactor(): fintekkers_models_util_decimal_value_pb.DecimalValueProto | undefined;
+    setFactor(value?: fintekkers_models_util_decimal_value_pb.DecimalValueProto): PoolMonthProto;
+
+    hasCpr(): boolean;
+    clearCpr(): void;
+    getCpr(): fintekkers_models_util_decimal_value_pb.DecimalValueProto | undefined;
+    setCpr(value?: fintekkers_models_util_decimal_value_pb.DecimalValueProto): PoolMonthProto;
+    getWala(): number;
+    setWala(value: number): PoolMonthProto;
+
+    serializeBinary(): Uint8Array;
+    toObject(includeInstance?: boolean): PoolMonthProto.AsObject;
+    static toObject(includeInstance: boolean, msg: PoolMonthProto): PoolMonthProto.AsObject;
+    static extensions: {[key: number]: jspb.ExtensionFieldInfo<jspb.Message>};
+    static extensionsBinary: {[key: number]: jspb.ExtensionFieldBinaryInfo<jspb.Message>};
+    static serializeBinaryToWriter(message: PoolMonthProto, writer: jspb.BinaryWriter): void;
+    static deserializeBinary(bytes: Uint8Array): PoolMonthProto;
+    static deserializeBinaryFromReader(message: PoolMonthProto, reader: jspb.BinaryReader): PoolMonthProto;
+}
+
+export namespace PoolMonthProto {
+    export type AsObject = {
+        month?: fintekkers_models_util_local_date_pb.LocalDateProto.AsObject,
+        factor?: fintekkers_models_util_decimal_value_pb.DecimalValueProto.AsObject,
+        cpr?: fintekkers_models_util_decimal_value_pb.DecimalValueProto.AsObject,
+        wala: number,
+    }
+}
+
+export class PrepaymentAssumptionProto extends jspb.Message { 
+    getConvention(): PrepaymentConventionProto;
+    setConvention(value: PrepaymentConventionProto): PrepaymentAssumptionProto;
+
+    hasSpeed(): boolean;
+    clearSpeed(): void;
+    getSpeed(): fintekkers_models_util_decimal_value_pb.DecimalValueProto | undefined;
+    setSpeed(value?: fintekkers_models_util_decimal_value_pb.DecimalValueProto): PrepaymentAssumptionProto;
+    getSource(): PrepaymentSourceProto;
+    setSource(value: PrepaymentSourceProto): PrepaymentAssumptionProto;
+
+    serializeBinary(): Uint8Array;
+    toObject(includeInstance?: boolean): PrepaymentAssumptionProto.AsObject;
+    static toObject(includeInstance: boolean, msg: PrepaymentAssumptionProto): PrepaymentAssumptionProto.AsObject;
+    static extensions: {[key: number]: jspb.ExtensionFieldInfo<jspb.Message>};
+    static extensionsBinary: {[key: number]: jspb.ExtensionFieldBinaryInfo<jspb.Message>};
+    static serializeBinaryToWriter(message: PrepaymentAssumptionProto, writer: jspb.BinaryWriter): void;
+    static deserializeBinary(bytes: Uint8Array): PrepaymentAssumptionProto;
+    static deserializeBinaryFromReader(message: PrepaymentAssumptionProto, reader: jspb.BinaryReader): PrepaymentAssumptionProto;
+}
+
+export namespace PrepaymentAssumptionProto {
+    export type AsObject = {
+        convention: PrepaymentConventionProto,
+        speed?: fintekkers_models_util_decimal_value_pb.DecimalValueProto.AsObject,
+        source: PrepaymentSourceProto,
     }
 }
 
@@ -601,4 +701,16 @@ export namespace SecurityCurvePoint {
 export enum YieldConventionProto {
     COMPOUNDED = 0,
     STREET = 1,
+}
+
+export enum PrepaymentConventionProto {
+    UNKNOWN_PREPAYMENT_CONVENTION = 0,
+    PSA = 1,
+    CPR = 2,
+}
+
+export enum PrepaymentSourceProto {
+    UNKNOWN_PREPAYMENT_SOURCE = 0,
+    DERIVED = 1,
+    USER = 2,
 }
