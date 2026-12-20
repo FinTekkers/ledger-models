@@ -25,9 +25,13 @@ public enum YieldConventionProto
   COMPOUNDED(0),
   /**
    * <pre>
-   * Simple yield in the final coupon period, MSRB Rule G-33(b)(ii)(B)(2),
-   * actual days over 360, for CORP_BOND and AGENCY only. The existing
-   * "Street/SIFMA stub convention" in measure.proto is COMPOUNDED, not this.
+   * Simple yield in the final coupon period, on one of two day bases by
+   * product type. For CORP_BOND and AGENCY: MSRB Rule G-33(b)(ii)(B)(2),
+   * actual days over 360. For TREASURY_NOTE and TREASURY_BOND (LM-579): the
+   * Treasury final-period rule, dirty = (100 + C/f) / (1 + (y/f) × DSR/E),
+   * E the actual days in the coupon period. Every other type stays
+   * COMPOUNDED. The existing "Street/SIFMA stub convention" in measure.proto
+   * is COMPOUNDED, not this.
    * </pre>
    *
    * <code>STREET = 1;</code>
@@ -47,9 +51,13 @@ public enum YieldConventionProto
   public static final int COMPOUNDED_VALUE = 0;
   /**
    * <pre>
-   * Simple yield in the final coupon period, MSRB Rule G-33(b)(ii)(B)(2),
-   * actual days over 360, for CORP_BOND and AGENCY only. The existing
-   * "Street/SIFMA stub convention" in measure.proto is COMPOUNDED, not this.
+   * Simple yield in the final coupon period, on one of two day bases by
+   * product type. For CORP_BOND and AGENCY: MSRB Rule G-33(b)(ii)(B)(2),
+   * actual days over 360. For TREASURY_NOTE and TREASURY_BOND (LM-579): the
+   * Treasury final-period rule, dirty = (100 + C/f) / (1 + (y/f) × DSR/E),
+   * E the actual days in the coupon period. Every other type stays
+   * COMPOUNDED. The existing "Street/SIFMA stub convention" in measure.proto
+   * is COMPOUNDED, not this.
    * </pre>
    *
    * <code>STREET = 1;</code>

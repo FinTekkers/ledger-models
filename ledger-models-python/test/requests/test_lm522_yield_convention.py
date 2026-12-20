@@ -5,9 +5,9 @@ COMPOUNDED = 0 (the default) and STREET = 1. STREET round-trips, request bytes
 written by v1.1.62 (before LM-522) parse with product_input.bond reading
 COMPOUNDED, and ValuationRequestProto no longer has the field: it reserves 90
 and the name yield_convention. The comment on BondInput.yield_convention, the
-ADR and the release notes state the spec: STREET applies only to CORP_BOND and
-AGENCY bonds with one cash flow left, MSRB Rule G-33(b)(ii)(B)(2) on actual
-days / 360.
+ADR and the release notes state the spec: the G-33 basis applies only to
+CORP_BOND and AGENCY bonds with one cash flow left, MSRB Rule G-33(b)(ii)(B)(2)
+on actual days / 360. LM-579 adds the Treasury basis; its test checks that.
 
 Comments are found by the name they document, never by line number.
 """
@@ -52,7 +52,9 @@ def _spec_gaps(text: str) -> list:
     prose = _prose(text)
     required = {
         "CORP_BOND and AGENCY, one cash flow left":
-            "STREET applies only to CORP_BOND and AGENCY bonds with one cash flow left" in prose,
+            # LM-579 widened STREET to Treasuries on their own basis; the
+            # G-33 basis still covers only these two.
+            "the G-33 basis applies only to CORP_BOND and AGENCY bonds with one cash flow left" in prose,
         "MSRB citation": "G-33(b)(ii)(B)(2)" in prose,
         "actual days / 360": "actual days / 360" in prose,
         "other bond types ignore it": "Other bond types ignore it" in prose,
