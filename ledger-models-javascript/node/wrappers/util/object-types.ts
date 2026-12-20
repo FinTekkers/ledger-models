@@ -49,6 +49,12 @@ import { QuerySecurityResponseProto } from '../../fintekkers/requests/security/q
 import { CreateSecurityMetricRequestProto, CreateSecurityMetricResponseProto } from '../../fintekkers/requests/security_metric/create_security_metric_request_pb';
 import { GetLatestSecurityMetricRequestProto, GetLatestSecurityMetricResponseProto } from '../../fintekkers/requests/security_metric/get_latest_security_metric_request_pb';
 import { SearchSecurityMetricRequestProto, SearchSecurityMetricResponseProto } from '../../fintekkers/requests/security_metric/search_security_metric_request_pb';
+import { DividendProto } from '../../fintekkers/models/security/corporate_action/dividend_pb';
+import { SplitProto } from '../../fintekkers/models/security/corporate_action/split_pb';
+import { CreateCorporateActionsRequestProto } from '../../fintekkers/requests/security/create_corporate_actions_request_pb';
+import { CreateCorporateActionsResponseProto } from '../../fintekkers/requests/security/create_corporate_actions_response_pb';
+import { QueryCorporateActionsRequestProto } from '../../fintekkers/requests/security/query_corporate_actions_request_pb';
+import { QueryCorporateActionsResponseProto } from '../../fintekkers/requests/security/query_corporate_actions_response_pb';
 import { CreateTransactionRequestProto } from '../../fintekkers/requests/transaction/create_transaction_request_pb';
 import { CreateTransactionResponseProto } from '../../fintekkers/requests/transaction/create_transaction_response_pb';
 import { QueryTransactionRequestProto } from '../../fintekkers/requests/transaction/query_transaction_request_pb';
@@ -149,6 +155,13 @@ const OWN_TYPE_ROWS: ReadonlyArray<[string, Function, ObjectTypeProto]> = [
   ['fintekkers.requests.security_metric.GetLatestSecurityMetricResponseProto', GetLatestSecurityMetricResponseProto, ObjectTypeProto.OBJECT_TYPE_GET_LATEST_SECURITY_METRIC_RESPONSE],
   ['fintekkers.requests.security_metric.SearchSecurityMetricRequestProto', SearchSecurityMetricRequestProto, ObjectTypeProto.OBJECT_TYPE_SEARCH_SECURITY_METRIC_REQUEST],
   ['fintekkers.requests.security_metric.SearchSecurityMetricResponseProto', SearchSecurityMetricResponseProto, ObjectTypeProto.OBJECT_TYPE_SEARCH_SECURITY_METRIC_RESPONSE],
+  // LM-591: dividends, splits and the corporate-action requests.
+  ['fintekkers.models.security.corporate_action.DividendProto', DividendProto, ObjectTypeProto.OBJECT_TYPE_DIVIDEND],
+  ['fintekkers.models.security.corporate_action.SplitProto', SplitProto, ObjectTypeProto.OBJECT_TYPE_SPLIT],
+  ['fintekkers.requests.security.CreateCorporateActionsRequestProto', CreateCorporateActionsRequestProto, ObjectTypeProto.OBJECT_TYPE_CREATE_CORPORATE_ACTIONS_REQUEST],
+  ['fintekkers.requests.security.CreateCorporateActionsResponseProto', CreateCorporateActionsResponseProto, ObjectTypeProto.OBJECT_TYPE_CREATE_CORPORATE_ACTIONS_RESPONSE],
+  ['fintekkers.requests.security.QueryCorporateActionsRequestProto', QueryCorporateActionsRequestProto, ObjectTypeProto.OBJECT_TYPE_QUERY_CORPORATE_ACTIONS_REQUEST],
+  ['fintekkers.requests.security.QueryCorporateActionsResponseProto', QueryCorporateActionsResponseProto, ObjectTypeProto.OBJECT_TYPE_QUERY_CORPORATE_ACTIONS_RESPONSE],
 ];
 
 const OWN_TYPES: ReadonlyMap<Function, ObjectTypeProto> = new Map(

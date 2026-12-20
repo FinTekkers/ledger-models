@@ -25,6 +25,9 @@ pub mod fintekkers {
             pub mod bond {
                 include!("fintekkers.models.security.bond.rs");
             }
+            pub mod corporate_action {
+                include!("fintekkers.models.security.corporate_action.rs");
+            }
             pub mod index {
                 include!("fintekkers.models.security.index.rs");
             }

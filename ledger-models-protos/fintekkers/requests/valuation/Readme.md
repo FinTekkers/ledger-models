@@ -27,7 +27,7 @@ a.k.a. mark-to-market.
 
 Price * Quantity
 
-For now, assume that stock splits will be applied to security reference data and positions.
+Splits are `SplitProto` records (LM-591, `docs/adr/split.md`). Positions restate lot quantity and per-share cost, so total cost is unchanged. Prices stay as traded: `ABSOLUTE`, `MARKET`/`CLOSE`, never split-adjusted. Split-adjusted and total-return series come only from `Valuation.RunPriceSeries`, served by `Security.GetPriceSeries`.
 
 #### CashSecurity
 

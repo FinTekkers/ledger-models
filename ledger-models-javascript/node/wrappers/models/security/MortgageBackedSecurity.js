@@ -26,9 +26,11 @@ Object.defineProperty(exports, "__esModule", { value: true });
 const BondSecurity_1 = __importStar(require("./BondSecurity"));
 const security_pb_1 = require("../../../fintekkers/models/security/security_pb");
 const agency_pb_1 = require("../../../fintekkers/models/security/bond/agency_pb");
+const mbs_program_pb_1 = require("../../../fintekkers/models/security/mbs_program_pb");
 const product_type_pb_1 = require("../../../fintekkers/models/security/product_type_pb");
 const decimal_1 = require("../utils/decimal");
 const object_types_1 = require("../../util/object-types");
+const mbs_program_1 = require("./mbs_program");
 /**
  * MBS-specific accessors layered on top of BondSecurity. Pool-level fields
  * (agency, WAC, WAM, pass-through rate, factors, balances, PSA) live in
@@ -52,6 +54,22 @@ class MortgageBackedSecurity extends BondSecurity_1.default {
     getAgency() {
         const ext = this.getMbsExtension();
         return ext ? ext.getAgency() : agency_pb_1.AgencyProto.AGENCY_UNKNOWN;
+    }
+    /**
+     * Agency MBS program (UMBS / FNMA / FHLMC_GOLD / GNMA_I / GNMA_II, LM-588);
+     * UNKNOWN_MBS_PROGRAM when unset. Never derived from the agency.
+     */
+    getProgram() {
+        const ext = this.getMbsExtension();
+        return ext ? ext.getProgram() : mbs_program_pb_1.MbsProgramProto.UNKNOWN_MBS_PROGRAM;
+    }
+    /**
+     * The program's payment delay, record-date rule and day count from
+     * hierarchy.json. Throws ModelValidationError when the program is unset,
+     * unknown or has no row; there is no agency fallback.
+     */
+    getProgramConvention() {
+        return (0, mbs_program_1.conventionForSecurity)(this.proto);
     }
     /** Weighted Average Coupon across underlying loans. */
     getWac() {

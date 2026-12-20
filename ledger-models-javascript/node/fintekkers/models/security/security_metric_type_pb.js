@@ -30,7 +30,12 @@ proto.fintekkers.models.security.SecurityMetricTypeProto = {
   SHARES_OUTSTANDING: 1,
   NAV_PER_SHARE: 2,
   TOTAL_NET_ASSETS: 3,
-  EXPENSE_RATIO: 4
+  EXPENSE_RATIO: 4,
+  POOL_FACTOR: 5,
+  POOL_WAC: 6,
+  POOL_WAM: 7,
+  POOL_WALA: 8,
+  POOL_CPR_1M: 9
 };
 
 goog.object.extend(exports, proto.fintekkers.models.security);

@@ -52,8 +52,9 @@ private static final long serialVersionUID = 0L;
   private fintekkers.models.security.SecurityProto security_;
   /**
    * <pre>
-   * The benchmark bond (must have fixed coupon, maturity_date, coupon_frequency,
-   * face_value, and coupon_rate populated).
+   * The benchmark security: a bill (TBILL, no coupon) as a zero point, or a
+   * fixed-coupon bond with maturity_date, coupon_frequency, face_value and
+   * coupon_rate populated. Both need maturity_date and face_value.
    * </pre>
    *
    * <code>.fintekkers.models.security.SecurityProto security = 1;</code>
@@ -65,8 +66,9 @@ private static final long serialVersionUID = 0L;
   }
   /**
    * <pre>
-   * The benchmark bond (must have fixed coupon, maturity_date, coupon_frequency,
-   * face_value, and coupon_rate populated).
+   * The benchmark security: a bill (TBILL, no coupon) as a zero point, or a
+   * fixed-coupon bond with maturity_date, coupon_frequency, face_value and
+   * coupon_rate populated. Both need maturity_date and face_value.
    * </pre>
    *
    * <code>.fintekkers.models.security.SecurityProto security = 1;</code>
@@ -78,8 +80,9 @@ private static final long serialVersionUID = 0L;
   }
   /**
    * <pre>
-   * The benchmark bond (must have fixed coupon, maturity_date, coupon_frequency,
-   * face_value, and coupon_rate populated).
+   * The benchmark security: a bill (TBILL, no coupon) as a zero point, or a
+   * fixed-coupon bond with maturity_date, coupon_frequency, face_value and
+   * coupon_rate populated. Both need maturity_date and face_value.
    * </pre>
    *
    * <code>.fintekkers.models.security.SecurityProto security = 1;</code>
@@ -509,8 +512,9 @@ private static final long serialVersionUID = 0L;
         fintekkers.models.security.SecurityProto, fintekkers.models.security.SecurityProto.Builder, fintekkers.models.security.SecurityProtoOrBuilder> securityBuilder_;
     /**
      * <pre>
-     * The benchmark bond (must have fixed coupon, maturity_date, coupon_frequency,
-     * face_value, and coupon_rate populated).
+     * The benchmark security: a bill (TBILL, no coupon) as a zero point, or a
+     * fixed-coupon bond with maturity_date, coupon_frequency, face_value and
+     * coupon_rate populated. Both need maturity_date and face_value.
      * </pre>
      *
      * <code>.fintekkers.models.security.SecurityProto security = 1;</code>
@@ -521,8 +525,9 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The benchmark bond (must have fixed coupon, maturity_date, coupon_frequency,
-     * face_value, and coupon_rate populated).
+     * The benchmark security: a bill (TBILL, no coupon) as a zero point, or a
+     * fixed-coupon bond with maturity_date, coupon_frequency, face_value and
+     * coupon_rate populated. Both need maturity_date and face_value.
      * </pre>
      *
      * <code>.fintekkers.models.security.SecurityProto security = 1;</code>
@@ -537,8 +542,9 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The benchmark bond (must have fixed coupon, maturity_date, coupon_frequency,
-     * face_value, and coupon_rate populated).
+     * The benchmark security: a bill (TBILL, no coupon) as a zero point, or a
+     * fixed-coupon bond with maturity_date, coupon_frequency, face_value and
+     * coupon_rate populated. Both need maturity_date and face_value.
      * </pre>
      *
      * <code>.fintekkers.models.security.SecurityProto security = 1;</code>
@@ -558,8 +564,9 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The benchmark bond (must have fixed coupon, maturity_date, coupon_frequency,
-     * face_value, and coupon_rate populated).
+     * The benchmark security: a bill (TBILL, no coupon) as a zero point, or a
+     * fixed-coupon bond with maturity_date, coupon_frequency, face_value and
+     * coupon_rate populated. Both need maturity_date and face_value.
      * </pre>
      *
      * <code>.fintekkers.models.security.SecurityProto security = 1;</code>
@@ -577,8 +584,9 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The benchmark bond (must have fixed coupon, maturity_date, coupon_frequency,
-     * face_value, and coupon_rate populated).
+     * The benchmark security: a bill (TBILL, no coupon) as a zero point, or a
+     * fixed-coupon bond with maturity_date, coupon_frequency, face_value and
+     * coupon_rate populated. Both need maturity_date and face_value.
      * </pre>
      *
      * <code>.fintekkers.models.security.SecurityProto security = 1;</code>
@@ -601,8 +609,9 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The benchmark bond (must have fixed coupon, maturity_date, coupon_frequency,
-     * face_value, and coupon_rate populated).
+     * The benchmark security: a bill (TBILL, no coupon) as a zero point, or a
+     * fixed-coupon bond with maturity_date, coupon_frequency, face_value and
+     * coupon_rate populated. Both need maturity_date and face_value.
      * </pre>
      *
      * <code>.fintekkers.models.security.SecurityProto security = 1;</code>
@@ -619,8 +628,9 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The benchmark bond (must have fixed coupon, maturity_date, coupon_frequency,
-     * face_value, and coupon_rate populated).
+     * The benchmark security: a bill (TBILL, no coupon) as a zero point, or a
+     * fixed-coupon bond with maturity_date, coupon_frequency, face_value and
+     * coupon_rate populated. Both need maturity_date and face_value.
      * </pre>
      *
      * <code>.fintekkers.models.security.SecurityProto security = 1;</code>
@@ -632,8 +642,9 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The benchmark bond (must have fixed coupon, maturity_date, coupon_frequency,
-     * face_value, and coupon_rate populated).
+     * The benchmark security: a bill (TBILL, no coupon) as a zero point, or a
+     * fixed-coupon bond with maturity_date, coupon_frequency, face_value and
+     * coupon_rate populated. Both need maturity_date and face_value.
      * </pre>
      *
      * <code>.fintekkers.models.security.SecurityProto security = 1;</code>
@@ -648,8 +659,9 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * The benchmark bond (must have fixed coupon, maturity_date, coupon_frequency,
-     * face_value, and coupon_rate populated).
+     * The benchmark security: a bill (TBILL, no coupon) as a zero point, or a
+     * fixed-coupon bond with maturity_date, coupon_frequency, face_value and
+     * coupon_rate populated. Both need maturity_date and face_value.
      * </pre>
      *
      * <code>.fintekkers.models.security.SecurityProto security = 1;</code>

@@ -324,6 +324,14 @@ class BuilderStampCoverageTest {
                         fintekkers.models.security.SecurityMetricTypeProto.TOTAL_NET_ASSETS, UUID.randomUUID(),
                         List.of(new common.models.security.metric.MetricSeries.MetricPoint(ISSUE, BigDecimal.TEN))));
 
+        // ---- Dividends and splits (LM-591): toProto stamps a copy of the wrapped proto.
+        fixture("common.models.security.corporateaction.Dividend#toProto()",
+                () -> common.models.security.corporateaction.Dividend.fromProto(
+                        fintekkers.models.security.corporate_action.DividendProto.getDefaultInstance()).toProto());
+        fixture("common.models.security.corporateaction.Split#toProto()",
+                () -> common.models.security.corporateaction.Split.fromProto(
+                        fintekkers.models.security.corporate_action.SplitProto.getDefaultInstance()).toProto());
+
         // ---- Exclusions, each by full signature
         exclude(MAIN_WILDCARD, "demo entry point, not a library builder");
         exclude("common.util.ObjectTypes#stamp(Builder,ObjectTypeProto)",
@@ -332,6 +340,8 @@ class BuilderStampCoverageTest {
                 "the stamping helper itself: stamps the caller's builder; ObjectTypeCoverageTest covers it");
 
         String accessor = "accessor of the wrapped proto; the constructor fixtures check what it returns";
+        exclude("common.models.security.corporateaction.Dividend#getSettlementCurrency()",
+                "accessor: returns the caller's settlement currency link as stored; builds nothing");
         exclude("common.models.security.Security#getProto()", accessor);
         exclude("common.models.security.Security#getSecurityProto()", accessor);
         exclude("common.models.portfolio.Portfolio#getProto()", accessor);

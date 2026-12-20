@@ -69,6 +69,42 @@
       "type": "fintekkers.models.security.SecurityProto"
     }
   ],
+  "models.security.corporate_action.Dividend": [
+    {
+      "bytes": "081212021801",
+      "type": "fintekkers.models.security.corporate_action.DividendProto"
+    }
+  ],
+  "models.security.corporate_action.Dividend.create": [
+    {
+      "bytes": "081212021801321a0a06088080bfd6061210416d65726963612f4e65775f596f726b52120a100000000000000000000000000000007c5a0708ea0f100b180772055a011960027a41080c120218012a120a1000000000000000000000000000000065321a0a06088080bfd6061210416d65726963612f4e65775f596f726b5a04436173686203555344800101",
+      "type": "fintekkers.models.security.corporate_action.DividendProto"
+    }
+  ],
+  "models.security.corporate_action.Dividend.to_proto": [
+    {
+      "bytes": "0812120218012a120a100000000000000000000000000000007d",
+      "type": "fintekkers.models.security.corporate_action.DividendProto"
+    }
+  ],
+  "models.security.corporate_action.Split": [
+    {
+      "bytes": "081312021801",
+      "type": "fintekkers.models.security.corporate_action.SplitProto"
+    }
+  ],
+  "models.security.corporate_action.Split.create": [
+    {
+      "bytes": "081312021801321a0a06088080bfd6061210416d65726963612f4e65775f596f726b52120a100000000000000000000000000000007e5a0708ea0f1006180a62035a01016a035a010a",
+      "type": "fintekkers.models.security.corporate_action.SplitProto"
+    }
+  ],
+  "models.security.corporate_action.Split.to_proto": [
+    {
+      "bytes": "0813120218012a120a100000000000000000000000000000007f",
+      "type": "fintekkers.models.security.corporate_action.SplitProto"
+    }
+  ],
   "models.security.floating_rate_note.FloatingRateNote": [
     {
       "bytes": "080c120218012a120a1000000000000000000000000000000066321a0a06088080bfd6061210416d65726963612f4e65775f596f726b620d555320476f7665726e6d656e746a41080c120218012a120a1000000000000000000000000000000065321a0a06088080bfd6061210416d65726963612f4e65775f596f726b5a04436173686203555344d202130803120218012a093931323832434a4c363003",

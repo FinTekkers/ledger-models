@@ -1,0 +1,24 @@
+{
+  "item": "LM-591",
+  "note": "Snapshot from main (34c5a9fb, after LM-588) before LM-591. lm591_undo swaps LM-591's equity split lines back, in the ADJUSTED_COST_BASIS block and the UNADJUSTED_COST_BASIS formula in measure.proto, and in the ADJUSTED_COST_BASIS model_assumptions line in the catalogs, and must give main's measure.proto and catalogs byte for byte (the hashes are of main's measure.proto, raw bytes, and of main's catalog, json.dumps(sort_keys=True, ensure_ascii=False) of the parsed file). Never edit an entry.",
+  "main_measure_proto_sha256": "44858ada8fa367bdf0a02e7db74970de3b95f82b0ed94ffe40b7f47f1af1008b",
+  "main_catalog_canonical_sha256": "b9a2d179c66e4d24914640857a42036f04fdc156eb5dbf1471dab3b0b1ff9723",
+  "proto_swaps": [
+    {
+      "before": "  //   Over time this may incorporate adjustments such as stock splits.\n",
+      "after": "  //   A split (LM-591, docs/adr/split.md) arrives already applied: the\n  //   input price is the per-share cost restated for the split. The measure\n  //   does no split maths.\n"
+    },
+    {
+      "before": "  //   Owner ruling, 29 Oct 2026. Reviewed when corporate actions land\n  //   (splits, return of capital, spin-offs), which change equity basis.\n",
+      "after": "  //   Owner ruling, 29 Oct 2026.\n  //   Splits (LM-591, docs/adr/split.md): a split restates lot quantity and\n  //   per-share cost; total cost is unchanged. Equity ADJUSTED_COST_BASIS\n  //   still equals UNADJUSTED_COST_BASIS across a split: both are the\n  //   restated per-share cost, and the measure does no split maths. Return\n  //   of capital and spin-offs are still open.\n"
+    }
+  ],
+  "catalog_swaps": [
+    {
+      "measure": "ADJUSTED_COST_BASIS",
+      "key": "model_assumptions",
+      "after": "Equities (COMMON_STOCK, PREFERRED_STOCK, ADR, ETF; LM-536): equal to UNADJUSTED_COST_BASIS, read from ValuationRequestProto.position_input; CostBasisInput and the elections are not read, and EquityInput has no cost-basis field. UNADJUSTED_COST_BASIS absent: the measure is absent, with a warning, never 0. Owner ruling, 29 Oct 2026. Splits (LM-591, docs/adr/split.md): a split restates lot quantity and per-share cost; total cost is unchanged. Equity ADJUSTED_COST_BASIS still equals UNADJUSTED_COST_BASIS across a split: both are the restated per-share cost, and the measure does no split maths. Return of capital and spin-offs are still open",
+      "before": "Equities (COMMON_STOCK, PREFERRED_STOCK, ADR, ETF; LM-536): equal to UNADJUSTED_COST_BASIS, read from ValuationRequestProto.position_input; CostBasisInput and the elections are not read, and EquityInput has no cost-basis field. UNADJUSTED_COST_BASIS absent: the measure is absent, with a warning, never 0. Owner ruling, 29 Oct 2026; reviewed when corporate actions land (splits, return of capital, spin-offs)"
+    }
+  ]
+}

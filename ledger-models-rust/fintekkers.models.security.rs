@@ -439,6 +439,58 @@ impl DayCountConventionProto {
         }
     }
 }
+/// The agency MBS program of a pass-through pool (LM-588), set on
+/// MbsExtensionProto.program. Each program has its own payment delay, record
+/// date rule and day count, read from the mbs_program_conventions section of
+/// hierarchy.json; no language hard-codes them. A program is not an agency:
+/// UMBS is issued by Fannie Mae or Freddie Mac, and GNMA I and GNMA II have
+/// different delays, so AgencyProto cannot pick the conventions. v1 covers
+/// pass-throughs only: no CMO, IO/PO or TBA values. See
+/// docs/adr/mbs_program_conventions.md.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum MbsProgramProto {
+    /// Not a program. Invalid on read: a typed input error, never a default.
+    UnknownMbsProgram = 0,
+    /// Uniform MBS, issued by Fannie Mae or Freddie Mac.
+    Umbs = 1,
+    /// Fannie Mae legacy pass-through.
+    Fnma = 2,
+    /// Freddie Mac Gold PC.
+    FhlmcGold = 3,
+    /// Ginnie Mae I.
+    GnmaI = 4,
+    /// Ginnie Mae II.
+    GnmaIi = 5,
+}
+impl MbsProgramProto {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            MbsProgramProto::UnknownMbsProgram => "UNKNOWN_MBS_PROGRAM",
+            MbsProgramProto::Umbs => "UMBS",
+            MbsProgramProto::Fnma => "FNMA",
+            MbsProgramProto::FhlmcGold => "FHLMC_GOLD",
+            MbsProgramProto::GnmaI => "GNMA_I",
+            MbsProgramProto::GnmaIi => "GNMA_II",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "UNKNOWN_MBS_PROGRAM" => Some(Self::UnknownMbsProgram),
+            "UMBS" => Some(Self::Umbs),
+            "FNMA" => Some(Self::Fnma),
+            "FHLMC_GOLD" => Some(Self::FhlmcGold),
+            "GNMA_I" => Some(Self::GnmaI),
+            "GNMA_II" => Some(Self::GnmaIi),
+            _ => None,
+        }
+    }
+}
 #[allow(clippy::derive_partial_eq_without_eq)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct SecurityProto {
@@ -703,6 +755,14 @@ pub struct MbsExtensionProto {
     /// Prepayment speed assumption (PSA model multiplier)
     #[prost(message, optional, tag = "9")]
     pub psa_speed: ::core::option::Option<super::util::DecimalValueProto>,
+    /// The agency MBS program of the pool (LM-588). It picks the payment delay,
+    /// record date and day count from hierarchy.json mbs_program_conventions.
+    /// Required: unset (UNKNOWN_MBS_PROGRAM) or a value with no table row is a
+    /// typed input error. agency is never a fallback: UMBS has two issuers, and
+    /// GNMA I and GNMA II have different delays. See
+    /// docs/adr/mbs_program_conventions.md.
+    #[prost(enumeration = "MbsProgramProto", tag = "10")]
+    pub program: i32,
 }
 /// Index security details (e.g. CPI-U, SOFR index, S&P 500).
 #[allow(clippy::derive_partial_eq_without_eq)]
@@ -958,6 +1018,25 @@ pub enum SecurityMetricTypeProto {
     /// series is sparse (one point per change) and GetLatest returns the ratio
     /// in force on the requested date.
     ExpenseRatio = 4,
+    /// Units: a fraction from 0 to 1 (0.8734 = 87.34% of original principal
+    /// remains), never a percentage. A month-start reading: the pool factor in
+    /// force on the first day of the pool month that contains observation_date.
+    PoolFactor = 5,
+    /// Units: a percentage a year (4.5 = 4.5%), not a fraction. Weighted-average
+    /// coupon of the pool's loans. A month-start reading, as POOL_FACTOR. Not the
+    /// same unit as MbsExtensionProto.wac, which is a fraction (0.045 = 4.5%).
+    PoolWac = 6,
+    /// Units: whole months. Weighted-average remaining maturity of the pool's
+    /// loans. A month-start reading, as POOL_FACTOR.
+    PoolWam = 7,
+    /// Units: whole months. Weighted-average loan age of the pool's loans. A
+    /// month-start reading, as POOL_FACTOR.
+    PoolWala = 8,
+    /// Units: a percentage a year (6.2 = 6.2% CPR), not a fraction. One-month
+    /// conditional prepayment rate, annualised. A month-start reading, as
+    /// POOL_FACTOR: the rate from the factor published for the pool month that
+    /// contains observation_date.
+    PoolCpr1m = 9,
 }
 impl SecurityMetricTypeProto {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -971,6 +1050,11 @@ impl SecurityMetricTypeProto {
             SecurityMetricTypeProto::NavPerShare => "NAV_PER_SHARE",
             SecurityMetricTypeProto::TotalNetAssets => "TOTAL_NET_ASSETS",
             SecurityMetricTypeProto::ExpenseRatio => "EXPENSE_RATIO",
+            SecurityMetricTypeProto::PoolFactor => "POOL_FACTOR",
+            SecurityMetricTypeProto::PoolWac => "POOL_WAC",
+            SecurityMetricTypeProto::PoolWam => "POOL_WAM",
+            SecurityMetricTypeProto::PoolWala => "POOL_WALA",
+            SecurityMetricTypeProto::PoolCpr1m => "POOL_CPR_1M",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -981,6 +1065,11 @@ impl SecurityMetricTypeProto {
             "NAV_PER_SHARE" => Some(Self::NavPerShare),
             "TOTAL_NET_ASSETS" => Some(Self::TotalNetAssets),
             "EXPENSE_RATIO" => Some(Self::ExpenseRatio),
+            "POOL_FACTOR" => Some(Self::PoolFactor),
+            "POOL_WAC" => Some(Self::PoolWac),
+            "POOL_WAM" => Some(Self::PoolWam),
+            "POOL_WALA" => Some(Self::PoolWala),
+            "POOL_CPR_1M" => Some(Self::PoolCpr1m),
             _ => None,
         }
     }

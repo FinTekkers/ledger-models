@@ -9,8 +9,9 @@ public interface SecurityCurvePointOrBuilder extends
 
   /**
    * <pre>
-   * The benchmark bond (must have fixed coupon, maturity_date, coupon_frequency,
-   * face_value, and coupon_rate populated).
+   * The benchmark security: a bill (TBILL, no coupon) as a zero point, or a
+   * fixed-coupon bond with maturity_date, coupon_frequency, face_value and
+   * coupon_rate populated. Both need maturity_date and face_value.
    * </pre>
    *
    * <code>.fintekkers.models.security.SecurityProto security = 1;</code>
@@ -19,8 +20,9 @@ public interface SecurityCurvePointOrBuilder extends
   boolean hasSecurity();
   /**
    * <pre>
-   * The benchmark bond (must have fixed coupon, maturity_date, coupon_frequency,
-   * face_value, and coupon_rate populated).
+   * The benchmark security: a bill (TBILL, no coupon) as a zero point, or a
+   * fixed-coupon bond with maturity_date, coupon_frequency, face_value and
+   * coupon_rate populated. Both need maturity_date and face_value.
    * </pre>
    *
    * <code>.fintekkers.models.security.SecurityProto security = 1;</code>
@@ -29,8 +31,9 @@ public interface SecurityCurvePointOrBuilder extends
   fintekkers.models.security.SecurityProto getSecurity();
   /**
    * <pre>
-   * The benchmark bond (must have fixed coupon, maturity_date, coupon_frequency,
-   * face_value, and coupon_rate populated).
+   * The benchmark security: a bill (TBILL, no coupon) as a zero point, or a
+   * fixed-coupon bond with maturity_date, coupon_frequency, face_value and
+   * coupon_rate populated. Both need maturity_date and face_value.
    * </pre>
    *
    * <code>.fintekkers.models.security.SecurityProto security = 1;</code>

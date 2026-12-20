@@ -210,7 +210,7 @@ public interface BondDetailsProtoOrBuilder extends
    *
    * <code>.fintekkers.models.util.LocalDateProto call_date = 10 [deprecated = true];</code>
    * @deprecated fintekkers.models.security.BondDetailsProto.call_date is deprecated.
-   *     See fintekkers/models/security/security.proto;l=176
+   *     See fintekkers/models/security/security.proto;l=177
    * @return Whether the callDate field is set.
    */
   @java.lang.Deprecated boolean hasCallDate();
@@ -230,7 +230,7 @@ public interface BondDetailsProtoOrBuilder extends
    *
    * <code>.fintekkers.models.util.LocalDateProto call_date = 10 [deprecated = true];</code>
    * @deprecated fintekkers.models.security.BondDetailsProto.call_date is deprecated.
-   *     See fintekkers/models/security/security.proto;l=176
+   *     See fintekkers/models/security/security.proto;l=177
    * @return The callDate.
    */
   @java.lang.Deprecated fintekkers.models.util.LocalDate.LocalDateProto getCallDate();

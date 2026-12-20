@@ -68,6 +68,55 @@ public enum SecurityMetricTypeProto
    * <code>EXPENSE_RATIO = 4;</code>
    */
   EXPENSE_RATIO(4),
+  /**
+   * <pre>
+   * Units: a fraction from 0 to 1 (0.8734 = 87.34% of original principal
+   * remains), never a percentage. A month-start reading: the pool factor in
+   * force on the first day of the pool month that contains observation_date.
+   * </pre>
+   *
+   * <code>POOL_FACTOR = 5;</code>
+   */
+  POOL_FACTOR(5),
+  /**
+   * <pre>
+   * Units: a percentage a year (4.5 = 4.5%), not a fraction. Weighted-average
+   * coupon of the pool's loans. A month-start reading, as POOL_FACTOR. Not the
+   * same unit as MbsExtensionProto.wac, which is a fraction (0.045 = 4.5%).
+   * </pre>
+   *
+   * <code>POOL_WAC = 6;</code>
+   */
+  POOL_WAC(6),
+  /**
+   * <pre>
+   * Units: whole months. Weighted-average remaining maturity of the pool's
+   * loans. A month-start reading, as POOL_FACTOR.
+   * </pre>
+   *
+   * <code>POOL_WAM = 7;</code>
+   */
+  POOL_WAM(7),
+  /**
+   * <pre>
+   * Units: whole months. Weighted-average loan age of the pool's loans. A
+   * month-start reading, as POOL_FACTOR.
+   * </pre>
+   *
+   * <code>POOL_WALA = 8;</code>
+   */
+  POOL_WALA(8),
+  /**
+   * <pre>
+   * Units: a percentage a year (6.2 = 6.2% CPR), not a fraction. One-month
+   * conditional prepayment rate, annualised. A month-start reading, as
+   * POOL_FACTOR: the rate from the factor published for the pool month that
+   * contains observation_date.
+   * </pre>
+   *
+   * <code>POOL_CPR_1M = 9;</code>
+   */
+  POOL_CPR_1M(9),
   UNRECOGNIZED(-1),
   ;
 
@@ -121,6 +170,55 @@ public enum SecurityMetricTypeProto
    * <code>EXPENSE_RATIO = 4;</code>
    */
   public static final int EXPENSE_RATIO_VALUE = 4;
+  /**
+   * <pre>
+   * Units: a fraction from 0 to 1 (0.8734 = 87.34% of original principal
+   * remains), never a percentage. A month-start reading: the pool factor in
+   * force on the first day of the pool month that contains observation_date.
+   * </pre>
+   *
+   * <code>POOL_FACTOR = 5;</code>
+   */
+  public static final int POOL_FACTOR_VALUE = 5;
+  /**
+   * <pre>
+   * Units: a percentage a year (4.5 = 4.5%), not a fraction. Weighted-average
+   * coupon of the pool's loans. A month-start reading, as POOL_FACTOR. Not the
+   * same unit as MbsExtensionProto.wac, which is a fraction (0.045 = 4.5%).
+   * </pre>
+   *
+   * <code>POOL_WAC = 6;</code>
+   */
+  public static final int POOL_WAC_VALUE = 6;
+  /**
+   * <pre>
+   * Units: whole months. Weighted-average remaining maturity of the pool's
+   * loans. A month-start reading, as POOL_FACTOR.
+   * </pre>
+   *
+   * <code>POOL_WAM = 7;</code>
+   */
+  public static final int POOL_WAM_VALUE = 7;
+  /**
+   * <pre>
+   * Units: whole months. Weighted-average loan age of the pool's loans. A
+   * month-start reading, as POOL_FACTOR.
+   * </pre>
+   *
+   * <code>POOL_WALA = 8;</code>
+   */
+  public static final int POOL_WALA_VALUE = 8;
+  /**
+   * <pre>
+   * Units: a percentage a year (6.2 = 6.2% CPR), not a fraction. One-month
+   * conditional prepayment rate, annualised. A month-start reading, as
+   * POOL_FACTOR: the rate from the factor published for the pool month that
+   * contains observation_date.
+   * </pre>
+   *
+   * <code>POOL_CPR_1M = 9;</code>
+   */
+  public static final int POOL_CPR_1M_VALUE = 9;
 
 
   public final int getNumber() {
@@ -152,6 +250,11 @@ public enum SecurityMetricTypeProto
       case 2: return NAV_PER_SHARE;
       case 3: return TOTAL_NET_ASSETS;
       case 4: return EXPENSE_RATIO;
+      case 5: return POOL_FACTOR;
+      case 6: return POOL_WAC;
+      case 7: return POOL_WAM;
+      case 8: return POOL_WALA;
+      case 9: return POOL_CPR_1M;
       default: return null;
     }
   }

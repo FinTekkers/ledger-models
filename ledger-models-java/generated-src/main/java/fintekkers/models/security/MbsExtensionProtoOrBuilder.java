@@ -217,4 +217,33 @@ public interface MbsExtensionProtoOrBuilder extends
    * <code>.fintekkers.models.util.DecimalValueProto psa_speed = 9;</code>
    */
   fintekkers.models.util.DecimalValue.DecimalValueProtoOrBuilder getPsaSpeedOrBuilder();
+
+  /**
+   * <pre>
+   * The agency MBS program of the pool (LM-588). It picks the payment delay,
+   * record date and day count from hierarchy.json mbs_program_conventions.
+   * Required: unset (UNKNOWN_MBS_PROGRAM) or a value with no table row is a
+   * typed input error. agency is never a fallback: UMBS has two issuers, and
+   * GNMA I and GNMA II have different delays. See
+   * docs/adr/mbs_program_conventions.md.
+   * </pre>
+   *
+   * <code>.fintekkers.models.security.MbsProgramProto program = 10;</code>
+   * @return The enum numeric value on the wire for program.
+   */
+  int getProgramValue();
+  /**
+   * <pre>
+   * The agency MBS program of the pool (LM-588). It picks the payment delay,
+   * record date and day count from hierarchy.json mbs_program_conventions.
+   * Required: unset (UNKNOWN_MBS_PROGRAM) or a value with no table row is a
+   * typed input error. agency is never a fallback: UMBS has two issuers, and
+   * GNMA I and GNMA II have different delays. See
+   * docs/adr/mbs_program_conventions.md.
+   * </pre>
+   *
+   * <code>.fintekkers.models.security.MbsProgramProto program = 10;</code>
+   * @return The program.
+   */
+  fintekkers.models.security.MbsProgramProto getProgram();
 }

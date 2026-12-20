@@ -98,6 +98,13 @@ public final class ObjectTypes {
         own(fintekkers.requests.security_metric.GetLatestSecurityMetricResponseProto.getDescriptor(), ObjectTypeProto.OBJECT_TYPE_GET_LATEST_SECURITY_METRIC_RESPONSE);
         own(fintekkers.requests.security_metric.SearchSecurityMetricRequestProto.getDescriptor(), ObjectTypeProto.OBJECT_TYPE_SEARCH_SECURITY_METRIC_REQUEST);
         own(fintekkers.requests.security_metric.SearchSecurityMetricResponseProto.getDescriptor(), ObjectTypeProto.OBJECT_TYPE_SEARCH_SECURITY_METRIC_RESPONSE);
+        // LM-591: dividends, splits and the corporate-action requests.
+        own(fintekkers.models.security.corporate_action.DividendProto.getDescriptor(), ObjectTypeProto.OBJECT_TYPE_DIVIDEND);
+        own(fintekkers.models.security.corporate_action.SplitProto.getDescriptor(), ObjectTypeProto.OBJECT_TYPE_SPLIT);
+        own(fintekkers.requests.security.CreateCorporateActionsRequestProto.getDescriptor(), ObjectTypeProto.OBJECT_TYPE_CREATE_CORPORATE_ACTIONS_REQUEST);
+        own(fintekkers.requests.security.CreateCorporateActionsResponseProto.getDescriptor(), ObjectTypeProto.OBJECT_TYPE_CREATE_CORPORATE_ACTIONS_RESPONSE);
+        own(fintekkers.requests.security.QueryCorporateActionsRequestProto.getDescriptor(), ObjectTypeProto.OBJECT_TYPE_QUERY_CORPORATE_ACTIONS_REQUEST);
+        own(fintekkers.requests.security.QueryCorporateActionsResponseProto.getDescriptor(), ObjectTypeProto.OBJECT_TYPE_QUERY_CORPORATE_ACTIONS_RESPONSE);
     }
 
     private static void own(Descriptor d, ObjectTypeProto type) {

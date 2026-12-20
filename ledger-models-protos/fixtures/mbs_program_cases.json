@@ -1,0 +1,13 @@
+{
+  "item": "LM-588",
+  "note": "Golden cases for hierarchy.json mbs_program_conventions (docs/adr/mbs_program_conventions.md), one row per MbsProgramProto value except UNKNOWN_MBS_PROGRAM. Java MbsPrograms, Python mbs_program, Rust mbs_program and JS mbs_program must read exactly these from the shipped table. Expected values come from the LM-588 success metric and the agency payment days below, never from the code under test.",
+  "rule": "payment_delay_days is the stated delay: days from the first day of the pool month to the payment date, counting that first day as day 1, so payment falls on day (delay - 30) of the next month (55 -> the 25th, 50 -> the 20th, 45 -> the 15th). record_date_rule LAST_BUSINESS_DAY_PRIOR_MONTH: the holder of record is fixed at the close of the last business day of the month before the payment month. day_count THIRTY_360_US for every program.",
+  "open_point": "The record-date rule is the LM-588 metric's wording. Some agency documents define the record date as the last calendar day of that month; this fixture was not re-checked against agency documents when it was written. A correction is one record_date_rule value per row here and in hierarchy.json, plus the loader's whitelist.",
+  "cases": [
+    {"program": "UMBS",       "payment_delay_days": 55, "payment_day_of_month": 25, "record_date_rule": "LAST_BUSINESS_DAY_PRIOR_MONTH", "day_count": "THIRTY_360_US", "source": "Fannie Mae / Freddie Mac UMBS: pays on the 25th, 55-day stated delay"},
+    {"program": "FNMA",       "payment_delay_days": 55, "payment_day_of_month": 25, "record_date_rule": "LAST_BUSINESS_DAY_PRIOR_MONTH", "day_count": "THIRTY_360_US", "source": "Fannie Mae MBS: pays on the 25th, 55-day stated delay"},
+    {"program": "FHLMC_GOLD", "payment_delay_days": 45, "payment_day_of_month": 15, "record_date_rule": "LAST_BUSINESS_DAY_PRIOR_MONTH", "day_count": "THIRTY_360_US", "source": "Freddie Mac Gold PC: pays on the 15th, 45-day stated delay"},
+    {"program": "GNMA_I",     "payment_delay_days": 45, "payment_day_of_month": 15, "record_date_rule": "LAST_BUSINESS_DAY_PRIOR_MONTH", "day_count": "THIRTY_360_US", "source": "Ginnie Mae I: pays on the 15th, 45-day stated delay"},
+    {"program": "GNMA_II",    "payment_delay_days": 50, "payment_day_of_month": 20, "record_date_rule": "LAST_BUSINESS_DAY_PRIOR_MONTH", "day_count": "THIRTY_360_US", "source": "Ginnie Mae II: pays on the 20th, 50-day stated delay"}
+  ]
+}

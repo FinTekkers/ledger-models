@@ -9,6 +9,7 @@ from typing import Set
 
 import lm540_undo
 import lm551_undo
+import lm584_undo
 import lm585_undo
 import pytest
 
@@ -114,6 +115,7 @@ LM536_ACB_LEAVES = ("TBILL", "STRIPS", "COMMON_STOCK", "PREFERRED_STOCK", "ADR",
 LM540_ADDED = {name for _, name in lm540_undo.added_values(".fintekkers.models.position.MeasureProto")}
 LM551_ADDED = {name for _, name in lm551_undo.added_values(".fintekkers.models.position.MeasureProto")}
 LM585_ADDED = {lm585_undo.NAME}
+LM584_ADDED = {name for _, name in lm584_undo.added_values(".fintekkers.models.position.MeasureProto")}
 
 
 def test_pre_lm529_answers_are_unchanged():
@@ -121,9 +123,9 @@ def test_pre_lm529_answers_are_unchanged():
     assert len(snapshot) == 28 and "AGENCY" not in snapshot
     for product, row in snapshot.items():
         # LM-540 adds TAX_PROFIT_LOSS, LM-551 YIELD_TO_WORST and
-        # YIELD_TO_NEXT_CALL, and LM-585 REALIZED_PROFIT_LOSS after the
-        # snapshot; tested below.
-        assert set(row) == set(MeasureProto.keys()) - LM540_ADDED - LM551_ADDED - LM585_ADDED, product
+        # YIELD_TO_NEXT_CALL, LM-585 REALIZED_PROFIT_LOSS, and LM-584 Z_SPREAD,
+        # G_SPREAD and CS01 after the snapshot; tested below.
+        assert set(row) == set(MeasureProto.keys()) - LM540_ADDED - LM551_ADDED - LM585_ADDED - LM584_ADDED, product
         for name, expected in row.items():
             if name == "ADJUSTED_COST_BASIS" and product in LM536_ACB_LEAVES:
                 continue
@@ -250,3 +252,35 @@ def test_realized_profit_loss_not_implemented_where_profit_loss_applies():
         else:
             assert actual is MeasureSupport.NOT_APPLICABLE, name
     assert not_implemented
+
+
+# ---------- LM-584: Z_SPREAD (36), G_SPREAD (37) and CS01 (38) ----------
+
+CREDIT_SPREADS = {"Z_SPREAD": 36, "G_SPREAD": 37, "CS01": 38}
+CREDIT_SPREAD_LEAVES = ["CORP_BOND", "MUNI_BOND", "AGENCY"]
+UNSUPPORTED_IN_V1 = ("CONVERTIBLE_BOND", "COCO")
+
+
+@pytest.mark.parametrize("name, number", CREDIT_SPREADS.items())
+def test_credit_spreads_skip_convertibles_and_cocos(name, number):
+    """LM-584 metric 3: the catalog entry covers neither CONVERTIBLE_BOND nor
+    COCO through the hierarchy parent chain. Each lineage holds CREDIT_BOND
+    and BOND, so applies_to: ["CREDIT_BOND"] would fail here."""
+    (entry,) = [m for m in _read("catalog/measures.json")["measures"] if m["name"] == name]
+    assert entry["enum_value"] == number
+    for leaf in UNSUPPORTED_IN_V1:
+        chain = _lineage(leaf)
+        assert {leaf, "CREDIT_BOND", "BOND"} <= chain, leaf
+        assert not set(entry["applies_to"]) & chain, (name, leaf)
+
+
+@pytest.mark.parametrize("name, number", CREDIT_SPREADS.items())
+def test_credit_spreads_not_implemented_on_the_three_leaves(name, number):
+    """LM-584: listed for CORP_BOND, MUNI_BOND and AGENCY with implemented
+    false, so measure_support answers NOT_IMPLEMENTED there and
+    NOT_APPLICABLE on every other leaf."""
+    assert MeasureProto.Value(name) == number
+    for leaf in _leaves():
+        actual = measure_support(number, ProductTypeProto.Value(leaf))
+        expected = MeasureSupport.NOT_IMPLEMENTED if leaf in CREDIT_SPREAD_LEAVES else MeasureSupport.NOT_APPLICABLE
+        assert actual is expected, (name, leaf)

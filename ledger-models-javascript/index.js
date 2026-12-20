@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.closeWarning = exports.selectClose = exports.latest = exports.matchesSources = exports.measureSupportReason = exports.measureSupport = exports.REASON_NOT_APPLICABLE = exports.REASON_NOT_IMPLEMENTED = exports.MeasureSupport = exports.CallScheduleEntry = exports.CallScheduleEntryProto = exports.CallTypeProto = exports.icmaYearFraction = exports.icmaPeriodFraction = exports.yearFraction = exports.dayCount = exports.resolveDayCount = exports.defaultDayCountFor = exports.shippedDefaultDayCounts = exports.parseDefaultDayCount = exports.DefaultDayCounts = exports.DayCountConventionProto = exports.ServiceUnavailable = exports.SecurityMetricServiceError = exports.InvalidMetricPoints = exports.UnknownMetric = exports.MissingSecurityId = exports.SecurityMetricInputError = exports.RECORD_CHUNK_SIZE = exports.MetricPoint = exports.MetricSeries = exports.MetricResult = exports.getSecurityMetricService = exports.setSecurityMetricFetcher = exports.SecurityMetricService = void 0;
+exports.closeWarning = exports.selectClose = exports.latest = exports.matchesSources = exports.measureSupportReason = exports.measureSupport = exports.REASON_NOT_APPLICABLE = exports.REASON_NOT_IMPLEMENTED = exports.MeasureSupport = exports.CallScheduleEntry = exports.CallScheduleEntryProto = exports.CallTypeProto = exports.Split = exports.Dividend = exports.SplitProto = exports.DividendTypeProto = exports.DividendProto = exports.conventionForSecurity = exports.conventionFor = exports.shippedMbsProgramConventions = exports.parseMbsProgramConventions = exports.RECORD_DATE_RULES = exports.MbsProgramProto = exports.SecurityMetricTypeProto = exports.icmaYearFraction = exports.icmaPeriodFraction = exports.yearFraction = exports.dayCount = exports.resolveDayCount = exports.defaultDayCountFor = exports.shippedDefaultDayCounts = exports.parseDefaultDayCount = exports.DefaultDayCounts = exports.DayCountConventionProto = exports.ServiceUnavailable = exports.SecurityMetricServiceError = exports.InvalidMetricPoints = exports.UnknownMetric = exports.MissingSecurityId = exports.SecurityMetricInputError = exports.RECORD_CHUNK_SIZE = exports.MetricPoint = exports.MetricSeries = exports.MetricResult = exports.getSecurityMetricService = exports.setSecurityMetricFetcher = exports.SecurityMetricService = void 0;
 console.log('Done');
 // Security metrics (LM-485).
 var SecurityMetricService_1 = require("./node/wrappers/services/security-metric-service/SecurityMetricService");
@@ -31,6 +31,26 @@ Object.defineProperty(exports, "dayCount", { enumerable: true, get: function () 
 Object.defineProperty(exports, "yearFraction", { enumerable: true, get: function () { return day_count_1.yearFraction; } });
 Object.defineProperty(exports, "icmaPeriodFraction", { enumerable: true, get: function () { return day_count_1.icmaPeriodFraction; } });
 Object.defineProperty(exports, "icmaYearFraction", { enumerable: true, get: function () { return day_count_1.icmaYearFraction; } });
+// MBS pool-month metrics and program conventions (LM-588).
+var security_metric_type_pb_1 = require("./node/fintekkers/models/security/security_metric_type_pb");
+Object.defineProperty(exports, "SecurityMetricTypeProto", { enumerable: true, get: function () { return security_metric_type_pb_1.SecurityMetricTypeProto; } });
+var mbs_program_pb_1 = require("./node/fintekkers/models/security/mbs_program_pb");
+Object.defineProperty(exports, "MbsProgramProto", { enumerable: true, get: function () { return mbs_program_pb_1.MbsProgramProto; } });
+var mbs_program_1 = require("./node/wrappers/models/security/mbs_program");
+Object.defineProperty(exports, "RECORD_DATE_RULES", { enumerable: true, get: function () { return mbs_program_1.RECORD_DATE_RULES; } });
+Object.defineProperty(exports, "parseMbsProgramConventions", { enumerable: true, get: function () { return mbs_program_1.parseMbsProgramConventions; } });
+Object.defineProperty(exports, "shippedMbsProgramConventions", { enumerable: true, get: function () { return mbs_program_1.shippedMbsProgramConventions; } });
+Object.defineProperty(exports, "conventionFor", { enumerable: true, get: function () { return mbs_program_1.conventionFor; } });
+Object.defineProperty(exports, "conventionForSecurity", { enumerable: true, get: function () { return mbs_program_1.conventionForSecurity; } });
+// Dividends and splits (LM-591).
+var dividend_pb_1 = require("./node/fintekkers/models/security/corporate_action/dividend_pb");
+Object.defineProperty(exports, "DividendProto", { enumerable: true, get: function () { return dividend_pb_1.DividendProto; } });
+Object.defineProperty(exports, "DividendTypeProto", { enumerable: true, get: function () { return dividend_pb_1.DividendTypeProto; } });
+var split_pb_1 = require("./node/fintekkers/models/security/corporate_action/split_pb");
+Object.defineProperty(exports, "SplitProto", { enumerable: true, get: function () { return split_pb_1.SplitProto; } });
+var corporate_action_1 = require("./node/wrappers/models/security/corporate_action");
+Object.defineProperty(exports, "Dividend", { enumerable: true, get: function () { return corporate_action_1.Dividend; } });
+Object.defineProperty(exports, "Split", { enumerable: true, get: function () { return corporate_action_1.Split; } });
 // Bond call schedules (LM-550).
 var call_schedule_pb_1 = require("./node/fintekkers/models/security/bond/call_schedule_pb");
 Object.defineProperty(exports, "CallTypeProto", { enumerable: true, get: function () { return call_schedule_pb_1.CallTypeProto; } });

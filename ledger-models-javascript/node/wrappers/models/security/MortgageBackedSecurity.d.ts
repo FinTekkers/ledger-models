@@ -1,7 +1,9 @@
 import BondSecurity, { type BondPricerInputs } from './BondSecurity';
 import { SecurityProto } from '../../../fintekkers/models/security/security_pb';
 import { AgencyProto } from '../../../fintekkers/models/security/bond/agency_pb';
+import { MbsProgramProto } from '../../../fintekkers/models/security/mbs_program_pb';
 import type { Decimal } from 'decimal.js';
+import { type MbsProgramConvention } from './mbs_program';
 /**
  * MBS-specific accessors layered on top of BondSecurity. Pool-level fields
  * (agency, WAC, WAM, pass-through rate, factors, balances, PSA) live in
@@ -15,6 +17,17 @@ declare class MortgageBackedSecurity extends BondSecurity {
     getPoolNumber(): string;
     /** Issuing agency (FNMA / FHLMC / GNMA). */
     getAgency(): AgencyProto;
+    /**
+     * Agency MBS program (UMBS / FNMA / FHLMC_GOLD / GNMA_I / GNMA_II, LM-588);
+     * UNKNOWN_MBS_PROGRAM when unset. Never derived from the agency.
+     */
+    getProgram(): MbsProgramProto;
+    /**
+     * The program's payment delay, record-date rule and day count from
+     * hierarchy.json. Throws ModelValidationError when the program is unset,
+     * unknown or has no row; there is no agency fallback.
+     */
+    getProgramConvention(): MbsProgramConvention;
     /** Weighted Average Coupon across underlying loans. */
     getWac(): Decimal | null;
     /** Weighted Average Maturity, in months. */

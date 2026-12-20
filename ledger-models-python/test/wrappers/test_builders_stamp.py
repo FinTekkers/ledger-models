@@ -96,6 +96,9 @@ from fintekkers.wrappers.models.security.product_inputs import for_security
 from fintekkers.wrappers.models.security.security import Security
 from fintekkers.wrappers.models.security.security_identifier import Identifier
 from fintekkers.wrappers.models.security import security_metric
+from fintekkers.wrappers.models.security.corporate_action import Dividend, Split
+from fintekkers.models.security.corporate_action.dividend_pb2 import REGULAR, DividendProto
+from fintekkers.models.security.corporate_action.split_pb2 import SplitProto
 from fintekkers.wrappers.models.security.tenor import Tenor
 from fintekkers.wrappers.models.security import treasury_frn_fixings
 from fintekkers.wrappers.models.security.tips_bond import TIPSBond
@@ -496,6 +499,15 @@ BUILDERS = {
     # Takes only message filter values: it packs every value into an Any.
     "requests.transaction.QueryTransactionRequest.create_query_request": lambda: (
         QueryTransactionRequest.create_query_request({FieldProto.ID: _uuid(106)})),
+    # LM-591: settlement_currency is the caller's.
+    "models.security.corporate_action.Dividend": lambda: Dividend(stamp_own(DividendProto())).proto,
+    "models.security.corporate_action.Dividend.create": lambda: Dividend.create(
+        UUID(int=124), date(2026, 11, 7), Decimal("0.25"), _cash(), REGULAR, as_of=_timestamp()).proto,
+    "models.security.corporate_action.Dividend.to_proto": lambda: Dividend(DividendProto(uuid=_uuid(125))).to_proto(),
+    "models.security.corporate_action.Split": lambda: Split(stamp_own(SplitProto())).proto,
+    "models.security.corporate_action.Split.create": lambda: Split.create(
+        UUID(int=126), date(2026, 6, 10), Decimal(1), Decimal(10), as_of=_timestamp()).proto,
+    "models.security.corporate_action.Split.to_proto": lambda: Split(SplitProto(uuid=_uuid(127))).to_proto(),
 }
 
 _PRODUCT_HIERARCHY_LOOKUPS = (
@@ -571,6 +583,10 @@ NOT_BUILDERS = {
     "models.security.day_count.year_fraction": "date arithmetic; returns a float",
     "models.security.day_count.icma_period_fraction": "date arithmetic; returns a float",
     "models.security.day_count.icma_year_fraction": "date arithmetic; returns a float",
+    "models.security.mbs_program.MbsProgramConvention": "parsed registry row; holds an int, a str and a DayCountConventionProto value, not messages",
+    "models.security.mbs_program.parse_mbs_program_conventions": "registry parser; returns a mapping of MbsProgramConvention",
+    "models.security.mbs_program.convention_for": "registry lookup; returns an MbsProgramConvention",
+    "models.security.mbs_program.convention_for_security": "reads a SecurityProto; returns an MbsProgramConvention",
     "models.security.call_schedule.CallScheduleEntry": "frozen value of dates and decimals, not a message (LM-550)",
     "models.security.call_schedule.CallScheduleEntry.to_proto": "builds a CallScheduleEntryProto, which has no object_type to stamp",
     "models.security.call_schedule.CallScheduleEntry.from_proto": "reads a CallScheduleEntryProto; returns a CallScheduleEntry",

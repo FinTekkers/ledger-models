@@ -40,6 +40,24 @@ export {
   icmaYearFraction,
 } from './node/wrappers/models/security/day_count';
 
+// MBS pool-month metrics and program conventions (LM-588).
+export { SecurityMetricTypeProto } from './node/fintekkers/models/security/security_metric_type_pb';
+export { MbsProgramProto } from './node/fintekkers/models/security/mbs_program_pb';
+export {
+  RECORD_DATE_RULES,
+  parseMbsProgramConventions,
+  shippedMbsProgramConventions,
+  conventionFor,
+  conventionForSecurity,
+} from './node/wrappers/models/security/mbs_program';
+export type { MbsProgramConvention } from './node/wrappers/models/security/mbs_program';
+
+// Dividends and splits (LM-591).
+export { DividendProto, DividendTypeProto } from './node/fintekkers/models/security/corporate_action/dividend_pb';
+export { SplitProto } from './node/fintekkers/models/security/corporate_action/split_pb';
+export { Dividend, Split } from './node/wrappers/models/security/corporate_action';
+export type { DividendArgs, SplitArgs } from './node/wrappers/models/security/corporate_action';
+
 // Bond call schedules (LM-550).
 export { CallTypeProto, CallScheduleEntryProto } from './node/fintekkers/models/security/bond/call_schedule_pb';
 export { CallScheduleEntry } from './node/wrappers/models/security/call_schedule';
