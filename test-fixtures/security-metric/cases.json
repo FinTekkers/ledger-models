@@ -4,7 +4,8 @@
     "Dates are ISO yyyy-mm-dd; values are decimal strings. A point is [date, value].",
     "latest: 'series' is the points of the GetLatest series for the security, or null when the response has no series for it. 'expected' is null when the result is absent (never 0).",
     "merge: 'chunks' are the points of consecutive Search messages. 'expected' is the joined series, or 'error' names a date the error message contains.",
-    "record: 'points' is the caller's input (null value = missing). 'expectedChunks' lists the dates of each CreateOrUpdate request, in order; 'expectedValues' the wire values in order. 'violations' lists every rejected point: date (null for the whole input) and reason."
+    "record: 'points' is the caller's input (null value = missing). 'expectedChunks' lists the dates of each CreateOrUpdate request, in order; 'expectedValues' the wire values in order. 'violations' lists every rejected point: date (null for the whole input) and reason.",
+    "LM-593: a POOL_* metric (a month-start reading in its proto comment) only takes points dated the 1st of a month. That check runs first for each point and never skips the others."
   ],
   "latest": [
     {
@@ -154,6 +155,46 @@
       "chunkSize": 5000,
       "points": [],
       "violations": [{"date": null, "reason": "no points"}]
+    },
+    {
+      "name": "pool_mid_month_is_rejected",
+      "metric": "POOL_FACTOR",
+      "chunkSize": 5000,
+      "points": [["2026-03-15", "0.85"]],
+      "violations": [{"date": "2026-03-15", "reason": "observation_date not the 1st of a month"}]
+    },
+    {
+      "name": "pool_month_start_is_accepted",
+      "metric": "POOL_FACTOR",
+      "chunkSize": 5000,
+      "points": [["2026-03-01", "0.85"]],
+      "expectedChunks": [["2026-03-01"]],
+      "expectedValues": ["0.85"]
+    },
+    {
+      "name": "non_pool_mid_month_is_accepted",
+      "metric": "NAV_PER_SHARE",
+      "chunkSize": 5000,
+      "points": [["2026-03-15", "512.34"]],
+      "expectedChunks": [["2026-03-15"]],
+      "expectedValues": ["512.34"]
+    },
+    {
+      "name": "pool_month_start_missing_value_is_rejected",
+      "metric": "POOL_FACTOR",
+      "chunkSize": 5000,
+      "points": [["2026-03-01", null]],
+      "violations": [{"date": "2026-03-01", "reason": "missing value"}]
+    },
+    {
+      "name": "pool_mid_month_missing_value_lists_both",
+      "metric": "POOL_FACTOR",
+      "chunkSize": 5000,
+      "points": [["2026-03-15", null]],
+      "violations": [
+        {"date": "2026-03-15", "reason": "observation_date not the 1st of a month"},
+        {"date": "2026-03-15", "reason": "missing value"}
+      ]
     }
   ]
 }

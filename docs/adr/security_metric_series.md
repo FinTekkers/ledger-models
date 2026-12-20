@@ -168,14 +168,37 @@ forms.
   of order or repeated across chunks is a service error naming the date.
 - **`record`** takes native dates and decimals (a map, or a list of pairs).
   Before any call it rejects, listing **every** bad point with its date: no
-  points, a missing value, a fractional `SHARES_OUTSTANDING` and a duplicate
-  date. A whole share count with zero fraction digits (`15204137000.00`) is
+  points, a POOL_* point not dated the 1st of a month, a missing value, a
+  fractional `SHARES_OUTSTANDING` and a duplicate date. A whole share count with zero fraction digits (`15204137000.00`) is
   accepted and sent at scale 0, as the proto comment requires: JS decimals
   carry no scale, so only this rule reads the same in every language. Points
   are sorted and sent in chunks of `RECORD_CHUNK_SIZE` = 5000, one
   CreateOrUpdate per chunk; `record` returns the **last** chunk's `as_of`.
   If a later chunk fails, the error says how many points were already
   stored; sending them again is safe, since the same value is a no-op.
+
+### POOL_* points are dated the 1st of a month (LM-593)
+
+The POOL_* metrics (`POOL_FACTOR`, `POOL_WAC`, `POOL_WAM`, `POOL_WALA`,
+`POOL_CPR_1M`, added by LM-588) are month-start readings: their proto
+comments say a series has one point per pool month, dated the first of the
+month. `validate_record` enforces it in every language. A POOL_* point whose
+`observation_date` is not the 1st is a violation with that date and the reason
+`observation_date not the 1st of a month`, so the message names the date. The
+check reads the calendar date as given, with no timezone conversion (a JS
+`Date` is read by its local date parts, a Python `datetime` by its own
+`.date()`).
+
+- `is_pool_metric` (`isPoolMetric` in Java and JS) is an explicit list, not a
+  `POOL_` name match. Each language's core test reads
+  `security_metric_type.proto` and checks the list equals the values whose own
+  comment says "A month-start reading", so a new pool value fails the test
+  until the list is updated.
+- The check runs first for each point and never skips the others: a
+  mid-month pool point with no value has two violations. Every other metric's
+  rules and messages are unchanged.
+- JS's metric list now includes the POOL_* values, so `record` takes them as
+  the other languages already did.
 
 ### Errors
 

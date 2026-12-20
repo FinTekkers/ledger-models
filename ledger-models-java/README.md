@@ -33,7 +33,8 @@ SecurityMetric service. `Security.getMetric` and the shortcuts (`sharesOutstandi
 `PRICE`'s variables and port because price-service serves it.
 
 A missing value is `null`, never 0. Bad input (no UUID, an unknown metric, fractional share
-counts, duplicate dates) throws a `SecurityMetricException` before any call. Service failures
+counts, duplicate dates, a POOL_* point not dated the 1st of a month) throws a
+`SecurityMetricException` before any call. Service failures
 throw a `SecurityMetricServiceException` naming `host:port` and the gRPC status;
 `ServiceUnavailable` when the service cannot be reached. `record` sends at most 5000 points
 per call and returns the as-of time the service stamped. Tests can replace the gRPC calls with

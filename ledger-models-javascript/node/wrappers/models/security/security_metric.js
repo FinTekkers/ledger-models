@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.buildCreate = exports.pointToProto = exports.chunkRecord = exports.validateRecord = exports.mergeChunks = exports.buildSearch = exports.mapLatest = exports.buildGetLatest = exports.toSecurityId = exports.checkMetric = exports.metricName = exports.MetricSeries = exports.MetricResult = exports.MetricPoint = exports.toLocalDate = exports.isoDate = exports.ServiceUnavailable = exports.SecurityMetricServiceError = exports.InvalidMetricPoints = exports.UnknownMetric = exports.MissingSecurityId = exports.SecurityMetricInputError = exports.RECORD_CHUNK_SIZE = void 0;
+exports.buildCreate = exports.pointToProto = exports.chunkRecord = exports.validateRecord = exports.mergeChunks = exports.buildSearch = exports.mapLatest = exports.buildGetLatest = exports.toSecurityId = exports.checkMetric = exports.metricName = exports.isPoolMetric = exports.NOT_MONTH_START = exports.MetricSeries = exports.MetricResult = exports.MetricPoint = exports.toLocalDate = exports.isoDate = exports.ServiceUnavailable = exports.SecurityMetricServiceError = exports.InvalidMetricPoints = exports.UnknownMetric = exports.MissingSecurityId = exports.SecurityMetricInputError = exports.RECORD_CHUNK_SIZE = void 0;
 /**
  * Security metrics (LM-485): the pure rules behind `SecurityMetricService`
  * and `Security.getMetric`. No I/O here: request builders, response mapping,
@@ -172,7 +172,31 @@ const KNOWN_METRICS = [
     security_metric_type_pb_1.SecurityMetricTypeProto.NAV_PER_SHARE,
     security_metric_type_pb_1.SecurityMetricTypeProto.TOTAL_NET_ASSETS,
     security_metric_type_pb_1.SecurityMetricTypeProto.EXPENSE_RATIO,
+    security_metric_type_pb_1.SecurityMetricTypeProto.POOL_FACTOR,
+    security_metric_type_pb_1.SecurityMetricTypeProto.POOL_WAC,
+    security_metric_type_pb_1.SecurityMetricTypeProto.POOL_WAM,
+    security_metric_type_pb_1.SecurityMetricTypeProto.POOL_WALA,
+    security_metric_type_pb_1.SecurityMetricTypeProto.POOL_CPR_1M,
 ];
+/** The POOL_* metrics: the values whose proto comment makes them a month-start reading (LM-588). */
+const POOL_METRICS = [
+    security_metric_type_pb_1.SecurityMetricTypeProto.POOL_FACTOR,
+    security_metric_type_pb_1.SecurityMetricTypeProto.POOL_WAC,
+    security_metric_type_pb_1.SecurityMetricTypeProto.POOL_WAM,
+    security_metric_type_pb_1.SecurityMetricTypeProto.POOL_WALA,
+    security_metric_type_pb_1.SecurityMetricTypeProto.POOL_CPR_1M,
+];
+/** The violation reason for a POOL_* point not dated the 1st of a month (LM-593). */
+exports.NOT_MONTH_START = 'observation_date not the 1st of a month';
+/**
+ * True for a POOL_* metric, a month-start reading whose points are dated the
+ * 1st of a month; false for any other value, including UNKNOWN_SECURITY_METRIC
+ * and numbers that are not a metric.
+ */
+function isPoolMetric(metric) {
+    return POOL_METRICS.includes(metric);
+}
+exports.isPoolMetric = isPoolMetric;
 /** The enum name of `metric`, e.g. `SHARES_OUTSTANDING`, or its number when it has none. */
 function metricName(metric) {
     const name = Object.keys(security_metric_type_pb_1.SecurityMetricTypeProto)
@@ -346,10 +370,12 @@ function pairsOf(points) {
 }
 /**
  * Checks points before anything is sent. Every bad point is listed, in input
- * order, in one `InvalidMetricPoints`: `no points` (empty input), `missing
+ * order, in one `InvalidMetricPoints`: `no points` (empty input),
+ * `observation_date not the 1st of a month` (a POOL_* metric), `missing
  * value`, `not a decimal`, `fractional share count` (SHARES_OUTSTANDING
  * values must be whole; `100.00` is accepted as 100) and `duplicate date`
- * (each repeat of a date). Returns the points sorted by date.
+ * (each repeat of a date). A `Date` is read as its local calendar date, never
+ * shifted to UTC. Returns the points sorted by date.
  */
 function validateRecord(metric, points) {
     const m = checkMetric(metric);
@@ -363,11 +389,14 @@ function validateRecord(metric, points) {
     };
     if (pairs.length === 0)
         reject(null, 'no points');
+    const pool = isPoolMetric(m);
     const seen = new Set();
     const valid = [];
     for (const [rawDate, rawValue] of pairs) {
         const date = toLocalDate(rawDate);
         const iso = isoDate(date);
+        if (pool && date.toProto().getDay() !== 1)
+            reject(iso, exports.NOT_MONTH_START);
         let value;
         if (rawValue === null || rawValue === undefined) {
             reject(iso, 'missing value');

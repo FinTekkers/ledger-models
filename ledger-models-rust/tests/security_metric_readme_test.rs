@@ -45,8 +45,9 @@ async fn readme_example_runs_against_the_fake() -> Result<(), Box<dyn std::error
         println!("{} {}", point.date, point.value);
     }
 
-    // Write points: checked first (whole share counts, no duplicate dates),
-    // then sent in chunks. Returns the as_of the server stamped.
+    // Write points: checked first (whole share counts, no duplicate dates,
+    // POOL_* points dated the 1st of a month), then sent in chunks. Returns
+    // the as_of the server stamped.
     let as_of = service.record(NavPerShare, spy_uuid, &[(monday, dec!(512.34))]).await?;
     println!("stored at {as_of}; shares {:?}", shares.map(|s| s.value));
     // README:end

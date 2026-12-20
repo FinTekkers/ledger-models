@@ -1,7 +1,8 @@
 """LM-485: the pure SecurityMetric rules against the shared cases in
 test-fixtures/security-metric/cases.json (also run by Java, JS and Rust)."""
 import json
-from datetime import date
+import re
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from pathlib import Path
 from uuid import UUID
@@ -18,6 +19,7 @@ from fintekkers.requests.security_metric.get_latest_security_metric_request_pb2 
 from fintekkers.requests.security_metric.search_security_metric_request_pb2 import SearchSecurityMetricResponseProto
 from fintekkers.wrappers.models.security.security_metric import (
     NAV_PER_SHARE,
+    POOL_FACTOR,
     SHARES_OUTSTANDING,
     InvalidMetricPoints,
     MetricSeries,
@@ -26,6 +28,7 @@ from fintekkers.wrappers.models.security.security_metric import (
     build_create,
     check_metric,
     chunk_record,
+    is_pool_metric,
     map_latest,
     merge_chunks,
     validate_record,
@@ -34,6 +37,8 @@ from fintekkers.wrappers.models.util.decimal import decode_decimal, encode_decim
 
 FIXTURE = Path(__file__).resolve().parents[5] / "test-fixtures" / "security-metric" / "cases.json"
 CASES = json.loads(FIXTURE.read_text())
+METRIC_PROTO = (Path(__file__).resolve().parents[5] / "ledger-models-protos" / "fintekkers" / "models"
+                / "security" / "security_metric_type.proto")
 SPY = UUID(bytes=bytes([1] * 16))
 QQQ = UUID(bytes=bytes([2] * 16))
 
@@ -98,6 +103,8 @@ def test_record(case):
         assert [{"date": v.date, "reason": v.reason} for v in raised.value.violations] == case["violations"]
         for v in case["violations"]:
             assert v["reason"] in str(raised.value)
+            if v["date"] is not None:
+                assert v["date"] in str(raised.value)
         return
     chunks = chunk_record(validate_record(metric, points), case["chunkSize"])
     requests = [build_create(metric, SPY, chunk) for chunk in chunks]
@@ -107,6 +114,45 @@ def test_record(case):
     assert [str(decode_decimal(v)) for v in wire] == case["expectedValues"]
     if metric == SHARES_OUTSTANDING:
         assert all(v.scale == 0 for v in wire)
+
+
+def _proto_metric_comments() -> dict[str, str]:
+    """Each SecurityMetricTypeProto value name -> its own comment (the comment
+    lines directly above it), joined into one line."""
+    body = re.search(r"enum SecurityMetricTypeProto \{(.*?)\n\}", METRIC_PROTO.read_text(), re.S).group(1)
+    values: dict[str, str] = {}
+    comment: list[str] = []
+    for line in body.splitlines():
+        line = line.strip()
+        if line.startswith("//"):
+            comment.append(line[2:].strip())
+        elif m := re.match(r"([A-Z0-9_]+)\s*=\s*\d+\s*;", line):
+            values[m.group(1)] = " ".join(comment)
+            comment = []
+        else:
+            comment = []
+    return values
+
+
+def test_is_pool_metric_matches_proto_comments():
+    # LM-593: POOL_* is exactly the values whose own comment says "A month-start reading".
+    comments = _proto_metric_comments()
+    marked = {name for name, text in comments.items() if re.search(r"\bA month-start reading\b", text)}
+    assert marked, "no value in security_metric_type.proto is marked a month-start reading"
+    assert len(SecurityMetricTypeProto.keys()) == len(comments)
+    for name in comments:
+        assert is_pool_metric(SecurityMetricTypeProto.Value(name)) == (name in marked), name
+    assert not is_pool_metric(SecurityMetricTypeProto.Value("UNKNOWN_SECURITY_METRIC"))
+    assert not is_pool_metric(99)
+
+
+def test_pool_tz_aware_datetime_keeps_its_calendar_date():
+    # LM-593: 1 March 00:00 at +09:00 is 28 February in UTC; it must still be accepted.
+    tokyo = timezone(timedelta(hours=9))
+    points = validate_record(POOL_FACTOR, [(datetime(2026, 3, 1, 0, 0, tzinfo=tokyo), Decimal("0.85"))])
+    assert [p.date for p in points] == [date(2026, 3, 1)]
+    request = build_create(POOL_FACTOR, SPY, points)
+    assert (request.series.points[0].observation_date.month, request.series.points[0].observation_date.day) == (3, 1)
 
 
 def test_unknown_metric_names_it():

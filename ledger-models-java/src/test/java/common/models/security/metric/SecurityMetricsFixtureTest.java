@@ -30,6 +30,10 @@ import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -150,6 +154,53 @@ class SecurityMetricsFixtureTest {
         assertTrue(ran >= 1, "no merge cases ran");
     }
 
+    private static final Path METRIC_PROTO = Path.of("..", "ledger-models-protos", "fintekkers", "models",
+            "security", "security_metric_type.proto");
+
+    /** Each SecurityMetricTypeProto value name with its own comment (the comment lines directly above it), joined. */
+    private static Map<String, String> protoMetricComments() throws IOException {
+        String text = Files.readString(METRIC_PROTO);
+        int start = text.indexOf("enum SecurityMetricTypeProto {");
+        assertTrue(start >= 0, "enum SecurityMetricTypeProto");
+        String body = text.substring(start, text.indexOf("\n}", start));
+        Pattern value = Pattern.compile("([A-Z0-9_]+)\\s*=\\s*\\d+\\s*;");
+        Map<String, String> values = new LinkedHashMap<>();
+        List<String> comment = new ArrayList<>();
+        for (String raw : body.split("\n")) {
+            String line = raw.trim();
+            Matcher m = value.matcher(line);
+            if (line.startsWith("//")) {
+                comment.add(line.substring(2).trim());
+            } else if (m.matches()) {
+                values.put(m.group(1), String.join(" ", comment));
+                comment.clear();
+            } else {
+                comment.clear();
+            }
+        }
+        return values;
+    }
+
+    @Test
+    void isPoolMetricMatchesProtoComments() throws IOException {
+        // LM-593: POOL_* is exactly the values whose own comment says "A month-start reading".
+        Map<String, String> values = protoMetricComments();
+        Pattern marker = Pattern.compile("\\bA month-start reading\\b");
+        Set<String> marked = new TreeSet<>();
+        values.forEach((name, comment) -> {
+            if (marker.matcher(comment).find()) marked.add(name);
+        });
+        assertFalse(marked.isEmpty(), "no value in security_metric_type.proto is marked a month-start reading");
+        // values() also holds UNRECOGNIZED, which is not in the proto.
+        assertEquals(values.size(), SecurityMetricTypeProto.values().length - 1);
+        for (String name : values.keySet()) {
+            assertEquals(marked.contains(name), SecurityMetrics.isPoolMetric(SecurityMetricTypeProto.valueOf(name)), name);
+        }
+        assertFalse(SecurityMetrics.isPoolMetric(SecurityMetricTypeProto.UNKNOWN_SECURITY_METRIC));
+        assertFalse(SecurityMetrics.isPoolMetric(SecurityMetricTypeProto.UNRECOGNIZED));
+        assertFalse(SecurityMetrics.isPoolMetric(null));
+    }
+
     @Test
     void recordCases() throws IOException {
         int ran = 0;
@@ -174,6 +225,9 @@ class SecurityMetricsFixtureTest {
                     assertEquals(v.get("date").isJsonNull() ? null : v.get("date").getAsString(), actual.get(i)[0], name);
                     assertEquals(v.get("reason").getAsString(), actual.get(i)[1], name);
                     assertTrue(e.getMessage().contains(v.get("reason").getAsString()), e.getMessage());
+                    if (!v.get("date").isJsonNull()) {
+                        assertTrue(e.getMessage().contains(v.get("date").getAsString()), e.getMessage());
+                    }
                 }
                 assertTrue(e.getMessage().startsWith("invalid " + metric + " points: "), e.getMessage());
                 ran++;
