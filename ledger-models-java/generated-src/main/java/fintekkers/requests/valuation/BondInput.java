@@ -181,7 +181,8 @@ private static final long serialVersionUID = 0L;
    * yield_convention (30) governs both directions; there is no second
    * convention field. COMPOUNDED inverts the MeasureProto YIELD_TO_MATURITY
    * equation (w = DSC/E). STREET inverts the MSRB Rule G-33 final-period
-   * formula, for the CORP_BOND and AGENCY bonds it applies to.
+   * formula for CORP_BOND and AGENCY, and the E-basis simple-interest formula
+   * for TREASURY_NOTE and TREASURY_BOND (LM-579), for the bonds each applies to.
    * Absent when unset. Unset is not 0: a zero yield is a real input.
    * </pre>
    *
@@ -219,7 +220,8 @@ private static final long serialVersionUID = 0L;
    * yield_convention (30) governs both directions; there is no second
    * convention field. COMPOUNDED inverts the MeasureProto YIELD_TO_MATURITY
    * equation (w = DSC/E). STREET inverts the MSRB Rule G-33 final-period
-   * formula, for the CORP_BOND and AGENCY bonds it applies to.
+   * formula for CORP_BOND and AGENCY, and the E-basis simple-interest formula
+   * for TREASURY_NOTE and TREASURY_BOND (LM-579), for the bonds each applies to.
    * Absent when unset. Unset is not 0: a zero yield is a real input.
    * </pre>
    *
@@ -257,7 +259,8 @@ private static final long serialVersionUID = 0L;
    * yield_convention (30) governs both directions; there is no second
    * convention field. COMPOUNDED inverts the MeasureProto YIELD_TO_MATURITY
    * equation (w = DSC/E). STREET inverts the MSRB Rule G-33 final-period
-   * formula, for the CORP_BOND and AGENCY bonds it applies to.
+   * formula for CORP_BOND and AGENCY, and the E-basis simple-interest formula
+   * for TREASURY_NOTE and TREASURY_BOND (LM-579), for the bonds each applies to.
    * Absent when unset. Unset is not 0: a zero yield is a real input.
    * </pre>
    *
@@ -373,8 +376,10 @@ private static final long serialVersionUID = 0L;
    *     compounded at the coupon frequency, exactly as MeasureProto
    *     YIELD_TO_MATURITY defines it. That definition's "Street/SIFMA stub
    *     convention" (w = DSC/E) is COMPOUNDED, not STREET.
-   *   - STREET: a simple yield in the bond's final coupon period. STREET
-   *     applies only to CORP_BOND and AGENCY bonds with one cash flow left
+   *   - STREET: a simple yield in the bond's final coupon period, on the day
+   *     basis of the bond's product type. Two rules, never both on one bond:
+   *   - STREET, CORP_BOND and AGENCY (LM-522): the G-33 basis applies only to
+   *     CORP_BOND and AGENCY bonds with one cash flow left
    *     (a fixed coupon, with redemption plus the final coupon still to pay):
    *       y = (redemption + final coupon) / dirty price − 1,
    *       annualised as 360 / days to maturity.
@@ -391,11 +396,30 @@ private static final long serialVersionUID = 0L;
    *     count (BondDetails.day_count, else its hierarchy default).
    *     Example: redemption 100, final coupon 1.675, dirty price 100.75922,
    *     70 days to maturity: (101.675 / 100.75922 − 1) × 360 / 70 = 4.674%.
-   *   - Other bond types ignore it and stay COMPOUNDED, with no error:
-   *     Treasuries (TBILL, TREASURY_NOTE, TREASURY_BOND, TIPS, TREASURY_FRN,
-   *     STRIPS; no Treasury final-period rule is defined here), SOVEREIGN_BOND,
-   *     MUNI_BOND and MORTGAGE_BACKED. So does a CORP_BOND or AGENCY bond with
-   *     more than one cash flow left or a coupon that is not fixed.
+   *   - STREET, TREASURY_NOTE and TREASURY_BOND (LM-579, owner ruling
+   *     18 Dec 2026): the Treasury final-period rule applies only to a
+   *     TREASURY_NOTE or TREASURY_BOND with a fixed coupon and one cash flow
+   *     left (one coupon period or less to maturity), the US Treasury
+   *     convention: simple interest over the remaining fraction of the period,
+   *       dirty = (100 + C/f) / (1 + (y/f) × DSR/E)
+   *     and, from a price,
+   *       y = ((100 + C/f) / dirty − 1) × f × E / DSR
+   *     where C is the annual coupon per 100 face, f the coupons per year,
+   *     E is the actual days in the coupon period (the last coupon date to
+   *     maturity, whatever the bond's day count), and DSR is the actual days
+   *     from the effective settlement date (settlement_convention, LM-509) to
+   *     the maturity date. Source: the knowledge library's bond-maths #price.
+   *     Accrued interest stays on the bond's day count (ACT_ACT_ICMA:
+   *     C/f × days accrued / E).
+   *     Example: TREASURY_NOTE, 9.25% semi-annual, maturity 2030-06-01,
+   *     settlement 2030-03-01, ACT_ACT_ICMA, y = 5%: E = 182, DSR = 92,
+   *     dirty = 104.625 / (1 + 0.025 × 92/182) = 103.31932, accrued
+   *     4.625 × 90/182 = 2.28709, clean 101.03223 (COMPOUNDED: 101.04010).
+   *   - Other bond types ignore it and stay COMPOUNDED, with no error: TBILL,
+   *     TIPS, TREASURY_FRN, STRIPS, SOVEREIGN_BOND, MUNI_BOND and
+   *     MORTGAGE_BACKED. So does a CORP_BOND, AGENCY, TREASURY_NOTE or
+   *     TREASURY_BOND with more than one cash flow left or a coupon that is
+   *     not fixed (e.g. a FLOAT TREASURY_NOTE).
    * Durations and DV01 follow the yield actually used. Accrued interest and
    * clean_price do not change. The response does not say which convention
    * was applied.
@@ -419,8 +443,10 @@ private static final long serialVersionUID = 0L;
    *     compounded at the coupon frequency, exactly as MeasureProto
    *     YIELD_TO_MATURITY defines it. That definition's "Street/SIFMA stub
    *     convention" (w = DSC/E) is COMPOUNDED, not STREET.
-   *   - STREET: a simple yield in the bond's final coupon period. STREET
-   *     applies only to CORP_BOND and AGENCY bonds with one cash flow left
+   *   - STREET: a simple yield in the bond's final coupon period, on the day
+   *     basis of the bond's product type. Two rules, never both on one bond:
+   *   - STREET, CORP_BOND and AGENCY (LM-522): the G-33 basis applies only to
+   *     CORP_BOND and AGENCY bonds with one cash flow left
    *     (a fixed coupon, with redemption plus the final coupon still to pay):
    *       y = (redemption + final coupon) / dirty price − 1,
    *       annualised as 360 / days to maturity.
@@ -437,11 +463,30 @@ private static final long serialVersionUID = 0L;
    *     count (BondDetails.day_count, else its hierarchy default).
    *     Example: redemption 100, final coupon 1.675, dirty price 100.75922,
    *     70 days to maturity: (101.675 / 100.75922 − 1) × 360 / 70 = 4.674%.
-   *   - Other bond types ignore it and stay COMPOUNDED, with no error:
-   *     Treasuries (TBILL, TREASURY_NOTE, TREASURY_BOND, TIPS, TREASURY_FRN,
-   *     STRIPS; no Treasury final-period rule is defined here), SOVEREIGN_BOND,
-   *     MUNI_BOND and MORTGAGE_BACKED. So does a CORP_BOND or AGENCY bond with
-   *     more than one cash flow left or a coupon that is not fixed.
+   *   - STREET, TREASURY_NOTE and TREASURY_BOND (LM-579, owner ruling
+   *     18 Dec 2026): the Treasury final-period rule applies only to a
+   *     TREASURY_NOTE or TREASURY_BOND with a fixed coupon and one cash flow
+   *     left (one coupon period or less to maturity), the US Treasury
+   *     convention: simple interest over the remaining fraction of the period,
+   *       dirty = (100 + C/f) / (1 + (y/f) × DSR/E)
+   *     and, from a price,
+   *       y = ((100 + C/f) / dirty − 1) × f × E / DSR
+   *     where C is the annual coupon per 100 face, f the coupons per year,
+   *     E is the actual days in the coupon period (the last coupon date to
+   *     maturity, whatever the bond's day count), and DSR is the actual days
+   *     from the effective settlement date (settlement_convention, LM-509) to
+   *     the maturity date. Source: the knowledge library's bond-maths #price.
+   *     Accrued interest stays on the bond's day count (ACT_ACT_ICMA:
+   *     C/f × days accrued / E).
+   *     Example: TREASURY_NOTE, 9.25% semi-annual, maturity 2030-06-01,
+   *     settlement 2030-03-01, ACT_ACT_ICMA, y = 5%: E = 182, DSR = 92,
+   *     dirty = 104.625 / (1 + 0.025 × 92/182) = 103.31932, accrued
+   *     4.625 × 90/182 = 2.28709, clean 101.03223 (COMPOUNDED: 101.04010).
+   *   - Other bond types ignore it and stay COMPOUNDED, with no error: TBILL,
+   *     TIPS, TREASURY_FRN, STRIPS, SOVEREIGN_BOND, MUNI_BOND and
+   *     MORTGAGE_BACKED. So does a CORP_BOND, AGENCY, TREASURY_NOTE or
+   *     TREASURY_BOND with more than one cash flow left or a coupon that is
+   *     not fixed (e.g. a FLOAT TREASURY_NOTE).
    * Durations and DV01 follow the yield actually used. Accrued interest and
    * clean_price do not change. The response does not say which convention
    * was applied.
@@ -1377,7 +1422,8 @@ private static final long serialVersionUID = 0L;
      * yield_convention (30) governs both directions; there is no second
      * convention field. COMPOUNDED inverts the MeasureProto YIELD_TO_MATURITY
      * equation (w = DSC/E). STREET inverts the MSRB Rule G-33 final-period
-     * formula, for the CORP_BOND and AGENCY bonds it applies to.
+     * formula for CORP_BOND and AGENCY, and the E-basis simple-interest formula
+     * for TREASURY_NOTE and TREASURY_BOND (LM-579), for the bonds each applies to.
      * Absent when unset. Unset is not 0: a zero yield is a real input.
      * </pre>
      *
@@ -1414,7 +1460,8 @@ private static final long serialVersionUID = 0L;
      * yield_convention (30) governs both directions; there is no second
      * convention field. COMPOUNDED inverts the MeasureProto YIELD_TO_MATURITY
      * equation (w = DSC/E). STREET inverts the MSRB Rule G-33 final-period
-     * formula, for the CORP_BOND and AGENCY bonds it applies to.
+     * formula for CORP_BOND and AGENCY, and the E-basis simple-interest formula
+     * for TREASURY_NOTE and TREASURY_BOND (LM-579), for the bonds each applies to.
      * Absent when unset. Unset is not 0: a zero yield is a real input.
      * </pre>
      *
@@ -1455,7 +1502,8 @@ private static final long serialVersionUID = 0L;
      * yield_convention (30) governs both directions; there is no second
      * convention field. COMPOUNDED inverts the MeasureProto YIELD_TO_MATURITY
      * equation (w = DSC/E). STREET inverts the MSRB Rule G-33 final-period
-     * formula, for the CORP_BOND and AGENCY bonds it applies to.
+     * formula for CORP_BOND and AGENCY, and the E-basis simple-interest formula
+     * for TREASURY_NOTE and TREASURY_BOND (LM-579), for the bonds each applies to.
      * Absent when unset. Unset is not 0: a zero yield is a real input.
      * </pre>
      *
@@ -1501,7 +1549,8 @@ private static final long serialVersionUID = 0L;
      * yield_convention (30) governs both directions; there is no second
      * convention field. COMPOUNDED inverts the MeasureProto YIELD_TO_MATURITY
      * equation (w = DSC/E). STREET inverts the MSRB Rule G-33 final-period
-     * formula, for the CORP_BOND and AGENCY bonds it applies to.
+     * formula for CORP_BOND and AGENCY, and the E-basis simple-interest formula
+     * for TREASURY_NOTE and TREASURY_BOND (LM-579), for the bonds each applies to.
      * Absent when unset. Unset is not 0: a zero yield is a real input.
      * </pre>
      *
@@ -1545,7 +1594,8 @@ private static final long serialVersionUID = 0L;
      * yield_convention (30) governs both directions; there is no second
      * convention field. COMPOUNDED inverts the MeasureProto YIELD_TO_MATURITY
      * equation (w = DSC/E). STREET inverts the MSRB Rule G-33 final-period
-     * formula, for the CORP_BOND and AGENCY bonds it applies to.
+     * formula for CORP_BOND and AGENCY, and the E-basis simple-interest formula
+     * for TREASURY_NOTE and TREASURY_BOND (LM-579), for the bonds each applies to.
      * Absent when unset. Unset is not 0: a zero yield is a real input.
      * </pre>
      *
@@ -1594,7 +1644,8 @@ private static final long serialVersionUID = 0L;
      * yield_convention (30) governs both directions; there is no second
      * convention field. COMPOUNDED inverts the MeasureProto YIELD_TO_MATURITY
      * equation (w = DSC/E). STREET inverts the MSRB Rule G-33 final-period
-     * formula, for the CORP_BOND and AGENCY bonds it applies to.
+     * formula for CORP_BOND and AGENCY, and the E-basis simple-interest formula
+     * for TREASURY_NOTE and TREASURY_BOND (LM-579), for the bonds each applies to.
      * Absent when unset. Unset is not 0: a zero yield is a real input.
      * </pre>
      *
@@ -1637,7 +1688,8 @@ private static final long serialVersionUID = 0L;
      * yield_convention (30) governs both directions; there is no second
      * convention field. COMPOUNDED inverts the MeasureProto YIELD_TO_MATURITY
      * equation (w = DSC/E). STREET inverts the MSRB Rule G-33 final-period
-     * formula, for the CORP_BOND and AGENCY bonds it applies to.
+     * formula for CORP_BOND and AGENCY, and the E-basis simple-interest formula
+     * for TREASURY_NOTE and TREASURY_BOND (LM-579), for the bonds each applies to.
      * Absent when unset. Unset is not 0: a zero yield is a real input.
      * </pre>
      *
@@ -1675,7 +1727,8 @@ private static final long serialVersionUID = 0L;
      * yield_convention (30) governs both directions; there is no second
      * convention field. COMPOUNDED inverts the MeasureProto YIELD_TO_MATURITY
      * equation (w = DSC/E). STREET inverts the MSRB Rule G-33 final-period
-     * formula, for the CORP_BOND and AGENCY bonds it applies to.
+     * formula for CORP_BOND and AGENCY, and the E-basis simple-interest formula
+     * for TREASURY_NOTE and TREASURY_BOND (LM-579), for the bonds each applies to.
      * Absent when unset. Unset is not 0: a zero yield is a real input.
      * </pre>
      *
@@ -1716,7 +1769,8 @@ private static final long serialVersionUID = 0L;
      * yield_convention (30) governs both directions; there is no second
      * convention field. COMPOUNDED inverts the MeasureProto YIELD_TO_MATURITY
      * equation (w = DSC/E). STREET inverts the MSRB Rule G-33 final-period
-     * formula, for the CORP_BOND and AGENCY bonds it applies to.
+     * formula for CORP_BOND and AGENCY, and the E-basis simple-interest formula
+     * for TREASURY_NOTE and TREASURY_BOND (LM-579), for the bonds each applies to.
      * Absent when unset. Unset is not 0: a zero yield is a real input.
      * </pre>
      *
@@ -2104,8 +2158,10 @@ private static final long serialVersionUID = 0L;
      *     compounded at the coupon frequency, exactly as MeasureProto
      *     YIELD_TO_MATURITY defines it. That definition's "Street/SIFMA stub
      *     convention" (w = DSC/E) is COMPOUNDED, not STREET.
-     *   - STREET: a simple yield in the bond's final coupon period. STREET
-     *     applies only to CORP_BOND and AGENCY bonds with one cash flow left
+     *   - STREET: a simple yield in the bond's final coupon period, on the day
+     *     basis of the bond's product type. Two rules, never both on one bond:
+     *   - STREET, CORP_BOND and AGENCY (LM-522): the G-33 basis applies only to
+     *     CORP_BOND and AGENCY bonds with one cash flow left
      *     (a fixed coupon, with redemption plus the final coupon still to pay):
      *       y = (redemption + final coupon) / dirty price − 1,
      *       annualised as 360 / days to maturity.
@@ -2122,11 +2178,30 @@ private static final long serialVersionUID = 0L;
      *     count (BondDetails.day_count, else its hierarchy default).
      *     Example: redemption 100, final coupon 1.675, dirty price 100.75922,
      *     70 days to maturity: (101.675 / 100.75922 − 1) × 360 / 70 = 4.674%.
-     *   - Other bond types ignore it and stay COMPOUNDED, with no error:
-     *     Treasuries (TBILL, TREASURY_NOTE, TREASURY_BOND, TIPS, TREASURY_FRN,
-     *     STRIPS; no Treasury final-period rule is defined here), SOVEREIGN_BOND,
-     *     MUNI_BOND and MORTGAGE_BACKED. So does a CORP_BOND or AGENCY bond with
-     *     more than one cash flow left or a coupon that is not fixed.
+     *   - STREET, TREASURY_NOTE and TREASURY_BOND (LM-579, owner ruling
+     *     18 Dec 2026): the Treasury final-period rule applies only to a
+     *     TREASURY_NOTE or TREASURY_BOND with a fixed coupon and one cash flow
+     *     left (one coupon period or less to maturity), the US Treasury
+     *     convention: simple interest over the remaining fraction of the period,
+     *       dirty = (100 + C/f) / (1 + (y/f) × DSR/E)
+     *     and, from a price,
+     *       y = ((100 + C/f) / dirty − 1) × f × E / DSR
+     *     where C is the annual coupon per 100 face, f the coupons per year,
+     *     E is the actual days in the coupon period (the last coupon date to
+     *     maturity, whatever the bond's day count), and DSR is the actual days
+     *     from the effective settlement date (settlement_convention, LM-509) to
+     *     the maturity date. Source: the knowledge library's bond-maths #price.
+     *     Accrued interest stays on the bond's day count (ACT_ACT_ICMA:
+     *     C/f × days accrued / E).
+     *     Example: TREASURY_NOTE, 9.25% semi-annual, maturity 2030-06-01,
+     *     settlement 2030-03-01, ACT_ACT_ICMA, y = 5%: E = 182, DSR = 92,
+     *     dirty = 104.625 / (1 + 0.025 × 92/182) = 103.31932, accrued
+     *     4.625 × 90/182 = 2.28709, clean 101.03223 (COMPOUNDED: 101.04010).
+     *   - Other bond types ignore it and stay COMPOUNDED, with no error: TBILL,
+     *     TIPS, TREASURY_FRN, STRIPS, SOVEREIGN_BOND, MUNI_BOND and
+     *     MORTGAGE_BACKED. So does a CORP_BOND, AGENCY, TREASURY_NOTE or
+     *     TREASURY_BOND with more than one cash flow left or a coupon that is
+     *     not fixed (e.g. a FLOAT TREASURY_NOTE).
      * Durations and DV01 follow the yield actually used. Accrued interest and
      * clean_price do not change. The response does not say which convention
      * was applied.
@@ -2150,8 +2225,10 @@ private static final long serialVersionUID = 0L;
      *     compounded at the coupon frequency, exactly as MeasureProto
      *     YIELD_TO_MATURITY defines it. That definition's "Street/SIFMA stub
      *     convention" (w = DSC/E) is COMPOUNDED, not STREET.
-     *   - STREET: a simple yield in the bond's final coupon period. STREET
-     *     applies only to CORP_BOND and AGENCY bonds with one cash flow left
+     *   - STREET: a simple yield in the bond's final coupon period, on the day
+     *     basis of the bond's product type. Two rules, never both on one bond:
+     *   - STREET, CORP_BOND and AGENCY (LM-522): the G-33 basis applies only to
+     *     CORP_BOND and AGENCY bonds with one cash flow left
      *     (a fixed coupon, with redemption plus the final coupon still to pay):
      *       y = (redemption + final coupon) / dirty price − 1,
      *       annualised as 360 / days to maturity.
@@ -2168,11 +2245,30 @@ private static final long serialVersionUID = 0L;
      *     count (BondDetails.day_count, else its hierarchy default).
      *     Example: redemption 100, final coupon 1.675, dirty price 100.75922,
      *     70 days to maturity: (101.675 / 100.75922 − 1) × 360 / 70 = 4.674%.
-     *   - Other bond types ignore it and stay COMPOUNDED, with no error:
-     *     Treasuries (TBILL, TREASURY_NOTE, TREASURY_BOND, TIPS, TREASURY_FRN,
-     *     STRIPS; no Treasury final-period rule is defined here), SOVEREIGN_BOND,
-     *     MUNI_BOND and MORTGAGE_BACKED. So does a CORP_BOND or AGENCY bond with
-     *     more than one cash flow left or a coupon that is not fixed.
+     *   - STREET, TREASURY_NOTE and TREASURY_BOND (LM-579, owner ruling
+     *     18 Dec 2026): the Treasury final-period rule applies only to a
+     *     TREASURY_NOTE or TREASURY_BOND with a fixed coupon and one cash flow
+     *     left (one coupon period or less to maturity), the US Treasury
+     *     convention: simple interest over the remaining fraction of the period,
+     *       dirty = (100 + C/f) / (1 + (y/f) × DSR/E)
+     *     and, from a price,
+     *       y = ((100 + C/f) / dirty − 1) × f × E / DSR
+     *     where C is the annual coupon per 100 face, f the coupons per year,
+     *     E is the actual days in the coupon period (the last coupon date to
+     *     maturity, whatever the bond's day count), and DSR is the actual days
+     *     from the effective settlement date (settlement_convention, LM-509) to
+     *     the maturity date. Source: the knowledge library's bond-maths #price.
+     *     Accrued interest stays on the bond's day count (ACT_ACT_ICMA:
+     *     C/f × days accrued / E).
+     *     Example: TREASURY_NOTE, 9.25% semi-annual, maturity 2030-06-01,
+     *     settlement 2030-03-01, ACT_ACT_ICMA, y = 5%: E = 182, DSR = 92,
+     *     dirty = 104.625 / (1 + 0.025 × 92/182) = 103.31932, accrued
+     *     4.625 × 90/182 = 2.28709, clean 101.03223 (COMPOUNDED: 101.04010).
+     *   - Other bond types ignore it and stay COMPOUNDED, with no error: TBILL,
+     *     TIPS, TREASURY_FRN, STRIPS, SOVEREIGN_BOND, MUNI_BOND and
+     *     MORTGAGE_BACKED. So does a CORP_BOND, AGENCY, TREASURY_NOTE or
+     *     TREASURY_BOND with more than one cash flow left or a coupon that is
+     *     not fixed (e.g. a FLOAT TREASURY_NOTE).
      * Durations and DV01 follow the yield actually used. Accrued interest and
      * clean_price do not change. The response does not say which convention
      * was applied.
@@ -2200,8 +2296,10 @@ private static final long serialVersionUID = 0L;
      *     compounded at the coupon frequency, exactly as MeasureProto
      *     YIELD_TO_MATURITY defines it. That definition's "Street/SIFMA stub
      *     convention" (w = DSC/E) is COMPOUNDED, not STREET.
-     *   - STREET: a simple yield in the bond's final coupon period. STREET
-     *     applies only to CORP_BOND and AGENCY bonds with one cash flow left
+     *   - STREET: a simple yield in the bond's final coupon period, on the day
+     *     basis of the bond's product type. Two rules, never both on one bond:
+     *   - STREET, CORP_BOND and AGENCY (LM-522): the G-33 basis applies only to
+     *     CORP_BOND and AGENCY bonds with one cash flow left
      *     (a fixed coupon, with redemption plus the final coupon still to pay):
      *       y = (redemption + final coupon) / dirty price − 1,
      *       annualised as 360 / days to maturity.
@@ -2218,11 +2316,30 @@ private static final long serialVersionUID = 0L;
      *     count (BondDetails.day_count, else its hierarchy default).
      *     Example: redemption 100, final coupon 1.675, dirty price 100.75922,
      *     70 days to maturity: (101.675 / 100.75922 − 1) × 360 / 70 = 4.674%.
-     *   - Other bond types ignore it and stay COMPOUNDED, with no error:
-     *     Treasuries (TBILL, TREASURY_NOTE, TREASURY_BOND, TIPS, TREASURY_FRN,
-     *     STRIPS; no Treasury final-period rule is defined here), SOVEREIGN_BOND,
-     *     MUNI_BOND and MORTGAGE_BACKED. So does a CORP_BOND or AGENCY bond with
-     *     more than one cash flow left or a coupon that is not fixed.
+     *   - STREET, TREASURY_NOTE and TREASURY_BOND (LM-579, owner ruling
+     *     18 Dec 2026): the Treasury final-period rule applies only to a
+     *     TREASURY_NOTE or TREASURY_BOND with a fixed coupon and one cash flow
+     *     left (one coupon period or less to maturity), the US Treasury
+     *     convention: simple interest over the remaining fraction of the period,
+     *       dirty = (100 + C/f) / (1 + (y/f) × DSR/E)
+     *     and, from a price,
+     *       y = ((100 + C/f) / dirty − 1) × f × E / DSR
+     *     where C is the annual coupon per 100 face, f the coupons per year,
+     *     E is the actual days in the coupon period (the last coupon date to
+     *     maturity, whatever the bond's day count), and DSR is the actual days
+     *     from the effective settlement date (settlement_convention, LM-509) to
+     *     the maturity date. Source: the knowledge library's bond-maths #price.
+     *     Accrued interest stays on the bond's day count (ACT_ACT_ICMA:
+     *     C/f × days accrued / E).
+     *     Example: TREASURY_NOTE, 9.25% semi-annual, maturity 2030-06-01,
+     *     settlement 2030-03-01, ACT_ACT_ICMA, y = 5%: E = 182, DSR = 92,
+     *     dirty = 104.625 / (1 + 0.025 × 92/182) = 103.31932, accrued
+     *     4.625 × 90/182 = 2.28709, clean 101.03223 (COMPOUNDED: 101.04010).
+     *   - Other bond types ignore it and stay COMPOUNDED, with no error: TBILL,
+     *     TIPS, TREASURY_FRN, STRIPS, SOVEREIGN_BOND, MUNI_BOND and
+     *     MORTGAGE_BACKED. So does a CORP_BOND, AGENCY, TREASURY_NOTE or
+     *     TREASURY_BOND with more than one cash flow left or a coupon that is
+     *     not fixed (e.g. a FLOAT TREASURY_NOTE).
      * Durations and DV01 follow the yield actually used. Accrued interest and
      * clean_price do not change. The response does not say which convention
      * was applied.
@@ -2248,8 +2365,10 @@ private static final long serialVersionUID = 0L;
      *     compounded at the coupon frequency, exactly as MeasureProto
      *     YIELD_TO_MATURITY defines it. That definition's "Street/SIFMA stub
      *     convention" (w = DSC/E) is COMPOUNDED, not STREET.
-     *   - STREET: a simple yield in the bond's final coupon period. STREET
-     *     applies only to CORP_BOND and AGENCY bonds with one cash flow left
+     *   - STREET: a simple yield in the bond's final coupon period, on the day
+     *     basis of the bond's product type. Two rules, never both on one bond:
+     *   - STREET, CORP_BOND and AGENCY (LM-522): the G-33 basis applies only to
+     *     CORP_BOND and AGENCY bonds with one cash flow left
      *     (a fixed coupon, with redemption plus the final coupon still to pay):
      *       y = (redemption + final coupon) / dirty price − 1,
      *       annualised as 360 / days to maturity.
@@ -2266,11 +2385,30 @@ private static final long serialVersionUID = 0L;
      *     count (BondDetails.day_count, else its hierarchy default).
      *     Example: redemption 100, final coupon 1.675, dirty price 100.75922,
      *     70 days to maturity: (101.675 / 100.75922 − 1) × 360 / 70 = 4.674%.
-     *   - Other bond types ignore it and stay COMPOUNDED, with no error:
-     *     Treasuries (TBILL, TREASURY_NOTE, TREASURY_BOND, TIPS, TREASURY_FRN,
-     *     STRIPS; no Treasury final-period rule is defined here), SOVEREIGN_BOND,
-     *     MUNI_BOND and MORTGAGE_BACKED. So does a CORP_BOND or AGENCY bond with
-     *     more than one cash flow left or a coupon that is not fixed.
+     *   - STREET, TREASURY_NOTE and TREASURY_BOND (LM-579, owner ruling
+     *     18 Dec 2026): the Treasury final-period rule applies only to a
+     *     TREASURY_NOTE or TREASURY_BOND with a fixed coupon and one cash flow
+     *     left (one coupon period or less to maturity), the US Treasury
+     *     convention: simple interest over the remaining fraction of the period,
+     *       dirty = (100 + C/f) / (1 + (y/f) × DSR/E)
+     *     and, from a price,
+     *       y = ((100 + C/f) / dirty − 1) × f × E / DSR
+     *     where C is the annual coupon per 100 face, f the coupons per year,
+     *     E is the actual days in the coupon period (the last coupon date to
+     *     maturity, whatever the bond's day count), and DSR is the actual days
+     *     from the effective settlement date (settlement_convention, LM-509) to
+     *     the maturity date. Source: the knowledge library's bond-maths #price.
+     *     Accrued interest stays on the bond's day count (ACT_ACT_ICMA:
+     *     C/f × days accrued / E).
+     *     Example: TREASURY_NOTE, 9.25% semi-annual, maturity 2030-06-01,
+     *     settlement 2030-03-01, ACT_ACT_ICMA, y = 5%: E = 182, DSR = 92,
+     *     dirty = 104.625 / (1 + 0.025 × 92/182) = 103.31932, accrued
+     *     4.625 × 90/182 = 2.28709, clean 101.03223 (COMPOUNDED: 101.04010).
+     *   - Other bond types ignore it and stay COMPOUNDED, with no error: TBILL,
+     *     TIPS, TREASURY_FRN, STRIPS, SOVEREIGN_BOND, MUNI_BOND and
+     *     MORTGAGE_BACKED. So does a CORP_BOND, AGENCY, TREASURY_NOTE or
+     *     TREASURY_BOND with more than one cash flow left or a coupon that is
+     *     not fixed (e.g. a FLOAT TREASURY_NOTE).
      * Durations and DV01 follow the yield actually used. Accrued interest and
      * clean_price do not change. The response does not say which convention
      * was applied.
@@ -2301,8 +2439,10 @@ private static final long serialVersionUID = 0L;
      *     compounded at the coupon frequency, exactly as MeasureProto
      *     YIELD_TO_MATURITY defines it. That definition's "Street/SIFMA stub
      *     convention" (w = DSC/E) is COMPOUNDED, not STREET.
-     *   - STREET: a simple yield in the bond's final coupon period. STREET
-     *     applies only to CORP_BOND and AGENCY bonds with one cash flow left
+     *   - STREET: a simple yield in the bond's final coupon period, on the day
+     *     basis of the bond's product type. Two rules, never both on one bond:
+     *   - STREET, CORP_BOND and AGENCY (LM-522): the G-33 basis applies only to
+     *     CORP_BOND and AGENCY bonds with one cash flow left
      *     (a fixed coupon, with redemption plus the final coupon still to pay):
      *       y = (redemption + final coupon) / dirty price − 1,
      *       annualised as 360 / days to maturity.
@@ -2319,11 +2459,30 @@ private static final long serialVersionUID = 0L;
      *     count (BondDetails.day_count, else its hierarchy default).
      *     Example: redemption 100, final coupon 1.675, dirty price 100.75922,
      *     70 days to maturity: (101.675 / 100.75922 − 1) × 360 / 70 = 4.674%.
-     *   - Other bond types ignore it and stay COMPOUNDED, with no error:
-     *     Treasuries (TBILL, TREASURY_NOTE, TREASURY_BOND, TIPS, TREASURY_FRN,
-     *     STRIPS; no Treasury final-period rule is defined here), SOVEREIGN_BOND,
-     *     MUNI_BOND and MORTGAGE_BACKED. So does a CORP_BOND or AGENCY bond with
-     *     more than one cash flow left or a coupon that is not fixed.
+     *   - STREET, TREASURY_NOTE and TREASURY_BOND (LM-579, owner ruling
+     *     18 Dec 2026): the Treasury final-period rule applies only to a
+     *     TREASURY_NOTE or TREASURY_BOND with a fixed coupon and one cash flow
+     *     left (one coupon period or less to maturity), the US Treasury
+     *     convention: simple interest over the remaining fraction of the period,
+     *       dirty = (100 + C/f) / (1 + (y/f) × DSR/E)
+     *     and, from a price,
+     *       y = ((100 + C/f) / dirty − 1) × f × E / DSR
+     *     where C is the annual coupon per 100 face, f the coupons per year,
+     *     E is the actual days in the coupon period (the last coupon date to
+     *     maturity, whatever the bond's day count), and DSR is the actual days
+     *     from the effective settlement date (settlement_convention, LM-509) to
+     *     the maturity date. Source: the knowledge library's bond-maths #price.
+     *     Accrued interest stays on the bond's day count (ACT_ACT_ICMA:
+     *     C/f × days accrued / E).
+     *     Example: TREASURY_NOTE, 9.25% semi-annual, maturity 2030-06-01,
+     *     settlement 2030-03-01, ACT_ACT_ICMA, y = 5%: E = 182, DSR = 92,
+     *     dirty = 104.625 / (1 + 0.025 × 92/182) = 103.31932, accrued
+     *     4.625 × 90/182 = 2.28709, clean 101.03223 (COMPOUNDED: 101.04010).
+     *   - Other bond types ignore it and stay COMPOUNDED, with no error: TBILL,
+     *     TIPS, TREASURY_FRN, STRIPS, SOVEREIGN_BOND, MUNI_BOND and
+     *     MORTGAGE_BACKED. So does a CORP_BOND, AGENCY, TREASURY_NOTE or
+     *     TREASURY_BOND with more than one cash flow left or a coupon that is
+     *     not fixed (e.g. a FLOAT TREASURY_NOTE).
      * Durations and DV01 follow the yield actually used. Accrued interest and
      * clean_price do not change. The response does not say which convention
      * was applied.

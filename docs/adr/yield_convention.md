@@ -4,6 +4,8 @@
 
 Accepted (LM-522), moved by LM-527 (owner ruling, 28 Nov 2026). The field is `BondInput.yield_convention = 30` in `product_inputs.proto`, of type `YieldConventionProto` (`COMPOUNDED = 0`, `STREET = 1`). The enum moved into `product_inputs.proto` with it; its package, full name (`fintekkers.requests.valuation.YieldConventionProto`), values and semantics are unchanged. `ValuationRequestProto.yield_convention = 90`, where LM-522 first put the field (released in 1.1.71), is removed, and `ValuationRequestProto` reserves 90 and the name `yield_convention`. The `lm522` rule in `scripts/checks/wire-diff.py` allows exactly this move (from `test-fixtures/field-changes/lm-522.json`). valuation-service does the maths in VS-177; no ledger-models binding or wrapper computes a yield, duration or DV01.
 
+Amended by LM-579 (owner ruling, 18 Dec 2026): `STREET` also selects the Treasury final-period rule for `TREASURY_NOTE` and `TREASURY_BOND`, on its own day basis. No field, tag or enum value changed.
+
 ## Context
 
 Valuation always compounds a bond's yield at its coupon frequency (`MeasureProto` `YIELD_TO_MATURITY`), even in the final coupon period. The market quotes many corporate bonds in that period with a simple money-market yield, so for bonds close to maturity our yield, durations and DV01 differ from what traders see. A client could not ask for the street figure.
@@ -33,7 +35,7 @@ YieldConventionProto yield_convention = 30;
 
 ### The STREET rule (owner ruling, 28 Nov 2026)
 
-STREET applies only to CORP_BOND and AGENCY bonds with one cash flow left (a fixed coupon, with redemption plus the final coupon still to pay):
+Under STREET, the G-33 basis applies only to CORP_BOND and AGENCY bonds with one cash flow left (a fixed coupon, with redemption plus the final coupon still to pay):
 
 ```
 y = (redemption + final coupon) / dirty price − 1, annualised as 360 / days to maturity
@@ -45,6 +47,21 @@ y = (redemption + final coupon) / dirty price − 1, annualised as 360 / days to
 - **Check:** AAPL, redemption 100, final coupon 1.675, dirty price 100.75922, 70 days: `(101.675 ÷ 100.75922 − 1) × 360 ÷ 70 = 4.674%`.
 - `AGENCY` is `ProductTypeProto` 11 (LM-529, see `docs/adr/agency_product_type.md`).
 
+### The Treasury final-period rule (LM-579, owner ruling, 18 Dec 2026)
+
+`STREET` on a `TREASURY_NOTE` or `TREASURY_BOND` with a fixed coupon and one cash flow left (one coupon period or less to maturity) selects the US Treasury convention: simple interest over the remaining fraction of the period.
+
+```
+dirty = (100 + C/f) / (1 + (y/f) × DSR/E)
+y     = ((100 + C/f) / dirty − 1) × f × E / DSR
+```
+
+- **Day basis: E = actual days in the coupon period** (last coupon date to maturity), whatever the bond's `day_count`. `DSR` is the actual days from the effective settlement date (`settlement_convention`, LM-509) to maturity. `C` is the annual coupon per 100 face and `f` the coupons per year.
+- **Source.** The knowledge library's bond-maths `#price`. LM-571's approved golden case `final-period-simple-interest-clean` expected it and was moved here by owner ruling (18 Dec 2026).
+- **Accrued interest** stays on the bond's day count (`ACT_ACT_ICMA`: `C/f × days accrued / E`).
+- **Check:** 9.25% semi-annual `TREASURY_NOTE`, maturity 2030-06-01, settlement 2030-03-01, `ACT_ACT_ICMA`, y = 5%: `dirty = 104.625 / (1 + 0.025 × 92/182) = 103.31932`, accrued `4.625 × 90/182 = 2.28709`, clean `101.03223`. `COMPOUNDED` gives `101.04010`. The 12 approved cases are in `test-fixtures/golden/lm-579.json`.
+- **CORP_BOND and AGENCY are unchanged:** G-33 on actual days / 360.
+
 ### Applicability
 
 Other bond types ignore it.
@@ -53,10 +70,12 @@ Other bond types ignore it.
 | --- | --- |
 | `CORP_BOND` (and `AGENCY`), fixed coupon, one cash flow left | STREET |
 | `CORP_BOND` / `AGENCY` with more than one cash flow left, or a coupon that is not fixed | COMPOUNDED |
-| Treasuries: `TBILL`, `TREASURY_NOTE`, `TREASURY_BOND`, `TIPS`, `TREASURY_FRN`, `STRIPS` | COMPOUNDED |
+| `TREASURY_NOTE` / `TREASURY_BOND`, fixed coupon, one cash flow left | STREET (Treasury rule, E basis) |
+| `TREASURY_NOTE` / `TREASURY_BOND` with more than one cash flow left, or a coupon that is not fixed (e.g. FLOAT) | COMPOUNDED |
+| Other Treasuries: `TBILL`, `TIPS`, `TREASURY_FRN`, `STRIPS` | COMPOUNDED |
 | Every other bond (`SOVEREIGN_BOND`, `MUNI_BOND`, `MORTGAGE_BACKED`) | COMPOUNDED |
 
-Treasuries stay COMPOUNDED by ruling. 31 CFR 356 Appendix B has no final-period rule for notes or bonds (its only simple yield, VI.D.1, is for bills), and SIFMA's *Standard Securities Calculation Methods* is a paid publication that cannot be quoted. No Treasury final-period rule is added. Munis, sovereigns and others can be added later, each with its own sourced basis.
+LM-522 left Treasuries COMPOUNDED: 31 CFR 356 Appendix B has no final-period rule for notes or bonds (its only simple yield, VI.D.1, is for bills). LM-579 (owner ruling, 18 Dec 2026) widens `STREET` to `TREASURY_NOTE` and `TREASURY_BOND` on the E basis, sourced from the knowledge library's bond-maths `#price`, rather than adding an enum value. `TIPS` is inflation-indexed with its own `TipsInput` and stays out; adding it needs its own source. Munis, sovereigns and others can be added later, each with its own sourced basis.
 
 Durations and DV01 follow the yield actually used. Accrued interest and `clean_price` do not change. A fallback raises no error.
 
@@ -66,11 +85,15 @@ Durations and DV01 follow the yield actually used. Accrued interest and `clean_p
 - **Deprecate tag 90 first, remove it later.** Leaves two places for one setting, which would need a precedence rule, and protects no consumer: none read tag 90.
 - **A separate `yield_convention.proto` for the enum.** Adds a file to every generator for an enum with one user.
 - **Echo the applied convention in `ValuationResponseProto`.** Lets a client see that STREET fell back to COMPOUNDED, but widens the contract and makes VS-177 fill a second field. It can be added later without a break.
+- **A new enum value for the Treasury rule (LM-579).** One formula and one basis per value, but it changes the input of an approved golden case (`street` on a `TREASURY_NOTE`), and a client with a mixed corporate and Treasury book would have to pick a value per product type.
+- **A separate `final_period_form` field on `BondInput` (LM-579).** Keeps "which market convention" apart from "which final-period formula", but two fields can disagree (`STREET` plus a simple-interest form on a corporate bond) and need a precedence rule, the two-places problem rejected above.
 - **An `optional` field with explicit presence.** Tells "unset" from "explicitly COMPOUNDED", but adds `has`/`clear` and `Option` handling in every binding for no current need.
 
 ## Consequences
 
-- **Silent fallback.** A STREET bond that falls back to COMPOUNDED (a Treasury, a bond with two cash flows left) gives a response that looks the same as a COMPOUNDED one; the client cannot tell which yield it got. VS-177 must not invent its own signal; a response echo is the follow-up if one is needed.
+- **One value, two bases.** `STREET` means the market's simple yield in the final period; the product type picks the basis (actual / 360 or E). Read the applicability table.
+- **Behaviour change (LM-579).** A `TREASURY_NOTE` or `TREASURY_BOND` in its final period with `STREET` set used to fall back to COMPOUNDED; it now gets the Treasury rule. No consumer computed `STREET` yet (VS-177).
+- **Silent fallback.** A STREET bond that falls back to COMPOUNDED (a TBILL, a bond with two cash flows left) gives a response that looks the same as a COMPOUNDED one; the client cannot tell which yield it got. VS-177 must not invent its own signal; a response echo is the follow-up if one is needed.
 
 ### Migration from 1.1.71 (LM-527)
 

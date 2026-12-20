@@ -24,16 +24,19 @@ What it mirrors:
   accrued (BondInput.yield_to_maturity, LM-571).
 - MACAULAY_DURATION, MODIFIED_DURATION, CONVEXITY and DV01 as measure.proto
   states them; DV01 on the case's face.
-- yield_convention STREET (MSRB Rule G-33, actual days / 360) applies only to
-  CORP_BOND and AGENCY bonds with one cash flow left. Every other bond stays
-  COMPOUNDED (BondInput.yield_convention): no Treasury final-period rule is
-  defined.
+- yield_convention STREET (BondInput.yield_convention), on a bond with one
+  cash flow left: MSRB Rule G-33 on actual days / 360 for CORP_BOND and
+  AGENCY; for a fixed-coupon TREASURY_NOTE or TREASURY_BOND, the Treasury
+  final-period rule (LM-579), dirty = (100 + C/f) / (1 + (y/f) x DSR/E) with
+  E the actual days in the coupon period, whatever the day count. Every other
+  bond stays COMPOUNDED.
 """
 import calendar
 from datetime import date
 from typing import Dict, List
 
 from fintekkers.models.security.coupon_frequency_pb2 import CouponFrequencyProto
+from fintekkers.models.security.coupon_type_pb2 import CouponTypeProto
 from fintekkers.models.security.day_count_convention_pb2 import DayCountConventionProto
 from fintekkers.models.security.product_type_pb2 import ProductTypeProto
 from fintekkers.models.security.security_pb2 import SecurityProto
@@ -47,6 +50,7 @@ _PER_YEAR = {
     CouponFrequencyProto.MONTHLY: 12,
 }
 _STREET_TYPES = (ProductTypeProto.CORP_BOND, ProductTypeProto.AGENCY)
+_TREASURY_SIMPLE_TYPES = (ProductTypeProto.TREASURY_NOTE, ProductTypeProto.TREASURY_BOND)
 
 
 def _date(proto) -> date:
@@ -76,6 +80,7 @@ class Bond:
     def __init__(self, security: SecurityProto, settlement: date):
         details = security.bond_details
         self.product_type = security.product_type
+        self.coupon_type = details.coupon_type
         self.f = _PER_YEAR[details.coupon_frequency]
         self.coupon = float(decode_decimal(details.coupon_rate)) / self.f  # per 100 face per period
         self.face = float(decode_decimal(details.face_value))
@@ -86,6 +91,7 @@ class Bond:
             k += 1
         nxt, last = _coupon_date(maturity, k, months), _coupon_date(maturity, k + 1, months)
         self.n = k + 1  # remaining flows
+        self.e_actual = (nxt - last).days  # the Treasury final-period E, on every day count
         if details.day_count == DayCountConventionProto.THIRTY_360_US:
             self.e = 360 / self.f
             accrued_days = _days_30_360_us(last, settlement)
@@ -109,10 +115,17 @@ class Bond:
         return (convention == YieldConventionProto.STREET and self.product_type in _STREET_TYPES
                 and self.n == 1)
 
+    def treasury_simple_applies(self, convention: int) -> bool:
+        return (convention == YieldConventionProto.STREET and self.product_type in _TREASURY_SIMPLE_TYPES
+                and self.coupon_type == CouponTypeProto.FIXED and self.n == 1)
+
     def dirty_from_yield(self, y: float, convention: int) -> float:
         if self.street_applies(convention):
             # G-33(b)(ii)(B)(2) inverted, actual days / 360 (LM-522 owner ruling).
             return (100 + self.coupon) / (1 + y * self.days_to_maturity / 360)
+        if self.treasury_simple_applies(convention):
+            # Treasury final period, E = actual days in the period (LM-579 owner ruling).
+            return (100 + self.coupon) / (1 + y / self.f * self.days_to_maturity / self.e_actual)
         return sum(self._flows(y))
 
     def yield_from_clean(self, clean: float, convention: int) -> float:
