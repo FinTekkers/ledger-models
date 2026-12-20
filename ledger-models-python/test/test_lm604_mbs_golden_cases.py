@@ -69,11 +69,11 @@ def _yield_pct(inputs: dict) -> float:
     target = inputs["clean_price"] + coupon * accrued
     lo, hi = 0.0, 100.0
     for _ in range(200):
-        mid = (lo + hi) / 2
-        if _dirty(inputs, mid) > target:
-            lo = mid
+        guess = (lo + hi) / 2
+        if _dirty(inputs, guess) > target:
+            lo = guess
         else:
-            hi = mid
+            hi = guess
     return (lo + hi) / 2
 
 
