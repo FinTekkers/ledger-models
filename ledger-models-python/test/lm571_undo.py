@@ -9,12 +9,14 @@ tests swap it back to the snapshot in test-fixtures/catalog/lm-571-before.json
 lm590_undo applies this first, and every earlier undo reaches it through
 lm590_undo, so it can run twice on one text: a swap already made is left
 alone. test_lm571_bond_yield_input.py checks the swap gives back main's
-measure.proto and catalogs.
+measure.proto and catalogs. LM-596's later comment lines are swapped back
+first (lm596_undo).
 """
 import copy
 import json
 from pathlib import Path
 
+import lm596_undo
 import lm604_undo
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -25,7 +27,9 @@ BEFORE = json.loads((REPO_ROOT / "test-fixtures" / "catalog" / "lm-571-before.js
 def undo_proto(text: str) -> str:
     """measure.proto text with LM-571's comment lines swapped back to main's.
     Earlier tests also pass a single block: each swap is applied only when
-    its text is present, and never more than once."""
+    its text is present, and never more than once. LM-596's later lines are
+    swapped back first (lm596_undo)."""
+    text = lm596_undo.undo_proto(text)
     for swap in BEFORE["proto_swaps"]:
         count = text.count(swap["after"])
         assert count <= 1, swap["after"]

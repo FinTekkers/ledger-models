@@ -51,7 +51,7 @@ message ValuationResponseProto {
 ### Products
 
 - **In:** Bond (`TREASURY_NOTE`, `TREASURY_BOND`, `SOVEREIGN_BOND`, `CORP_BOND`, `AGENCY`, `MUNI_BOND`, `TBILL`, `STRIPS`), TIPS, and FRN (`TREASURY_FRN`; SOFR and FED_FUNDS FRNs). These are the `BondInput`, `TipsInput` and `FrnInput` products that `ADJUSTED_COST_BASIS` applies to.
-- **MBS is out.** `MbsInput.cost_basis` shares `CostBasisInput`, so the flag exists there, but it is ignored: `ADJUSTED_COST_BASIS` does not list `MORTGAGE_BACKED`, so there is no weighted figure to reconcile to. Bringing MBS in is a separate item that first adds it to that measure.
+- **MBS is out.** `MbsInput.cost_basis` shares `CostBasisInput`, so the flag exists there, but it is ignored: `ADJUSTED_COST_BASIS` does not list `MORTGAGE_BACKED`, so there is no weighted figure to reconcile to. Bringing MBS in is a separate item that first adds it to that measure. LM-596 has since added the MBS rules to `ADJUSTED_COST_BASIS` (`docs/adr/mbs_cost_basis.md`); the MBS breakdown itself is not specified yet, so the list stays empty for MBS.
 - **Equities are out.** `EquityInput` has no `CostBasisInput`, so the flag cannot be set.
 
 ### Why lots are keyed by index, not by a new TaxLotProto id

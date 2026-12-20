@@ -107,12 +107,15 @@ expect_fail "closed lots no longer cover unset" 'closed lots (open_quantity unse
   'order (CostBasisInput.lots). Closed lots (open_quantity unset or zero)' 'order (CostBasisInput.lots). Closed lots (open_quantity zero)'
 expect_fail "lot_cost_basis drops TBILL" 'the lot_cost_basis comment no longer names the products' "$response" \
   '// AGENCY, MUNI_BOND, TBILL, STRIPS), TIPS, and FRN (TREASURY_FRN; SOFR and
-  // FED_FUNDS FRNs). Ignored on MbsInput: MBS has no ADJUSTED_COST_BASIS.
+  // FED_FUNDS FRNs). Ignored on MbsInput: the MBS per-lot breakdown is not
+  // specified yet (see ADJUSTED_COST_BASIS, MBS).
   // ADJUSTED_COST_BASIS in measure_results' '// AGENCY, MUNI_BOND, STRIPS), TIPS, and FRN (TREASURY_FRN; SOFR and
-  // FED_FUNDS FRNs). Ignored on MbsInput: MBS has no ADJUSTED_COST_BASIS.
+  // FED_FUNDS FRNs). Ignored on MbsInput: the MBS per-lot breakdown is not
+  // specified yet (see ADJUSTED_COST_BASIS, MBS).
   // ADJUSTED_COST_BASIS in measure_results'
 expect_fail "lot_cost_basis drops MbsInput ignored" 'the lot_cost_basis comment no longer says MbsInput is ignored' "$response" \
-  'FED_FUNDS FRNs). Ignored on MbsInput: MBS has no ADJUSTED_COST_BASIS.
+  'FED_FUNDS FRNs). Ignored on MbsInput: the MBS per-lot breakdown is not
+  // specified yet (see ADJUSTED_COST_BASIS, MBS).
   // ADJUSTED_COST_BASIS in measure_results' 'FED_FUNDS FRNs).
   // ADJUSTED_COST_BASIS in measure_results'
 expect_fail "weighted sum changed" 'no longer states the quantity-weighted sum' "$response" \

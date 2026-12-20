@@ -118,6 +118,41 @@ def test_mbs_input_type_round_trips():
     assert parsed == original
 
 
+def _pool_month(year: int, month: int, factor) -> product_inputs_pb2.PoolMonthProto:
+    pool_month = product_inputs_pb2.PoolMonthProto(month=local_date_pb2.LocalDateProto(year=year, month=month, day=1))
+    if factor is not None:
+        pool_month.factor.CopyFrom(_decimal(factor))
+    return pool_month
+
+
+def test_mbs_factor_history_round_trips():
+    """LM-596: MbsInput.history round-trips in date order; a month with no
+    factor comes back with factor unset, never 0 or 1."""
+    original = product_inputs_pb2.ProductInput(mbs=product_inputs_pb2.MbsInput(
+        security=security_pb2.SecurityProto(product_type=product_type_pb2.MORTGAGE_BACKED),
+        history=[
+            _pool_month(2026, 8, "0.9512"),
+            _pool_month(2026, 9, "0.9387"),
+            _pool_month(2026, 10, None),
+            _pool_month(2026, 11, "0.9140"),
+        ],
+    ))
+
+    parsed = _roundtrip(original)
+
+    assert parsed == original
+    assert [
+        ((m.month.year, m.month.month, m.month.day), _text(m.factor) if m.HasField("factor") else None)
+        for m in parsed.mbs.history
+    ] == [
+        ((2026, 8, 1), "0.9512"),
+        ((2026, 9, 1), "0.9387"),
+        ((2026, 10, 1), None),
+        ((2026, 11, 1), "0.9140"),
+    ]
+    assert not parsed.mbs.history[2].HasField("factor")
+
+
 @pytest.mark.parametrize("input_type,message,product_type,price", [
     ("equity", product_inputs_pb2.EquityInput, product_type_pb2.COMMON_STOCK, "187.25"),
     ("cash", product_inputs_pb2.CashInput, product_type_pb2.MONEY_MARKET_FUND, "1.00"),

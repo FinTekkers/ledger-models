@@ -99,6 +99,9 @@ enum MeasureProto {
   //   cost_basis is on BondInput (incl. TBILL, STRIPS), TipsInput, FrnInput
   //   and MbsInput. Equities and cash have no lots: only the input price
   //   applies to them.
+  //   MBS lots (MORTGAGE_BACKED, LM-596): open_quantity is the lot's original
+  //   face (see TaxLotProto) and price is its purchase price per 100 face, so
+  //   the fallback is the original-face-weighted purchase price.
   // Precedence: when lots and an input price are both sent, the input price
   //   wins. Every request that succeeds today keeps its result.
   // Still fails:
@@ -116,7 +119,7 @@ enum MeasureProto {
   // Position views (LM-585): in the TAX_LOT view it is the lot's clean price
   //   (TaxLotProto.price). In the TRANSACTION view it is the quantity-weighted
   //   average over the open lots, as in "From the open lots" above.
-  // Applicability: Bond, TIPS, FRN, Equity, Cash.
+  // Applicability: Bond, TIPS, FRN, MBS, Equity, Cash.
   // Units: Quoted price, per product (% of par for bonds; dollar price for
   //   equities).
   UNADJUSTED_COST_BASIS = 3;
@@ -130,6 +133,7 @@ enum MeasureProto {
   //   TBILL and STRIPS: BondInput.cost_basis.
   //   Equities: UNADJUSTED_COST_BASIS from ValuationRequestProto.position_input
   //   instead; see Equities below.
+  //   MBS: MbsInput.cost_basis and MbsInput.history; see MBS below.
   //
   // Formula, for each open lot i:
   //   acb_i = the lot's amortised cost per 100 face at the valuation date:
@@ -298,6 +302,40 @@ enum MeasureProto {
   //   still equals UNADJUSTED_COST_BASIS across a split: both are the
   //   restated per-share cost, and the measure does no split maths. Return
   //   of capital and spin-offs are still open.
+  // MBS (MORTGAGE_BACKED, LM-596; docs/adr/mbs_cost_basis.md):
+  //   Status: contract only. valuation-service does not compute it yet
+  //     (VS-71); until it does, the measure is absent for MBS, never 0.
+  //   Inputs: MbsInput.cost_basis (lots and elections) and MbsInput.history.
+  //   Lots: open_quantity_i is the lot's original face, not its current face
+  //     (see TaxLotProto); price_i is its purchase price per 100 face.
+  //   1. Per 100 remaining face: acb_i is per 100 of the lot's remaining face,
+  //      open_quantity_i × the factor at the valuation date. That factor is
+  //      mbs_extension.current_factor, as for MbsInput.clean_price, never a
+  //      MbsInput.history month; history is read only for the speed at
+  //      purchase (rule 2).
+  //   2. Constant yield: solved at the lot's purchase price (price_i) and
+  //      purchase date (open_date plus the settlement lag), with the pool
+  //      projected at the speed derived from the factor history up to
+  //      purchase: cprToPsa (see PrepaymentAssumptionProto) over the
+  //      MbsInput.history months dated before the purchase date. The purchase
+  //      speed is derived per request; it is never stored on the lot.
+  //   3. Amortisation: the premium or discount (price_i against 100) is
+  //      amortised pro rata to principal repaid: each paydown releases the
+  //      same share of the unamortised premium or discount as the share of
+  //      remaining face it repays.
+  //   4. Catch-up: when actual paydowns differ from the purchase speed, the
+  //      retrospective catch-up is booked in the current period, the period
+  //      of the valuation date. Earlier periods are never restated.
+  //   5. Full paydown: basis is 0 at full paydown (current_factor 0). This is
+  //      a rule, not a value read off the weighted formula.
+  //   6. Invalid: fewer than 3 monthly factors before purchase, i.e. fewer
+  //      than 3 MbsInput.history months dated before the lot's purchase date
+  //      with factor set, is a typed input error naming history. A month with
+  //      factor unset does not count toward the 3.
+  //   Aggregation: the weighted formula above weights by open_quantity_i
+  //     (original face) and averages acb_i (per 100 remaining face). Every
+  //     lot in one pool shares current_factor, so this equals weighting by
+  //     remaining face; the units are not mixed.
   // No lots: the measure is absent, with a "no open lots" warning, never 0.
   //
   // Scope: tax basis only. Book (GAAP/IFRS) cost is out of scope.
@@ -305,10 +343,13 @@ enum MeasureProto {
   //   AGENCY, MUNI_BOND, TIPS, TREASURY_FRN, TBILL, STRIPS, COMMON_STOCK,
   //   PREFERRED_STOCK, ADR, ETF. SOFR and FED_FUNDS FRNs are CORP_BOND or
   //   AGENCY with frn_extension.
+  //   MORTGAGE_BACKED: contract only until valuation-service implements it
+  //   (see MBS above).
   // Units: Price per 100 face (% of par). TIPS: per 100 original face, in
   //   nominal dollars.
   //   Equities: price per share in the security's currency, as
   //   UNADJUSTED_COST_BASIS.
+  //   MBS: per 100 remaining face.
   ADJUSTED_COST_BASIS = 4;
 
   // Annual coupon income as a percentage of the current market price.

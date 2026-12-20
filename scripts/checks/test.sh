@@ -175,6 +175,16 @@ echo "== ETF look-through comments (LM-587)"
 scripts/checks/lm587-proto-comments.sh
 scripts/checks/lm587-proto-comments.test.sh
 
+echo "== MBS lot and cost-basis comments (LM-596)"
+# ADJUSTED_COST_BASIS states the six MBS rules (per 100 remaining face,
+# constant yield at purchase at the history-derived speed, pro rata to
+# principal repaid, current-period catch-up, 0 at full paydown, fewer than 3
+# monthly factors before purchase is invalid), open_quantity is original face
+# for MORTGAGE_BACKED, UNADJUSTED_COST_BASIS lists MBS, and the non-MBS
+# sentences beside them are unchanged.
+scripts/checks/lm596-proto-comments.sh
+scripts/checks/lm596-proto-comments.test.sh
+
 echo "== rust"
 (
   cd ledger-models-rust

@@ -10,16 +10,22 @@ import fintekkers.requests.valuation.CashInput;
 import fintekkers.requests.valuation.CostBasisInput;
 import fintekkers.requests.valuation.EquityInput;
 import fintekkers.requests.valuation.MbsInput;
+import fintekkers.requests.valuation.PoolMonthProto;
 import fintekkers.requests.valuation.ProductInput;
 import org.junit.jupiter.api.Test;
 import testutil.Decimals;
+
+import java.util.List;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * LM-408 — the mbs (13), equity (14) and cash (15) ProductInput input types each
  * round-trip through bytes as the same input type, with the security, the price
- * and, for mbs, a non-default cost_basis.
+ * and, for mbs, a non-default cost_basis. LM-596: the mbs input type's dated
+ * pool-factor history (MbsInput.history) round-trips in date order, and a month
+ * with no factor comes back with factor unset.
  */
 class ProductInputTypesRoundtripTest {
 
@@ -65,6 +71,39 @@ class ProductInputTypesRoundtripTest {
         assertEquals(1, mbs.getCostBasis().getLotsCount());
         assertEquals("250000", Decimals.text(mbs.getCostBasis().getLots(0).getOpenQuantity()));
         assertEquals("99.50", Decimals.text(mbs.getCostBasis().getLots(0).getPrice()));
+    }
+
+    private static PoolMonthProto poolMonth(int year, int month, String factor) {
+        PoolMonthProto.Builder builder = PoolMonthProto.newBuilder()
+                .setMonth(LocalDateProto.newBuilder().setYear(year).setMonth(month).setDay(1));
+        if (factor != null) {
+            builder.setFactor(Decimals.decimal(factor));
+        }
+        return builder.build();
+    }
+
+    @Test
+    void mbsFactorHistoryRoundTrips() throws InvalidProtocolBufferException {
+        ProductInput original = ProductInput.newBuilder()
+                .setMbs(MbsInput.newBuilder()
+                        .setSecurity(security(ProductTypeProto.MORTGAGE_BACKED, "FNMA"))
+                        .addHistory(poolMonth(2026, 8, "0.9512"))
+                        .addHistory(poolMonth(2026, 9, "0.9387"))
+                        .addHistory(poolMonth(2026, 10, null))
+                        .addHistory(poolMonth(2026, 11, "0.9140")))
+                .build();
+
+        ProductInput parsed = roundtrip(original);
+
+        assertEquals(original, parsed);
+        List<PoolMonthProto> history = parsed.getMbs().getHistoryList();
+        List<String> got = history.stream()
+                .map(m -> m.getMonth().getYear() + "-" + m.getMonth().getMonth() + "-" + m.getMonth().getDay()
+                        + "=" + (m.hasFactor() ? Decimals.text(m.getFactor()) : "unset"))
+                .collect(Collectors.toList());
+        assertEquals(List.of("2026-8-1=0.9512", "2026-9-1=0.9387", "2026-10-1=unset", "2026-11-1=0.9140"), got);
+        // Absent, never defaulted to 0 or 1.
+        assertFalse(history.get(2).hasFactor());
     }
 
     @Test

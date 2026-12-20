@@ -1,0 +1,31 @@
+{
+  "item": "LM-596",
+  "note": "Snapshot from main (34ddf9f0, after LM-602) before LM-596. lm596_undo swaps each proto_swaps 'after' text in measure.proto (as LM-596 left it) back to 'before' (main's text). LM-596 changes no catalog. test_lm596_mbs_cost_basis.py checks the undo gives back main's measure.proto byte for byte.",
+  "main_measure_proto_sha256": "a357c9b96e22e60fc1cf92fb496334f9289fb03e72151e90dfaef91e00b993bf",
+  "proto_swaps": [
+    {
+      "after": "  //   applies to them.\n  //   MBS lots (MORTGAGE_BACKED, LM-596): open_quantity is the lot's original\n  //   face (see TaxLotProto) and price is its purchase price per 100 face, so\n  //   the fallback is the original-face-weighted purchase price.\n",
+      "before": "  //   applies to them.\n"
+    },
+    {
+      "after": "  //   average over the open lots, as in \"From the open lots\" above.\n  // Applicability: Bond, TIPS, FRN, MBS, Equity, Cash.\n",
+      "before": "  //   average over the open lots, as in \"From the open lots\" above.\n  // Applicability: Bond, TIPS, FRN, Equity, Cash.\n"
+    },
+    {
+      "after": "  //   instead; see Equities below.\n  //   MBS: MbsInput.cost_basis and MbsInput.history; see MBS below.\n",
+      "before": "  //   instead; see Equities below.\n"
+    },
+    {
+      "after": "  //   of capital and spin-offs are still open.\n  // MBS (MORTGAGE_BACKED, LM-596; docs/adr/mbs_cost_basis.md):\n  //   Status: contract only. valuation-service does not compute it yet\n  //     (VS-71); until it does, the measure is absent for MBS, never 0.\n  //   Inputs: MbsInput.cost_basis (lots and elections) and MbsInput.history.\n  //   Lots: open_quantity_i is the lot's original face, not its current face\n  //     (see TaxLotProto); price_i is its purchase price per 100 face.\n  //   1. Per 100 remaining face: acb_i is per 100 of the lot's remaining face,\n  //      open_quantity_i × the factor at the valuation date. That factor is\n  //      mbs_extension.current_factor, as for MbsInput.clean_price, never a\n  //      MbsInput.history month; history is read only for the speed at\n  //      purchase (rule 2).\n  //   2. Constant yield: solved at the lot's purchase price (price_i) and\n  //      purchase date (open_date plus the settlement lag), with the pool\n  //      projected at the speed derived from the factor history up to\n  //      purchase: cprToPsa (see PrepaymentAssumptionProto) over the\n  //      MbsInput.history months dated before the purchase date. The purchase\n  //      speed is derived per request; it is never stored on the lot.\n  //   3. Amortisation: the premium or discount (price_i against 100) is\n  //      amortised pro rata to principal repaid: each paydown releases the\n  //      same share of the unamortised premium or discount as the share of\n  //      remaining face it repays.\n  //   4. Catch-up: when actual paydowns differ from the purchase speed, the\n  //      retrospective catch-up is booked in the current period, the period\n  //      of the valuation date. Earlier periods are never restated.\n  //   5. Full paydown: basis is 0 at full paydown (current_factor 0). This is\n  //      a rule, not a value read off the weighted formula.\n  //   6. Invalid: fewer than 3 monthly factors before purchase, i.e. fewer\n  //      than 3 MbsInput.history months dated before the lot's purchase date\n  //      with factor set, is a typed input error naming history. A month with\n  //      factor unset does not count toward the 3.\n  //   Aggregation: the weighted formula above weights by open_quantity_i\n  //     (original face) and averages acb_i (per 100 remaining face). Every\n  //     lot in one pool shares current_factor, so this equals weighting by\n  //     remaining face; the units are not mixed.\n",
+      "before": "  //   of capital and spin-offs are still open.\n"
+    },
+    {
+      "after": "  //   AGENCY with frn_extension.\n  //   MORTGAGE_BACKED: contract only until valuation-service implements it\n  //   (see MBS above).\n",
+      "before": "  //   AGENCY with frn_extension.\n"
+    },
+    {
+      "after": "  //   UNADJUSTED_COST_BASIS.\n  //   MBS: per 100 remaining face.\n",
+      "before": "  //   UNADJUSTED_COST_BASIS.\n"
+    }
+  ]
+}
