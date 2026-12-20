@@ -37,6 +37,9 @@ FIXTURE = json.loads((REPO_ROOT / "test-fixtures" / "golden" / "lm-571.json").re
 CASES = FIXTURE["cases"]
 
 # The approved list, by id (R7). Changing it needs an owner ruling.
+# final-period-simple-interest-clean was removed by owner ruling (18 Dec): it
+# expects a Treasury final-period simple-interest rule this contract does not
+# define. It moves to LM-579 (#579), which adds that rule.
 APPROVED_IDS = [
     "we-icma-clean-from-yield",
     "we-icma-dirty-from-yield",
@@ -56,7 +59,6 @@ APPROVED_IDS = [
     "zero-yield-convexity",
     "zero-yield-dv01",
     "negative-yield-clean",
-    "final-period-simple-interest-clean",
     "eom-leap-feb29-30360-clean",
     "eom-leap-feb29-icma-clean",
     "eom-feb28-30360-clean",

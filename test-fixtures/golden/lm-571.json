@@ -381,28 +381,6 @@
       "source": "fintekkers-horizon__farm-projects-fintekkers-knowledge-bond-maths-c8759be5f1#price"
     },
     {
-      "id": "final-period-simple-interest-clean",
-      "inputs": {
-        "product": "BondInput",
-        "coupon_rate": 0.0925,
-        "frequency": 2,
-        "maturity_date": "2030-06-01",
-        "issue_date": "2025-06-01",
-        "settlement_date": "2030-03-01",
-        "day_count": "ACT_ACT_ICMA",
-        "face": 100,
-        "yield": 0.05,
-        "yield_convention": "street",
-        "final_period_form": "simple_interest"
-      },
-      "measure": "CLEAN_PRICE",
-      "expected": 101.0322284,
-      "tolerance": {
-        "abs": 0.00001
-      },
-      "source": "fintekkers-horizon__farm-projects-fintekkers-knowledge-bond-maths-c8759be5f1#price"
-    },
-    {
       "id": "eom-leap-feb29-30360-clean",
       "inputs": {
         "product": "BondInput",

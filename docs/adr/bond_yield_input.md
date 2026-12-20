@@ -62,6 +62,8 @@ Only the `CLEAN_PRICE` `description` changes, in all five `measures.json` copies
 
 The approved cases live in `test-fixtures/golden/lm-571.json`. Here they run through a test-only spec oracle (`ledger-models-python/test/golden/lm571_spec_oracle.py`) that mirrors the proto comments; it is never exported, and the proto text decides any disagreement. VS-217 reuses the fixture against the real engine, together with two end-to-end tests: a yield-only request returns `CLEAN_PRICE` within the golden tolerance, and a both-set request returns `INVALID_ARGUMENT`.
 
+The case `final-period-simple-interest-clean` was removed by owner ruling (18 Dec). It expects a Treasury final-period simple-interest rule (clean 101.0322284) that this contract does not define. It moves to LM-579, which adds that rule.
+
 ## Consequences
 
 - `wire-diff.py` rule `lm571` allows exactly this addition (`test-fixtures/field-changes/lm-571.json`).
