@@ -1753,6 +1753,14 @@ pub struct PositionProto {
     /// See docs/adr/pnl_contract.md.
     #[prost(message, optional, tag = "23")]
     pub price_used: ::core::option::Option<PriceUsedProto>,
+    /// ETF look-through tag (LM-587). Set on every row only when the request has
+    /// QueryPositionRequestProto.lookthrough = true; unset otherwise, so
+    /// responses without look-through are unchanged. Tag 24, because LM-585
+    /// took 23 for price_used. Derived lines never carry
+    /// P&L or cost basis: they belong to the ETF lot. See
+    /// QueryPositionRequestProto.lookthrough for the method.
+    #[prost(message, optional, tag = "24")]
+    pub lookthrough: ::core::option::Option<PositionLookthroughProto>,
 }
 /// LM-585: the price behind a position's P&L measures, with its business date
 /// and source. See docs/adr/pnl_contract.md.
@@ -1770,6 +1778,16 @@ pub struct PriceUsedProto {
     /// Where the price came from (PriceProto.price_source's vocabulary).
     #[prost(enumeration = "super::price::PriceSourceProto", tag = "3")]
     pub source: i32,
+}
+/// Where a position row comes from under ETF look-through (LM-587).
+#[allow(clippy::derive_partial_eq_without_eq)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct PositionLookthroughProto {
+    /// The ETF this line comes from. Unset on DIRECT lines.
+    #[prost(message, optional, tag = "1")]
+    pub via_security: ::core::option::Option<super::security::SecurityProto>,
+    #[prost(enumeration = "LookthroughLineKindProto", tag = "2")]
+    pub line_kind: i32,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
@@ -1825,6 +1843,54 @@ impl PositionTypeProto {
             "UNKNOWN_POSITION_TYPE" => Some(Self::UnknownPositionType),
             "TRANSACTION" => Some(Self::Transaction),
             "TAX_LOT" => Some(Self::TaxLot),
+            _ => None,
+        }
+    }
+}
+/// The kind of a look-through line. On DERIVED, CASH_AND_OTHER and
+/// PREMIUM_DISCOUNT lines, P&L and cost-basis measures are absent, not zero.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum LookthroughLineKindProto {
+    UnknownLineKind = 0,
+    /// Held directly, not through an ETF; via_security unset. The row is as it
+    /// would be without look-through.
+    Direct = 1,
+    /// A constituent held through via_security. The SECURITY field is the
+    /// constituent; DIRECTED_QUANTITY = ETF qty × shares_held ÷
+    /// SHARES_OUTSTANDING and MARKET_VALUE = derived qty × constituent price.
+    Derived = 2,
+    /// The ETF's cash and holdings not listed in its composition:
+    /// ETF qty × NAV − Σ derived MV, the residual. SECURITY field and
+    /// DIRECTED_QUANTITY unset; MARKET_VALUE only.
+    CashAndOther = 3,
+    /// The ETF price's premium (positive) or discount (negative) to NAV:
+    /// ETF qty × (price − NAV). SECURITY field and DIRECTED_QUANTITY unset;
+    /// MARKET_VALUE only.
+    PremiumDiscount = 4,
+}
+impl LookthroughLineKindProto {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            LookthroughLineKindProto::UnknownLineKind => "UNKNOWN_LINE_KIND",
+            LookthroughLineKindProto::Direct => "DIRECT",
+            LookthroughLineKindProto::Derived => "DERIVED",
+            LookthroughLineKindProto::CashAndOther => "CASH_AND_OTHER",
+            LookthroughLineKindProto::PremiumDiscount => "PREMIUM_DISCOUNT",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "UNKNOWN_LINE_KIND" => Some(Self::UnknownLineKind),
+            "DIRECT" => Some(Self::Direct),
+            "DERIVED" => Some(Self::Derived),
+            "CASH_AND_OTHER" => Some(Self::CashAndOther),
+            "PREMIUM_DISCOUNT" => Some(Self::PremiumDiscount),
             _ => None,
         }
     }

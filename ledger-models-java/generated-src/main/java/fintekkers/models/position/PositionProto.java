@@ -304,6 +304,59 @@ private static final long serialVersionUID = 0L;
     return priceUsed_ == null ? fintekkers.models.position.PriceUsedProto.getDefaultInstance() : priceUsed_;
   }
 
+  public static final int LOOKTHROUGH_FIELD_NUMBER = 24;
+  private fintekkers.models.position.PositionLookthroughProto lookthrough_;
+  /**
+   * <pre>
+   * ETF look-through tag (LM-587). Set on every row only when the request has
+   * QueryPositionRequestProto.lookthrough = true; unset otherwise, so
+   * responses without look-through are unchanged. Tag 24, because LM-585
+   * took 23 for price_used. Derived lines never carry
+   * P&amp;L or cost basis: they belong to the ETF lot. See
+   * QueryPositionRequestProto.lookthrough for the method.
+   * </pre>
+   *
+   * <code>.fintekkers.models.position.PositionLookthroughProto lookthrough = 24;</code>
+   * @return Whether the lookthrough field is set.
+   */
+  @java.lang.Override
+  public boolean hasLookthrough() {
+    return lookthrough_ != null;
+  }
+  /**
+   * <pre>
+   * ETF look-through tag (LM-587). Set on every row only when the request has
+   * QueryPositionRequestProto.lookthrough = true; unset otherwise, so
+   * responses without look-through are unchanged. Tag 24, because LM-585
+   * took 23 for price_used. Derived lines never carry
+   * P&amp;L or cost basis: they belong to the ETF lot. See
+   * QueryPositionRequestProto.lookthrough for the method.
+   * </pre>
+   *
+   * <code>.fintekkers.models.position.PositionLookthroughProto lookthrough = 24;</code>
+   * @return The lookthrough.
+   */
+  @java.lang.Override
+  public fintekkers.models.position.PositionLookthroughProto getLookthrough() {
+    return lookthrough_ == null ? fintekkers.models.position.PositionLookthroughProto.getDefaultInstance() : lookthrough_;
+  }
+  /**
+   * <pre>
+   * ETF look-through tag (LM-587). Set on every row only when the request has
+   * QueryPositionRequestProto.lookthrough = true; unset otherwise, so
+   * responses without look-through are unchanged. Tag 24, because LM-585
+   * took 23 for price_used. Derived lines never carry
+   * P&amp;L or cost basis: they belong to the ETF lot. See
+   * QueryPositionRequestProto.lookthrough for the method.
+   * </pre>
+   *
+   * <code>.fintekkers.models.position.PositionLookthroughProto lookthrough = 24;</code>
+   */
+  @java.lang.Override
+  public fintekkers.models.position.PositionLookthroughProtoOrBuilder getLookthroughOrBuilder() {
+    return lookthrough_ == null ? fintekkers.models.position.PositionLookthroughProto.getDefaultInstance() : lookthrough_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -341,6 +394,9 @@ private static final long serialVersionUID = 0L;
     }
     if (priceUsed_ != null) {
       output.writeMessage(23, getPriceUsed());
+    }
+    if (lookthrough_ != null) {
+      output.writeMessage(24, getLookthrough());
     }
     getUnknownFields().writeTo(output);
   }
@@ -383,6 +439,10 @@ private static final long serialVersionUID = 0L;
       size += com.google.protobuf.CodedOutputStream
         .computeMessageSize(23, getPriceUsed());
     }
+    if (lookthrough_ != null) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeMessageSize(24, getLookthrough());
+    }
     size += getUnknownFields().getSerializedSize();
     memoizedSize = size;
     return size;
@@ -420,6 +480,11 @@ private static final long serialVersionUID = 0L;
       if (!getPriceUsed()
           .equals(other.getPriceUsed())) return false;
     }
+    if (hasLookthrough() != other.hasLookthrough()) return false;
+    if (hasLookthrough()) {
+      if (!getLookthrough()
+          .equals(other.getLookthrough())) return false;
+    }
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -456,6 +521,10 @@ private static final long serialVersionUID = 0L;
     if (hasPriceUsed()) {
       hash = (37 * hash) + PRICE_USED_FIELD_NUMBER;
       hash = (53 * hash) + getPriceUsed().hashCode();
+    }
+    if (hasLookthrough()) {
+      hash = (37 * hash) + LOOKTHROUGH_FIELD_NUMBER;
+      hash = (53 * hash) + getLookthrough().hashCode();
     }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
@@ -618,6 +687,11 @@ private static final long serialVersionUID = 0L;
         priceUsedBuilder_.dispose();
         priceUsedBuilder_ = null;
       }
+      lookthrough_ = null;
+      if (lookthroughBuilder_ != null) {
+        lookthroughBuilder_.dispose();
+        lookthroughBuilder_ = null;
+      }
       return this;
     }
 
@@ -696,6 +770,11 @@ private static final long serialVersionUID = 0L;
         result.priceUsed_ = priceUsedBuilder_ == null
             ? priceUsed_
             : priceUsedBuilder_.build();
+      }
+      if (((from_bitField0_ & 0x00000100) != 0)) {
+        result.lookthrough_ = lookthroughBuilder_ == null
+            ? lookthrough_
+            : lookthroughBuilder_.build();
       }
     }
 
@@ -813,6 +892,9 @@ private static final long serialVersionUID = 0L;
       if (other.hasPriceUsed()) {
         mergePriceUsed(other.getPriceUsed());
       }
+      if (other.hasLookthrough()) {
+        mergeLookthrough(other.getLookthrough());
+      }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
       return this;
@@ -901,6 +983,13 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000080;
               break;
             } // case 186
+            case 194: {
+              input.readMessage(
+                  getLookthroughFieldBuilder().getBuilder(),
+                  extensionRegistry);
+              bitField0_ |= 0x00000100;
+              break;
+            } // case 194
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -2038,6 +2127,206 @@ private static final long serialVersionUID = 0L;
         priceUsed_ = null;
       }
       return priceUsedBuilder_;
+    }
+
+    private fintekkers.models.position.PositionLookthroughProto lookthrough_;
+    private com.google.protobuf.SingleFieldBuilderV3<
+        fintekkers.models.position.PositionLookthroughProto, fintekkers.models.position.PositionLookthroughProto.Builder, fintekkers.models.position.PositionLookthroughProtoOrBuilder> lookthroughBuilder_;
+    /**
+     * <pre>
+     * ETF look-through tag (LM-587). Set on every row only when the request has
+     * QueryPositionRequestProto.lookthrough = true; unset otherwise, so
+     * responses without look-through are unchanged. Tag 24, because LM-585
+     * took 23 for price_used. Derived lines never carry
+     * P&amp;L or cost basis: they belong to the ETF lot. See
+     * QueryPositionRequestProto.lookthrough for the method.
+     * </pre>
+     *
+     * <code>.fintekkers.models.position.PositionLookthroughProto lookthrough = 24;</code>
+     * @return Whether the lookthrough field is set.
+     */
+    public boolean hasLookthrough() {
+      return ((bitField0_ & 0x00000100) != 0);
+    }
+    /**
+     * <pre>
+     * ETF look-through tag (LM-587). Set on every row only when the request has
+     * QueryPositionRequestProto.lookthrough = true; unset otherwise, so
+     * responses without look-through are unchanged. Tag 24, because LM-585
+     * took 23 for price_used. Derived lines never carry
+     * P&amp;L or cost basis: they belong to the ETF lot. See
+     * QueryPositionRequestProto.lookthrough for the method.
+     * </pre>
+     *
+     * <code>.fintekkers.models.position.PositionLookthroughProto lookthrough = 24;</code>
+     * @return The lookthrough.
+     */
+    public fintekkers.models.position.PositionLookthroughProto getLookthrough() {
+      if (lookthroughBuilder_ == null) {
+        return lookthrough_ == null ? fintekkers.models.position.PositionLookthroughProto.getDefaultInstance() : lookthrough_;
+      } else {
+        return lookthroughBuilder_.getMessage();
+      }
+    }
+    /**
+     * <pre>
+     * ETF look-through tag (LM-587). Set on every row only when the request has
+     * QueryPositionRequestProto.lookthrough = true; unset otherwise, so
+     * responses without look-through are unchanged. Tag 24, because LM-585
+     * took 23 for price_used. Derived lines never carry
+     * P&amp;L or cost basis: they belong to the ETF lot. See
+     * QueryPositionRequestProto.lookthrough for the method.
+     * </pre>
+     *
+     * <code>.fintekkers.models.position.PositionLookthroughProto lookthrough = 24;</code>
+     */
+    public Builder setLookthrough(fintekkers.models.position.PositionLookthroughProto value) {
+      if (lookthroughBuilder_ == null) {
+        if (value == null) {
+          throw new NullPointerException();
+        }
+        lookthrough_ = value;
+      } else {
+        lookthroughBuilder_.setMessage(value);
+      }
+      bitField0_ |= 0x00000100;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * ETF look-through tag (LM-587). Set on every row only when the request has
+     * QueryPositionRequestProto.lookthrough = true; unset otherwise, so
+     * responses without look-through are unchanged. Tag 24, because LM-585
+     * took 23 for price_used. Derived lines never carry
+     * P&amp;L or cost basis: they belong to the ETF lot. See
+     * QueryPositionRequestProto.lookthrough for the method.
+     * </pre>
+     *
+     * <code>.fintekkers.models.position.PositionLookthroughProto lookthrough = 24;</code>
+     */
+    public Builder setLookthrough(
+        fintekkers.models.position.PositionLookthroughProto.Builder builderForValue) {
+      if (lookthroughBuilder_ == null) {
+        lookthrough_ = builderForValue.build();
+      } else {
+        lookthroughBuilder_.setMessage(builderForValue.build());
+      }
+      bitField0_ |= 0x00000100;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * ETF look-through tag (LM-587). Set on every row only when the request has
+     * QueryPositionRequestProto.lookthrough = true; unset otherwise, so
+     * responses without look-through are unchanged. Tag 24, because LM-585
+     * took 23 for price_used. Derived lines never carry
+     * P&amp;L or cost basis: they belong to the ETF lot. See
+     * QueryPositionRequestProto.lookthrough for the method.
+     * </pre>
+     *
+     * <code>.fintekkers.models.position.PositionLookthroughProto lookthrough = 24;</code>
+     */
+    public Builder mergeLookthrough(fintekkers.models.position.PositionLookthroughProto value) {
+      if (lookthroughBuilder_ == null) {
+        if (((bitField0_ & 0x00000100) != 0) &&
+          lookthrough_ != null &&
+          lookthrough_ != fintekkers.models.position.PositionLookthroughProto.getDefaultInstance()) {
+          getLookthroughBuilder().mergeFrom(value);
+        } else {
+          lookthrough_ = value;
+        }
+      } else {
+        lookthroughBuilder_.mergeFrom(value);
+      }
+      bitField0_ |= 0x00000100;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * ETF look-through tag (LM-587). Set on every row only when the request has
+     * QueryPositionRequestProto.lookthrough = true; unset otherwise, so
+     * responses without look-through are unchanged. Tag 24, because LM-585
+     * took 23 for price_used. Derived lines never carry
+     * P&amp;L or cost basis: they belong to the ETF lot. See
+     * QueryPositionRequestProto.lookthrough for the method.
+     * </pre>
+     *
+     * <code>.fintekkers.models.position.PositionLookthroughProto lookthrough = 24;</code>
+     */
+    public Builder clearLookthrough() {
+      bitField0_ = (bitField0_ & ~0x00000100);
+      lookthrough_ = null;
+      if (lookthroughBuilder_ != null) {
+        lookthroughBuilder_.dispose();
+        lookthroughBuilder_ = null;
+      }
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * ETF look-through tag (LM-587). Set on every row only when the request has
+     * QueryPositionRequestProto.lookthrough = true; unset otherwise, so
+     * responses without look-through are unchanged. Tag 24, because LM-585
+     * took 23 for price_used. Derived lines never carry
+     * P&amp;L or cost basis: they belong to the ETF lot. See
+     * QueryPositionRequestProto.lookthrough for the method.
+     * </pre>
+     *
+     * <code>.fintekkers.models.position.PositionLookthroughProto lookthrough = 24;</code>
+     */
+    public fintekkers.models.position.PositionLookthroughProto.Builder getLookthroughBuilder() {
+      bitField0_ |= 0x00000100;
+      onChanged();
+      return getLookthroughFieldBuilder().getBuilder();
+    }
+    /**
+     * <pre>
+     * ETF look-through tag (LM-587). Set on every row only when the request has
+     * QueryPositionRequestProto.lookthrough = true; unset otherwise, so
+     * responses without look-through are unchanged. Tag 24, because LM-585
+     * took 23 for price_used. Derived lines never carry
+     * P&amp;L or cost basis: they belong to the ETF lot. See
+     * QueryPositionRequestProto.lookthrough for the method.
+     * </pre>
+     *
+     * <code>.fintekkers.models.position.PositionLookthroughProto lookthrough = 24;</code>
+     */
+    public fintekkers.models.position.PositionLookthroughProtoOrBuilder getLookthroughOrBuilder() {
+      if (lookthroughBuilder_ != null) {
+        return lookthroughBuilder_.getMessageOrBuilder();
+      } else {
+        return lookthrough_ == null ?
+            fintekkers.models.position.PositionLookthroughProto.getDefaultInstance() : lookthrough_;
+      }
+    }
+    /**
+     * <pre>
+     * ETF look-through tag (LM-587). Set on every row only when the request has
+     * QueryPositionRequestProto.lookthrough = true; unset otherwise, so
+     * responses without look-through are unchanged. Tag 24, because LM-585
+     * took 23 for price_used. Derived lines never carry
+     * P&amp;L or cost basis: they belong to the ETF lot. See
+     * QueryPositionRequestProto.lookthrough for the method.
+     * </pre>
+     *
+     * <code>.fintekkers.models.position.PositionLookthroughProto lookthrough = 24;</code>
+     */
+    private com.google.protobuf.SingleFieldBuilderV3<
+        fintekkers.models.position.PositionLookthroughProto, fintekkers.models.position.PositionLookthroughProto.Builder, fintekkers.models.position.PositionLookthroughProtoOrBuilder> 
+        getLookthroughFieldBuilder() {
+      if (lookthroughBuilder_ == null) {
+        lookthroughBuilder_ = new com.google.protobuf.SingleFieldBuilderV3<
+            fintekkers.models.position.PositionLookthroughProto, fintekkers.models.position.PositionLookthroughProto.Builder, fintekkers.models.position.PositionLookthroughProtoOrBuilder>(
+                getLookthrough(),
+                getParentForChildren(),
+                isClean());
+        lookthrough_ = null;
+      }
+      return lookthroughBuilder_;
     }
     @java.lang.Override
     public final Builder setUnknownFields(

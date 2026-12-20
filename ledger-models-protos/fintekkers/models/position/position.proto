@@ -46,6 +46,14 @@ message PositionProto {
   // ErrorCode). Unset on messages written before LM-585.
   // See docs/adr/pnl_contract.md.
   PriceUsedProto price_used = 23;
+
+  // ETF look-through tag (LM-587). Set on every row only when the request has
+  // QueryPositionRequestProto.lookthrough = true; unset otherwise, so
+  // responses without look-through are unchanged. Tag 24, because LM-585
+  // took 23 for price_used. Derived lines never carry
+  // P&L or cost basis: they belong to the ETF lot. See
+  // QueryPositionRequestProto.lookthrough for the method.
+  PositionLookthroughProto lookthrough = 24;
 }
 
 // LM-585: the price behind a position's P&L measures, with its business date
@@ -59,4 +67,37 @@ message PriceUsedProto {
   fintekkers.models.util.LocalDateProto business_date = 2;
   // Where the price came from (PriceProto.price_source's vocabulary).
   fintekkers.models.price.PriceSourceProto source = 3;
+}
+
+// Where a position row comes from under ETF look-through (LM-587).
+message PositionLookthroughProto {
+  // The ETF this line comes from. Unset on DIRECT lines.
+  fintekkers.models.security.SecurityProto via_security = 1;
+
+  LookthroughLineKindProto line_kind = 2;
+}
+
+// The kind of a look-through line. On DERIVED, CASH_AND_OTHER and
+// PREMIUM_DISCOUNT lines, P&L and cost-basis measures are absent, not zero.
+enum LookthroughLineKindProto {
+  UNKNOWN_LINE_KIND = 0;
+
+  // Held directly, not through an ETF; via_security unset. The row is as it
+  // would be without look-through.
+  DIRECT = 1;
+
+  // A constituent held through via_security. The SECURITY field is the
+  // constituent; DIRECTED_QUANTITY = ETF qty × shares_held ÷
+  // SHARES_OUTSTANDING and MARKET_VALUE = derived qty × constituent price.
+  DERIVED = 2;
+
+  // The ETF's cash and holdings not listed in its composition:
+  // ETF qty × NAV − Σ derived MV, the residual. SECURITY field and
+  // DIRECTED_QUANTITY unset; MARKET_VALUE only.
+  CASH_AND_OTHER = 3;
+
+  // The ETF price's premium (positive) or discount (negative) to NAV:
+  // ETF qty × (price − NAV). SECURITY field and DIRECTED_QUANTITY unset;
+  // MARKET_VALUE only.
+  PREMIUM_DISCOUNT = 4;
 }

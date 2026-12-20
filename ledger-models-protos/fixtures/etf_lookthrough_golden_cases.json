@@ -1,0 +1,87 @@
+{
+  "description": "LM-587 ETF look-through golden cases (Quant golden cases sub-step). The method is the comment on QueryPositionRequestProto.lookthrough = 34 and docs/adr/etf_lookthrough.md. Every number is a decimal string. Per case: derived qty = etf_qty × shares_held ÷ shares_outstanding at 12 dp, half-even; derived mv = derived qty × price, rounded to the cent half-even; etf_mv = etf_qty × etf_price and premium_discount = etf_qty × (etf_price − nav), each rounded to the cent half-even; cash_and_other = etf_qty × nav − Σ derived mv, taken as etf_mv − premium_discount − Σ derived mv (the residual), so it is within one cent of the unrounded formula and all lines sum to etf_mv exactly. shares_outstanding is read at effective_date, not position_date.",
+  "cases": [
+    {
+      "name": "SPY two constituents, premium",
+      "etf": "SPY", "etf_qty": "100", "etf_price": "25.10", "nav": "25.00",
+      "shares_outstanding": "1000000", "effective_date": "2026-06-30", "position_date": "2026-07-02",
+      "constituents": [
+        {"ticker": "AAPL", "shares_held": "50000", "price": "200"},
+        {"ticker": "MSFT", "shares_held": "30000", "price": "400"}
+      ],
+      "expected": {
+        "derived": [
+          {"ticker": "AAPL", "qty": "5", "mv": "1000.00"},
+          {"ticker": "MSFT", "qty": "3", "mv": "1200.00"}
+        ],
+        "cash_and_other": "300.00", "premium_discount": "10.00", "etf_mv": "2510.00"
+      }
+    },
+    {
+      "name": "SPY discount",
+      "etf": "SPY", "etf_qty": "200", "etf_price": "24.90", "nav": "25.00",
+      "shares_outstanding": "1000000", "effective_date": "2026-06-30", "position_date": "2026-07-02",
+      "constituents": [
+        {"ticker": "AAPL", "shares_held": "50000", "price": "200"},
+        {"ticker": "MSFT", "shares_held": "30000", "price": "400"}
+      ],
+      "expected": {
+        "derived": [
+          {"ticker": "AAPL", "qty": "10", "mv": "2000.00"},
+          {"ticker": "MSFT", "qty": "6", "mv": "2400.00"}
+        ],
+        "cash_and_other": "600.00", "premium_discount": "-20.00", "etf_mv": "4980.00"
+      }
+    },
+    {
+      "name": "SPY fractional derived qty, rounded per line",
+      "etf": "SPY", "etf_qty": "7", "etf_price": "25.10", "nav": "25.00",
+      "shares_outstanding": "3000000", "effective_date": "2026-06-30", "position_date": "2026-07-02",
+      "constituents": [
+        {"ticker": "AAPL", "shares_held": "12345", "price": "201.37"},
+        {"ticker": "MSFT", "shares_held": "10000", "price": "405.53"},
+        {"ticker": "NVDA", "shares_held": "6789", "price": "130.07"}
+      ],
+      "expected": {
+        "derived": [
+          {"ticker": "AAPL", "qty": "0.028805", "mv": "5.80"},
+          {"ticker": "MSFT", "qty": "0.023333333333", "mv": "9.46"},
+          {"ticker": "NVDA", "qty": "0.015841", "mv": "2.06"}
+        ],
+        "cash_and_other": "157.68", "premium_discount": "0.70", "etf_mv": "175.70"
+      }
+    },
+    {
+      "name": "SPY sub-cent ETF MV",
+      "etf": "SPY", "etf_qty": "33", "etf_price": "25.105", "nav": "25.0975",
+      "shares_outstanding": "1000000", "effective_date": "2026-06-30", "position_date": "2026-07-02",
+      "constituents": [
+        {"ticker": "AAPL", "shares_held": "50000", "price": "200"},
+        {"ticker": "MSFT", "shares_held": "30000", "price": "400"}
+      ],
+      "expected": {
+        "derived": [
+          {"ticker": "AAPL", "qty": "1.65", "mv": "330.00"},
+          {"ticker": "MSFT", "qty": "0.99", "mv": "396.00"}
+        ],
+        "cash_and_other": "102.21", "premium_discount": "0.25", "etf_mv": "828.46"
+      }
+    },
+    {
+      "name": "SPY negative cash and other",
+      "etf": "SPY", "etf_qty": "100", "etf_price": "25.00", "nav": "25.00",
+      "shares_outstanding": "1000000", "effective_date": "2026-06-30", "position_date": "2026-07-02",
+      "constituents": [
+        {"ticker": "AAPL", "shares_held": "60000", "price": "200"},
+        {"ticker": "MSFT", "shares_held": "40000", "price": "400"}
+      ],
+      "expected": {
+        "derived": [
+          {"ticker": "AAPL", "qty": "6", "mv": "1200.00"},
+          {"ticker": "MSFT", "qty": "4", "mv": "1600.00"}
+        ],
+        "cash_and_other": "-300.00", "premium_discount": "0.00", "etf_mv": "2500.00"
+      }
+    }
+  ]
+}
