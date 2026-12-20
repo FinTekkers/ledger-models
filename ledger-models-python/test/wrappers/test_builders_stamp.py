@@ -636,6 +636,7 @@ NOT_BUILDERS = {
     "models.security.security_metric.MetricSeries": "read path: holds decoded points",
     "models.security.security_metric.check_metric": "validator; returns an enum value or raises",
     "models.security.security_metric.metric_name": "returns a str",
+    "models.security.security_metric.is_pool_metric": "predicate; returns a bool",
     "models.security.security_metric.map_latest": "read path: decodes a GetLatest response",
     "models.security.security_metric.merge_chunks": "read path: decodes Search responses",
     "models.security.security_metric.validate_record": "validator; returns MetricPoint values or raises",
