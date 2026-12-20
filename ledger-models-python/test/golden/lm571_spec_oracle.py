@@ -119,11 +119,11 @@ class Bond:
         dirty = clean + self.accrued
         lo, hi = -0.99 * self.f, 10.0
         for _ in range(300):
-            mid = (lo + hi) / 2
-            if self.dirty_from_yield(mid, convention) > dirty:
-                lo = mid
+            guess = (lo + hi) / 2
+            if self.dirty_from_yield(guess, convention) > dirty:
+                lo = guess
             else:
-                hi = mid
+                hi = guess
         return (lo + hi) / 2
 
     def measures(self, y: float, convention: int) -> Dict[str, float]:
