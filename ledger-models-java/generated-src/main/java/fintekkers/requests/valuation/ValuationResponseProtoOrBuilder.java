@@ -348,7 +348,8 @@ public interface ValuationResponseProtoOrBuilder extends
    * are left out.
    * Products: Bond (TREASURY_NOTE, TREASURY_BOND, SOVEREIGN_BOND, CORP_BOND,
    * AGENCY, MUNI_BOND, TBILL, STRIPS), TIPS, and FRN (TREASURY_FRN; SOFR and
-   * FED_FUNDS FRNs). Ignored on MbsInput: MBS has no ADJUSTED_COST_BASIS.
+   * FED_FUNDS FRNs). Ignored on MbsInput: the MBS per-lot breakdown is not
+   * specified yet (see ADJUSTED_COST_BASIS, MBS).
    * ADJUSTED_COST_BASIS in measure_results equals the quantity-weighted sum
    * of the entries: sum(open_quantity_i * adjusted_cost_basis_i) /
    * sum(open_quantity_i), with open_quantity_i read from
@@ -371,7 +372,8 @@ public interface ValuationResponseProtoOrBuilder extends
    * are left out.
    * Products: Bond (TREASURY_NOTE, TREASURY_BOND, SOVEREIGN_BOND, CORP_BOND,
    * AGENCY, MUNI_BOND, TBILL, STRIPS), TIPS, and FRN (TREASURY_FRN; SOFR and
-   * FED_FUNDS FRNs). Ignored on MbsInput: MBS has no ADJUSTED_COST_BASIS.
+   * FED_FUNDS FRNs). Ignored on MbsInput: the MBS per-lot breakdown is not
+   * specified yet (see ADJUSTED_COST_BASIS, MBS).
    * ADJUSTED_COST_BASIS in measure_results equals the quantity-weighted sum
    * of the entries: sum(open_quantity_i * adjusted_cost_basis_i) /
    * sum(open_quantity_i), with open_quantity_i read from
@@ -393,7 +395,8 @@ public interface ValuationResponseProtoOrBuilder extends
    * are left out.
    * Products: Bond (TREASURY_NOTE, TREASURY_BOND, SOVEREIGN_BOND, CORP_BOND,
    * AGENCY, MUNI_BOND, TBILL, STRIPS), TIPS, and FRN (TREASURY_FRN; SOFR and
-   * FED_FUNDS FRNs). Ignored on MbsInput: MBS has no ADJUSTED_COST_BASIS.
+   * FED_FUNDS FRNs). Ignored on MbsInput: the MBS per-lot breakdown is not
+   * specified yet (see ADJUSTED_COST_BASIS, MBS).
    * ADJUSTED_COST_BASIS in measure_results equals the quantity-weighted sum
    * of the entries: sum(open_quantity_i * adjusted_cost_basis_i) /
    * sum(open_quantity_i), with open_quantity_i read from
@@ -415,7 +418,8 @@ public interface ValuationResponseProtoOrBuilder extends
    * are left out.
    * Products: Bond (TREASURY_NOTE, TREASURY_BOND, SOVEREIGN_BOND, CORP_BOND,
    * AGENCY, MUNI_BOND, TBILL, STRIPS), TIPS, and FRN (TREASURY_FRN; SOFR and
-   * FED_FUNDS FRNs). Ignored on MbsInput: MBS has no ADJUSTED_COST_BASIS.
+   * FED_FUNDS FRNs). Ignored on MbsInput: the MBS per-lot breakdown is not
+   * specified yet (see ADJUSTED_COST_BASIS, MBS).
    * ADJUSTED_COST_BASIS in measure_results equals the quantity-weighted sum
    * of the entries: sum(open_quantity_i * adjusted_cost_basis_i) /
    * sum(open_quantity_i), with open_quantity_i read from
@@ -438,7 +442,8 @@ public interface ValuationResponseProtoOrBuilder extends
    * are left out.
    * Products: Bond (TREASURY_NOTE, TREASURY_BOND, SOVEREIGN_BOND, CORP_BOND,
    * AGENCY, MUNI_BOND, TBILL, STRIPS), TIPS, and FRN (TREASURY_FRN; SOFR and
-   * FED_FUNDS FRNs). Ignored on MbsInput: MBS has no ADJUSTED_COST_BASIS.
+   * FED_FUNDS FRNs). Ignored on MbsInput: the MBS per-lot breakdown is not
+   * specified yet (see ADJUSTED_COST_BASIS, MBS).
    * ADJUSTED_COST_BASIS in measure_results equals the quantity-weighted sum
    * of the entries: sum(open_quantity_i * adjusted_cost_basis_i) /
    * sum(open_quantity_i), with open_quantity_i read from

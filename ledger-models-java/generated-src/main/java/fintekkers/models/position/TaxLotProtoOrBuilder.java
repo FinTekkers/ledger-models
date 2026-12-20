@@ -42,7 +42,7 @@ public interface TaxLotProtoOrBuilder extends
 
   /**
    * <pre>
-   * quantity still open, in the position's units (face value for bonds; TIPS: original face, not inflation-adjusted)
+   * quantity still open, in the position's units (face value for bonds; TIPS: original face, not inflation-adjusted; MORTGAGE_BACKED: original face, not current face, and paydowns do not reduce it)
    * </pre>
    *
    * <code>.fintekkers.models.util.DecimalValueProto open_quantity = 2;</code>
@@ -51,7 +51,7 @@ public interface TaxLotProtoOrBuilder extends
   boolean hasOpenQuantity();
   /**
    * <pre>
-   * quantity still open, in the position's units (face value for bonds; TIPS: original face, not inflation-adjusted)
+   * quantity still open, in the position's units (face value for bonds; TIPS: original face, not inflation-adjusted; MORTGAGE_BACKED: original face, not current face, and paydowns do not reduce it)
    * </pre>
    *
    * <code>.fintekkers.models.util.DecimalValueProto open_quantity = 2;</code>
@@ -60,7 +60,7 @@ public interface TaxLotProtoOrBuilder extends
   fintekkers.models.util.DecimalValue.DecimalValueProto getOpenQuantity();
   /**
    * <pre>
-   * quantity still open, in the position's units (face value for bonds; TIPS: original face, not inflation-adjusted)
+   * quantity still open, in the position's units (face value for bonds; TIPS: original face, not inflation-adjusted; MORTGAGE_BACKED: original face, not current face, and paydowns do not reduce it)
    * </pre>
    *
    * <code>.fintekkers.models.util.DecimalValueProto open_quantity = 2;</code>

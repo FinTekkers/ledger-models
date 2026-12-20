@@ -10,7 +10,7 @@ import * as jspb from 'google-protobuf';
 import {
     ProductInput, FrnInput, YieldCurveInput, CurvePoint, ReferenceRateFixingProto,
     TipsInput, InflationIndexInput, MonthlyIndexReadings, MonthlyIndexReading,
-    MbsInput, EquityInput, CashInput, CostBasisInput,
+    MbsInput, EquityInput, CashInput, CostBasisInput, PoolMonthProto,
 } from './product_inputs_pb';
 import { ValuationRequestProto } from './valuation_request_pb';
 import { IssuanceProto } from '../../../fintekkers/models/security/bond/issuance_pb';
@@ -629,6 +629,47 @@ describe('LM-408 ProductInput input types round-trip', () => {
         expect(c.getSecurity()!.getProductType()).toBe(ProductTypeProto.MONEY_MARKET_FUND);
         expect(c.getSecurity()!.getIssuerName()).toBe('cash');
         expect(toCanonicalString(decodeDecimal(c.getUnitPrice()!))).toBe('1.00');
+    });
+});
+
+// ── MbsInput factor history (LM-596) ──────────────────────────────────────────────
+// MbsInput.history round-trips in date order; a month with no factor comes back with
+// factor unset, never 0 or 1.
+
+function poolMonth(year: number, month: number, factor?: string): PoolMonthProto {
+    const m = new PoolMonthProto();
+    m.setMonth(date(year, month, 1));
+    if (factor !== undefined) {
+        m.setFactor(decimal(factor));
+    }
+    return m;
+}
+
+describe('LM-596 MbsInput factor history', () => {
+    test('MbsInput factor_history round-trips', () => {
+        const mbs = new MbsInput();
+        mbs.setSecurity(security(ProductTypeProto.MORTGAGE_BACKED, 'FNMA'));
+        mbs.addHistory(poolMonth(2026, 8, '0.9512'));
+        mbs.addHistory(poolMonth(2026, 9, '0.9387'));
+        mbs.addHistory(poolMonth(2026, 10));
+        mbs.addHistory(poolMonth(2026, 11, '0.9140'));
+        const original = new ProductInput();
+        original.setMbs(mbs);
+
+        const parsed = ProductInput.deserializeBinary(original.serializeBinary());
+
+        expect(parsed.toObject()).toEqual(original.toObject());
+        const history = parsed.getMbs()!.getHistoryList();
+        expect(history.map((m) => [
+            [m.getMonth()!.getYear(), m.getMonth()!.getMonth(), m.getMonth()!.getDay()],
+            m.hasFactor() ? toCanonicalString(decodeDecimal(m.getFactor()!)) : undefined,
+        ])).toEqual([
+            [[2026, 8, 1], '0.9512'],
+            [[2026, 9, 1], '0.9387'],
+            [[2026, 10, 1], undefined],
+            [[2026, 11, 1], '0.9140'],
+        ]);
+        expect(history[2].hasFactor()).toBe(false);
     });
 });
 

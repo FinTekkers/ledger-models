@@ -11,7 +11,8 @@
 #     is zero-based in request lot order; lot_cost_basis = 80 is gone, or its
 #     comment no longer says lot_index is zero-based in request lot order,
 #     that closed lots (open_quantity unset or zero) are left out, which
-#     products it covers and that MbsInput is ignored, the quantity-weighted
+#     products it covers and that MbsInput is ignored (LM-596: the MBS
+#     breakdown is not specified yet), the quantity-weighted
 #     sum, or that the list is all-or-nothing, never partial;
 #   - product_inputs.proto: the include_lot_breakdown = 3 comment no longer
 #     names the products, or no longer says MbsInput.cost_basis lots are
@@ -68,7 +69,7 @@ problem() { echo "lm574-proto-comments: $1" >&2; fail=1; }
 need() { grep -qF -- "$2" <<<"$1" || problem "$3"; }
 
 products='Products: Bond (TREASURY_NOTE, TREASURY_BOND, SOVEREIGN_BOND, CORP_BOND, AGENCY, MUNI_BOND, TBILL, STRIPS), TIPS, and FRN (TREASURY_FRN; SOFR and FED_FUNDS FRNs).'
-mbs='Ignored on MbsInput: MBS has no ADJUSTED_COST_BASIS.'
+mbs='Ignored on MbsInput: the MBS per-lot breakdown is not specified yet'
 mbs_lots='MbsInput.cost_basis lots are accepted (LM-590)'
 
 # base_show <path>: the file at the base, from LM574_BASE_DIR or git.
