@@ -132,7 +132,9 @@ class TransactionRulesTest {
     void childStructure_sharedFixtureCases() throws Exception {
         Map<String, JsonObject> cases = TransactionChildrenFixture.cases();
         assertEquals(Set.of("valid_buy", "valid_sell", "two_cash_children", "duplicate_child_ids",
-                "maturation_with_two_cash", "children_without_uuid"), cases.keySet());
+                "maturation_with_two_cash", "children_without_uuid", "valid_paydown", "paydown_offset_link",
+                "paydown_missing_offset", "paydown_two_offsets", "paydown_offset_not_cash",
+                "paydown_quantity_mismatch", "paydown_quantity_tiny_mismatch"), cases.keySet());
         for (Map.Entry<String, JsonObject> c : cases.entrySet()) {
             String name = c.getKey();
             List<FieldViolationProto> actual = TransactionRules.validate(TransactionChildrenFixture.proto(name));
@@ -144,6 +146,10 @@ class TransactionRulesTest {
                 assertEquals(want.get("field").getAsString(), got.getField(), name);
                 assertEquals(UUID.fromString(want.get("object_id").getAsString()),
                         ProtoSerializationUtil.deserializeUUID(got.getObjectId()), name);
+                if (want.has("message_prefix")) {
+                    assertTrue(got.getMessage().startsWith(want.get("message_prefix").getAsString()),
+                            name + ": " + got.getMessage());
+                }
                 for (JsonElement id : want.getAsJsonArray("message_ids")) {
                     assertTrue(got.getMessage().contains(id.getAsString()), name + ": " + got.getMessage());
                 }

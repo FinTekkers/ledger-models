@@ -57,6 +57,8 @@ const decimal_1 = require("../utils/decimal");
 const link_resolver_1 = __importDefault(require("../../util/link-resolver"));
 const object_type_pb_1 = require("../../../fintekkers/models/util/object_type_pb");
 const object_types_1 = require("../../util/object-types");
+const errors_1 = require("../errors");
+const transaction_rules_1 = require("./transaction_rules");
 class Transaction {
     constructor(protoOrParams) {
         if (protoOrParams instanceof transaction_pb_1.TransactionProto) {
@@ -392,13 +394,24 @@ class Transaction {
         else if (parentType === transaction_type_pb_1.TransactionTypeProto.SELL || parentType === transaction_type_pb_1.TransactionTypeProto.MATURATION) {
             cashTransactionType = new transaction_type_1.TransactionType(transaction_type_pb_1.TransactionTypeProto.DEPOSIT);
         }
+        else if (parentType === transaction_type_pb_1.TransactionTypeProto.PRINCIPAL_PAYDOWN) {
+            // LM-603: the paydown's cash child is its PRINCIPAL_PAYDOWN_OFFSET, as in Java.
+            cashTransactionType = new transaction_type_1.TransactionType(transaction_type_pb_1.TransactionTypeProto.PRINCIPAL_PAYDOWN_OFFSET);
+        }
+        else if (parentType === transaction_type_pb_1.TransactionTypeProto.PRINCIPAL_PAYDOWN_OFFSET) {
+            throw new errors_1.ModelValidationError([(0, errors_1.violation)(transaction_rules_1.TRANSACTION_TYPE, parentTransaction.getID(), transaction_rules_1.PAYDOWN_OFFSET_HAS_NO_CASH_CHILD)]);
+        }
         else {
             throw new Error(`Cannot create cash transaction for transaction type: ${transaction_type_pb_1.TransactionTypeProto[parentType]}`);
         }
         // Calculate book amount
         let bookAmount;
         const securityType = parentTransaction.getSecurity().proto.getProductType();
-        if (securityType === product_type_pb_1.ProductTypeProto.TREASURY_NOTE ||
+        if (parentType === transaction_type_pb_1.TransactionTypeProto.PRINCIPAL_PAYDOWN) {
+            // Principal comes back at par: the face returned, whatever the product type.
+            bookAmount = parentTransaction.getQuantity();
+        }
+        else if (securityType === product_type_pb_1.ProductTypeProto.TREASURY_NOTE ||
             securityType === product_type_pb_1.ProductTypeProto.TIPS ||
             securityType === product_type_pb_1.ProductTypeProto.TREASURY_FRN) {
             // For bond securities

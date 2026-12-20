@@ -10,7 +10,7 @@ use crate::fintekkers::requests::util::errors::FieldViolationProto;
 use crate::fintekkers::wrappers::models::default_price_types::resolve_trade_price_type;
 use crate::fintekkers::wrappers::models::product_inputs::ProductInputError;
 use crate::fintekkers::wrappers::models::utils::datetime::LocalTimestampWrapper;
-use crate::fintekkers::wrappers::models::utils::decimal::decimal_proto;
+use crate::fintekkers::wrappers::models::utils::decimal::{decimal_proto, decode_decimal, CompactDecimal};
 use crate::fintekkers::wrappers::models::portfolio::PortfolioWrapper;
 use crate::fintekkers::wrappers::models::price::PRICE_TYPE_FIELD;
 use crate::fintekkers::wrappers::models::security::{validate_security, SecurityWrapper};
@@ -379,6 +379,15 @@ pub const DUPLICATE_CHILD_ID: &str = "duplicate child id";
 pub const PRICE_PREFIX: &str = "price.";
 /// Message of the unknown-trade-price-type violation, the same in every language.
 pub const UNKNOWN_TRADE_PRICE_TYPE: &str = "price_type is UNKNOWN_PRICE_TYPE on an inline trade price";
+/// Field name of the quantity, for violations on it.
+pub const QUANTITY: &str = "quantity";
+/// Field name of the security, for violations on it.
+pub const SECURITY: &str = "security";
+/// Message prefixes of the principal paydown shape violations (LM-603), the same in every language.
+pub const PAYDOWN_OFFSET_MISSING: &str = "missing principal paydown offset";
+pub const PAYDOWN_OFFSET_EXTRA: &str = "second principal paydown offset";
+pub const PAYDOWN_OFFSET_NOT_CASH: &str = "principal paydown offset not on cash";
+pub const PAYDOWN_OFFSET_QUANTITY: &str = "principal paydown offset quantity differs from the paydown";
 
 /// Transaction input rules: Rust counterpart of Java's
 /// `TransactionRules.validate` (docs/adr/typed-input-errors.md). Pure: proto
@@ -395,6 +404,19 @@ pub const UNKNOWN_TRADE_PRICE_TYPE: &str = "price_type is UNKNOWN_PRICE_TYPE on 
 /// `price.price_type`, with `object_id` the price's UUID. Every other value
 /// passes, including an unrecognised number. A link price is never checked,
 /// and child transactions' prices are not checked.
+/// Principal paydown shape (LM-603), checked on every `PRINCIPAL_PAYDOWN` at
+/// any level: exactly one `PRINCIPAL_PAYDOWN_OFFSET` child, its cash inflow,
+/// on a cash security, with the paydown's quantity (compared by value, so 100
+/// equals 100.00). No offset child gives a violation on `child_transactions`;
+/// each further offset one on `child_transactions[i]`; an offset with no
+/// security, or an inline non-cash one, one on
+/// `child_transactions[i].security`; an offset whose quantity is unset or
+/// differs one on `child_transactions[i].quantity`. The quantity check is
+/// skipped when the paydown's own quantity is unset. `object_id` is the
+/// paydown's UUID. An offset whose security is a link is accepted: a separate
+/// exemption from `is_cash_child`, which counts a link as not cash, because a
+/// pure validator cannot fetch it. A second inline-cash offset also gets the
+/// second-cash-child violation on the same field, reported first.
 /// `TransactionWrapper::new` does not call this, so stored rows that break a
 /// rule still load; writers call it before sending.
 pub fn validate_transaction(proto: &TransactionProto) -> Vec<FieldViolationProto> {
@@ -459,6 +481,76 @@ fn add_child_violations(parent: &TransactionProto, prefix: &str, out: &mut Vec<F
         }
         add_child_violations(child, &format!("{field}."), out);
     }
+    add_paydown_violations(parent, prefix, out);
+}
+
+/// LM-603: a PRINCIPAL_PAYDOWN has exactly one cash PRINCIPAL_PAYDOWN_OFFSET child with its quantity.
+fn add_paydown_violations(parent: &TransactionProto, prefix: &str, out: &mut Vec<FieldViolationProto>) {
+    if parent.transaction_type != TransactionTypeProto::PrincipalPaydown as i32 {
+        return;
+    }
+    let parent_uuid = object_id_of(parent.uuid.as_ref());
+    let parent_id = display_id(parent_uuid.as_ref());
+    let paydown_quantity = quantity_of(parent);
+    let mut first_offset: Option<String> = None;
+    for (i, child) in parent.child_transactions.iter().enumerate() {
+        if child.transaction_type != TransactionTypeProto::PrincipalPaydownOffset as i32 {
+            continue;
+        }
+        let field = format!("{prefix}{CHILD_TRANSACTIONS}[{i}]");
+        let child_id = display_id(object_id_of(child.uuid.as_ref()).as_ref());
+        match &first_offset {
+            Some(first) => out.push(FieldViolationProto {
+                field: field.clone(),
+                object_id: parent_uuid.clone(),
+                message: format!(
+                    "{PAYDOWN_OFFSET_EXTRA}: paydown {parent_id} already has offset {first}; {child_id} is a second one"
+                ),
+            }),
+            None => first_offset = Some(child_id.clone()),
+        }
+        // A link offset is accepted: the validator cannot fetch it (not the is_cash_child rule).
+        let is_link = child.security.as_ref().is_some_and(|s| s.is_link);
+        if !is_link && !is_cash_child(child) {
+            out.push(FieldViolationProto {
+                field: format!("{field}.{SECURITY}"),
+                object_id: parent_uuid.clone(),
+                message: format!("{PAYDOWN_OFFSET_NOT_CASH}: offset {child_id} of paydown {parent_id}"),
+            });
+        }
+        if let Some(paydown) = &paydown_quantity {
+            let offset = quantity_of(child);
+            if !offset.as_ref().is_some_and(|o| same_value(o, paydown)) {
+                let has = offset.map_or_else(|| "no quantity".to_string(), |o| o.to_canonical_string());
+                out.push(FieldViolationProto {
+                    field: format!("{field}.{QUANTITY}"),
+                    object_id: parent_uuid.clone(),
+                    message: format!(
+                        "{PAYDOWN_OFFSET_QUANTITY}: offset {child_id} has {has}, paydown {parent_id} has {paydown}"
+                    ),
+                });
+            }
+        }
+    }
+    if first_offset.is_none() {
+        out.push(FieldViolationProto {
+            field: format!("{prefix}{CHILD_TRANSACTIONS}"),
+            object_id: parent_uuid,
+            message: format!("{PAYDOWN_OFFSET_MISSING}: paydown {parent_id} has no PRINCIPAL_PAYDOWN_OFFSET child"),
+        });
+    }
+}
+
+/// The transaction's quantity, or `None` when it is unset or not a valid decimal.
+fn quantity_of(proto: &TransactionProto) -> Option<CompactDecimal> {
+    proto.quantity.as_ref().and_then(|q| decode_decimal(q).ok())
+}
+
+/// Equal by value at any scale (100 equals 100.00), exact: never through `rust_decimal`.
+fn same_value(a: &CompactDecimal, b: &CompactDecimal) -> bool {
+    let scale = a.scale.max(b.scale);
+    let ten = num_bigint::BigInt::from(10);
+    &a.unscaled * ten.pow(scale - a.scale) == &b.unscaled * ten.pow(scale - b.scale)
 }
 
 /// LM-463: an inline trade price must have a price_type; a link price is never checked.

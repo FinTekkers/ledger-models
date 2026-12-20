@@ -33,6 +33,7 @@ const transaction_pb_1 = require("../../../fintekkers/models/transaction/transac
 const transaction_type_pb_1 = require("../../../fintekkers/models/transaction/transaction_type_pb");
 const uuid_pb_1 = require("../../../fintekkers/models/util/uuid_pb");
 const errors_1 = require("../errors");
+const decimal_1 = require("../utils/decimal");
 const uuid_1 = require("../utils/uuid");
 const transaction_rules_1 = require("./transaction_rules");
 const FIXTURE = path.resolve(__dirname, '../../../../../test-fixtures/transaction-children/cases.json');
@@ -58,15 +59,19 @@ function node(n) {
         .setSecurity(security(n.security));
     if (n.uuid !== undefined)
         p.setUuid(uuid(n.uuid));
+    if (n.quantity !== undefined)
+        p.setQuantity((0, decimal_1.encodeDecimal)((0, decimal_1.parseDecimalString)(n.quantity)));
     for (const c of (_a = n.children) !== null && _a !== void 0 ? _a : [])
         p.addChildtransactions(node(c));
     return p;
 }
 describe('transaction_rules.validate', () => {
-    test('fixture has the six cases', () => {
+    test('fixture has every case', () => {
         expect(CASES.map(c => c.name).sort()).toEqual([
             'children_without_uuid', 'duplicate_child_ids', 'maturation_with_two_cash',
-            'two_cash_children', 'valid_buy', 'valid_sell',
+            'paydown_missing_offset', 'paydown_offset_link', 'paydown_offset_not_cash',
+            'paydown_quantity_mismatch', 'paydown_quantity_tiny_mismatch', 'paydown_two_offsets',
+            'two_cash_children', 'valid_buy', 'valid_paydown', 'valid_sell',
         ]);
     });
     test.each(CASES.map(c => c.name))('%s matches the shared fixture', name => {
@@ -77,6 +82,8 @@ describe('transaction_rules.validate', () => {
             var _a;
             const got = actual[i];
             expect((_a = uuid_1.UUID.fromUUIDProto(got.getObjectId())) === null || _a === void 0 ? void 0 : _a.toString()).toBe(want.object_id);
+            if (want.message_prefix !== undefined)
+                expect(got.getMessage().startsWith(want.message_prefix)).toBe(true);
             for (const id of want.message_ids)
                 expect(got.getMessage()).toContain(id);
         });

@@ -26,6 +26,8 @@ import { decodeDecimal, encodeDecimal, fromDecimalJs, isUnsetDecimal, toDecimalJ
 import LinkResolver from "../../util/link-resolver";
 import { ObjectTypeProto } from '../../../fintekkers/models/util/object_type_pb';
 import { stamp } from '../../util/object-types';
+import { ModelValidationError, violation } from "../errors";
+import { PAYDOWN_OFFSET_HAS_NO_CASH_CHILD, TRANSACTION_TYPE } from "./transaction_rules";
 
 interface TransactionConstructorParams {
   tradeDate: Date;
@@ -404,6 +406,12 @@ class Transaction {
       cashTransactionType = new TransactionType(TransactionTypeProto.WITHDRAWAL);
     } else if (parentType === TransactionTypeProto.SELL || parentType === TransactionTypeProto.MATURATION) {
       cashTransactionType = new TransactionType(TransactionTypeProto.DEPOSIT);
+    } else if (parentType === TransactionTypeProto.PRINCIPAL_PAYDOWN) {
+      // LM-603: the paydown's cash child is its PRINCIPAL_PAYDOWN_OFFSET, as in Java.
+      cashTransactionType = new TransactionType(TransactionTypeProto.PRINCIPAL_PAYDOWN_OFFSET);
+    } else if (parentType === TransactionTypeProto.PRINCIPAL_PAYDOWN_OFFSET) {
+      throw new ModelValidationError([violation(TRANSACTION_TYPE, parentTransaction.getID(),
+        PAYDOWN_OFFSET_HAS_NO_CASH_CHILD)]);
     } else {
       throw new Error(`Cannot create cash transaction for transaction type: ${TransactionTypeProto[parentType]}`);
     }
@@ -412,7 +420,10 @@ class Transaction {
     let bookAmount: Decimal;
     const securityType = parentTransaction.getSecurity().proto.getProductType();
 
-    if (securityType === ProductTypeProto.TREASURY_NOTE ||
+    if (parentType === TransactionTypeProto.PRINCIPAL_PAYDOWN) {
+      // Principal comes back at par: the face returned, whatever the product type.
+      bookAmount = parentTransaction.getQuantity();
+    } else if (securityType === ProductTypeProto.TREASURY_NOTE ||
       securityType === ProductTypeProto.TIPS ||
       securityType === ProductTypeProto.TREASURY_FRN) {
       // For bond securities

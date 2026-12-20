@@ -5,6 +5,7 @@ use ledger_models::fintekkers::models::security::security_proto::NonBondDetails;
 use ledger_models::fintekkers::models::security::{CashDetailsProto, ProductTypeProto, SecurityProto};
 use ledger_models::fintekkers::models::transaction::{TransactionProto, TransactionTypeProto};
 use ledger_models::fintekkers::models::util::UuidProto;
+use ledger_models::fintekkers::wrappers::models::utils::decimal::{encode_decimal, parse_decimal_str};
 use ledger_models::fintekkers::wrappers::models::transaction::{
     require_valid_transaction, validate_transaction, SECOND_CASH_CHILD,
 };
@@ -48,18 +49,24 @@ fn node(n: &Value) -> TransactionProto {
         transaction_type: TransactionTypeProto::from_str_name(n["transaction_type"].as_str().expect("type"))
             .expect("transaction_type") as i32,
         security: Some(security(&n["security"])),
+        quantity: n["quantity"].as_str().map(|q| encode_decimal(&parse_decimal_str(q).expect("quantity"))),
         child_transactions: n["children"].as_array().map(|c| c.iter().map(node).collect()).unwrap_or_default(),
         ..Default::default()
     }
 }
 
 #[test]
-fn fixture_has_the_six_cases() {
+fn fixture_has_every_case() {
     let mut names: Vec<String> = cases().iter().map(|c| c["name"].as_str().unwrap_or_default().to_string()).collect();
     names.sort();
     assert_eq!(
         names,
-        ["children_without_uuid", "duplicate_child_ids", "maturation_with_two_cash", "two_cash_children", "valid_buy", "valid_sell"]
+        [
+            "children_without_uuid", "duplicate_child_ids", "maturation_with_two_cash",
+            "paydown_missing_offset", "paydown_offset_link", "paydown_offset_not_cash",
+            "paydown_quantity_mismatch", "paydown_quantity_tiny_mismatch", "paydown_two_offsets",
+            "two_cash_children", "valid_buy", "valid_paydown", "valid_sell",
+        ]
     );
 }
 
@@ -74,6 +81,9 @@ fn shared_fixture_cases() {
             assert_eq!(got.field, want["field"].as_str().unwrap_or_default(), "{name}");
             let object_id = got.object_id.as_ref().expect("object_id");
             assert_eq!(Uuid::from_slice(&object_id.raw_uuid).ok(), Uuid::parse_str(want["object_id"].as_str().unwrap_or_default()).ok(), "{name}");
+            if let Some(prefix) = want["message_prefix"].as_str() {
+                assert!(got.message.starts_with(prefix), "{name}: {}", got.message);
+            }
             for id in want["message_ids"].as_array().expect("message_ids") {
                 let id = id.as_str().unwrap_or_default();
                 assert!(got.message.contains(id), "{name}: {id} not in {}", got.message);

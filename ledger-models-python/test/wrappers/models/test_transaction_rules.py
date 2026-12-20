@@ -2,6 +2,7 @@
 (test-fixtures/transaction-children/cases.json) runs in Java, Rust and JS."""
 
 import json
+from decimal import Decimal
 from pathlib import Path
 from uuid import UUID
 
@@ -13,6 +14,7 @@ from fintekkers.models.transaction.transaction_pb2 import TransactionProto
 from fintekkers.models.transaction.transaction_type_pb2 import TransactionTypeProto
 from fintekkers.models.util.uuid_pb2 import UUIDProto
 from fintekkers.wrappers.models import transaction_rules
+from fintekkers.wrappers.models.util.decimal import encode_decimal
 from fintekkers.wrappers.models.errors import ModelValidationError
 
 
@@ -44,14 +46,19 @@ def _node(n: dict) -> TransactionProto:
                          security=_security(n["security"]))
     if "uuid" in n:
         p.uuid.CopyFrom(UUIDProto(raw_uuid=UUID(n["uuid"]).bytes if n["uuid"] else b""))
+    if "quantity" in n:
+        p.quantity.CopyFrom(encode_decimal(Decimal(n["quantity"])))
     for c in n.get("children", []):
         p.childTransactions.append(_node(c))
     return p
 
 
-def test_fixture_has_the_six_cases():
+def test_fixture_has_every_case():
     assert set(CASES) == {"valid_buy", "valid_sell", "two_cash_children", "duplicate_child_ids",
-                          "maturation_with_two_cash", "children_without_uuid"}
+                          "maturation_with_two_cash", "children_without_uuid", "valid_paydown",
+                          "paydown_offset_link", "paydown_missing_offset", "paydown_two_offsets",
+                          "paydown_offset_not_cash", "paydown_quantity_mismatch",
+                          "paydown_quantity_tiny_mismatch"}
 
 
 @pytest.mark.parametrize("name", sorted(CASES))
@@ -62,6 +69,8 @@ def test_shared_fixture_case(name):
     for want, got in zip(case["violations"], actual):
         assert got.field == want["field"]
         assert UUID(bytes=got.object_id.raw_uuid) == UUID(want["object_id"])
+        if "message_prefix" in want:
+            assert got.message.startswith(want["message_prefix"]), got.message
         for i in want["message_ids"]:
             assert i in got.message
 

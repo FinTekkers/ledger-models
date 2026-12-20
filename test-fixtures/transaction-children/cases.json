@@ -1,5 +1,5 @@
 {
-  "description": "LM-438: child-structure rules for the transaction validators (Java TransactionRules, Python transaction_rules, Rust validate_transaction, JS transaction_rules). Each case is a transaction tree in plain JSON, not proto JSON. A node has an optional uuid (absent: no uuid field; empty string: a uuid with empty raw_uuid), a transaction_type name and a security. A security is either {uuid, link: true}, which a pure validator treats as not cash, or {uuid, product_type} with an optional cash_details: true. Expected violations name the field path, the object_id (the UUID of the transaction that owns the children list) and the IDs the message must contain. as_of_seconds is set on every node by the Java golden-bytes test; the validators ignore it.",
+  "description": "LM-438: child-structure rules for the transaction validators (Java TransactionRules, Python transaction_rules, Rust validate_transaction, JS transaction_rules). Each case is a transaction tree in plain JSON, not proto JSON. A node has an optional uuid (absent: no uuid field; empty string: a uuid with empty raw_uuid), a transaction_type name, a security and an optional quantity (LM-603: a decimal string; absent: no quantity field). A security is either {uuid, link: true}, which a pure validator treats as not cash, or {uuid, product_type} with an optional cash_details: true. Expected violations name the field path, the object_id (the UUID of the transaction that owns the children list), the IDs the message must contain and, optionally, the prefix it must start with (LM-603). as_of_seconds is set on every node by the Java golden-bytes test; the validators ignore it.",
   "as_of_seconds": 1700000000,
   "cases": [
     {
@@ -173,6 +173,190 @@
         ]
       },
       "violations": []
+    },
+    {
+      "name": "valid_paydown",
+      "transaction": {
+        "uuid": "40000000-0000-4000-8000-000000000001",
+        "transaction_type": "PRINCIPAL_PAYDOWN",
+        "security": {"uuid": "50000000-0000-4000-8000-000000000005", "link": true},
+        "quantity": "100",
+        "children": [
+          {
+            "uuid": "60000000-0000-4000-8000-000000000001",
+            "transaction_type": "PRINCIPAL_PAYDOWN_OFFSET",
+            "security": {"uuid": "50000000-0000-4000-8000-000000000003", "product_type": "CURRENCY"},
+            "quantity": "100.00"
+          }
+        ]
+      },
+      "violations": []
+    },
+    {
+      "name": "paydown_offset_link",
+      "transaction": {
+        "uuid": "40000000-0000-4000-8000-000000000002",
+        "transaction_type": "PRINCIPAL_PAYDOWN",
+        "security": {"uuid": "50000000-0000-4000-8000-000000000005", "link": true},
+        "quantity": "100",
+        "children": [
+          {
+            "uuid": "60000000-0000-4000-8000-000000000002",
+            "transaction_type": "PRINCIPAL_PAYDOWN_OFFSET",
+            "security": {"uuid": "50000000-0000-4000-8000-000000000003", "link": true},
+            "quantity": "100"
+          }
+        ]
+      },
+      "violations": []
+    },
+    {
+      "name": "paydown_missing_offset",
+      "transaction": {
+        "uuid": "40000000-0000-4000-8000-000000000003",
+        "transaction_type": "PRINCIPAL_PAYDOWN",
+        "security": {"uuid": "50000000-0000-4000-8000-000000000005", "link": true},
+        "quantity": "100"
+      },
+      "violations": [
+        {
+          "field": "child_transactions",
+          "object_id": "40000000-0000-4000-8000-000000000003",
+          "message_prefix": "missing principal paydown offset",
+          "message_ids": [
+            "40000000-0000-4000-8000-000000000003"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "paydown_two_offsets",
+      "transaction": {
+        "uuid": "40000000-0000-4000-8000-000000000004",
+        "transaction_type": "PRINCIPAL_PAYDOWN",
+        "security": {"uuid": "50000000-0000-4000-8000-000000000005", "link": true},
+        "quantity": "100",
+        "children": [
+          {
+            "uuid": "60000000-0000-4000-8000-000000000003",
+            "transaction_type": "PRINCIPAL_PAYDOWN_OFFSET",
+            "security": {"uuid": "50000000-0000-4000-8000-000000000003", "product_type": "CURRENCY"},
+            "quantity": "100"
+          },
+          {
+            "uuid": "60000000-0000-4000-8000-000000000004",
+            "transaction_type": "PRINCIPAL_PAYDOWN_OFFSET",
+            "security": {"uuid": "50000000-0000-4000-8000-000000000003", "product_type": "CURRENCY"},
+            "quantity": "100"
+          }
+        ]
+      },
+      "violations": [
+        {
+          "field": "child_transactions[1]",
+          "object_id": "40000000-0000-4000-8000-000000000004",
+          "message_prefix": "second cash child",
+          "message_ids": [
+            "40000000-0000-4000-8000-000000000004",
+            "60000000-0000-4000-8000-000000000003",
+            "60000000-0000-4000-8000-000000000004"
+          ]
+        },
+        {
+          "field": "child_transactions[1]",
+          "object_id": "40000000-0000-4000-8000-000000000004",
+          "message_prefix": "second principal paydown offset",
+          "message_ids": [
+            "40000000-0000-4000-8000-000000000004",
+            "60000000-0000-4000-8000-000000000003",
+            "60000000-0000-4000-8000-000000000004"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "paydown_offset_not_cash",
+      "transaction": {
+        "uuid": "40000000-0000-4000-8000-000000000005",
+        "transaction_type": "PRINCIPAL_PAYDOWN",
+        "security": {"uuid": "50000000-0000-4000-8000-000000000005", "link": true},
+        "quantity": "100",
+        "children": [
+          {
+            "uuid": "60000000-0000-4000-8000-000000000005",
+            "transaction_type": "PRINCIPAL_PAYDOWN_OFFSET",
+            "security": {"uuid": "50000000-0000-4000-8000-000000000002", "product_type": "COMMON_STOCK"},
+            "quantity": "100"
+          }
+        ]
+      },
+      "violations": [
+        {
+          "field": "child_transactions[0].security",
+          "object_id": "40000000-0000-4000-8000-000000000005",
+          "message_prefix": "principal paydown offset not on cash",
+          "message_ids": [
+            "40000000-0000-4000-8000-000000000005",
+            "60000000-0000-4000-8000-000000000005"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "paydown_quantity_mismatch",
+      "transaction": {
+        "uuid": "40000000-0000-4000-8000-000000000006",
+        "transaction_type": "PRINCIPAL_PAYDOWN",
+        "security": {"uuid": "50000000-0000-4000-8000-000000000005", "link": true},
+        "quantity": "100",
+        "children": [
+          {
+            "uuid": "60000000-0000-4000-8000-000000000006",
+            "transaction_type": "PRINCIPAL_PAYDOWN_OFFSET",
+            "security": {"uuid": "50000000-0000-4000-8000-000000000003", "product_type": "CURRENCY"},
+            "quantity": "50"
+          }
+        ]
+      },
+      "violations": [
+        {
+          "field": "child_transactions[0].quantity",
+          "object_id": "40000000-0000-4000-8000-000000000006",
+          "message_prefix": "principal paydown offset quantity differs from the paydown",
+          "message_ids": [
+            "40000000-0000-4000-8000-000000000006",
+            "60000000-0000-4000-8000-000000000006"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "paydown_quantity_tiny_mismatch",
+      "transaction": {
+        "uuid": "40000000-0000-4000-8000-000000000007",
+        "transaction_type": "PRINCIPAL_PAYDOWN",
+        "security": {"uuid": "50000000-0000-4000-8000-000000000005", "link": true},
+        "quantity": "100",
+        "children": [
+          {
+            "uuid": "60000000-0000-4000-8000-000000000007",
+            "transaction_type": "PRINCIPAL_PAYDOWN_OFFSET",
+            "security": {"uuid": "50000000-0000-4000-8000-000000000003", "product_type": "CURRENCY"},
+            "quantity": "100.000000001"
+          }
+        ]
+      },
+      "violations": [
+        {
+          "field": "child_transactions[0].quantity",
+          "object_id": "40000000-0000-4000-8000-000000000007",
+          "message_prefix": "principal paydown offset quantity differs from the paydown",
+          "message_ids": [
+            "40000000-0000-4000-8000-000000000007",
+            "60000000-0000-4000-8000-000000000007"
+          ]
+        }
+      ]
     }
   ]
 }

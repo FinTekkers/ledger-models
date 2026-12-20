@@ -7,6 +7,7 @@ import common.models.security.BondSecurity;
 import common.models.security.CashSecurity;
 import common.models.security.Security;
 import fintekkers.models.position.PositionStatusProto;
+import fintekkers.models.price.PriceTypeProto;
 import fintekkers.models.transaction.TransactionProto;
 import org.junit.jupiter.api.Test;
 import protos.serializers.util.proto.ProtoSerializationUtil;
@@ -227,20 +228,82 @@ class TransactionChildrenTest {
     }
 
     /**
-     * LM-589: a principal paydown's cash child is a DEPOSIT of the face returned
-     * (principal comes back at par), and its offset's is a WITHDRAWAL, as for
-     * the maturation pair. Before LM-589 this hit "SHOULDN'T GET HERE".
+     * LM-603: a principal paydown's cash child is its one PRINCIPAL_PAYDOWN_OFFSET,
+     * on cash, for the face returned at par (no scaling or rounding), and the
+     * built paydown passes {@link TransactionRules#validate}.
      */
     @Test
-    void addCashImpact_principalPaydownPair_depositsAndWithdrawsTheFaceAtPar() {
+    void addCashImpact_principalPaydown_hasOneCashOffsetChildAtPar() {
         BigDecimal face = new BigDecimal("58823.529411764706");
-        Transaction paydown = trade(bond(), TransactionType.PRINCIPAL_PAYDOWN, face, null);
-        Transaction offset = trade(bond(), TransactionType.PRINCIPAL_PAYDOWN_OFFSET, face, null);
+        BondSecurity bond = bond();
+        Price par = new Price(UUID.randomUUID(), BigDecimal.valueOf(100), bond, ZonedDateTime.now(),
+                PriceTypeProto.PERCENTAGE);
+        Transaction paydown = new Transaction(
+                UUID.randomUUID(), DummyEquityObjects.getDummyPortfolio(), par,
+                LocalDate.now(), LocalDate.now().plusDays(2), face,
+                bond, TransactionType.PRINCIPAL_PAYDOWN, null, ZonedDateTime.now(), null,
+                "No trade name", PositionStatusProto.HYPOTHETICAL);
 
         Transaction.addCashImpact(paydown);
+
+        List<Transaction> offsets = paydown.getChildTransactions().stream()
+                .filter(t -> t.getTransactionType() == TransactionType.PRINCIPAL_PAYDOWN_OFFSET).toList();
+        assertEquals(1, offsets.size());
+        assertEquals(1, paydown.getChildTransactions().size());
+        Transaction offset = offsets.get(0);
+        assertTrue(offset.getSecurity().isCash());
+        assertTrue(offset.getQuantity().signum() > 0);
+        assertEquals(0, face.compareTo(offset.getQuantity()));
+        assertSame(offset, paydown.getCashTransaction());
+        assertEquals(List.of(), TransactionRules.validate(paydown.getProto()));
+    }
+
+    /** LM-603 metric 2: no WITHDRAWAL (or DEPOSIT) child for a paydown. */
+    @Test
+    void createCashTransaction_principalPaydown_hasNoWithdrawalChild() {
+        Transaction paydown = trade(bond(), TransactionType.PRINCIPAL_PAYDOWN, BigDecimal.valueOf(1000), null);
+
+        Transaction.addCashImpact(paydown);
+
+        assertTrue(paydown.getChildTransactionsRecursively().stream()
+                .noneMatch(t -> t.getTransactionType() == TransactionType.WITHDRAWAL
+                        || t.getTransactionType() == TransactionType.DEPOSIT));
+    }
+
+    /** LM-603 guardrail 1: an offset on a bond keeps its pre-LM-603 WITHDRAWAL child at par. */
+    @Test
+    void addCashImpact_offsetOnBond_keepsWithdrawalAtPar() {
+        BigDecimal face = new BigDecimal("58823.529411764706");
+        Transaction offset = trade(bond(), TransactionType.PRINCIPAL_PAYDOWN_OFFSET, face, null);
+
         Transaction.addCashImpact(offset);
 
-        Transaction cashIn = paydown.getCashTransaction();
+        assertEquals(1, offset.getChildTransactions().size());
+        Transaction cash = offset.getChildTransactions().get(0);
+        assertEquals(TransactionType.WITHDRAWAL, cash.getTransactionType());
+        assertEquals(0, face.compareTo(cash.getQuantity()));
+    }
+
+    @Test
+    void addCashImpact_offsetOnCash_addsNoChild() {
+        Transaction offset = trade(CashSecurity.USD, TransactionType.PRINCIPAL_PAYDOWN_OFFSET, BigDecimal.TEN, null);
+
+        Transaction.addCashImpact(offset);
+
+        assertTrue(offset.getChildTransactions().isEmpty());
+    }
+
+    /** LM-603 guardrail 1: the maturation pair still books a DEPOSIT and a WITHDRAWAL at par. */
+    @Test
+    void addCashImpact_maturationPair_unchanged() {
+        BigDecimal face = new BigDecimal("58823.529411764706");
+        Transaction maturation = trade(bond(), TransactionType.MATURATION, face, null);
+        Transaction offset = trade(bond(), TransactionType.MATURATION_OFFSET, face, null);
+
+        Transaction.addCashImpact(maturation);
+        Transaction.addCashImpact(offset);
+
+        Transaction cashIn = maturation.getCashTransaction();
         assertEquals(TransactionType.DEPOSIT, cashIn.getTransactionType());
         assertEquals(0, face.compareTo(cashIn.getQuantity()));
         Transaction cashOut = offset.getCashTransaction();
