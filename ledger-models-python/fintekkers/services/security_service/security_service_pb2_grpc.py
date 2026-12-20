@@ -3,11 +3,15 @@
 import grpc
 import warnings
 
+from fintekkers.requests.security import create_corporate_actions_request_pb2 as fintekkers_dot_requests_dot_security_dot_create__corporate__actions__request__pb2
+from fintekkers.requests.security import create_corporate_actions_response_pb2 as fintekkers_dot_requests_dot_security_dot_create__corporate__actions__response__pb2
 from fintekkers.requests.security import create_security_request_pb2 as fintekkers_dot_requests_dot_security_dot_create__security__request__pb2
 from fintekkers.requests.security import create_security_response_pb2 as fintekkers_dot_requests_dot_security_dot_create__security__response__pb2
 from fintekkers.requests.security import get_field_values_request_pb2 as fintekkers_dot_requests_dot_security_dot_get__field__values__request__pb2
 from fintekkers.requests.security import get_field_values_response_pb2 as fintekkers_dot_requests_dot_security_dot_get__field__values__response__pb2
 from fintekkers.requests.security import get_fields_response_pb2 as fintekkers_dot_requests_dot_security_dot_get__fields__response__pb2
+from fintekkers.requests.security import query_corporate_actions_request_pb2 as fintekkers_dot_requests_dot_security_dot_query__corporate__actions__request__pb2
+from fintekkers.requests.security import query_corporate_actions_response_pb2 as fintekkers_dot_requests_dot_security_dot_query__corporate__actions__response__pb2
 from fintekkers.requests.security import query_security_request_pb2 as fintekkers_dot_requests_dot_security_dot_query__security__request__pb2
 from fintekkers.requests.security import query_security_response_pb2 as fintekkers_dot_requests_dot_security_dot_query__security__response__pb2
 from fintekkers.requests.util import delete_request_pb2 as fintekkers_dot_requests_dot_util_dot_delete__request__pb2
@@ -88,6 +92,16 @@ class SecurityStub(object):
                 request_serializer=fintekkers_dot_requests_dot_security_dot_get__field__values__request__pb2.GetFieldValuesRequestProto.SerializeToString,
                 response_deserializer=fintekkers_dot_requests_dot_security_dot_get__field__values__response__pb2.GetFieldValuesResponseProto.FromString,
                 _registered_method=True)
+        self.CreateOrUpdateCorporateActions = channel.unary_unary(
+                '/fintekkers.services.security_service.Security/CreateOrUpdateCorporateActions',
+                request_serializer=fintekkers_dot_requests_dot_security_dot_create__corporate__actions__request__pb2.CreateCorporateActionsRequestProto.SerializeToString,
+                response_deserializer=fintekkers_dot_requests_dot_security_dot_create__corporate__actions__response__pb2.CreateCorporateActionsResponseProto.FromString,
+                _registered_method=True)
+        self.SearchCorporateActions = channel.unary_unary(
+                '/fintekkers.services.security_service.Security/SearchCorporateActions',
+                request_serializer=fintekkers_dot_requests_dot_security_dot_query__corporate__actions__request__pb2.QueryCorporateActionsRequestProto.SerializeToString,
+                response_deserializer=fintekkers_dot_requests_dot_security_dot_query__corporate__actions__response__pb2.QueryCorporateActionsResponseProto.FromString,
+                _registered_method=True)
 
 
 class SecurityServicer(object):
@@ -147,6 +161,27 @@ class SecurityServicer(object):
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
+    def CreateOrUpdateCorporateActions(self, request, context):
+        """LM-591: dividends and splits. See docs/adr/corporate_action_requests.md.
+        Creates or updates DividendProto and SplitProto records, keyed by uuid.
+        A record's own as_of wins over the request's; see
+        CreateCorporateActionsRequestProto.as_of.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def SearchCorporateActions(self, request, context):
+        """Unary and paged (docs/adr/query_paging.md): one page per call, the next
+        through next_page_token. Records are as stored: amounts are never
+        split-adjusted and prices are not returned. ABSOLUTE prices are the
+        traded close and raw rows are MARKET/CLOSE; adjusted series come only
+        from Valuation.RunPriceSeries, served by Security.GetPriceSeries.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
 
 def add_SecurityServicer_to_server(servicer, server):
     rpc_method_handlers = {
@@ -194,6 +229,16 @@ def add_SecurityServicer_to_server(servicer, server):
                     servicer.GetFieldValues,
                     request_deserializer=fintekkers_dot_requests_dot_security_dot_get__field__values__request__pb2.GetFieldValuesRequestProto.FromString,
                     response_serializer=fintekkers_dot_requests_dot_security_dot_get__field__values__response__pb2.GetFieldValuesResponseProto.SerializeToString,
+            ),
+            'CreateOrUpdateCorporateActions': grpc.unary_unary_rpc_method_handler(
+                    servicer.CreateOrUpdateCorporateActions,
+                    request_deserializer=fintekkers_dot_requests_dot_security_dot_create__corporate__actions__request__pb2.CreateCorporateActionsRequestProto.FromString,
+                    response_serializer=fintekkers_dot_requests_dot_security_dot_create__corporate__actions__response__pb2.CreateCorporateActionsResponseProto.SerializeToString,
+            ),
+            'SearchCorporateActions': grpc.unary_unary_rpc_method_handler(
+                    servicer.SearchCorporateActions,
+                    request_deserializer=fintekkers_dot_requests_dot_security_dot_query__corporate__actions__request__pb2.QueryCorporateActionsRequestProto.FromString,
+                    response_serializer=fintekkers_dot_requests_dot_security_dot_query__corporate__actions__response__pb2.QueryCorporateActionsResponseProto.SerializeToString,
             ),
     }
     generic_handler = grpc.method_handlers_generic_handler(
@@ -439,6 +484,60 @@ class Security(object):
             '/fintekkers.services.security_service.Security/GetFieldValues',
             fintekkers_dot_requests_dot_security_dot_get__field__values__request__pb2.GetFieldValuesRequestProto.SerializeToString,
             fintekkers_dot_requests_dot_security_dot_get__field__values__response__pb2.GetFieldValuesResponseProto.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def CreateOrUpdateCorporateActions(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/fintekkers.services.security_service.Security/CreateOrUpdateCorporateActions',
+            fintekkers_dot_requests_dot_security_dot_create__corporate__actions__request__pb2.CreateCorporateActionsRequestProto.SerializeToString,
+            fintekkers_dot_requests_dot_security_dot_create__corporate__actions__response__pb2.CreateCorporateActionsResponseProto.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def SearchCorporateActions(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/fintekkers.services.security_service.Security/SearchCorporateActions',
+            fintekkers_dot_requests_dot_security_dot_query__corporate__actions__request__pb2.QueryCorporateActionsRequestProto.SerializeToString,
+            fintekkers_dot_requests_dot_security_dot_query__corporate__actions__response__pb2.QueryCorporateActionsResponseProto.FromString,
             options,
             channel_credentials,
             insecure,

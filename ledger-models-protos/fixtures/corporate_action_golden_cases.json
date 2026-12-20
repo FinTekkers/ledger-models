@@ -1,0 +1,109 @@
+{
+  "description": "LM-591 golden round-trip cases for DividendProto, SplitProto and the corporate-action request and response messages (docs/adr/corporate_action_requests.md). Java, Python, Rust and JS each build every case, write it to bytes, read it back and check every field is equal. Tolerance is zero: decimals are compared as their canonical string with scale kept (\"10.0\" stays \"10.0\", \"12.50\" stays \"12.50\"); dates by year, month and day; as_of by seconds, nanos and time_zone. A null value is unset and must come back unset, never 0 or a default date. Splits are checked by from_quantity and to_quantity only: no ratio is computed. Items carry their own as_of, different from the request's, and both must come back unchanged (item wins; an unset item takes the request's).",
+  "securities": {
+    "AAPL": "0f1e2d3c-4b5a-4968-8776-655443322110",
+    "MSFT": "1a2b3c4d-5e6f-4a0b-9c1d-2e3f4a5b6c7d",
+    "USD": "9f8e7d6c-5b4a-4392-8170-6f5e4d3c2b1a"
+  },
+  "dividends": {
+    "dividend_regular_with_pay_date": {
+      "uuid": "d1000000-0000-4000-8000-000000000001",
+      "as_of": {"seconds": 1797609600, "nanos": 123456789, "time_zone": "America/New_York"},
+      "security_id": "AAPL",
+      "ex_date": "2026-11-07",
+      "record_date": "2026-11-09",
+      "pay_date": "2026-11-14",
+      "amount": "0.25",
+      "settlement_currency": "USD",
+      "dividend_type": "REGULAR"
+    },
+    "dividend_special_pay_date_unset": {
+      "uuid": "d1000000-0000-4000-8000-000000000002",
+      "as_of": {"seconds": 1797696000, "nanos": 999999999, "time_zone": "UTC"},
+      "security_id": "MSFT",
+      "ex_date": "2026-12-01",
+      "record_date": null,
+      "pay_date": null,
+      "amount": "1.50",
+      "settlement_currency": "USD",
+      "dividend_type": "SPECIAL"
+    }
+  },
+  "splits": {
+    "split": {
+      "uuid": "5e000000-0000-4000-8000-000000000001",
+      "as_of": {"seconds": 1781049600, "nanos": 1, "time_zone": "America/New_York"},
+      "security_id": "MSFT",
+      "ex_date": "2026-06-10",
+      "from_quantity": "2",
+      "to_quantity": "3",
+      "cash_in_lieu": "0.5"
+    },
+    "split_10_for_1_cash_in_lieu": {
+      "uuid": "5e000000-0000-4000-8000-000000000002",
+      "as_of": {"seconds": 1781136000, "nanos": 500000000, "time_zone": "America/New_York"},
+      "security_id": "AAPL",
+      "ex_date": "2026-06-11",
+      "from_quantity": "1",
+      "to_quantity": "10.0",
+      "cash_in_lieu": "12.50"
+    },
+    "split_10_for_1_no_cash_in_lieu": {
+      "uuid": "5e000000-0000-4000-8000-000000000003",
+      "as_of": {"seconds": 1781136000, "nanos": 0, "time_zone": "UTC"},
+      "security_id": "AAPL",
+      "ex_date": "2026-06-11",
+      "from_quantity": "1",
+      "to_quantity": "10",
+      "cash_in_lieu": null
+    },
+    "split_1_for_10_cash_in_lieu": {
+      "uuid": "5e000000-0000-4000-8000-000000000004",
+      "as_of": {"seconds": 1781222400, "nanos": 250000000, "time_zone": "Europe/London"},
+      "security_id": "MSFT",
+      "ex_date": "2026-06-12",
+      "from_quantity": "10",
+      "to_quantity": "1",
+      "cash_in_lieu": "3.75"
+    },
+    "split_1_for_10_no_cash_in_lieu": {
+      "uuid": "5e000000-0000-4000-8000-000000000005",
+      "as_of": {"seconds": 1781222400, "nanos": 0, "time_zone": "Europe/London"},
+      "security_id": "MSFT",
+      "ex_date": "2026-06-12",
+      "from_quantity": "10",
+      "to_quantity": "1",
+      "cash_in_lieu": null
+    }
+  },
+  "ratio_cases": [
+    "split_10_for_1_cash_in_lieu",
+    "split_10_for_1_no_cash_in_lieu",
+    "split_1_for_10_cash_in_lieu",
+    "split_1_for_10_no_cash_in_lieu"
+  ],
+  "create_request": {
+    "operation_type": "CREATE",
+    "as_of": {"seconds": 1797782400, "nanos": 42, "time_zone": "America/New_York"},
+    "dividends": ["dividend_regular_with_pay_date", "dividend_special_pay_date_unset"],
+    "splits": ["split", "split_10_for_1_cash_in_lieu"]
+  },
+  "create_response": {
+    "dividends": ["dividend_regular_with_pay_date", "dividend_special_pay_date_unset"],
+    "splits": ["split", "split_10_for_1_cash_in_lieu"],
+    "warning": "MSFT special dividend has no pay_date yet"
+  },
+  "query_request": {
+    "security_ids": ["AAPL", "MSFT"],
+    "ex_date_from": "2024-01-01",
+    "ex_date_to": "2026-12-31",
+    "as_of": {"seconds": 1797868800, "nanos": 7, "time_zone": "UTC"},
+    "limit": 100,
+    "page_token": "opaque-page-2"
+  },
+  "query_response": {
+    "dividends": ["dividend_regular_with_pay_date"],
+    "splits": ["split_1_for_10_no_cash_in_lieu"],
+    "next_page_token": "opaque-page-3"
+  }
+}

@@ -153,6 +153,18 @@ echo "== credit spread comments (LM-584)"
 scripts/checks/lm584-proto-comments.sh
 scripts/checks/lm584-proto-comments.test.sh
 
+echo "== dividend and split comments (LM-591)"
+# The ADRs exist; Security has unary CreateOrUpdateCorporateActions and
+# SearchCorporateActions; ABSOLUTE is still a price in local currency and is
+# the traded close, raw rows are MARKET/CLOSE; amount is gross per pre-split
+# share as of ex_date in settlement_currency, unset pay_date is unknown and
+# as_of is knowledge time; the valuation Readme names SplitProto; the equity
+# basis rule says a split restates lot quantity and per-share cost in
+# measure.proto and the 5 identical catalogs; and no corporate-action wrapper
+# names ratio, adjustment or total-return maths.
+scripts/checks/lm591-proto-comments.sh
+scripts/checks/lm591-proto-comments.test.sh
+
 echo "== rust"
 (
   cd ledger-models-rust

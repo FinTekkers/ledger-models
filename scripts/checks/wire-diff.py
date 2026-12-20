@@ -727,10 +727,30 @@ def lm588(key: str, old, new, head: dict) -> bool:
     return old is None and key in LM588 and new == LM588[key]
 
 
+LM591_SPEC = json.loads((REPO / "test-fixtures/field-changes/lm-591.json").read_text())
+LM591 = {
+    **{f"message {m}": "message" for m in LM591_SPEC["added_messages"]},
+    **{f"field {f['message']} = {f['number']}": f"{'repeated ' if f.get('repeated') else ''}{f['type']} {f['name']}"
+       for f in LM591_SPEC["added"]},
+    **{f"enum {e['enum']}": "enum" for e in LM591_SPEC["added_enums"]},
+    **{f"value {e['enum']} = {v['number']}": v["name"] for e in LM591_SPEC["added_enums"] for v in e["values"]},
+    **{f"value {v['enum']} = {v['number']}": v["name"] for v in LM591_SPEC["added_values"]},
+}
+
+
+def lm591(key: str, old, new, head: dict) -> bool:
+    """LM-591: DividendProto, DividendTypeProto, SplitProto, the Create and
+    Query corporate-action request and response messages, and ObjectTypeProto
+    18, 19 and 140-143 added. Additions of exactly these only: no SPLIT
+    TransactionTypeProto value, no new PriceTypeProto value, and every existing
+    field and enum value keeps its number, name and type."""
+    return old is None and key in LM591 and new == LM591[key]
+
+
 ALLOWED = [lm318, lm332, lm343, lm348, lm349, lm344, lm365, lm367, lm364, lm382, lm389, lm395, lm408, lm412, lm411,
            lm433, lm465, lm477, lm484, lm491, lm498, lm508, lm509, lm514,
            lm522, lm529, lm531, lm532, lm536, lm540, lm520, lm551, lm574, lm585, lm584,
-           lm588]
+           lm588, lm591]
 
 
 def main() -> int:

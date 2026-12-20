@@ -30,6 +30,9 @@ public enum PriceSourceProto
    * An unspecified market price: a published or observed market price whose
    * finer source (quote, trade report, evaluated) is not recorded. Prices
    * stored before LM-532 read as this, so existing data is unchanged.
+   * Raw equity close rows are MARKET with PriceKindProto.CLOSE and
+   * PriceTypeProto.ABSOLUTE: the traded close, never split- or
+   * dividend-adjusted (LM-591). Adjusted series are not stored as prices.
    * </pre>
    *
    * <code>MARKET = 1;</code>
@@ -88,6 +91,9 @@ public enum PriceSourceProto
    * An unspecified market price: a published or observed market price whose
    * finer source (quote, trade report, evaluated) is not recorded. Prices
    * stored before LM-532 read as this, so existing data is unchanged.
+   * Raw equity close rows are MARKET with PriceKindProto.CLOSE and
+   * PriceTypeProto.ABSOLUTE: the traded close, never split- or
+   * dividend-adjusted (LM-591). Adjusted series are not stored as prices.
    * </pre>
    *
    * <code>MARKET = 1;</code>

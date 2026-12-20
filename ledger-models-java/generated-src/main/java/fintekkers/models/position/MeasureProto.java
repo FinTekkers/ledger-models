@@ -94,7 +94,9 @@ public enum MeasureProto
    * The original purchase price of the security, before any adjustments for
    * amortization, accretion, or corporate actions.
    * Formula: Returns the input price as-is (quoted as % of par for bonds).
-   *   Over time this may incorporate adjustments such as stock splits.
+   *   A split (LM-591, docs/adr/split.md) arrives already applied: the
+   *   input price is the per-share cost restated for the split. The measure
+   *   does no split maths.
    *   The input price is UNADJUSTED_COST_BASIS in
    *   ValuationRequestProto.position_input.
    * From the open lots (LM-572): when cost_basis.lots is sent and no input
@@ -301,8 +303,12 @@ public enum MeasureProto
    *   CostBasisInput and the elections are not read for equities.
    *   UNADJUSTED_COST_BASIS absent: the measure is absent, with a warning,
    *   never 0.
-   *   Owner ruling, 29 Oct 2026. Reviewed when corporate actions land
-   *   (splits, return of capital, spin-offs), which change equity basis.
+   *   Owner ruling, 29 Oct 2026.
+   *   Splits (LM-591, docs/adr/split.md): a split restates lot quantity and
+   *   per-share cost; total cost is unchanged. Equity ADJUSTED_COST_BASIS
+   *   still equals UNADJUSTED_COST_BASIS across a split: both are the
+   *   restated per-share cost, and the measure does no split maths. Return
+   *   of capital and spin-offs are still open.
    * No lots: the measure is absent, with a "no open lots" warning, never 0.
    * Scope: tax basis only. Book (GAAP/IFRS) cost is out of scope.
    * Applicability: TREASURY_NOTE, TREASURY_BOND, SOVEREIGN_BOND, CORP_BOND,
@@ -1547,7 +1553,9 @@ public enum MeasureProto
    * The original purchase price of the security, before any adjustments for
    * amortization, accretion, or corporate actions.
    * Formula: Returns the input price as-is (quoted as % of par for bonds).
-   *   Over time this may incorporate adjustments such as stock splits.
+   *   A split (LM-591, docs/adr/split.md) arrives already applied: the
+   *   input price is the per-share cost restated for the split. The measure
+   *   does no split maths.
    *   The input price is UNADJUSTED_COST_BASIS in
    *   ValuationRequestProto.position_input.
    * From the open lots (LM-572): when cost_basis.lots is sent and no input
@@ -1754,8 +1762,12 @@ public enum MeasureProto
    *   CostBasisInput and the elections are not read for equities.
    *   UNADJUSTED_COST_BASIS absent: the measure is absent, with a warning,
    *   never 0.
-   *   Owner ruling, 29 Oct 2026. Reviewed when corporate actions land
-   *   (splits, return of capital, spin-offs), which change equity basis.
+   *   Owner ruling, 29 Oct 2026.
+   *   Splits (LM-591, docs/adr/split.md): a split restates lot quantity and
+   *   per-share cost; total cost is unchanged. Equity ADJUSTED_COST_BASIS
+   *   still equals UNADJUSTED_COST_BASIS across a split: both are the
+   *   restated per-share cost, and the measure does no split maths. Return
+   *   of capital and spin-offs are still open.
    * No lots: the measure is absent, with a "no open lots" warning, never 0.
    * Scope: tax basis only. Book (GAAP/IFRS) cost is out of scope.
    * Applicability: TREASURY_NOTE, TREASURY_BOND, SOVEREIGN_BOND, CORP_BOND,

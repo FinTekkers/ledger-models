@@ -13,6 +13,9 @@ pub enum PriceSourceProto {
     /// An unspecified market price: a published or observed market price whose
     /// finer source (quote, trade report, evaluated) is not recorded. Prices
     /// stored before LM-532 read as this, so existing data is unchanged.
+    /// Raw equity close rows are MARKET with PriceKindProto.CLOSE and
+    /// PriceTypeProto.ABSOLUTE: the traded close, never split- or
+    /// dividend-adjusted (LM-591). Adjusted series are not stored as prices.
     Market = 1,
     /// The price our own ledger transaction executed at. Never a market print:
     /// a trade reported to a market or regulator is TRADE_REPORT.
@@ -65,7 +68,13 @@ pub enum PriceTypeProto {
     /// PERCENTAGE, stocks ABSOLUTE), else raise a typed input error. See
     /// docs/adr/default_price_types.md (LM-461).
     UnknownPriceType = 0,
-    /// Price in local currency (e.g. equity prices, futures)
+    /// Price in local currency (e.g. equity prices, futures). For equities it is
+    /// the traded close: the price as the market printed it, never split- or
+    /// dividend-adjusted. Raw equity close rows are PriceSourceProto.MARKET with
+    /// PriceKindProto.CLOSE. A split restates lot quantity and per-share cost,
+    /// never stored prices (docs/adr/split.md, LM-591). Split-adjusted and
+    /// total-return series are not stored as prices: they come only from
+    /// Valuation.RunPriceSeries, served by Security.GetPriceSeries.
     Absolute = 1,
     /// Price as a percentage (e.g. bond prices quoted as % of par)
     Percentage = 2,
