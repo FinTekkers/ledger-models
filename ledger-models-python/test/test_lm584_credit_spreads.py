@@ -22,6 +22,7 @@ import json
 from pathlib import Path
 
 import lm584_undo
+import lm586_undo
 import lm590_undo
 import pytest
 from google.protobuf import descriptor_pb2
@@ -98,7 +99,10 @@ def test_31_maps_to_no_name_and_stays_reserved():
 
 @pytest.mark.parametrize("path", CATALOGS, ids=CATALOG_IDS)
 def test_catalog_entries(path):
-    for name, entries in _entries(path).items():
+    # LM-586 switches the three on; its own tests check implemented true.
+    measures = lm586_undo.undo_catalog(json.loads(path.read_text()))["measures"]
+    for name in NEW:
+        entries = [m for m in measures if m["name"] == name]
         assert len(entries) == 1, name
         (entry,) = entries
         assert entry["enum_value"] == NEW[name], name

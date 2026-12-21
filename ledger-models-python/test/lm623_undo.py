@@ -6,9 +6,10 @@ there. One measure.proto comment line and the matching catalog
 model_assumptions line changed wording. This puts LM-621's wording back.
 lm621_undo applies undo_proto and undo_catalog first, so every earlier undo
 reaches them; each swap runs only when its new text is present,
-at most once, so either can run twice on one text.
+at most once, so either can run twice on one text. The later LM-586
+switch-on is undone first (lm586_undo), so callers pass the shipped catalog.
 """
-import copy
+import lm586_undo
 
 PROTO_AFTER = (
     "  // Fully closed position (quantity 0 because sales relieved all its lots):\n"
@@ -37,7 +38,7 @@ def undo_proto(text: str) -> str:
 def undo_catalog(catalog: dict) -> dict:
     """A copy of a parsed measures.json with LM-621's closed-position line back
     in the REALIZED_PROFIT_LOSS model_assumptions."""
-    undone = copy.deepcopy(catalog)
+    undone = lm586_undo.undo_catalog(catalog)
     for m in undone["measures"]:
         if m["name"] != "REALIZED_PROFIT_LOSS":
             continue

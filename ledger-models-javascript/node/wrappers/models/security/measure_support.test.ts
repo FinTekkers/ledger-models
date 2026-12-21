@@ -27,6 +27,16 @@ function readJson(relative: string): any {
   return JSON.parse(fs.readFileSync(path.join(PROTOS, relative), 'utf-8'));
 }
 
+/**
+ * The catalog before LM-586 switched on the credit spreads and MBS risk: each
+ * entry in test-fixtures/catalog/lm-586-before.json set back to its "before".
+ */
+function preLm586Measures(): any[] {
+  const entries = readJson('../test-fixtures/catalog/lm-586-before.json').catalog_entries;
+  return readJson('catalog/measures.json').measures.map((m: any) =>
+    Object.prototype.hasOwnProperty.call(entries, m.name) ? entries[m.name].before : m);
+}
+
 /** `leaf` and its ancestors, walked from hierarchy.json parent links. */
 function lineage(leaf: string): Set<string> {
   const types = readJson('hierarchy.json').product_types;
@@ -118,7 +128,8 @@ const LM604_NOT_APPLICABLE_FOR_MBS = [
 ];
 
 // LM-595 lists MBS on these 3 again, with not_implemented_for MORTGAGE_BACKED:
-// they answer NOT_IMPLEMENTED for MBS until the MBS engine computes them.
+// they answered NOT_IMPLEMENTED for MBS until LM-586 (owner ruling, 21 Dec)
+// switched them on.
 const LM595_NOT_IMPLEMENTED_FOR_MBS = ['MODIFIED_DURATION', 'CONVEXITY', 'DV01'];
 
 test('LM-604: the 9 narrowed measures are NOT_APPLICABLE for MORTGAGE_BACKED', () => {
@@ -128,9 +139,9 @@ test('LM-604: the 9 narrowed measures are NOT_APPLICABLE for MORTGAGE_BACKED', (
   expect(LM604_NOT_APPLICABLE_FOR_MBS).toHaveLength(9);
   for (const name of LM604_NOT_APPLICABLE_FOR_MBS) {
     expect([name, before[name]]).toEqual([name, 'SUPPORTED']);
-    // LM-595 flips its 3 from NOT_APPLICABLE to NOT_IMPLEMENTED.
+    // LM-595 flips its 3 from NOT_APPLICABLE to NOT_IMPLEMENTED, and LM-586 to SUPPORTED.
     const expected = LM595_NOT_IMPLEMENTED_FOR_MBS.includes(name)
-      ? MeasureSupport.NOT_IMPLEMENTED : MeasureSupport.NOT_APPLICABLE;
+      ? MeasureSupport.SUPPORTED : MeasureSupport.NOT_APPLICABLE;
     expect([name, measureSupport(measures[name], ProductTypeProto.MORTGAGE_BACKED)]).toEqual([name, expected]);
   }
   expect(measureSupport(MeasureProto.MARKET_VALUE, ProductTypeProto.MORTGAGE_BACKED)).toBe(MeasureSupport.SUPPORTED);
@@ -313,13 +324,15 @@ test.each(CREDIT_SPREADS)('%s (%i) skips CONVERTIBLE_BOND and COCO', (name, numb
 
 // LM-584: listed for CORP_BOND, MUNI_BOND and AGENCY with implemented false, so
 // measureSupport answers NOT_IMPLEMENTED there and NOT_APPLICABLE elsewhere.
+// Checked on the catalog as LM-584 left it: LM-586 switches them on.
 test.each(CREDIT_SPREADS)('%s (%i) is NOT_IMPLEMENTED on the three leaves only', (name, number) => {
   const measure = (MeasureProto as unknown as Record<string, MeasureProto>)[name];
   expect(measure).toBe(number);
+  const catalog = preLm586Measures();
   for (const leaf of leaves()) {
     const product = (ProductTypeProto as unknown as Record<string, ProductTypeProto>)[leaf];
     const expected = CREDIT_SPREAD_LEAVES.includes(leaf) ? MeasureSupport.NOT_IMPLEMENTED : MeasureSupport.NOT_APPLICABLE;
-    expect([leaf, measureSupport(measure, product)]).toEqual([leaf, expected]);
+    expect([leaf, measureSupportIn(catalog, measure, product)]).toEqual([leaf, expected]);
   }
 });
 
@@ -327,26 +340,30 @@ test.each(CREDIT_SPREADS)('%s (%i) is NOT_IMPLEMENTED on the three leaves only',
 
 // Listed for MORTGAGE_BACKED with implemented false, so measureSupport answers
 // NOT_IMPLEMENTED there and NOT_APPLICABLE elsewhere; never a bullet value.
+// Checked on the catalog as LM-590 left it: LM-586 switches it on.
 test('WEIGHTED_AVERAGE_LIFE (39) is NOT_IMPLEMENTED for MORTGAGE_BACKED only', () => {
   expect(MeasureProto.WEIGHTED_AVERAGE_LIFE).toBe(39);
+  const catalog = preLm586Measures();
   for (const leaf of leaves()) {
     const product = (ProductTypeProto as unknown as Record<string, ProductTypeProto>)[leaf];
     const expected = leaf === 'MORTGAGE_BACKED' ? MeasureSupport.NOT_IMPLEMENTED : MeasureSupport.NOT_APPLICABLE;
-    expect([leaf, measureSupport(MeasureProto.WEIGHTED_AVERAGE_LIFE, product)]).toEqual([leaf, expected]);
+    expect([leaf, measureSupportIn(catalog, MeasureProto.WEIGHTED_AVERAGE_LIFE, product)]).toEqual([leaf, expected]);
   }
 });
 
 // ---------- LM-595: WEIGHTED_AVERAGE_LIFE and the MBS risk measures ----------
 
+// Checked on the catalog as LM-595 left it: LM-586 switches MBS on.
 test('LM-595: WAL and the MBS risk measures are NOT_IMPLEMENTED for MORTGAGE_BACKED', () => {
+  const catalog = preLm586Measures();
   const wal = MeasureProto.WEIGHTED_AVERAGE_LIFE;
-  expect(measureSupport(wal, ProductTypeProto.MORTGAGE_BACKED)).toBe(MeasureSupport.NOT_IMPLEMENTED);
-  expect(measureSupport(wal, ProductTypeProto.TREASURY_NOTE)).toBe(MeasureSupport.NOT_APPLICABLE);
+  expect(measureSupportIn(catalog, wal, ProductTypeProto.MORTGAGE_BACKED)).toBe(MeasureSupport.NOT_IMPLEMENTED);
+  expect(measureSupportIn(catalog, wal, ProductTypeProto.TREASURY_NOTE)).toBe(MeasureSupport.NOT_APPLICABLE);
   const measures = MeasureProto as unknown as Record<string, MeasureProto>;
   for (const name of LM595_NOT_IMPLEMENTED_FOR_MBS) {
-    expect([name, measureSupport(measures[name], ProductTypeProto.MORTGAGE_BACKED)])
+    expect([name, measureSupportIn(catalog, measures[name], ProductTypeProto.MORTGAGE_BACKED)])
       .toEqual([name, MeasureSupport.NOT_IMPLEMENTED]);
-    expect([name, measureSupport(measures[name], ProductTypeProto.TREASURY_NOTE)])
+    expect([name, measureSupportIn(catalog, measures[name], ProductTypeProto.TREASURY_NOTE)])
       .toEqual([name, MeasureSupport.SUPPORTED]);
   }
 });

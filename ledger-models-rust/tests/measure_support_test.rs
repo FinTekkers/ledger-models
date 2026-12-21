@@ -148,7 +148,8 @@ const LM604_NOT_APPLICABLE_FOR_MBS: [&str; 9] = [
 ];
 
 // LM-595 lists MBS on these 3 again, with not_implemented_for MORTGAGE_BACKED:
-// they answer NotImplemented for MBS until the MBS engine computes them.
+// they answered NotImplemented for MBS until LM-586 (owner ruling, 21 Dec)
+// switched them on.
 const LM595_NOT_IMPLEMENTED_FOR_MBS: [&str; 3] = ["MODIFIED_DURATION", "CONVEXITY", "DV01"];
 
 #[test]
@@ -157,9 +158,9 @@ fn lm604_mbs_answers_are_not_applicable() {
     for name in LM604_NOT_APPLICABLE_FOR_MBS {
         assert_eq!(before[name].as_str(), Some("SUPPORTED"), "{name}");
         let measure = MeasureProto::from_str_name(name).unwrap_or_else(|| panic!("{name}"));
-        // LM-595 flips its 3 from NotApplicable to NotImplemented.
+        // LM-595 flips its 3 from NotApplicable to NotImplemented, and LM-586 to Supported.
         let expected = if LM595_NOT_IMPLEMENTED_FOR_MBS.contains(&name) {
-            MeasureSupport::NotImplemented
+            MeasureSupport::Supported
         } else {
             MeasureSupport::NotApplicable
         };
@@ -184,8 +185,8 @@ fn pre_lm529_answers_are_unchanged() {
         // LM-540 adds TAX_PROFIT_LOSS after the snapshot; see tax_profit_loss_matches_adjusted_cost_basis.
         // LM-551 adds YIELD_TO_WORST and YIELD_TO_NEXT_CALL; see call_yield_measures_supported_for_credit_bond.
         // LM-585 adds REALIZED_PROFIT_LOSS; see realized_profit_loss_not_implemented_where_profit_loss_applies.
-        // LM-584 adds Z_SPREAD, G_SPREAD and CS01; see credit_spreads_not_implemented_on_the_three_leaves.
-        // LM-590 adds WEIGHTED_AVERAGE_LIFE; see weighted_average_life_not_implemented_for_mbs_only.
+        // LM-584 adds Z_SPREAD, G_SPREAD and CS01; see credit_spreads_supported_on_the_three_leaves.
+        // LM-590 adds WEIGHTED_AVERAGE_LIFE; see weighted_average_life_supported_for_mbs_only.
         let added = [
             MeasureProto::TaxProfitLoss,
             MeasureProto::YieldToWorst,
@@ -437,16 +438,16 @@ fn credit_spreads_skip_convertibles_and_cocos() {
     }
 }
 
-/// LM-584: listed for CORP_BOND, MUNI_BOND and AGENCY with implemented
-/// false, so measure_support answers NotImplemented there and NotApplicable
-/// on every other leaf.
+/// LM-584 listed them for CORP_BOND, MUNI_BOND and AGENCY with implemented
+/// false; LM-586 switches them on, so measure_support answers Supported there
+/// and NotApplicable on every other leaf.
 #[test]
-fn credit_spreads_not_implemented_on_the_three_leaves() {
+fn credit_spreads_supported_on_the_three_leaves() {
     for (measure, _) in CREDIT_SPREADS {
         for leaf in leaves() {
             let product = ProductTypeProto::from_str_name(&leaf).unwrap_or_else(|| panic!("{leaf}"));
             let expected = if CREDIT_SPREAD_LEAVES.contains(&leaf.as_str()) {
-                MeasureSupport::NotImplemented
+                MeasureSupport::Supported
             } else {
                 MeasureSupport::NotApplicable
             };
@@ -455,14 +456,15 @@ fn credit_spreads_not_implemented_on_the_three_leaves() {
     }
 }
 
-/// LM-590: listed for MORTGAGE_BACKED with implemented false; never a bullet value.
+/// LM-590 listed it for MORTGAGE_BACKED only, with implemented false; LM-586
+/// switches it on.
 #[test]
-fn weighted_average_life_not_implemented_for_mbs_only() {
+fn weighted_average_life_supported_for_mbs_only() {
     assert_eq!(MeasureProto::WeightedAverageLife as i32, 39);
     for leaf in leaves() {
         let product = ProductTypeProto::from_str_name(&leaf).unwrap_or_else(|| panic!("{leaf}"));
         let expected = if leaf == "MORTGAGE_BACKED" {
-            MeasureSupport::NotImplemented
+            MeasureSupport::Supported
         } else {
             MeasureSupport::NotApplicable
         };
@@ -470,15 +472,16 @@ fn weighted_average_life_not_implemented_for_mbs_only() {
     }
 }
 
-// LM-595: WEIGHTED_AVERAGE_LIFE and the MBS risk measures.
+// LM-595: WEIGHTED_AVERAGE_LIFE and the MBS risk measures, switched on for
+// MBS by LM-586 (owner ruling, 21 Dec).
 #[test]
 fn lm595_wal_and_mbs_risk_statuses() {
     let wal = MeasureProto::WeightedAverageLife;
-    assert_eq!(measure_support(wal, ProductTypeProto::MortgageBacked), Ok(MeasureSupport::NotImplemented));
+    assert_eq!(measure_support(wal, ProductTypeProto::MortgageBacked), Ok(MeasureSupport::Supported));
     assert_eq!(measure_support(wal, ProductTypeProto::TreasuryNote), Ok(MeasureSupport::NotApplicable));
     for name in LM595_NOT_IMPLEMENTED_FOR_MBS {
         let measure = MeasureProto::from_str_name(name).unwrap_or_else(|| panic!("{name}"));
-        assert_eq!(measure_support(measure, ProductTypeProto::MortgageBacked), Ok(MeasureSupport::NotImplemented), "{name}");
+        assert_eq!(measure_support(measure, ProductTypeProto::MortgageBacked), Ok(MeasureSupport::Supported), "{name}");
         assert_eq!(measure_support(measure, ProductTypeProto::TreasuryNote), Ok(MeasureSupport::Supported), "{name}");
     }
 }

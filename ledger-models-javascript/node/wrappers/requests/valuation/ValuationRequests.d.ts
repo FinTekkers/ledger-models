@@ -15,8 +15,10 @@ export declare class ValuationRequests {
      * Sets asof_datetime (23), measures (30), position_input (21) and
      * product_input (70).
      * `productInput` is checked with checkProductInput first, so a tips input
-     * with no cpi throws MissingMarketDataError here too. The caller's protos
-     * are set as they are, not stamped (LM-322).
+     * with no cpi throws MissingMarketDataError here too. `measures` are passed
+     * to it, so an mbs input that asks only for WEIGHTED_AVERAGE_LIFE needs no
+     * price (LM-586). The caller's protos are set as they are, not stamped
+     * (LM-322).
      */
     static typed(asof: LocalTimestampProto | undefined, productInput: ProductInput, position: PositionProto | undefined, measures: MeasureProto[]): ValuationRequestProto;
     /**

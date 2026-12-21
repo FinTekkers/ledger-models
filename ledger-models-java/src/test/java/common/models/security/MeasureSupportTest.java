@@ -138,14 +138,34 @@ class MeasureSupportTest {
         }
     }
 
-    /** LM-590: listed for MORTGAGE_BACKED with implemented false; never a bullet value. */
+    /**
+     * The catalog before LM-586 switched on the credit spreads and MBS risk:
+     * each entry in test-fixtures/catalog/lm-586-before.json set back to its
+     * "before".
+     */
+    private static JsonArray preLm586Measures() throws IOException {
+        JsonObject entries = readJson(Path.of("..", "test-fixtures", "catalog", "lm-586-before.json"))
+                .getAsJsonObject("catalog_entries");
+        JsonArray measures = readJson(PROTOS.resolve("catalog").resolve("measures.json")).getAsJsonArray("measures");
+        for (int i = 0; i < measures.size(); i++) {
+            String name = measures.get(i).getAsJsonObject().get("name").getAsString();
+            if (entries.has(name)) measures.set(i, entries.getAsJsonObject(name).get("before"));
+        }
+        return measures;
+    }
+
+    /**
+     * LM-590: listed for MORTGAGE_BACKED with implemented false; never a bullet
+     * value. Checked on the catalog as LM-590 left it: LM-586 switches it on.
+     */
     @Test
-    void weightedAverageLifeNotImplementedForMbsOnly() {
+    void weightedAverageLifeNotImplementedForMbsOnly() throws IOException {
+        JsonArray measures = preLm586Measures();
         for (ProductTypeProto product : ProductTypeProto.values()) {
             if (product == ProductTypeProto.UNRECOGNIZED || product == ProductTypeProto.PRODUCT_TYPE_UNKNOWN) continue;
             MeasureSupport expected = product == ProductTypeProto.MORTGAGE_BACKED
                     ? MeasureSupport.NOT_IMPLEMENTED : MeasureSupport.NOT_APPLICABLE;
-            assertEquals(expected, MeasureSupport.of(MeasureProto.WEIGHTED_AVERAGE_LIFE, product), product.name());
+            assertEquals(expected, MeasureSupport.of(measures, MeasureProto.WEIGHTED_AVERAGE_LIFE, product), product.name());
         }
     }
 
@@ -170,9 +190,10 @@ class MeasureSupportTest {
         assertEquals(9, LM604_NOT_APPLICABLE_FOR_MBS.size());
         for (String name : LM604_NOT_APPLICABLE_FOR_MBS) {
             assertEquals("SUPPORTED", mbsBefore.get(name).getAsString(), name);
-            // LM-595 flips its 3 from NOT_APPLICABLE to NOT_IMPLEMENTED.
+            // LM-595 flips its 3 from NOT_APPLICABLE to NOT_IMPLEMENTED, and
+            // LM-586 (owner ruling, 21 Dec) to SUPPORTED.
             MeasureSupport expected = LM595_NOT_IMPLEMENTED_FOR_MBS.contains(name)
-                    ? MeasureSupport.NOT_IMPLEMENTED : MeasureSupport.NOT_APPLICABLE;
+                    ? MeasureSupport.SUPPORTED : MeasureSupport.NOT_APPLICABLE;
             assertEquals(expected,
                     MeasureSupport.of(MeasureProto.valueOf(name), ProductTypeProto.MORTGAGE_BACKED), name);
         }
@@ -217,16 +238,19 @@ class MeasureSupportTest {
 
     // ---------- LM-595: WEIGHTED_AVERAGE_LIFE and the MBS risk measures ----------
 
+    /** The catalog as LM-595 left it: LM-586 switches MBS on. */
     @Test
-    void lm595WalAndMbsRiskStatuses() {
+    void lm595WalAndMbsRiskStatuses() throws IOException {
+        JsonArray measures = preLm586Measures();
         assertEquals(MeasureSupport.NOT_IMPLEMENTED,
-                MeasureSupport.of(MeasureProto.WEIGHTED_AVERAGE_LIFE, ProductTypeProto.MORTGAGE_BACKED));
+                MeasureSupport.of(measures, MeasureProto.WEIGHTED_AVERAGE_LIFE, ProductTypeProto.MORTGAGE_BACKED));
         assertEquals(MeasureSupport.NOT_APPLICABLE,
-                MeasureSupport.of(MeasureProto.WEIGHTED_AVERAGE_LIFE, ProductTypeProto.TREASURY_NOTE));
+                MeasureSupport.of(measures, MeasureProto.WEIGHTED_AVERAGE_LIFE, ProductTypeProto.TREASURY_NOTE));
         for (String name : LM595_NOT_IMPLEMENTED_FOR_MBS) {
             MeasureProto measure = MeasureProto.valueOf(name);
-            assertEquals(MeasureSupport.NOT_IMPLEMENTED, MeasureSupport.of(measure, ProductTypeProto.MORTGAGE_BACKED), name);
-            assertEquals(MeasureSupport.SUPPORTED, MeasureSupport.of(measure, ProductTypeProto.TREASURY_NOTE), name);
+            assertEquals(MeasureSupport.NOT_IMPLEMENTED,
+                    MeasureSupport.of(measures, measure, ProductTypeProto.MORTGAGE_BACKED), name);
+            assertEquals(MeasureSupport.SUPPORTED, MeasureSupport.of(measures, measure, ProductTypeProto.TREASURY_NOTE), name);
         }
     }
 
@@ -467,15 +491,18 @@ class MeasureSupportTest {
     /**
      * LM-584: listed for CORP_BOND, MUNI_BOND and AGENCY with implemented
      * false, so MeasureSupport answers NOT_IMPLEMENTED there and
-     * NOT_APPLICABLE on every other leaf.
+     * NOT_APPLICABLE on every other leaf. Checked on the catalog as LM-584
+     * left it: LM-586 switches them on.
      */
     @Test
     void creditSpreadsNotImplementedOnTheThreeLeaves() throws IOException {
+        JsonArray measures = preLm586Measures();
         for (MeasureProto measure : CREDIT_SPREADS.keySet()) {
             for (String leaf : leaves()) {
                 MeasureSupport expected = CREDIT_SPREAD_LEAVES.contains(leaf)
                         ? MeasureSupport.NOT_IMPLEMENTED : MeasureSupport.NOT_APPLICABLE;
-                assertEquals(expected, MeasureSupport.of(measure, ProductTypeProto.valueOf(leaf)), measure + " " + leaf);
+                assertEquals(expected, MeasureSupport.of(measures, measure, ProductTypeProto.valueOf(leaf)),
+                        measure + " " + leaf);
             }
         }
     }

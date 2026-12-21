@@ -22,13 +22,14 @@ import json
 import re
 from pathlib import Path
 
+import lm586_undo
 import pytest
 from google.protobuf.descriptor import FieldDescriptor
 
 from fintekkers.models.position.measure_pb2 import MeasureProto
 from fintekkers.models.security.product_type_pb2 import ProductTypeProto
 from fintekkers.requests.valuation import product_inputs_pb2
-from fintekkers.wrappers.models.security.measure_support import MeasureSupport, measure_support
+from fintekkers.wrappers.models.security.measure_support import MeasureSupport, _measure_support_in
 from fintekkers.wrappers.models.security.product_inputs import MarketDataKind
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -109,8 +110,13 @@ def _catalog_entry(name: str) -> dict:
     return entry
 
 
+def _pre_lm586_measures() -> list:
+    """The catalog as LM-590 left it: LM-586 switches WEIGHTED_AVERAGE_LIFE on."""
+    return lm586_undo.undo_catalog(json.loads((PROTOS / "catalog" / "measures.json").read_text()))["measures"]
+
+
 def test_wal_catalog_entry_is_mbs_only_and_not_implemented():
-    entry = _catalog_entry("WEIGHTED_AVERAGE_LIFE")
+    (entry,) = [m for m in _pre_lm586_measures() if m["name"] == "WEIGHTED_AVERAGE_LIFE"]
     assert entry["enum_value"] == 39
     assert entry["applies_to"] == ["MORTGAGE_BACKED"]
     assert entry["implemented"] is False
@@ -125,9 +131,10 @@ def test_adjusted_cost_basis_still_omits_mortgage_backed():
 
 def test_wal_support_is_not_implemented_for_mbs_and_not_applicable_elsewhere():
     wal = MeasureProto.WEIGHTED_AVERAGE_LIFE
-    assert measure_support(wal, ProductTypeProto.MORTGAGE_BACKED) is MeasureSupport.NOT_IMPLEMENTED
+    measures = _pre_lm586_measures()
+    assert _measure_support_in(measures, wal, ProductTypeProto.MORTGAGE_BACKED) is MeasureSupport.NOT_IMPLEMENTED
     for other in (ProductTypeProto.TREASURY_NOTE, ProductTypeProto.CORP_BOND, ProductTypeProto.COMMON_STOCK):
-        assert measure_support(wal, other) is MeasureSupport.NOT_APPLICABLE
+        assert _measure_support_in(measures, wal, other) is MeasureSupport.NOT_APPLICABLE
 
 
 def test_catalog_doc_names_the_two_new_inputs():

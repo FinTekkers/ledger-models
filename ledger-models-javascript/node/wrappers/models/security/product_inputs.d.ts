@@ -193,7 +193,10 @@ export interface MbsInputs {
  * input type, the wrong input type, or a bond with both clean_price and yield_to_maturity
  * set, LM-571), UnmappedProductTypeError or MissingMarketDataError.
  * An mbs input must then also pass the LM-590 field rules: ModelValidationError
- * with one violation per bad field.
+ * with one violation per bad field. `measures` (LM-586) are the measures the
+ * request asks for: when there is at least one and every one is
+ * WEIGHTED_AVERAGE_LIFE, an mbs input needs no clean_price or model_yield.
+ * Omitted or empty keeps the price rule.
  */
-export declare function checkProductInput(productInput: ProductInput): void;
+export declare function checkProductInput(productInput: ProductInput, measures?: readonly MeasureProto[]): void;
 export {};

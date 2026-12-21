@@ -7,6 +7,7 @@ import json
 import re
 from pathlib import Path
 
+import lm586_undo
 import pytest
 
 from fintekkers.models.position.measure_pb2 import MeasureProto
@@ -129,7 +130,9 @@ def test_catalog_wal_matches_proto():
 
 @pytest.mark.parametrize("name", sorted(RISK))
 def test_catalog_lists_mbs_not_implemented(name):
-    entry = _entry(name)
+    # LM-586 switches MBS on; this is the catalog as LM-595 left it.
+    (entry,) = [m for m in lm586_undo.undo_catalog(json.loads(CATALOG.read_text()))["measures"]
+                if m["name"] == name]
     assert entry["enum_value"] == MeasureProto.Value(name)
     assert "MORTGAGE_BACKED" in entry["applies_to"]
     assert entry["not_implemented_for"] == ["MORTGAGE_BACKED"]

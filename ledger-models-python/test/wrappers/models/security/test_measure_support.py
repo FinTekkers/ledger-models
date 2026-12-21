@@ -13,6 +13,7 @@ import lm551_undo
 import lm584_undo
 import lm590_undo
 import lm585_undo
+import lm586_undo
 import pytest
 
 from fintekkers.models.position.measure_pb2 import MeasureProto
@@ -38,6 +39,11 @@ def _protos() -> Path:
 def _read(relative: str) -> dict:
     with (_protos() / relative).open(encoding="utf-8") as f:
         return json.load(f)
+
+
+def _pre_lm586_measures() -> list:
+    """The catalog before LM-586 switched on the credit spreads and MBS risk."""
+    return lm586_undo.undo_catalog(_read("catalog/measures.json"))["measures"]
 
 
 def _lineage(leaf: str) -> Set[str]:
@@ -159,8 +165,9 @@ def test_lm604_mbs_answers_are_not_applicable():
     for name in LM604_NOT_APPLICABLE_FOR_MBS:
         assert LM529_BEFORE["measure_support"]["MORTGAGE_BACKED"][name] == MeasureSupport.SUPPORTED.value, name
         actual = measure_support(MeasureProto.Value(name), ProductTypeProto.MORTGAGE_BACKED)
-        # LM-595 flips its 3 from NOT_APPLICABLE to NOT_IMPLEMENTED.
-        expected = (MeasureSupport.NOT_IMPLEMENTED if name in LM595_NOT_IMPLEMENTED_FOR_MBS
+        # LM-595 flips its 3 from NOT_APPLICABLE to NOT_IMPLEMENTED, and
+        # LM-586 (owner ruling, 21 Dec) to SUPPORTED.
+        expected = (MeasureSupport.SUPPORTED if name in LM595_NOT_IMPLEMENTED_FOR_MBS
                     else MeasureSupport.NOT_APPLICABLE)
         assert actual is expected, name
     for name in ("MARKET_VALUE", "YIELD_TO_MATURITY"):
@@ -313,10 +320,12 @@ def test_credit_spreads_skip_convertibles_and_cocos(name, number):
 def test_credit_spreads_not_implemented_on_the_three_leaves(name, number):
     """LM-584: listed for CORP_BOND, MUNI_BOND and AGENCY with implemented
     false, so measure_support answers NOT_IMPLEMENTED there and
-    NOT_APPLICABLE on every other leaf."""
+    NOT_APPLICABLE on every other leaf. Checked on the catalog as LM-584 left
+    it: LM-586 switches them on."""
     assert MeasureProto.Value(name) == number
+    measures = _pre_lm586_measures()
     for leaf in _leaves():
-        actual = measure_support(number, ProductTypeProto.Value(leaf))
+        actual = _measure_support_in(measures, number, ProductTypeProto.Value(leaf))
         expected = MeasureSupport.NOT_IMPLEMENTED if leaf in CREDIT_SPREAD_LEAVES else MeasureSupport.NOT_APPLICABLE
         assert actual is expected, (name, leaf)
 
@@ -324,13 +333,16 @@ def test_credit_spreads_not_implemented_on_the_three_leaves(name, number):
 # ---------- LM-595: WEIGHTED_AVERAGE_LIFE and the MBS risk measures ----------
 
 def test_lm595_wal_and_mbs_risk_statuses():
+    # The catalog as LM-595 left it: LM-586 switches MBS on.
+    measures = _pre_lm586_measures()
     wal = MeasureProto.WEIGHTED_AVERAGE_LIFE
-    assert measure_support(wal, ProductTypeProto.MORTGAGE_BACKED) is MeasureSupport.NOT_IMPLEMENTED
-    assert measure_support(wal, ProductTypeProto.TREASURY_NOTE) is MeasureSupport.NOT_APPLICABLE
+    assert _measure_support_in(measures, wal, ProductTypeProto.MORTGAGE_BACKED) is MeasureSupport.NOT_IMPLEMENTED
+    assert _measure_support_in(measures, wal, ProductTypeProto.TREASURY_NOTE) is MeasureSupport.NOT_APPLICABLE
     for name in LM595_NOT_IMPLEMENTED_FOR_MBS:
         measure = MeasureProto.Value(name)
-        assert measure_support(measure, ProductTypeProto.MORTGAGE_BACKED) is MeasureSupport.NOT_IMPLEMENTED, name
-        assert measure_support(measure, ProductTypeProto.TREASURY_NOTE) is MeasureSupport.SUPPORTED, name
+        assert _measure_support_in(measures, measure, ProductTypeProto.MORTGAGE_BACKED) \
+            is MeasureSupport.NOT_IMPLEMENTED, name
+        assert _measure_support_in(measures, measure, ProductTypeProto.TREASURY_NOTE) is MeasureSupport.SUPPORTED, name
 
 
 def test_lm595_mbs_input_type_measures_unchanged():

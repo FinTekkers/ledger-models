@@ -467,14 +467,22 @@ function build(security, price, marketData) {
     return out;
 }
 /**
+ * LM-586 (owner ruling, 21 Dec): measures that use no price. An mbs input
+ * whose request asks only for these needs neither clean_price nor model_yield.
+ */
+const PRICE_INDEPENDENT_MEASURES = new Set([measure_pb_1.MeasureProto.WEIGHTED_AVERAGE_LIFE]);
+/**
  * Checks `productInput` is the input type inputTypeFor picks for its security, and holds
  * every market-data kind that input type requires. Throws ModelValidationError (no
  * input type, the wrong input type, or a bond with both clean_price and yield_to_maturity
  * set, LM-571), UnmappedProductTypeError or MissingMarketDataError.
  * An mbs input must then also pass the LM-590 field rules: ModelValidationError
- * with one violation per bad field.
+ * with one violation per bad field. `measures` (LM-586) are the measures the
+ * request asks for: when there is at least one and every one is
+ * WEIGHTED_AVERAGE_LIFE, an mbs input needs no clean_price or model_yield.
+ * Omitted or empty keeps the price rule.
  */
-function checkProductInput(productInput) {
+function checkProductInput(productInput, measures = []) {
     var _a;
     const [inputType, body] = inputTypeOf(productInput);
     if (!body)
@@ -496,7 +504,8 @@ function checkProductInput(productInput) {
     }
     const mbs = productInput.getMbs();
     if (mbs) {
-        const bad = mbsViolations(mbs, uuidOf(security));
+        const priceNeeded = measures.length === 0 || !measures.every(m => PRICE_INDEPENDENT_MEASURES.has(m));
+        const bad = mbsViolations(mbs, uuidOf(security), priceNeeded);
         if (bad.length > 0)
             throw new errors_1.ModelValidationError(bad);
     }
@@ -511,9 +520,9 @@ function decimalSet(d) {
  * or unset speed (both on mbs.prepayment.speed: a speed has no unit without
  * its convention), an UNKNOWN source, a missing pass_through_rate,
  * payment_delay_days (or a negative one) or program, and neither clean_price
- * nor model_yield (mbs.model_yield).
+ * nor model_yield (mbs.model_yield) when `priceNeeded`.
  */
-function mbsViolations(mbs, id) {
+function mbsViolations(mbs, id, priceNeeded) {
     var _a, _b;
     const out = [];
     mbs.getHistoryList().forEach((month, i) => {
@@ -545,7 +554,7 @@ function mbsViolations(mbs, id) {
     if (mbs.getProgram() === mbs_program_pb_1.MbsProgramProto.UNKNOWN_MBS_PROGRAM) {
         out.push((0, errors_1.violation)('mbs.program', id, 'program is required: UNKNOWN_MBS_PROGRAM is invalid'));
     }
-    if (!decimalSet(mbs.getCleanPrice()) && !decimalSet(mbs.getModelYield())) {
+    if (priceNeeded && !decimalSet(mbs.getCleanPrice()) && !decimalSet(mbs.getModelYield())) {
         out.push((0, errors_1.violation)('mbs.model_yield', id, 'a clean_price or a model_yield is required'));
     }
     return out;

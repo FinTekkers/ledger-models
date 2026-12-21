@@ -12,8 +12,10 @@ class ValuationRequests {
      * Sets asof_datetime (23), measures (30), position_input (21) and
      * product_input (70).
      * `productInput` is checked with checkProductInput first, so a tips input
-     * with no cpi throws MissingMarketDataError here too. The caller's protos
-     * are set as they are, not stamped (LM-322).
+     * with no cpi throws MissingMarketDataError here too. `measures` are passed
+     * to it, so an mbs input that asks only for WEIGHTED_AVERAGE_LIFE needs no
+     * price (LM-586). The caller's protos are set as they are, not stamped
+     * (LM-322).
      */
     static typed(asof, productInput, position, measures) {
         const missing = [['asof_datetime', asof], ['position_input', position]]
@@ -21,7 +23,7 @@ class ValuationRequests {
             .map(([field]) => (0, errors_1.violation)(field, undefined, `${field} is required`));
         if (missing.length > 0)
             throw new errors_1.ModelValidationError(missing);
-        (0, product_inputs_1.checkProductInput)(productInput);
+        (0, product_inputs_1.checkProductInput)(productInput, measures);
         return (0, object_types_1.stampOwn)(new valuation_request_pb_1.ValuationRequestProto())
             .setMeasuresList([...measures])
             .setAsofDatetime(asof)

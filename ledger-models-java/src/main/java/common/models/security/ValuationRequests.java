@@ -29,8 +29,10 @@ public final class ValuationRequests {
      * product_input (70).
      * {@code productInput} is checked with {@link ProductInputs#checkProductInput}
      * first, so a tips input with no cpi throws
-     * {@link common.models.errors.MissingMarketDataError} here too. The
-     * caller's protos are copied in as they are, not stamped (LM-322).
+     * {@link common.models.errors.MissingMarketDataError} here too.
+     * {@code measures} are passed to it, so an mbs input that asks only for
+     * WEIGHTED_AVERAGE_LIFE needs no price (LM-586). The caller's protos are
+     * copied in as they are, not stamped (LM-322).
      *
      * @throws ModelValidationException when {@code asof} or {@code position} is null,
      *         or {@code productInput} fails {@link ProductInputs#checkProductInput}
@@ -41,7 +43,7 @@ public final class ValuationRequests {
         if (asof == null) missing.add(ModelValidationException.violation("asof_datetime", null, "asof_datetime is required"));
         if (position == null) missing.add(ModelValidationException.violation("position_input", null, "position_input is required"));
         if (!missing.isEmpty()) throw new ModelValidationException(missing);
-        ProductInputs.checkProductInput(productInput);
+        ProductInputs.checkProductInput(productInput, measures);
         return ObjectTypes.stampOwn(ValuationRequestProto.newBuilder())
                 .addAllMeasures(measures)
                 .setAsofDatetime(asof)

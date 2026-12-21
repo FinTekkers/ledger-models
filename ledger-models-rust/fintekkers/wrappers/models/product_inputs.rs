@@ -759,6 +759,22 @@ fn build(security: &SecurityProto, price: &PriceProto, market_data: &MarketData)
 /// `Err(MissingMarketData)`. An `mbs` input must then also pass the LM-590
 /// field rules: `Err(Validation)` with one violation per bad field.
 pub fn check_product_input(product_input: &ProductInput) -> Result<(), ProductInputError> {
+    check_product_input_for(product_input, &[])
+}
+
+/// LM-586 (owner ruling, 21 Dec): measures that use no price. An `mbs` input
+/// whose request asks only for these needs neither `clean_price` nor
+/// `model_yield`.
+const PRICE_INDEPENDENT_MEASURES: [MeasureProto; 1] = [MeasureProto::WeightedAverageLife];
+
+/// [`check_product_input`] for a request that asks for `measures` (LM-586):
+/// when there is at least one and every one is `WEIGHTED_AVERAGE_LIFE`, an
+/// `mbs` input needs no `clean_price` or `model_yield`. Empty keeps the price
+/// rule.
+pub fn check_product_input_for(
+    product_input: &ProductInput,
+    measures: &[MeasureProto],
+) -> Result<(), ProductInputError> {
     let Some(input) = &product_input.input else {
         return Err(ProductInputError::Validation(vec![FieldViolationProto {
             field: "product_input".to_string(),
@@ -808,7 +824,9 @@ pub fn check_product_input(product_input: &ProductInput) -> Result<(), ProductIn
         })),
         None => match input {
             Input::Mbs(mbs) => {
-                let bad = mbs_violations(mbs, object_id);
+                let price_needed =
+                    measures.is_empty() || !measures.iter().all(|m| PRICE_INDEPENDENT_MEASURES.contains(m));
+                let bad = mbs_violations(mbs, object_id, price_needed);
                 if bad.is_empty() { Ok(()) } else { Err(ProductInputError::Validation(bad)) }
             }
             _ => Ok(()),
@@ -825,8 +843,8 @@ fn decimal_set(d: &Option<DecimalValueProto>) -> bool {
 /// convention or unset speed (both on `mbs.prepayment.speed`: a speed has no
 /// unit without its convention), an UNKNOWN source, a missing
 /// pass_through_rate, payment_delay_days (or a negative one) or program, and
-/// neither clean_price nor model_yield (`mbs.model_yield`).
-fn mbs_violations(mbs: &MbsInput, object_id: Option<UuidProto>) -> Vec<FieldViolationProto> {
+/// neither clean_price nor model_yield (`mbs.model_yield`) when `price_needed`.
+fn mbs_violations(mbs: &MbsInput, object_id: Option<UuidProto>, price_needed: bool) -> Vec<FieldViolationProto> {
     let mut out = Vec::new();
     let mut add = |field: String, message: String| {
         out.push(FieldViolationProto { field, object_id: object_id.clone(), message })
@@ -869,7 +887,7 @@ fn mbs_violations(mbs: &MbsInput, object_id: Option<UuidProto>) -> Vec<FieldViol
     if mbs.program == MbsProgramProto::UnknownMbsProgram as i32 {
         add("mbs.program".to_string(), "program is required: UNKNOWN_MBS_PROGRAM is invalid".to_string());
     }
-    if !decimal_set(&mbs.clean_price) && !decimal_set(&mbs.model_yield) {
+    if price_needed && !decimal_set(&mbs.clean_price) && !decimal_set(&mbs.model_yield) {
         add("mbs.model_yield".to_string(), "a clean_price or a model_yield is required".to_string());
     }
     out
