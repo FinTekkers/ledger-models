@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (LM-585; Plan LM-358, Option A), amended 21 Dec 2026: `price_used` removed (see "Amendment, 21 Dec 2026"), warnings moved onto the position (see "Amendment, 21 Dec 2026 (2)"), and the P&L spec restated for ledger-service: views, staleness and closed positions, with `ErrorCode.FRN_NO_FIXING = 9` (see "Amendment, 21 Dec 2026 (3)"). As first merged, additive only:
+Accepted (LM-585; Plan LM-358, Option A), amended 21 Dec 2026: `price_used` removed (see "Amendment, 21 Dec 2026"), warnings moved onto the position (see "Amendment, 21 Dec 2026 (2)"), and the P&L spec restated for ledger-service: views, staleness and closed positions, with `ErrorCode.FRN_NO_FIXING = 9` (see "Amendment, 21 Dec 2026 (3)"), and a Java realised P&L helper (see "Amendment, 21 Dec 2026 (4)"). As first merged, additive only:
 
 - `MeasureProto.REALIZED_PROFIT_LOSS`, at the next free number when LM-585 merges (35 today; 31 is reserved and 32 is `TAX_PROFIT_LOSS`).
 - New message `PriceUsedProto` and `PositionProto.price_used = 23`.
@@ -25,7 +25,7 @@ The `measure.proto`, `position.proto` and `error.proto` comments are the spec. I
 - **Clean, unlike `PROFIT_LOSS`.** `PROFIT_LOSS` for Bond, TIPS and FRN is full market value − full cost (LM-519): accrued interest is on both sides. Realised P&L leaves accrued interest out on both sides. This difference is deliberate, not a mistake: accrued paid or received on a trade is income, not part of the gain on the sale.
 - **TIPS includes accretion.** Each side is scaled by the index ratio at its own settlement date, so the inflation accretion on the matched principal is in the result.
 - **No sales: `0`**, a computed value, not absent.
-- **Zero position quantity: absent, with no warning.** This applies the `LS-131` ruling as written. The owner was asked (LM-585 flag 1) whether the ruling should cover a fully closed position's realised P&L; until they rule otherwise the comment follows the ruling. *Superseded by amendment (3), which closes flag 1: a fully closed position reports `REALIZED_PROFIT_LOSS` in `TRANSACTION`.*
+- **Fully closed position (quantity 0 because sales relieved all its lots): reported in the `TRANSACTION` view, never absent there.** The value is the formula above over the position's sales. This replaces LM-585's zero-quantity rule (absent, with no warning); LM-585 flag 1 is closed. See "Amendment, 21 Dec 2026 (3)" and "(4)".
 - **`TAX_LOT` view: absent**, with an `UNSUPPORTED_IN_VIEW` warning naming the position and the measure. Realised P&L is defined in the `TRANSACTION` view only.
 - Catalog: `display_name` `Realized P&L`, `computed_by: ledger-service`, `implemented: false` until ledger-service computes it. `MeasureSupport` answers `NOT_IMPLEMENTED` wherever `PROFIT_LOSS` applies.
 
@@ -83,7 +83,7 @@ LM-621 (filed by Plan LS-131) restates the P&L spec in one place for ledger-serv
 
 A price exactly N business days back is not stale. A price dated after `AS_OF` is not stale either. MBS: `MORTGAGE_BACKED` sits under `STRUCTURED_BOND`, not `GOV_BOND` or `CREDIT_BOND`. It stays out of every P&L `applies_to` until Plan LM-354, and it gets N = 5 when LM-354 adds it.
 
-**Closed positions (closes LM-585 flag 1).** A fully closed position (open quantity 0) reports `REALIZED_PROFIT_LOSS` in `TRANSACTION`. The value is the clean FIFO sum over its sales, and it is not absent. This replaces "Zero position quantity: absent, with no warning". Its unrealised P&L is also stated:
+**Closed positions (closes LM-585 flag 1).** A fully closed position (open quantity 0) reports `REALIZED_PROFIT_LOSS` in `TRANSACTION`. The value is the clean FIFO sum over its sales, and it is not absent. This replaces LM-585's zero-quantity rule (absent, with no warning). Its unrealised P&L is also stated:
 - `PROFIT_LOSS` is 0, a computed value: there is no market value and no open cost. The "no lots" absent case does not apply to a closed position.
 - `PROFIT_LOSS_PERCENT` is absent, with `ZERO_COST`, because its denominator is 0.
 
@@ -120,6 +120,19 @@ These are the oracle for ledger-service (LS-281) and LM-622. Equity keeps the ar
    - In `TRANSACTION`, `REALIZED_PROFIT_LOSS` = **+800**, `PROFIT_LOSS` = **0**, and `PROFIT_LOSS_PERCENT` is absent with `ZERO_COST`.
    - In `TAX_LOT`, `REALIZED_PROFIT_LOSS` is absent with `UNSUPPORTED_IN_VIEW` (unchanged).
 7. **FRN.** One lot's purchase accrual period has no fixing in `FrnInput.fixings`. `PROFIT_LOSS` is absent. There is one `FRN_NO_FIXING` warning, whose `measure` is `PROFIT_LOSS`.
+
+### Amendment, 21 Dec 2026 (4): closed positions never absent, and the Java helper (LM-623)
+
+LM-623 restates the closed-position rule from amendment (3) in the words its metric needs: a position whose quantity is 0 because sales relieved all its lots reports its `REALIZED_PROFIT_LOSS` in the `TRANSACTION` view, by the clean FIFO formula, and the measure is never absent there. The `measure.proto` comment and the catalog's `model_assumptions` say so, in one wording. `PROFIT_LOSS`, `PROFIT_LOSS_PERCENT` and the `TAX_LOT` rule are unchanged. No field, enum value or message is added, renamed or renumbered.
+
+ledger-models also ships one helper, in Java only, for callers that have already matched sales to lots FIFO: `common.models.taxLot.RealizedProfitLoss`. Its only caller is ledger-service (LS-282), which is Java, so there are no Python, Rust or JS ports.
+
+- `RealizedProfitLoss.of(entries, basis)` returns Σ (sale/d − lot/d) × qty, with d = 100 for `PriceBasis.PER_100_FACE` (bonds) and d = 1 for `PriceBasis.PER_UNIT` (equities). The caller picks the basis.
+- `RealizedProfitLoss.ofTips(entries, baseCpi, cpiU)` uses d = 100 and scales each side by the IndexRatio at that side's own settlement date, by the rule valuation-service uses for `PROFIT_LOSS` (the `REFERENCE_CPI` and `INDEX_RATIO` comments; `docs/adr/inflation_index_input.md`, amendment LM-405): `RefCPI = CPI(m-3) + (d - 1) / days_in_month × (CPI(m-2) - CPI(m-3))`, rounded to 5 decimals (half up), then `IndexRatio = RefCPI / baseCpi`, rounded to 5 decimals (half up) and not floored. The sum itself is not rounded.
+- The helper does no lot selection or matching. It sums the entries as given. An empty list gives exactly 0.
+- A missing CPI-U month throws `MissingCpiError` (a `MissingMarketDataError` with kind `CPI_U` on field `tips.cpi`), naming the month and the side (sale or lot). Every month is checked before any sum, and there is no fallback to 0, the clean price or a nearby month. The helper does not apply the Appendix B unpublished-month fill: a caller that needs it passes the filled index as that month's reading. ledger-service maps the error to `TIPS_NO_CPI`.
+
+This narrows the "No helper in ledger-models" decision in `docs/adr/inflation_index_input.md`: it adds one Java-only copy of the reference-CPI rule, which is not public API (the reference-CPI function is package-private). That ADR is not edited. The rule stays specified once, in the `REFERENCE_CPI` and `INDEX_RATIO` comments; parity with valuation-service rests on that formula and on the TIPS golden test in `RealizedProfitLossTest`.
 
 ### `PositionProto.price_used`
 

@@ -13,11 +13,14 @@ position_warnings_undo applies undo_proto and undo_catalog first, so every
 earlier undo reaches them. Each swap runs only when its LM-621 text is
 present, at most once, so either can run twice on one text, and on a single
 measure.proto block. test_lm621_undo.py checks the undo gives back main's
-files byte for byte.
+files byte for byte. The later LM-623 closed-position wording is undone
+first (lm623_undo), so callers pass the shipped text.
 """
 import copy
 import json
 from pathlib import Path
+
+import lm623_undo
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 # A missing file fails at import: never skipped.
@@ -35,7 +38,7 @@ def _undo_text(text: str, swaps: list) -> str:
 
 def undo_proto(text: str) -> str:
     """measure.proto text with LM-621's comment lines swapped back to main's."""
-    return _undo_text(text, BEFORE["proto_swaps"]["measure.proto"])
+    return _undo_text(lm623_undo.undo_proto(text), BEFORE["proto_swaps"]["measure.proto"])
 
 
 def undo_error_proto(text: str) -> str:
@@ -58,7 +61,7 @@ def undo_catalog(catalog: dict) -> dict:
     and its deprecated keys dropped. A key that still holds any LM-621 line
     must hold LM-621's text exactly: a drifted entry fails here. An entry an
     earlier undo already removed or replaced is left alone."""
-    undone = copy.deepcopy(catalog)
+    undone = lm623_undo.undo_catalog(catalog)
     if undone.get("_doc") == BEFORE["doc_swap"]["after"]:
         undone["_doc"] = BEFORE["doc_swap"]["before"]
     by_name = {}

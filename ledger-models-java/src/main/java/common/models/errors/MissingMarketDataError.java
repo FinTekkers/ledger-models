@@ -28,7 +28,12 @@ public class MissingMarketDataError extends ModelValidationException {
      * @param objectId  UUID of the security, or null if it has none
      */
     public MissingMarketDataError(String inputType, MarketDataKind kind, String field, UUID objectId) {
-        super(List.of(violation(field, objectId, "missing market data " + kind.name() + " for input type " + inputType)));
+        this(inputType, kind, field, objectId, "missing market data " + kind.name() + " for input type " + inputType);
+    }
+
+    /** For subclasses that name what is missing more precisely, e.g. {@link MissingCpiError}. */
+    protected MissingMarketDataError(String inputType, MarketDataKind kind, String field, UUID objectId, String message) {
+        super(List.of(violation(field, objectId, message)));
         this.inputType = inputType;
         this.kind = kind;
     }
