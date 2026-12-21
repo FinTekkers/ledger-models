@@ -29,6 +29,8 @@ var fintekkers_models_util_object_type_pb = require('../../../fintekkers/models/
 goog.object.extend(proto, fintekkers_models_util_object_type_pb);
 var fintekkers_models_util_version_pb = require('../../../fintekkers/models/util/version_pb.js');
 goog.object.extend(proto, fintekkers_models_util_version_pb);
+var fintekkers_requests_util_errors_error_pb = require('../../../fintekkers/requests/util/errors/error_pb.js');
+goog.object.extend(proto, fintekkers_requests_util_errors_error_pb);
 goog.exportSymbol('proto.fintekkers.models.position.LookthroughLineKindProto', null, global);
 goog.exportSymbol('proto.fintekkers.models.position.PositionLookthroughProto', null, global);
 goog.exportSymbol('proto.fintekkers.models.position.PositionProto', null, global);
@@ -82,7 +84,7 @@ if (goog.DEBUG && !COMPILED) {
  * @private {!Array<number>}
  * @const
  */
-proto.fintekkers.models.position.PositionProto.repeatedFields_ = [20,21];
+proto.fintekkers.models.position.PositionProto.repeatedFields_ = [20,21,25];
 
 
 
@@ -124,7 +126,9 @@ proto.fintekkers.models.position.PositionProto.toObject = function(includeInstan
     fieldsList: jspb.Message.toObjectList(msg.getFieldsList(),
     fintekkers_models_position_position_util_pb.FieldMapEntry.toObject, includeInstance),
     reportingCurrency: (f = msg.getReportingCurrency()) && fintekkers_models_security_security_pb.SecurityProto.toObject(includeInstance, f),
-    lookthrough: (f = msg.getLookthrough()) && proto.fintekkers.models.position.PositionLookthroughProto.toObject(includeInstance, f)
+    lookthrough: (f = msg.getLookthrough()) && proto.fintekkers.models.position.PositionLookthroughProto.toObject(includeInstance, f),
+    warningsList: jspb.Message.toObjectList(msg.getWarningsList(),
+    fintekkers_requests_util_errors_error_pb.WarningProto.toObject, includeInstance)
   };
 
   if (includeInstance) {
@@ -197,6 +201,11 @@ proto.fintekkers.models.position.PositionProto.deserializeBinaryFromReader = fun
       var value = new proto.fintekkers.models.position.PositionLookthroughProto;
       reader.readMessage(value,proto.fintekkers.models.position.PositionLookthroughProto.deserializeBinaryFromReader);
       msg.setLookthrough(value);
+      break;
+    case 25:
+      var value = new fintekkers_requests_util_errors_error_pb.WarningProto;
+      reader.readMessage(value,fintekkers_requests_util_errors_error_pb.WarningProto.deserializeBinaryFromReader);
+      msg.addWarnings(value);
       break;
     default:
       reader.skipField();
@@ -286,6 +295,14 @@ proto.fintekkers.models.position.PositionProto.serializeBinaryToWriter = functio
       24,
       f,
       proto.fintekkers.models.position.PositionLookthroughProto.serializeBinaryToWriter
+    );
+  }
+  f = message.getWarningsList();
+  if (f.length > 0) {
+    writer.writeRepeatedMessage(
+      25,
+      f,
+      fintekkers_requests_util_errors_error_pb.WarningProto.serializeBinaryToWriter
     );
   }
 };
@@ -529,6 +546,44 @@ proto.fintekkers.models.position.PositionProto.prototype.clearLookthrough = func
  */
 proto.fintekkers.models.position.PositionProto.prototype.hasLookthrough = function() {
   return jspb.Message.getField(this, 24) != null;
+};
+
+
+/**
+ * repeated fintekkers.requests.util.errors.WarningProto warnings = 25;
+ * @return {!Array<!proto.fintekkers.requests.util.errors.WarningProto>}
+ */
+proto.fintekkers.models.position.PositionProto.prototype.getWarningsList = function() {
+  return /** @type{!Array<!proto.fintekkers.requests.util.errors.WarningProto>} */ (
+    jspb.Message.getRepeatedWrapperField(this, fintekkers_requests_util_errors_error_pb.WarningProto, 25));
+};
+
+
+/**
+ * @param {!Array<!proto.fintekkers.requests.util.errors.WarningProto>} value
+ * @return {!proto.fintekkers.models.position.PositionProto} returns this
+*/
+proto.fintekkers.models.position.PositionProto.prototype.setWarningsList = function(value) {
+  return jspb.Message.setRepeatedWrapperField(this, 25, value);
+};
+
+
+/**
+ * @param {!proto.fintekkers.requests.util.errors.WarningProto=} opt_value
+ * @param {number=} opt_index
+ * @return {!proto.fintekkers.requests.util.errors.WarningProto}
+ */
+proto.fintekkers.models.position.PositionProto.prototype.addWarnings = function(opt_value, opt_index) {
+  return jspb.Message.addToRepeatedWrapperField(this, 25, opt_value, proto.fintekkers.requests.util.errors.WarningProto, opt_index);
+};
+
+
+/**
+ * Clears the list making it empty but non-null.
+ * @return {!proto.fintekkers.models.position.PositionProto} returns this
+ */
+proto.fintekkers.models.position.PositionProto.prototype.clearWarningsList = function() {
+  return this.setWarningsList([]);
 };
 
 

@@ -9,6 +9,7 @@ import * as fintekkers_models_position_position_util_pb from "../../../fintekker
 import * as fintekkers_models_security_security_pb from "../../../fintekkers/models/security/security_pb";
 import * as fintekkers_models_util_object_type_pb from "../../../fintekkers/models/util/object_type_pb";
 import * as fintekkers_models_util_version_pb from "../../../fintekkers/models/util/version_pb";
+import * as fintekkers_requests_util_errors_error_pb from "../../../fintekkers/requests/util/errors/error_pb";
 
 export class PositionProto extends jspb.Message { 
     getObjectType(): fintekkers_models_util_object_type_pb.ObjectTypeProto;
@@ -40,6 +41,10 @@ export class PositionProto extends jspb.Message {
     clearLookthrough(): void;
     getLookthrough(): PositionLookthroughProto | undefined;
     setLookthrough(value?: PositionLookthroughProto): PositionProto;
+    clearWarningsList(): void;
+    getWarningsList(): Array<fintekkers_requests_util_errors_error_pb.WarningProto>;
+    setWarningsList(value: Array<fintekkers_requests_util_errors_error_pb.WarningProto>): PositionProto;
+    addWarnings(value?: fintekkers_requests_util_errors_error_pb.WarningProto, index?: number): fintekkers_requests_util_errors_error_pb.WarningProto;
 
     serializeBinary(): Uint8Array;
     toObject(includeInstance?: boolean): PositionProto.AsObject;
@@ -61,6 +66,7 @@ export namespace PositionProto {
         fieldsList: Array<fintekkers_models_position_position_util_pb.FieldMapEntry.AsObject>,
         reportingCurrency?: fintekkers_models_security_security_pb.SecurityProto.AsObject,
         lookthrough?: PositionLookthroughProto.AsObject,
+        warningsList: Array<fintekkers_requests_util_errors_error_pb.WarningProto.AsObject>,
     }
 }
 

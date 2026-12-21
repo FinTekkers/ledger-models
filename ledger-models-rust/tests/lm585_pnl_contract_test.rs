@@ -1,14 +1,17 @@
 //! LM-585 — the P&L contract on the wire.
 //!
-//! WarningProto.position_warning, with each P&L ErrorCode, round-trips equal
-//! (metric 2). Unset reads back unset; an all-zero position_warning still reads
-//! back as set. Measures and codes are named, never numbered.
-//! (PositionProto.price_used was removed on 21 Dec, field 23 reserved.)
+//! P&L warnings on PositionProto.warnings round-trip equal (metric 2). Since
+//! the 21 Dec owner ruling (LS-131) each warning is a WarningProto in the
+//! warnings of the position it is about, with measure set to the measure it
+//! is about, or unset when it is about the whole position. Measures and codes
+//! are named, never numbered.
+//! (WarningProto.position_warning and PositionProto.price_used were removed on
+//! 21 Dec, fields 3 and 23 reserved.)
 
 mod common;
 
-use ledger_models::fintekkers::models::position::MeasureProto;
-use ledger_models::fintekkers::requests::util::errors::{ErrorCode, PositionWarningProto, WarningProto};
+use ledger_models::fintekkers::models::position::{MeasureProto, PositionProto};
+use ledger_models::fintekkers::requests::util::errors::{ErrorCode, WarningProto};
 use prost::Message;
 
 const CODES: [&str; 5] = ["STALE_PRICE", "NO_PRICE", "ZERO_COST", "UNSUPPORTED_IN_VIEW", "TIPS_NO_CPI"];
@@ -17,12 +20,16 @@ fn code(name: &str) -> ErrorCode {
     ErrorCode::from_str_name(name).unwrap_or_else(|| panic!("{name} is not an ErrorCode"))
 }
 
-fn warning(code_name: &str, position_index: i32, measure: MeasureProto) -> WarningProto {
+fn warning(code_name: &str, measure: Option<MeasureProto>) -> WarningProto {
     WarningProto {
         code: code(code_name) as i32,
-        detail: None,
-        position_warning: Some(PositionWarningProto { position_index, measure: measure as i32 }),
+        measure: measure.map_or(0, |m| m as i32),
+        ..Default::default()
     }
+}
+
+fn position(warnings: Vec<WarningProto>) -> PositionProto {
+    PositionProto { warnings, ..Default::default() }
 }
 
 fn roundtrip<M: Message + Default>(message: &M) -> M {
@@ -30,39 +37,34 @@ fn roundtrip<M: Message + Default>(message: &M) -> M {
 }
 
 #[test]
-fn position_warning_roundtrips_for_each_code() {
+fn position_warnings_roundtrip_for_each_code() {
     for name in CODES {
-        let w = warning(name, 2, MeasureProto::ProfitLoss);
-        let back = roundtrip(&w);
-        assert_eq!(back, w, "{name}");
-        assert_eq!(back.code(), code(name), "{name}");
-        let subject = back.position_warning.expect("position_warning");
-        assert_eq!(subject.position_index, 2, "{name}");
-        assert_eq!(subject.measure(), MeasureProto::ProfitLoss, "{name}");
+        let p = position(vec![warning(name, Some(MeasureProto::ProfitLoss))]);
+        let back = roundtrip(&p);
+        assert_eq!(back, p, "{name}");
+        assert_eq!(back.warnings.len(), 1, "{name}");
+        assert_eq!(back.warnings[0].code(), code(name), "{name}");
+        assert_eq!(back.warnings[0].measure(), MeasureProto::ProfitLoss, "{name}");
     }
 }
 
 #[test]
-fn realized_in_tax_lot_view_warning_roundtrips() {
-    let w = warning("UNSUPPORTED_IN_VIEW", 1, MeasureProto::RealizedProfitLoss);
-    assert_eq!(roundtrip(&w), w);
+fn warning_with_and_without_a_measure_roundtrip() {
+    let p = position(vec![
+        warning("UNSUPPORTED_IN_VIEW", Some(MeasureProto::RealizedProfitLoss)),
+        warning("NO_PRICE", None),
+    ]);
+    let back = roundtrip(&p);
+    assert_eq!(back, p);
+    assert_eq!(back.warnings[0].code(), ErrorCode::UnsupportedInView);
+    assert_eq!(back.warnings[0].measure(), MeasureProto::RealizedProfitLoss);
+    // Unset: about the whole position.
+    assert_eq!(back.warnings[1].code(), ErrorCode::NoPrice);
+    assert_eq!(back.warnings[1].measure(), MeasureProto::UnknownMeasure);
 }
 
 #[test]
-fn zero_valued_position_warning_still_reads_as_set() {
-    // R3: proto3 writes no zero inner fields; only presence ties it to position 0.
-    let w = warning("NO_PRICE", 0, MeasureProto::UnknownMeasure);
-    let back = roundtrip(&w);
-    assert_eq!(back, w);
-    let subject = back.position_warning.expect("position_warning is set");
-    assert_eq!(subject.position_index, 0);
-    assert_eq!(subject.measure(), MeasureProto::UnknownMeasure);
-}
-
-#[test]
-fn warning_with_only_a_code_has_no_position_warning() {
-    // R4: an old-shape warning is not given a subject.
-    let back = roundtrip(&WarningProto { code: ErrorCode::StalePrice as i32, ..Default::default() });
-    assert_eq!(back.code(), ErrorCode::StalePrice);
-    assert!(back.position_warning.is_none());
+fn no_warnings_reads_back_empty() {
+    let back = roundtrip(&PositionProto::default());
+    assert!(back.warnings.is_empty());
 }

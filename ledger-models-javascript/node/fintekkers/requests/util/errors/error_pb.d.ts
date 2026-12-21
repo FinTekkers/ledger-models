@@ -48,11 +48,8 @@ export class WarningProto extends jspb.Message {
     clearDetail(): void;
     getDetail(): fintekkers_requests_util_errors_message_pb.Message | undefined;
     setDetail(value?: fintekkers_requests_util_errors_message_pb.Message): WarningProto;
-
-    hasPositionWarning(): boolean;
-    clearPositionWarning(): void;
-    getPositionWarning(): PositionWarningProto | undefined;
-    setPositionWarning(value?: PositionWarningProto): WarningProto;
+    getMeasure(): fintekkers_models_position_measure_pb.MeasureProto;
+    setMeasure(value: fintekkers_models_position_measure_pb.MeasureProto): WarningProto;
 
     serializeBinary(): Uint8Array;
     toObject(includeInstance?: boolean): WarningProto.AsObject;
@@ -68,29 +65,6 @@ export namespace WarningProto {
     export type AsObject = {
         code: ErrorCode,
         detail?: fintekkers_requests_util_errors_message_pb.Message.AsObject,
-        positionWarning?: PositionWarningProto.AsObject,
-    }
-}
-
-export class PositionWarningProto extends jspb.Message { 
-    getPositionIndex(): number;
-    setPositionIndex(value: number): PositionWarningProto;
-    getMeasure(): fintekkers_models_position_measure_pb.MeasureProto;
-    setMeasure(value: fintekkers_models_position_measure_pb.MeasureProto): PositionWarningProto;
-
-    serializeBinary(): Uint8Array;
-    toObject(includeInstance?: boolean): PositionWarningProto.AsObject;
-    static toObject(includeInstance: boolean, msg: PositionWarningProto): PositionWarningProto.AsObject;
-    static extensions: {[key: number]: jspb.ExtensionFieldInfo<jspb.Message>};
-    static extensionsBinary: {[key: number]: jspb.ExtensionFieldBinaryInfo<jspb.Message>};
-    static serializeBinaryToWriter(message: PositionWarningProto, writer: jspb.BinaryWriter): void;
-    static deserializeBinary(bytes: Uint8Array): PositionWarningProto;
-    static deserializeBinaryFromReader(message: PositionWarningProto, reader: jspb.BinaryReader): PositionWarningProto;
-}
-
-export namespace PositionWarningProto {
-    export type AsObject = {
-        positionIndex: number,
         measure: fintekkers_models_position_measure_pb.MeasureProto,
     }
 }

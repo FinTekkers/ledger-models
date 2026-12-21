@@ -6,6 +6,10 @@ import "fintekkers/models/position/position_util.proto";
 import "fintekkers/models/security/security.proto";
 import "fintekkers/models/util/object_type.proto";
 import "fintekkers/models/util/version.proto";
+// For PositionProto.warnings. The error types (ErrorCode, WarningProto and the
+// other messages in requests/util/errors) are shared by models and requests
+// and will be moved out of requests/ later.
+import "fintekkers/requests/util/errors/error.proto";
 
 option java_multiple_files = true;
 option java_outer_classname = "PositionProtos";
@@ -50,6 +54,14 @@ message PositionProto {
   // P&L or cost basis: they belong to the ETF lot. See
   // QueryPositionRequestProto.lookthrough for the method.
   PositionLookthroughProto lookthrough = 24;
+
+  // P&L warnings about this position (LM-585; owner ruling, 21 Dec 2026,
+  // LS-131). Each is a WarningProto whose code is one of ErrorCode
+  // STALE_PRICE, NO_PRICE, ZERO_COST, UNSUPPORTED_IN_VIEW or TIPS_NO_CPI and
+  // whose measure is the measure it is about, unset when it is about the
+  // whole position (e.g. NO_PRICE). Empty when the position has no warning.
+  // See docs/adr/pnl_contract.md.
+  repeated fintekkers.requests.util.errors.WarningProto warnings = 25;
 }
 
 // Where a position row comes from under ETF look-through (LM-587).

@@ -21,6 +21,7 @@ private static final long serialVersionUID = 0L;
     positionType_ = 0;
     measures_ = java.util.Collections.emptyList();
     fields_ = java.util.Collections.emptyList();
+    warnings_ = java.util.Collections.emptyList();
   }
 
   @java.lang.Override
@@ -307,6 +308,92 @@ private static final long serialVersionUID = 0L;
     return lookthrough_ == null ? fintekkers.models.position.PositionLookthroughProto.getDefaultInstance() : lookthrough_;
   }
 
+  public static final int WARNINGS_FIELD_NUMBER = 25;
+  @SuppressWarnings("serial")
+  private java.util.List<fintekkers.requests.util.errors.Error.WarningProto> warnings_;
+  /**
+   * <pre>
+   * P&amp;L warnings about this position (LM-585; owner ruling, 21 Dec 2026,
+   * LS-131). Each is a WarningProto whose code is one of ErrorCode
+   * STALE_PRICE, NO_PRICE, ZERO_COST, UNSUPPORTED_IN_VIEW or TIPS_NO_CPI and
+   * whose measure is the measure it is about, unset when it is about the
+   * whole position (e.g. NO_PRICE). Empty when the position has no warning.
+   * See docs/adr/pnl_contract.md.
+   * </pre>
+   *
+   * <code>repeated .fintekkers.requests.util.errors.WarningProto warnings = 25;</code>
+   */
+  @java.lang.Override
+  public java.util.List<fintekkers.requests.util.errors.Error.WarningProto> getWarningsList() {
+    return warnings_;
+  }
+  /**
+   * <pre>
+   * P&amp;L warnings about this position (LM-585; owner ruling, 21 Dec 2026,
+   * LS-131). Each is a WarningProto whose code is one of ErrorCode
+   * STALE_PRICE, NO_PRICE, ZERO_COST, UNSUPPORTED_IN_VIEW or TIPS_NO_CPI and
+   * whose measure is the measure it is about, unset when it is about the
+   * whole position (e.g. NO_PRICE). Empty when the position has no warning.
+   * See docs/adr/pnl_contract.md.
+   * </pre>
+   *
+   * <code>repeated .fintekkers.requests.util.errors.WarningProto warnings = 25;</code>
+   */
+  @java.lang.Override
+  public java.util.List<? extends fintekkers.requests.util.errors.Error.WarningProtoOrBuilder> 
+      getWarningsOrBuilderList() {
+    return warnings_;
+  }
+  /**
+   * <pre>
+   * P&amp;L warnings about this position (LM-585; owner ruling, 21 Dec 2026,
+   * LS-131). Each is a WarningProto whose code is one of ErrorCode
+   * STALE_PRICE, NO_PRICE, ZERO_COST, UNSUPPORTED_IN_VIEW or TIPS_NO_CPI and
+   * whose measure is the measure it is about, unset when it is about the
+   * whole position (e.g. NO_PRICE). Empty when the position has no warning.
+   * See docs/adr/pnl_contract.md.
+   * </pre>
+   *
+   * <code>repeated .fintekkers.requests.util.errors.WarningProto warnings = 25;</code>
+   */
+  @java.lang.Override
+  public int getWarningsCount() {
+    return warnings_.size();
+  }
+  /**
+   * <pre>
+   * P&amp;L warnings about this position (LM-585; owner ruling, 21 Dec 2026,
+   * LS-131). Each is a WarningProto whose code is one of ErrorCode
+   * STALE_PRICE, NO_PRICE, ZERO_COST, UNSUPPORTED_IN_VIEW or TIPS_NO_CPI and
+   * whose measure is the measure it is about, unset when it is about the
+   * whole position (e.g. NO_PRICE). Empty when the position has no warning.
+   * See docs/adr/pnl_contract.md.
+   * </pre>
+   *
+   * <code>repeated .fintekkers.requests.util.errors.WarningProto warnings = 25;</code>
+   */
+  @java.lang.Override
+  public fintekkers.requests.util.errors.Error.WarningProto getWarnings(int index) {
+    return warnings_.get(index);
+  }
+  /**
+   * <pre>
+   * P&amp;L warnings about this position (LM-585; owner ruling, 21 Dec 2026,
+   * LS-131). Each is a WarningProto whose code is one of ErrorCode
+   * STALE_PRICE, NO_PRICE, ZERO_COST, UNSUPPORTED_IN_VIEW or TIPS_NO_CPI and
+   * whose measure is the measure it is about, unset when it is about the
+   * whole position (e.g. NO_PRICE). Empty when the position has no warning.
+   * See docs/adr/pnl_contract.md.
+   * </pre>
+   *
+   * <code>repeated .fintekkers.requests.util.errors.WarningProto warnings = 25;</code>
+   */
+  @java.lang.Override
+  public fintekkers.requests.util.errors.Error.WarningProtoOrBuilder getWarningsOrBuilder(
+      int index) {
+    return warnings_.get(index);
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -344,6 +431,9 @@ private static final long serialVersionUID = 0L;
     }
     if (lookthrough_ != null) {
       output.writeMessage(24, getLookthrough());
+    }
+    for (int i = 0; i < warnings_.size(); i++) {
+      output.writeMessage(25, warnings_.get(i));
     }
     getUnknownFields().writeTo(output);
   }
@@ -386,6 +476,10 @@ private static final long serialVersionUID = 0L;
       size += com.google.protobuf.CodedOutputStream
         .computeMessageSize(24, getLookthrough());
     }
+    for (int i = 0; i < warnings_.size(); i++) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeMessageSize(25, warnings_.get(i));
+    }
     size += getUnknownFields().getSerializedSize();
     memoizedSize = size;
     return size;
@@ -423,6 +517,8 @@ private static final long serialVersionUID = 0L;
       if (!getLookthrough()
           .equals(other.getLookthrough())) return false;
     }
+    if (!getWarningsList()
+        .equals(other.getWarningsList())) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -459,6 +555,10 @@ private static final long serialVersionUID = 0L;
     if (hasLookthrough()) {
       hash = (37 * hash) + LOOKTHROUGH_FIELD_NUMBER;
       hash = (53 * hash) + getLookthrough().hashCode();
+    }
+    if (getWarningsCount() > 0) {
+      hash = (37 * hash) + WARNINGS_FIELD_NUMBER;
+      hash = (53 * hash) + getWarningsList().hashCode();
     }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
@@ -621,6 +721,13 @@ private static final long serialVersionUID = 0L;
         lookthroughBuilder_.dispose();
         lookthroughBuilder_ = null;
       }
+      if (warningsBuilder_ == null) {
+        warnings_ = java.util.Collections.emptyList();
+      } else {
+        warnings_ = null;
+        warningsBuilder_.clear();
+      }
+      bitField0_ = (bitField0_ & ~0x00000100);
       return this;
     }
 
@@ -671,6 +778,15 @@ private static final long serialVersionUID = 0L;
         result.fields_ = fields_;
       } else {
         result.fields_ = fieldsBuilder_.build();
+      }
+      if (warningsBuilder_ == null) {
+        if (((bitField0_ & 0x00000100) != 0)) {
+          warnings_ = java.util.Collections.unmodifiableList(warnings_);
+          bitField0_ = (bitField0_ & ~0x00000100);
+        }
+        result.warnings_ = warnings_;
+      } else {
+        result.warnings_ = warningsBuilder_.build();
       }
     }
 
@@ -816,6 +932,32 @@ private static final long serialVersionUID = 0L;
       if (other.hasLookthrough()) {
         mergeLookthrough(other.getLookthrough());
       }
+      if (warningsBuilder_ == null) {
+        if (!other.warnings_.isEmpty()) {
+          if (warnings_.isEmpty()) {
+            warnings_ = other.warnings_;
+            bitField0_ = (bitField0_ & ~0x00000100);
+          } else {
+            ensureWarningsIsMutable();
+            warnings_.addAll(other.warnings_);
+          }
+          onChanged();
+        }
+      } else {
+        if (!other.warnings_.isEmpty()) {
+          if (warningsBuilder_.isEmpty()) {
+            warningsBuilder_.dispose();
+            warningsBuilder_ = null;
+            warnings_ = other.warnings_;
+            bitField0_ = (bitField0_ & ~0x00000100);
+            warningsBuilder_ = 
+              com.google.protobuf.GeneratedMessageV3.alwaysUseFieldBuilders ?
+                 getWarningsFieldBuilder() : null;
+          } else {
+            warningsBuilder_.addAllMessages(other.warnings_);
+          }
+        }
+      }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
       return this;
@@ -904,6 +1046,19 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000080;
               break;
             } // case 194
+            case 202: {
+              fintekkers.requests.util.errors.Error.WarningProto m =
+                  input.readMessage(
+                      fintekkers.requests.util.errors.Error.WarningProto.parser(),
+                      extensionRegistry);
+              if (warningsBuilder_ == null) {
+                ensureWarningsIsMutable();
+                warnings_.add(m);
+              } else {
+                warningsBuilder_.addMessage(m);
+              }
+              break;
+            } // case 202
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -2050,6 +2205,408 @@ private static final long serialVersionUID = 0L;
         lookthrough_ = null;
       }
       return lookthroughBuilder_;
+    }
+
+    private java.util.List<fintekkers.requests.util.errors.Error.WarningProto> warnings_ =
+      java.util.Collections.emptyList();
+    private void ensureWarningsIsMutable() {
+      if (!((bitField0_ & 0x00000100) != 0)) {
+        warnings_ = new java.util.ArrayList<fintekkers.requests.util.errors.Error.WarningProto>(warnings_);
+        bitField0_ |= 0x00000100;
+       }
+    }
+
+    private com.google.protobuf.RepeatedFieldBuilderV3<
+        fintekkers.requests.util.errors.Error.WarningProto, fintekkers.requests.util.errors.Error.WarningProto.Builder, fintekkers.requests.util.errors.Error.WarningProtoOrBuilder> warningsBuilder_;
+
+    /**
+     * <pre>
+     * P&amp;L warnings about this position (LM-585; owner ruling, 21 Dec 2026,
+     * LS-131). Each is a WarningProto whose code is one of ErrorCode
+     * STALE_PRICE, NO_PRICE, ZERO_COST, UNSUPPORTED_IN_VIEW or TIPS_NO_CPI and
+     * whose measure is the measure it is about, unset when it is about the
+     * whole position (e.g. NO_PRICE). Empty when the position has no warning.
+     * See docs/adr/pnl_contract.md.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.requests.util.errors.WarningProto warnings = 25;</code>
+     */
+    public java.util.List<fintekkers.requests.util.errors.Error.WarningProto> getWarningsList() {
+      if (warningsBuilder_ == null) {
+        return java.util.Collections.unmodifiableList(warnings_);
+      } else {
+        return warningsBuilder_.getMessageList();
+      }
+    }
+    /**
+     * <pre>
+     * P&amp;L warnings about this position (LM-585; owner ruling, 21 Dec 2026,
+     * LS-131). Each is a WarningProto whose code is one of ErrorCode
+     * STALE_PRICE, NO_PRICE, ZERO_COST, UNSUPPORTED_IN_VIEW or TIPS_NO_CPI and
+     * whose measure is the measure it is about, unset when it is about the
+     * whole position (e.g. NO_PRICE). Empty when the position has no warning.
+     * See docs/adr/pnl_contract.md.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.requests.util.errors.WarningProto warnings = 25;</code>
+     */
+    public int getWarningsCount() {
+      if (warningsBuilder_ == null) {
+        return warnings_.size();
+      } else {
+        return warningsBuilder_.getCount();
+      }
+    }
+    /**
+     * <pre>
+     * P&amp;L warnings about this position (LM-585; owner ruling, 21 Dec 2026,
+     * LS-131). Each is a WarningProto whose code is one of ErrorCode
+     * STALE_PRICE, NO_PRICE, ZERO_COST, UNSUPPORTED_IN_VIEW or TIPS_NO_CPI and
+     * whose measure is the measure it is about, unset when it is about the
+     * whole position (e.g. NO_PRICE). Empty when the position has no warning.
+     * See docs/adr/pnl_contract.md.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.requests.util.errors.WarningProto warnings = 25;</code>
+     */
+    public fintekkers.requests.util.errors.Error.WarningProto getWarnings(int index) {
+      if (warningsBuilder_ == null) {
+        return warnings_.get(index);
+      } else {
+        return warningsBuilder_.getMessage(index);
+      }
+    }
+    /**
+     * <pre>
+     * P&amp;L warnings about this position (LM-585; owner ruling, 21 Dec 2026,
+     * LS-131). Each is a WarningProto whose code is one of ErrorCode
+     * STALE_PRICE, NO_PRICE, ZERO_COST, UNSUPPORTED_IN_VIEW or TIPS_NO_CPI and
+     * whose measure is the measure it is about, unset when it is about the
+     * whole position (e.g. NO_PRICE). Empty when the position has no warning.
+     * See docs/adr/pnl_contract.md.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.requests.util.errors.WarningProto warnings = 25;</code>
+     */
+    public Builder setWarnings(
+        int index, fintekkers.requests.util.errors.Error.WarningProto value) {
+      if (warningsBuilder_ == null) {
+        if (value == null) {
+          throw new NullPointerException();
+        }
+        ensureWarningsIsMutable();
+        warnings_.set(index, value);
+        onChanged();
+      } else {
+        warningsBuilder_.setMessage(index, value);
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * P&amp;L warnings about this position (LM-585; owner ruling, 21 Dec 2026,
+     * LS-131). Each is a WarningProto whose code is one of ErrorCode
+     * STALE_PRICE, NO_PRICE, ZERO_COST, UNSUPPORTED_IN_VIEW or TIPS_NO_CPI and
+     * whose measure is the measure it is about, unset when it is about the
+     * whole position (e.g. NO_PRICE). Empty when the position has no warning.
+     * See docs/adr/pnl_contract.md.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.requests.util.errors.WarningProto warnings = 25;</code>
+     */
+    public Builder setWarnings(
+        int index, fintekkers.requests.util.errors.Error.WarningProto.Builder builderForValue) {
+      if (warningsBuilder_ == null) {
+        ensureWarningsIsMutable();
+        warnings_.set(index, builderForValue.build());
+        onChanged();
+      } else {
+        warningsBuilder_.setMessage(index, builderForValue.build());
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * P&amp;L warnings about this position (LM-585; owner ruling, 21 Dec 2026,
+     * LS-131). Each is a WarningProto whose code is one of ErrorCode
+     * STALE_PRICE, NO_PRICE, ZERO_COST, UNSUPPORTED_IN_VIEW or TIPS_NO_CPI and
+     * whose measure is the measure it is about, unset when it is about the
+     * whole position (e.g. NO_PRICE). Empty when the position has no warning.
+     * See docs/adr/pnl_contract.md.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.requests.util.errors.WarningProto warnings = 25;</code>
+     */
+    public Builder addWarnings(fintekkers.requests.util.errors.Error.WarningProto value) {
+      if (warningsBuilder_ == null) {
+        if (value == null) {
+          throw new NullPointerException();
+        }
+        ensureWarningsIsMutable();
+        warnings_.add(value);
+        onChanged();
+      } else {
+        warningsBuilder_.addMessage(value);
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * P&amp;L warnings about this position (LM-585; owner ruling, 21 Dec 2026,
+     * LS-131). Each is a WarningProto whose code is one of ErrorCode
+     * STALE_PRICE, NO_PRICE, ZERO_COST, UNSUPPORTED_IN_VIEW or TIPS_NO_CPI and
+     * whose measure is the measure it is about, unset when it is about the
+     * whole position (e.g. NO_PRICE). Empty when the position has no warning.
+     * See docs/adr/pnl_contract.md.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.requests.util.errors.WarningProto warnings = 25;</code>
+     */
+    public Builder addWarnings(
+        int index, fintekkers.requests.util.errors.Error.WarningProto value) {
+      if (warningsBuilder_ == null) {
+        if (value == null) {
+          throw new NullPointerException();
+        }
+        ensureWarningsIsMutable();
+        warnings_.add(index, value);
+        onChanged();
+      } else {
+        warningsBuilder_.addMessage(index, value);
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * P&amp;L warnings about this position (LM-585; owner ruling, 21 Dec 2026,
+     * LS-131). Each is a WarningProto whose code is one of ErrorCode
+     * STALE_PRICE, NO_PRICE, ZERO_COST, UNSUPPORTED_IN_VIEW or TIPS_NO_CPI and
+     * whose measure is the measure it is about, unset when it is about the
+     * whole position (e.g. NO_PRICE). Empty when the position has no warning.
+     * See docs/adr/pnl_contract.md.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.requests.util.errors.WarningProto warnings = 25;</code>
+     */
+    public Builder addWarnings(
+        fintekkers.requests.util.errors.Error.WarningProto.Builder builderForValue) {
+      if (warningsBuilder_ == null) {
+        ensureWarningsIsMutable();
+        warnings_.add(builderForValue.build());
+        onChanged();
+      } else {
+        warningsBuilder_.addMessage(builderForValue.build());
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * P&amp;L warnings about this position (LM-585; owner ruling, 21 Dec 2026,
+     * LS-131). Each is a WarningProto whose code is one of ErrorCode
+     * STALE_PRICE, NO_PRICE, ZERO_COST, UNSUPPORTED_IN_VIEW or TIPS_NO_CPI and
+     * whose measure is the measure it is about, unset when it is about the
+     * whole position (e.g. NO_PRICE). Empty when the position has no warning.
+     * See docs/adr/pnl_contract.md.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.requests.util.errors.WarningProto warnings = 25;</code>
+     */
+    public Builder addWarnings(
+        int index, fintekkers.requests.util.errors.Error.WarningProto.Builder builderForValue) {
+      if (warningsBuilder_ == null) {
+        ensureWarningsIsMutable();
+        warnings_.add(index, builderForValue.build());
+        onChanged();
+      } else {
+        warningsBuilder_.addMessage(index, builderForValue.build());
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * P&amp;L warnings about this position (LM-585; owner ruling, 21 Dec 2026,
+     * LS-131). Each is a WarningProto whose code is one of ErrorCode
+     * STALE_PRICE, NO_PRICE, ZERO_COST, UNSUPPORTED_IN_VIEW or TIPS_NO_CPI and
+     * whose measure is the measure it is about, unset when it is about the
+     * whole position (e.g. NO_PRICE). Empty when the position has no warning.
+     * See docs/adr/pnl_contract.md.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.requests.util.errors.WarningProto warnings = 25;</code>
+     */
+    public Builder addAllWarnings(
+        java.lang.Iterable<? extends fintekkers.requests.util.errors.Error.WarningProto> values) {
+      if (warningsBuilder_ == null) {
+        ensureWarningsIsMutable();
+        com.google.protobuf.AbstractMessageLite.Builder.addAll(
+            values, warnings_);
+        onChanged();
+      } else {
+        warningsBuilder_.addAllMessages(values);
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * P&amp;L warnings about this position (LM-585; owner ruling, 21 Dec 2026,
+     * LS-131). Each is a WarningProto whose code is one of ErrorCode
+     * STALE_PRICE, NO_PRICE, ZERO_COST, UNSUPPORTED_IN_VIEW or TIPS_NO_CPI and
+     * whose measure is the measure it is about, unset when it is about the
+     * whole position (e.g. NO_PRICE). Empty when the position has no warning.
+     * See docs/adr/pnl_contract.md.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.requests.util.errors.WarningProto warnings = 25;</code>
+     */
+    public Builder clearWarnings() {
+      if (warningsBuilder_ == null) {
+        warnings_ = java.util.Collections.emptyList();
+        bitField0_ = (bitField0_ & ~0x00000100);
+        onChanged();
+      } else {
+        warningsBuilder_.clear();
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * P&amp;L warnings about this position (LM-585; owner ruling, 21 Dec 2026,
+     * LS-131). Each is a WarningProto whose code is one of ErrorCode
+     * STALE_PRICE, NO_PRICE, ZERO_COST, UNSUPPORTED_IN_VIEW or TIPS_NO_CPI and
+     * whose measure is the measure it is about, unset when it is about the
+     * whole position (e.g. NO_PRICE). Empty when the position has no warning.
+     * See docs/adr/pnl_contract.md.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.requests.util.errors.WarningProto warnings = 25;</code>
+     */
+    public Builder removeWarnings(int index) {
+      if (warningsBuilder_ == null) {
+        ensureWarningsIsMutable();
+        warnings_.remove(index);
+        onChanged();
+      } else {
+        warningsBuilder_.remove(index);
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * P&amp;L warnings about this position (LM-585; owner ruling, 21 Dec 2026,
+     * LS-131). Each is a WarningProto whose code is one of ErrorCode
+     * STALE_PRICE, NO_PRICE, ZERO_COST, UNSUPPORTED_IN_VIEW or TIPS_NO_CPI and
+     * whose measure is the measure it is about, unset when it is about the
+     * whole position (e.g. NO_PRICE). Empty when the position has no warning.
+     * See docs/adr/pnl_contract.md.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.requests.util.errors.WarningProto warnings = 25;</code>
+     */
+    public fintekkers.requests.util.errors.Error.WarningProto.Builder getWarningsBuilder(
+        int index) {
+      return getWarningsFieldBuilder().getBuilder(index);
+    }
+    /**
+     * <pre>
+     * P&amp;L warnings about this position (LM-585; owner ruling, 21 Dec 2026,
+     * LS-131). Each is a WarningProto whose code is one of ErrorCode
+     * STALE_PRICE, NO_PRICE, ZERO_COST, UNSUPPORTED_IN_VIEW or TIPS_NO_CPI and
+     * whose measure is the measure it is about, unset when it is about the
+     * whole position (e.g. NO_PRICE). Empty when the position has no warning.
+     * See docs/adr/pnl_contract.md.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.requests.util.errors.WarningProto warnings = 25;</code>
+     */
+    public fintekkers.requests.util.errors.Error.WarningProtoOrBuilder getWarningsOrBuilder(
+        int index) {
+      if (warningsBuilder_ == null) {
+        return warnings_.get(index);  } else {
+        return warningsBuilder_.getMessageOrBuilder(index);
+      }
+    }
+    /**
+     * <pre>
+     * P&amp;L warnings about this position (LM-585; owner ruling, 21 Dec 2026,
+     * LS-131). Each is a WarningProto whose code is one of ErrorCode
+     * STALE_PRICE, NO_PRICE, ZERO_COST, UNSUPPORTED_IN_VIEW or TIPS_NO_CPI and
+     * whose measure is the measure it is about, unset when it is about the
+     * whole position (e.g. NO_PRICE). Empty when the position has no warning.
+     * See docs/adr/pnl_contract.md.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.requests.util.errors.WarningProto warnings = 25;</code>
+     */
+    public java.util.List<? extends fintekkers.requests.util.errors.Error.WarningProtoOrBuilder> 
+         getWarningsOrBuilderList() {
+      if (warningsBuilder_ != null) {
+        return warningsBuilder_.getMessageOrBuilderList();
+      } else {
+        return java.util.Collections.unmodifiableList(warnings_);
+      }
+    }
+    /**
+     * <pre>
+     * P&amp;L warnings about this position (LM-585; owner ruling, 21 Dec 2026,
+     * LS-131). Each is a WarningProto whose code is one of ErrorCode
+     * STALE_PRICE, NO_PRICE, ZERO_COST, UNSUPPORTED_IN_VIEW or TIPS_NO_CPI and
+     * whose measure is the measure it is about, unset when it is about the
+     * whole position (e.g. NO_PRICE). Empty when the position has no warning.
+     * See docs/adr/pnl_contract.md.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.requests.util.errors.WarningProto warnings = 25;</code>
+     */
+    public fintekkers.requests.util.errors.Error.WarningProto.Builder addWarningsBuilder() {
+      return getWarningsFieldBuilder().addBuilder(
+          fintekkers.requests.util.errors.Error.WarningProto.getDefaultInstance());
+    }
+    /**
+     * <pre>
+     * P&amp;L warnings about this position (LM-585; owner ruling, 21 Dec 2026,
+     * LS-131). Each is a WarningProto whose code is one of ErrorCode
+     * STALE_PRICE, NO_PRICE, ZERO_COST, UNSUPPORTED_IN_VIEW or TIPS_NO_CPI and
+     * whose measure is the measure it is about, unset when it is about the
+     * whole position (e.g. NO_PRICE). Empty when the position has no warning.
+     * See docs/adr/pnl_contract.md.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.requests.util.errors.WarningProto warnings = 25;</code>
+     */
+    public fintekkers.requests.util.errors.Error.WarningProto.Builder addWarningsBuilder(
+        int index) {
+      return getWarningsFieldBuilder().addBuilder(
+          index, fintekkers.requests.util.errors.Error.WarningProto.getDefaultInstance());
+    }
+    /**
+     * <pre>
+     * P&amp;L warnings about this position (LM-585; owner ruling, 21 Dec 2026,
+     * LS-131). Each is a WarningProto whose code is one of ErrorCode
+     * STALE_PRICE, NO_PRICE, ZERO_COST, UNSUPPORTED_IN_VIEW or TIPS_NO_CPI and
+     * whose measure is the measure it is about, unset when it is about the
+     * whole position (e.g. NO_PRICE). Empty when the position has no warning.
+     * See docs/adr/pnl_contract.md.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.requests.util.errors.WarningProto warnings = 25;</code>
+     */
+    public java.util.List<fintekkers.requests.util.errors.Error.WarningProto.Builder> 
+         getWarningsBuilderList() {
+      return getWarningsFieldBuilder().getBuilderList();
+    }
+    private com.google.protobuf.RepeatedFieldBuilderV3<
+        fintekkers.requests.util.errors.Error.WarningProto, fintekkers.requests.util.errors.Error.WarningProto.Builder, fintekkers.requests.util.errors.Error.WarningProtoOrBuilder> 
+        getWarningsFieldBuilder() {
+      if (warningsBuilder_ == null) {
+        warningsBuilder_ = new com.google.protobuf.RepeatedFieldBuilderV3<
+            fintekkers.requests.util.errors.Error.WarningProto, fintekkers.requests.util.errors.Error.WarningProto.Builder, fintekkers.requests.util.errors.Error.WarningProtoOrBuilder>(
+                warnings_,
+                ((bitField0_ & 0x00000100) != 0),
+                getParentForChildren(),
+                isClean());
+        warnings_ = null;
+      }
+      return warningsBuilder_;
     }
     @java.lang.Override
     public final Builder setUnknownFields(

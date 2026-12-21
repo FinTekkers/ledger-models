@@ -26,9 +26,10 @@ from fintekkers.models.position import position_util_pb2 as fintekkers_dot_model
 from fintekkers.models.security import security_pb2 as fintekkers_dot_models_dot_security_dot_security__pb2
 from fintekkers.models.util import object_type_pb2 as fintekkers_dot_models_dot_util_dot_object__type__pb2
 from fintekkers.models.util import version_pb2 as fintekkers_dot_models_dot_util_dot_version__pb2
+from fintekkers.requests.util.errors import error_pb2 as fintekkers_dot_requests_dot_util_dot_errors_dot_error__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n)fintekkers/models/position/position.proto\x12\x1a\x66intekkers.models.position\x1a.fintekkers/models/position/position_util.proto\x1a)fintekkers/models/security/security.proto\x1a(fintekkers/models/util/object_type.proto\x1a$fintekkers/models/util/version.proto\"\xae\x04\n\rPositionProto\x12<\n\x0bobject_type\x18\x01 \x01(\x0e\x32\'.fintekkers.models.util.ObjectTypeProto\x12\x35\n\x07version\x18\x02 \x01(\x0b\x32$.fintekkers.models.util.VersionProto\x12\x44\n\rposition_view\x18\n \x01(\x0e\x32-.fintekkers.models.position.PositionViewProto\x12\x44\n\rposition_type\x18\x0b \x01(\x0e\x32-.fintekkers.models.position.PositionTypeProto\x12=\n\x08measures\x18\x14 \x03(\x0b\x32+.fintekkers.models.position.MeasureMapEntry\x12\x39\n\x06\x66ields\x18\x15 \x03(\x0b\x32).fintekkers.models.position.FieldMapEntry\x12\x45\n\x12reporting_currency\x18\x16 \x01(\x0b\x32).fintekkers.models.security.SecurityProto\x12I\n\x0blookthrough\x18\x18 \x01(\x0b\x32\x34.fintekkers.models.position.PositionLookthroughProtoJ\x04\x08\x17\x10\x18R\nprice_used\"\xa4\x01\n\x18PositionLookthroughProto\x12?\n\x0cvia_security\x18\x01 \x01(\x0b\x32).fintekkers.models.security.SecurityProto\x12G\n\tline_kind\x18\x02 \x01(\x0e\x32\x34.fintekkers.models.position.LookthroughLineKindProto*S\n\x11PositionViewProto\x12\x19\n\x15UNKNOWN_POSITION_VIEW\x10\x00\x12\x10\n\x0c\x44\x45\x46\x41ULT_VIEW\x10\x01\x12\x11\n\rSTRATEGY_VIEW\x10\x02*L\n\x11PositionTypeProto\x12\x19\n\x15UNKNOWN_POSITION_TYPE\x10\x00\x12\x0f\n\x0bTRANSACTION\x10\x01\x12\x0b\n\x07TAX_LOT\x10\x02*t\n\x18LookthroughLineKindProto\x12\x15\n\x11UNKNOWN_LINE_KIND\x10\x00\x12\n\n\x06\x44IRECT\x10\x01\x12\x0b\n\x07\x44\x45RIVED\x10\x02\x12\x12\n\x0e\x43\x41SH_AND_OTHER\x10\x03\x12\x14\n\x10PREMIUM_DISCOUNT\x10\x04\x42\x12\x42\x0ePositionProtosP\x01\x62\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n)fintekkers/models/position/position.proto\x12\x1a\x66intekkers.models.position\x1a.fintekkers/models/position/position_util.proto\x1a)fintekkers/models/security/security.proto\x1a(fintekkers/models/util/object_type.proto\x1a$fintekkers/models/util/version.proto\x1a+fintekkers/requests/util/errors/error.proto\"\xef\x04\n\rPositionProto\x12<\n\x0bobject_type\x18\x01 \x01(\x0e\x32\'.fintekkers.models.util.ObjectTypeProto\x12\x35\n\x07version\x18\x02 \x01(\x0b\x32$.fintekkers.models.util.VersionProto\x12\x44\n\rposition_view\x18\n \x01(\x0e\x32-.fintekkers.models.position.PositionViewProto\x12\x44\n\rposition_type\x18\x0b \x01(\x0e\x32-.fintekkers.models.position.PositionTypeProto\x12=\n\x08measures\x18\x14 \x03(\x0b\x32+.fintekkers.models.position.MeasureMapEntry\x12\x39\n\x06\x66ields\x18\x15 \x03(\x0b\x32).fintekkers.models.position.FieldMapEntry\x12\x45\n\x12reporting_currency\x18\x16 \x01(\x0b\x32).fintekkers.models.security.SecurityProto\x12I\n\x0blookthrough\x18\x18 \x01(\x0b\x32\x34.fintekkers.models.position.PositionLookthroughProto\x12?\n\x08warnings\x18\x19 \x03(\x0b\x32-.fintekkers.requests.util.errors.WarningProtoJ\x04\x08\x17\x10\x18R\nprice_used\"\xa4\x01\n\x18PositionLookthroughProto\x12?\n\x0cvia_security\x18\x01 \x01(\x0b\x32).fintekkers.models.security.SecurityProto\x12G\n\tline_kind\x18\x02 \x01(\x0e\x32\x34.fintekkers.models.position.LookthroughLineKindProto*S\n\x11PositionViewProto\x12\x19\n\x15UNKNOWN_POSITION_VIEW\x10\x00\x12\x10\n\x0c\x44\x45\x46\x41ULT_VIEW\x10\x01\x12\x11\n\rSTRATEGY_VIEW\x10\x02*L\n\x11PositionTypeProto\x12\x19\n\x15UNKNOWN_POSITION_TYPE\x10\x00\x12\x0f\n\x0bTRANSACTION\x10\x01\x12\x0b\n\x07TAX_LOT\x10\x02*t\n\x18LookthroughLineKindProto\x12\x15\n\x11UNKNOWN_LINE_KIND\x10\x00\x12\n\n\x06\x44IRECT\x10\x01\x12\x0b\n\x07\x44\x45RIVED\x10\x02\x12\x12\n\x0e\x43\x41SH_AND_OTHER\x10\x03\x12\x14\n\x10PREMIUM_DISCOUNT\x10\x04\x42\x12\x42\x0ePositionProtosP\x01\x62\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -36,14 +37,14 @@ _builder.BuildTopDescriptorsAndMessages(DESCRIPTOR, 'fintekkers.models.position.
 if not _descriptor._USE_C_DESCRIPTORS:
   _globals['DESCRIPTOR']._loaded_options = None
   _globals['DESCRIPTOR']._serialized_options = b'B\016PositionProtosP\001'
-  _globals['_POSITIONVIEWPROTO']._serialized_start=972
-  _globals['_POSITIONVIEWPROTO']._serialized_end=1055
-  _globals['_POSITIONTYPEPROTO']._serialized_start=1057
-  _globals['_POSITIONTYPEPROTO']._serialized_end=1133
-  _globals['_LOOKTHROUGHLINEKINDPROTO']._serialized_start=1135
-  _globals['_LOOKTHROUGHLINEKINDPROTO']._serialized_end=1251
-  _globals['_POSITIONPROTO']._serialized_start=245
-  _globals['_POSITIONPROTO']._serialized_end=803
-  _globals['_POSITIONLOOKTHROUGHPROTO']._serialized_start=806
-  _globals['_POSITIONLOOKTHROUGHPROTO']._serialized_end=970
+  _globals['_POSITIONVIEWPROTO']._serialized_start=1082
+  _globals['_POSITIONVIEWPROTO']._serialized_end=1165
+  _globals['_POSITIONTYPEPROTO']._serialized_start=1167
+  _globals['_POSITIONTYPEPROTO']._serialized_end=1243
+  _globals['_LOOKTHROUGHLINEKINDPROTO']._serialized_start=1245
+  _globals['_LOOKTHROUGHLINEKINDPROTO']._serialized_end=1361
+  _globals['_POSITIONPROTO']._serialized_start=290
+  _globals['_POSITIONPROTO']._serialized_end=913
+  _globals['_POSITIONLOOKTHROUGHPROTO']._serialized_start=916
+  _globals['_POSITIONLOOKTHROUGHPROTO']._serialized_end=1080
 # @@protoc_insertion_point(module_scope)

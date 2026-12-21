@@ -177,4 +177,73 @@ public interface PositionProtoOrBuilder extends
    * <code>.fintekkers.models.position.PositionLookthroughProto lookthrough = 24;</code>
    */
   fintekkers.models.position.PositionLookthroughProtoOrBuilder getLookthroughOrBuilder();
+
+  /**
+   * <pre>
+   * P&amp;L warnings about this position (LM-585; owner ruling, 21 Dec 2026,
+   * LS-131). Each is a WarningProto whose code is one of ErrorCode
+   * STALE_PRICE, NO_PRICE, ZERO_COST, UNSUPPORTED_IN_VIEW or TIPS_NO_CPI and
+   * whose measure is the measure it is about, unset when it is about the
+   * whole position (e.g. NO_PRICE). Empty when the position has no warning.
+   * See docs/adr/pnl_contract.md.
+   * </pre>
+   *
+   * <code>repeated .fintekkers.requests.util.errors.WarningProto warnings = 25;</code>
+   */
+  java.util.List<fintekkers.requests.util.errors.Error.WarningProto> 
+      getWarningsList();
+  /**
+   * <pre>
+   * P&amp;L warnings about this position (LM-585; owner ruling, 21 Dec 2026,
+   * LS-131). Each is a WarningProto whose code is one of ErrorCode
+   * STALE_PRICE, NO_PRICE, ZERO_COST, UNSUPPORTED_IN_VIEW or TIPS_NO_CPI and
+   * whose measure is the measure it is about, unset when it is about the
+   * whole position (e.g. NO_PRICE). Empty when the position has no warning.
+   * See docs/adr/pnl_contract.md.
+   * </pre>
+   *
+   * <code>repeated .fintekkers.requests.util.errors.WarningProto warnings = 25;</code>
+   */
+  fintekkers.requests.util.errors.Error.WarningProto getWarnings(int index);
+  /**
+   * <pre>
+   * P&amp;L warnings about this position (LM-585; owner ruling, 21 Dec 2026,
+   * LS-131). Each is a WarningProto whose code is one of ErrorCode
+   * STALE_PRICE, NO_PRICE, ZERO_COST, UNSUPPORTED_IN_VIEW or TIPS_NO_CPI and
+   * whose measure is the measure it is about, unset when it is about the
+   * whole position (e.g. NO_PRICE). Empty when the position has no warning.
+   * See docs/adr/pnl_contract.md.
+   * </pre>
+   *
+   * <code>repeated .fintekkers.requests.util.errors.WarningProto warnings = 25;</code>
+   */
+  int getWarningsCount();
+  /**
+   * <pre>
+   * P&amp;L warnings about this position (LM-585; owner ruling, 21 Dec 2026,
+   * LS-131). Each is a WarningProto whose code is one of ErrorCode
+   * STALE_PRICE, NO_PRICE, ZERO_COST, UNSUPPORTED_IN_VIEW or TIPS_NO_CPI and
+   * whose measure is the measure it is about, unset when it is about the
+   * whole position (e.g. NO_PRICE). Empty when the position has no warning.
+   * See docs/adr/pnl_contract.md.
+   * </pre>
+   *
+   * <code>repeated .fintekkers.requests.util.errors.WarningProto warnings = 25;</code>
+   */
+  java.util.List<? extends fintekkers.requests.util.errors.Error.WarningProtoOrBuilder> 
+      getWarningsOrBuilderList();
+  /**
+   * <pre>
+   * P&amp;L warnings about this position (LM-585; owner ruling, 21 Dec 2026,
+   * LS-131). Each is a WarningProto whose code is one of ErrorCode
+   * STALE_PRICE, NO_PRICE, ZERO_COST, UNSUPPORTED_IN_VIEW or TIPS_NO_CPI and
+   * whose measure is the measure it is about, unset when it is about the
+   * whole position (e.g. NO_PRICE). Empty when the position has no warning.
+   * See docs/adr/pnl_contract.md.
+   * </pre>
+   *
+   * <code>repeated .fintekkers.requests.util.errors.WarningProto warnings = 25;</code>
+   */
+  fintekkers.requests.util.errors.Error.WarningProtoOrBuilder getWarningsOrBuilder(
+      int index);
 }

@@ -39,32 +39,35 @@ public final class PositionProtos {
       ")fintekkers/models/security/security.pro" +
       "to\032(fintekkers/models/util/object_type.p" +
       "roto\032$fintekkers/models/util/version.pro" +
-      "to\"\256\004\n\rPositionProto\022<\n\013object_type\030\001 \001(" +
-      "\0162\'.fintekkers.models.util.ObjectTypePro" +
-      "to\0225\n\007version\030\002 \001(\0132$.fintekkers.models." +
-      "util.VersionProto\022D\n\rposition_view\030\n \001(\016" +
-      "2-.fintekkers.models.position.PositionVi" +
-      "ewProto\022D\n\rposition_type\030\013 \001(\0162-.fintekk" +
-      "ers.models.position.PositionTypeProto\022=\n" +
-      "\010measures\030\024 \003(\0132+.fintekkers.models.posi" +
-      "tion.MeasureMapEntry\0229\n\006fields\030\025 \003(\0132).f" +
-      "intekkers.models.position.FieldMapEntry\022" +
-      "E\n\022reporting_currency\030\026 \001(\0132).fintekkers" +
-      ".models.security.SecurityProto\022I\n\013lookth" +
-      "rough\030\030 \001(\01324.fintekkers.models.position" +
-      ".PositionLookthroughProtoJ\004\010\027\020\030R\nprice_u" +
-      "sed\"\244\001\n\030PositionLookthroughProto\022?\n\014via_" +
-      "security\030\001 \001(\0132).fintekkers.models.secur" +
-      "ity.SecurityProto\022G\n\tline_kind\030\002 \001(\01624.f" +
-      "intekkers.models.position.LookthroughLin" +
-      "eKindProto*S\n\021PositionViewProto\022\031\n\025UNKNO" +
-      "WN_POSITION_VIEW\020\000\022\020\n\014DEFAULT_VIEW\020\001\022\021\n\r" +
-      "STRATEGY_VIEW\020\002*L\n\021PositionTypeProto\022\031\n\025" +
-      "UNKNOWN_POSITION_TYPE\020\000\022\017\n\013TRANSACTION\020\001" +
-      "\022\013\n\007TAX_LOT\020\002*t\n\030LookthroughLineKindProt" +
-      "o\022\025\n\021UNKNOWN_LINE_KIND\020\000\022\n\n\006DIRECT\020\001\022\013\n\007" +
-      "DERIVED\020\002\022\022\n\016CASH_AND_OTHER\020\003\022\024\n\020PREMIUM" +
-      "_DISCOUNT\020\004B\022B\016PositionProtosP\001b\006proto3"
+      "to\032+fintekkers/requests/util/errors/erro" +
+      "r.proto\"\357\004\n\rPositionProto\022<\n\013object_type" +
+      "\030\001 \001(\0162\'.fintekkers.models.util.ObjectTy" +
+      "peProto\0225\n\007version\030\002 \001(\0132$.fintekkers.mo" +
+      "dels.util.VersionProto\022D\n\rposition_view\030" +
+      "\n \001(\0162-.fintekkers.models.position.Posit" +
+      "ionViewProto\022D\n\rposition_type\030\013 \001(\0162-.fi" +
+      "ntekkers.models.position.PositionTypePro" +
+      "to\022=\n\010measures\030\024 \003(\0132+.fintekkers.models" +
+      ".position.MeasureMapEntry\0229\n\006fields\030\025 \003(" +
+      "\0132).fintekkers.models.position.FieldMapE" +
+      "ntry\022E\n\022reporting_currency\030\026 \001(\0132).finte" +
+      "kkers.models.security.SecurityProto\022I\n\013l" +
+      "ookthrough\030\030 \001(\01324.fintekkers.models.pos" +
+      "ition.PositionLookthroughProto\022?\n\010warnin" +
+      "gs\030\031 \003(\0132-.fintekkers.requests.util.erro" +
+      "rs.WarningProtoJ\004\010\027\020\030R\nprice_used\"\244\001\n\030Po" +
+      "sitionLookthroughProto\022?\n\014via_security\030\001" +
+      " \001(\0132).fintekkers.models.security.Securi" +
+      "tyProto\022G\n\tline_kind\030\002 \001(\01624.fintekkers." +
+      "models.position.LookthroughLineKindProto" +
+      "*S\n\021PositionViewProto\022\031\n\025UNKNOWN_POSITIO" +
+      "N_VIEW\020\000\022\020\n\014DEFAULT_VIEW\020\001\022\021\n\rSTRATEGY_V" +
+      "IEW\020\002*L\n\021PositionTypeProto\022\031\n\025UNKNOWN_PO" +
+      "SITION_TYPE\020\000\022\017\n\013TRANSACTION\020\001\022\013\n\007TAX_LO" +
+      "T\020\002*t\n\030LookthroughLineKindProto\022\025\n\021UNKNO" +
+      "WN_LINE_KIND\020\000\022\n\n\006DIRECT\020\001\022\013\n\007DERIVED\020\002\022" +
+      "\022\n\016CASH_AND_OTHER\020\003\022\024\n\020PREMIUM_DISCOUNT\020" +
+      "\004B\022B\016PositionProtosP\001b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -73,13 +76,14 @@ public final class PositionProtos {
           fintekkers.models.security.SecurityProtos.getDescriptor(),
           fintekkers.models.util.ObjectTypeProtos.getDescriptor(),
           fintekkers.models.util.VersionProtos.getDescriptor(),
+          fintekkers.requests.util.errors.Error.getDescriptor(),
         });
     internal_static_fintekkers_models_position_PositionProto_descriptor =
       getDescriptor().getMessageTypes().get(0);
     internal_static_fintekkers_models_position_PositionProto_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_fintekkers_models_position_PositionProto_descriptor,
-        new java.lang.String[] { "ObjectType", "Version", "PositionView", "PositionType", "Measures", "Fields", "ReportingCurrency", "Lookthrough", });
+        new java.lang.String[] { "ObjectType", "Version", "PositionView", "PositionType", "Measures", "Fields", "ReportingCurrency", "Lookthrough", "Warnings", });
     internal_static_fintekkers_models_position_PositionLookthroughProto_descriptor =
       getDescriptor().getMessageTypes().get(1);
     internal_static_fintekkers_models_position_PositionLookthroughProto_fieldAccessorTable = new
@@ -90,6 +94,7 @@ public final class PositionProtos {
     fintekkers.models.security.SecurityProtos.getDescriptor();
     fintekkers.models.util.ObjectTypeProtos.getDescriptor();
     fintekkers.models.util.VersionProtos.getDescriptor();
+    fintekkers.requests.util.errors.Error.getDescriptor();
   }
 
   // @@protoc_insertion_point(outer_class_scope)
