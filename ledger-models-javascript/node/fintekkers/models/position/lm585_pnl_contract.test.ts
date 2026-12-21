@@ -14,7 +14,7 @@ import { MeasureProto } from './measure_pb';
 import { PositionProto } from './position_pb';
 import { ErrorCode, WarningProto } from '../../requests/util/errors/error_pb';
 
-const CODES = ['STALE_PRICE', 'NO_PRICE', 'ZERO_COST', 'UNSUPPORTED_IN_VIEW', 'TIPS_NO_CPI'] as const;
+const CODES = ['STALE_PRICE', 'NO_PRICE', 'ZERO_COST', 'UNSUPPORTED_IN_VIEW', 'TIPS_NO_CPI', 'FRN_NO_FIXING'] as const;
 
 function code(name: string): ErrorCode {
     const value = (ErrorCode as unknown as Record<string, ErrorCode>)[name];

@@ -61,15 +61,29 @@ public final class Error {
     NO_CALL_AFTER_SETTLEMENT(3),
     /**
      * <pre>
-     * LM-585 (4 to 8): P&amp;L warnings on positions. Each such WarningProto is in
-     * PositionProto.warnings of the position it is about (owner ruling, 21 Dec
-     * 2026, LS-131), not in the response's errors_or_warnings, and sets measure
-     * to the measure it is about (unset when it is about the whole position):
-     * one warning per position and measure. See docs/adr/pnl_contract.md.
-     * On PositionProto.warnings (LM-585): the price used is for a
-     * date before the valuation date (the PRICE field's as_of is before the
-     * position's AS_OF field). The values are kept, not absent: the P&amp;L
-     * measures are computed at that price.
+     * LM-585 (4 to 8) and LM-621 (9): P&amp;L warnings on positions. Each such
+     * WarningProto is in PositionProto.warnings of the position it is about
+     * (owner ruling, 21 Dec 2026, LS-131), not in the response's
+     * errors_or_warnings, and sets measure to the measure it is about (unset
+     * when it is about the whole position): one warning per position and
+     * measure. See docs/adr/pnl_contract.md.
+     * On PositionProto.warnings (LM-585): the price used is stale. The values
+     * are kept, not absent: the P&amp;L measures are computed at that price.
+     * Threshold (LM-621): the price is stale when the PRICE field's as_of is
+     * more than N business days before the position's AS_OF field. The count
+     * is the business days d with PRICE.as_of &lt; d &lt;= AS_OF, on the product's
+     * settlement calendar (a weekday that is not a holiday on it; see
+     * docs/adr/settlement_convention.md). N by product, as hierarchy.json
+     * nodes, covering every product P&amp;L applies_to lists:
+     *   - STOCK and every product under it (equity): N = 3.
+     *   - GOV_BOND and CREDIT_BOND and every product under them (bond, TIPS,
+     *     TREASURY_FRN): N = 5.
+     *   - CASH_INSTRUMENT and every product under it: never stale.
+     *   - Any other product: not applicable; P&amp;L does not apply to it.
+     * A price exactly N business days back is not stale. A price whose as_of
+     * is after AS_OF is not stale either.
+     * MORTGAGE_BACKED is not in P&amp;L applies_to yet: it gets N = 5 once LM-354
+     * adds it.
      * </pre>
      *
      * <code>STALE_PRICE = 4;</code>
@@ -114,6 +128,17 @@ public final class Error {
      * <code>TIPS_NO_CPI = 8;</code>
      */
     TIPS_NO_CPI(8),
+    /**
+     * <pre>
+     * On PositionProto.warnings (LM-621): a reference-rate fixing an FRN P&amp;L
+     * measure needs is missing (FrnInput.fixings has no fixing for a lot's
+     * purchase accrual period). That measure is absent, never 0, and measure
+     * is set to it.
+     * </pre>
+     *
+     * <code>FRN_NO_FIXING = 9;</code>
+     */
+    FRN_NO_FIXING(9),
     UNRECOGNIZED(-1),
     ;
 
@@ -153,15 +178,29 @@ public final class Error {
     public static final int NO_CALL_AFTER_SETTLEMENT_VALUE = 3;
     /**
      * <pre>
-     * LM-585 (4 to 8): P&amp;L warnings on positions. Each such WarningProto is in
-     * PositionProto.warnings of the position it is about (owner ruling, 21 Dec
-     * 2026, LS-131), not in the response's errors_or_warnings, and sets measure
-     * to the measure it is about (unset when it is about the whole position):
-     * one warning per position and measure. See docs/adr/pnl_contract.md.
-     * On PositionProto.warnings (LM-585): the price used is for a
-     * date before the valuation date (the PRICE field's as_of is before the
-     * position's AS_OF field). The values are kept, not absent: the P&amp;L
-     * measures are computed at that price.
+     * LM-585 (4 to 8) and LM-621 (9): P&amp;L warnings on positions. Each such
+     * WarningProto is in PositionProto.warnings of the position it is about
+     * (owner ruling, 21 Dec 2026, LS-131), not in the response's
+     * errors_or_warnings, and sets measure to the measure it is about (unset
+     * when it is about the whole position): one warning per position and
+     * measure. See docs/adr/pnl_contract.md.
+     * On PositionProto.warnings (LM-585): the price used is stale. The values
+     * are kept, not absent: the P&amp;L measures are computed at that price.
+     * Threshold (LM-621): the price is stale when the PRICE field's as_of is
+     * more than N business days before the position's AS_OF field. The count
+     * is the business days d with PRICE.as_of &lt; d &lt;= AS_OF, on the product's
+     * settlement calendar (a weekday that is not a holiday on it; see
+     * docs/adr/settlement_convention.md). N by product, as hierarchy.json
+     * nodes, covering every product P&amp;L applies_to lists:
+     *   - STOCK and every product under it (equity): N = 3.
+     *   - GOV_BOND and CREDIT_BOND and every product under them (bond, TIPS,
+     *     TREASURY_FRN): N = 5.
+     *   - CASH_INSTRUMENT and every product under it: never stale.
+     *   - Any other product: not applicable; P&amp;L does not apply to it.
+     * A price exactly N business days back is not stale. A price whose as_of
+     * is after AS_OF is not stale either.
+     * MORTGAGE_BACKED is not in P&amp;L applies_to yet: it gets N = 5 once LM-354
+     * adds it.
      * </pre>
      *
      * <code>STALE_PRICE = 4;</code>
@@ -206,6 +245,17 @@ public final class Error {
      * <code>TIPS_NO_CPI = 8;</code>
      */
     public static final int TIPS_NO_CPI_VALUE = 8;
+    /**
+     * <pre>
+     * On PositionProto.warnings (LM-621): a reference-rate fixing an FRN P&amp;L
+     * measure needs is missing (FrnInput.fixings has no fixing for a lot's
+     * purchase accrual period). That measure is absent, never 0, and measure
+     * is set to it.
+     * </pre>
+     *
+     * <code>FRN_NO_FIXING = 9;</code>
+     */
+    public static final int FRN_NO_FIXING_VALUE = 9;
 
 
     public final int getNumber() {
@@ -241,6 +291,7 @@ public final class Error {
         case 6: return ZERO_COST;
         case 7: return UNSUPPORTED_IN_VIEW;
         case 8: return TIPS_NO_CPI;
+        case 9: return FRN_NO_FIXING;
         default: return null;
       }
     }
@@ -2475,12 +2526,12 @@ public final class Error {
       ".fintekkers.requests.util.errors.Message" +
       "\0229\n\007measure\030\004 \001(\0162(.fintekkers.models.po" +
       "sition.MeasureProtoJ\004\010\003\020\004R\020position_warn" +
-      "ing*\300\001\n\tErrorCode\022\021\n\rUNKNOWN_ERROR\020\000\022\013\n\007" +
+      "ing*\323\001\n\tErrorCode\022\021\n\rUNKNOWN_ERROR\020\000\022\013\n\007" +
       "WARNING\020\001\022\035\n\031CALLABLE_WITHOUT_SCHEDULE\020\002" +
       "\022\034\n\030NO_CALL_AFTER_SETTLEMENT\020\003\022\017\n\013STALE_" +
       "PRICE\020\004\022\014\n\010NO_PRICE\020\005\022\r\n\tZERO_COST\020\006\022\027\n\023" +
-      "UNSUPPORTED_IN_VIEW\020\007\022\017\n\013TIPS_NO_CPI\020\010b\006" +
-      "proto3"
+      "UNSUPPORTED_IN_VIEW\020\007\022\017\n\013TIPS_NO_CPI\020\010\022\021" +
+      "\n\rFRN_NO_FIXING\020\tb\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,

@@ -21,6 +21,7 @@ class ErrorCode(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
     ZERO_COST: _ClassVar[ErrorCode]
     UNSUPPORTED_IN_VIEW: _ClassVar[ErrorCode]
     TIPS_NO_CPI: _ClassVar[ErrorCode]
+    FRN_NO_FIXING: _ClassVar[ErrorCode]
 UNKNOWN_ERROR: ErrorCode
 WARNING: ErrorCode
 CALLABLE_WITHOUT_SCHEDULE: ErrorCode
@@ -30,6 +31,7 @@ NO_PRICE: ErrorCode
 ZERO_COST: ErrorCode
 UNSUPPORTED_IN_VIEW: ErrorCode
 TIPS_NO_CPI: ErrorCode
+FRN_NO_FIXING: ErrorCode
 
 class ErrorProto(_message.Message):
     __slots__ = ("code", "detail", "violations")
