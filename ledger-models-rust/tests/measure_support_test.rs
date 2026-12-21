@@ -133,6 +133,12 @@ fn lm536_leaves_now_support_adjusted_cost_basis() {
     }
 }
 
+// VS-232: valuation-service computes the LM-596 MBS cost basis.
+#[test]
+fn mbs_supports_adjusted_cost_basis() {
+    assert_eq!(measure_support(MeasureProto::AdjustedCostBasis, ProductTypeProto::MortgageBacked), Ok(MeasureSupport::Supported));
+}
+
 // LM-604 narrows mbs to MARKET_VALUE and YIELD_TO_MATURITY: these 9 no longer
 // reach MORTGAGE_BACKED. Listed by name, never derived from the catalog.
 const LM604_NOT_APPLICABLE_FOR_MBS: [&str; 9] = [
@@ -203,6 +209,10 @@ fn pre_lm529_answers_are_unchanged() {
             if name == "ADJUSTED_COST_BASIS" && LM536_ACB_LEAVES.contains(&product.as_str()) {
                 continue;
             }
+            // VS-232: ADJUSTED_COST_BASIS applies to MBS (mbs_supports_adjusted_cost_basis).
+            if name == "ADJUSTED_COST_BASIS" && product == "MORTGAGE_BACKED" {
+                continue;
+            }
             if product == "MORTGAGE_BACKED" && LM604_NOT_APPLICABLE_FOR_MBS.contains(&name.as_str()) {
                 continue;
             }
@@ -265,7 +275,8 @@ fn assert_product_type_error(actual: Result<MeasureSupport, ProductInputError>, 
 
 /// LM-543 metric 1: over every ProductTypeProto, TAX_PROFIT_LOSS is Supported
 /// exactly where ADJUSTED_COST_BASIS is; a non-leaf gives the same
-/// product_type error for both.
+/// product_type error for both. VS-232 added MORTGAGE_BACKED to
+/// ADJUSTED_COST_BASIS only, so MBS is the one exception.
 #[test]
 fn tax_profit_loss_matches_adjusted_cost_basis() {
     let leaves = leaves();
@@ -275,7 +286,9 @@ fn tax_profit_loss_matches_adjusted_cost_basis() {
         let name = product.as_str_name();
         let acb = measure_support(MeasureProto::AdjustedCostBasis, *product);
         let actual = measure_support(MeasureProto::TaxProfitLoss, *product);
-        if leaves.contains(name) {
+        if name == "MORTGAGE_BACKED" {
+            assert_eq!((acb, actual), (Ok(MeasureSupport::Supported), Ok(MeasureSupport::NotApplicable)));
+        } else if leaves.contains(name) {
             let actual = actual.unwrap_or_else(|e| panic!("{name}: {e:?}"));
             let acb = acb.unwrap_or_else(|e| panic!("{name}: {e:?}"));
             assert_eq!(actual == MeasureSupport::Supported, acb == MeasureSupport::Supported, "{name}");

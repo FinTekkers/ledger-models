@@ -166,12 +166,18 @@ test('every pre-LM-529 product type x measure answer is unchanged', () => {
     expect(Object.keys(row).sort()).toEqual(ALL_MEASURES.map(([n]) => n).filter((n) => !added.includes(n)).sort());
     for (const [name, expected] of Object.entries(row)) {
       if (name === 'ADJUSTED_COST_BASIS' && LM536_ACB_LEAVES.includes(product)) continue;
+      // VS-232: ADJUSTED_COST_BASIS applies to MBS (tested below).
+      if (name === 'ADJUSTED_COST_BASIS' && product === 'MORTGAGE_BACKED') continue;
       if (product === 'MORTGAGE_BACKED' && LM604_NOT_APPLICABLE_FOR_MBS.includes(name)) continue;
       // 20 Dec P&L revert: MBS dropped from PROFIT_LOSS and PROFIT_LOSS_PERCENT, as LM-604 did.
       if (product === 'MORTGAGE_BACKED' && ['PROFIT_LOSS', 'PROFIT_LOSS_PERCENT'].includes(name)) continue;
       expect([product, name, measureSupport(measures[name], products[product])]).toEqual([product, name, expected]);
     }
   }
+});
+
+test('VS-232: MORTGAGE_BACKED supports ADJUSTED_COST_BASIS', () => {
+  expect(measureSupport(MeasureProto.ADJUSTED_COST_BASIS, ProductTypeProto.MORTGAGE_BACKED)).toBe(MeasureSupport.SUPPORTED);
 });
 
 // ---------- LM-540 / LM-543: TAX_PROFIT_LOSS follows ADJUSTED_COST_BASIS ----------
@@ -219,7 +225,10 @@ test('TAX_PROFIT_LOSS is SUPPORTED exactly where ADJUSTED_COST_BASIS is', () => 
   for (const [name, product] of ALL_PRODUCT_TYPES) {
     const acb = status(MeasureProto.ADJUSTED_COST_BASIS, product);
     const actual = status(MeasureProto.TAX_PROFIT_LOSS, product);
-    if (leafNames.has(name)) {
+    if (name === 'MORTGAGE_BACKED') {
+      // VS-232 added MORTGAGE_BACKED to ADJUSTED_COST_BASIS only.
+      expect([acb, actual]).toEqual([MeasureSupport.SUPPORTED, MeasureSupport.NOT_APPLICABLE]);
+    } else if (leafNames.has(name)) {
       expect([name, typeof actual]).toEqual([name, 'string']);
       expect([name, actual === MeasureSupport.SUPPORTED]).toEqual([name, acb === MeasureSupport.SUPPORTED]);
       if (actual === MeasureSupport.SUPPORTED) supported.add(name);

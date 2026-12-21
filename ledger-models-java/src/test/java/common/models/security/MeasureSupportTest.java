@@ -138,6 +138,13 @@ class MeasureSupportTest {
         }
     }
 
+    /** VS-232: valuation-service computes the LM-596 MBS cost basis. */
+    @Test
+    void mbsSupportsAdjustedCostBasis() {
+        assertEquals(MeasureSupport.SUPPORTED,
+                MeasureSupport.of(MeasureProto.ADJUSTED_COST_BASIS, ProductTypeProto.MORTGAGE_BACKED));
+    }
+
     /**
      * The catalog before LM-586 switched on the credit spreads and MBS risk:
      * each entry in test-fixtures/catalog/lm-586-before.json set back to its
@@ -204,7 +211,8 @@ class MeasureSupportTest {
 
     /**
      * Guardrail 2: every pre-LM-529 product type x measure answer is unchanged,
-     * except ADJUSTED_COST_BASIS for the LM-536 leaves and the LM-604 MBS answers.
+     * except ADJUSTED_COST_BASIS for the LM-536 leaves and MBS (VS-232) and the
+     * LM-604 MBS answers.
      */
     @Test
     void preLm529AnswersAreUnchanged() throws IOException {
@@ -226,6 +234,8 @@ class MeasureSupportTest {
                     row.size(), product.getKey());
             for (Map.Entry<String, JsonElement> m : row.entrySet()) {
                 if (m.getKey().equals("ADJUSTED_COST_BASIS") && LM536_ACB_LEAVES.contains(product.getKey())) continue;
+                // VS-232: ADJUSTED_COST_BASIS applies to MBS; see mbsSupportsAdjustedCostBasis.
+                if (m.getKey().equals("ADJUSTED_COST_BASIS") && product.getKey().equals("MORTGAGE_BACKED")) continue;
                 if (product.getKey().equals("MORTGAGE_BACKED") && LM604_NOT_APPLICABLE_FOR_MBS.contains(m.getKey())) continue;
                 // 20 Dec P&L revert: MBS dropped from PROFIT_LOSS and PROFIT_LOSS_PERCENT, as LM-604 did.
                 if (product.getKey().equals("MORTGAGE_BACKED") && Set.of("PROFIT_LOSS", "PROFIT_LOSS_PERCENT").contains(m.getKey())) continue;
@@ -335,7 +345,8 @@ class MeasureSupportTest {
     /**
      * LM-543 metric 1: over every ProductTypeProto, TAX_PROFIT_LOSS is
      * SUPPORTED exactly where ADJUSTED_COST_BASIS is; a non-leaf gives the
-     * same product_type error for both.
+     * same product_type error for both. VS-232 added MORTGAGE_BACKED to
+     * ADJUSTED_COST_BASIS only, so MBS is the one exception.
      */
     @Test
     void taxProfitLossMatchesAdjustedCostBasis() throws IOException {
@@ -347,6 +358,12 @@ class MeasureSupportTest {
             if (leaves.contains(name)) {
                 MeasureSupport acb = MeasureSupport.of(MeasureProto.ADJUSTED_COST_BASIS, product);
                 MeasureSupport actual = MeasureSupport.of(MeasureProto.TAX_PROFIT_LOSS, product);
+                if (name.equals("MORTGAGE_BACKED")) {
+                    assertEquals(MeasureSupport.SUPPORTED, acb, name);
+                    assertEquals(MeasureSupport.NOT_APPLICABLE, actual, name);
+                    looped++;
+                    continue;
+                }
                 assertEquals(acb == MeasureSupport.SUPPORTED, actual == MeasureSupport.SUPPORTED, name);
                 if (actual == MeasureSupport.SUPPORTED) supported.add(name);
             } else {

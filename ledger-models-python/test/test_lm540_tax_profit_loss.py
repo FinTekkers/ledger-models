@@ -14,6 +14,7 @@ import json
 import re
 from pathlib import Path
 
+import acb_mbs_undo
 import lm540_undo
 import lm581_undo
 import pytest
@@ -79,7 +80,10 @@ def test_entry_is_32_with_acb_applies_to(path):
     # LM-543 flipped this from False.
     assert entry["implemented"] is True
     assert entry["computed_by"] == "valuation-service"
-    assert entry["applies_to"] == _entry(path, "ADJUSTED_COST_BASIS")["applies_to"]
+    # VS-232 later added MORTGAGE_BACKED to ADJUSTED_COST_BASIS only.
+    acb = acb_mbs_undo.undo_catalog(json.loads(path.read_text()))
+    (acb_entry,) = [m for m in acb["measures"] if m["name"] == "ADJUSTED_COST_BASIS"]
+    assert entry["applies_to"] == acb_entry["applies_to"]
     assert entry["applies_to"], "empty applies_to"
     for key in ("description", "formula", "units", "model_assumptions", "depends_on"):
         assert entry[key], key

@@ -8,12 +8,15 @@ is unchanged. Earlier items freeze that text; this swaps it back to the
 snapshot in test-fixtures/catalog/lm-586-before.json (main at 113f54d5).
 lm623_undo applies undo_catalog first, so every earlier undo reaches it.
 Only an entry that holds LM-586's text exactly is swapped, so it can run
-twice on one catalog. test_lm586_undo.py checks the undo gives back main's
-catalogs.
+twice on one catalog. The later VS-232 MBS cost-basis switch-on is undone
+first (acb_mbs_undo), so callers pass the shipped catalog.
+test_lm586_undo.py checks the undo gives back main's catalogs.
 """
 import copy
 import json
 from pathlib import Path
+
+import acb_mbs_undo
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 # A missing file fails at import: never skipped.
@@ -24,7 +27,7 @@ def undo_catalog(catalog: dict) -> dict:
     """A copy of a parsed measures.json with main's 7 LM-586 entries. An
     entry already set back (and maybe changed again by an earlier undo in the
     chain) or removed is left alone."""
-    undone = copy.deepcopy(catalog)
+    undone = acb_mbs_undo.undo_catalog(catalog)
     for name, entry in BEFORE["catalog_entries"].items():
         matches = [i for i, m in enumerate(undone["measures"]) if m["name"] == name]
         assert len(matches) <= 1, (name, matches)
