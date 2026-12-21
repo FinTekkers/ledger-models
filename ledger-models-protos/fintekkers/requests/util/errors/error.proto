@@ -31,14 +31,14 @@ enum ErrorCode {
   // WarningProto sets position_warning: the position and the measure it is
   // about, one warning per position and measure. See docs/adr/pnl_contract.md.
   //
-  // On WarningProto (LM-585), position responses: the price used
-  // (PositionProto.price_used) is for a business date before the valuation
-  // date. The values are kept, not absent: the P&L measures are computed at
-  // that price and price_used says which.
+  // On WarningProto (LM-585), position responses: the price used is for a
+  // date before the valuation date (the PRICE field's as_of is before the
+  // position's AS_OF field). The values are kept, not absent: the P&L
+  // measures are computed at that price.
   STALE_PRICE = 4;
   // On WarningProto (LM-585), position responses: no price was found. The
   // market-value-based measures (PROFIT_LOSS, PROFIT_LOSS_PERCENT) are
-  // absent, never 0, and price_used is unset.
+  // absent, never 0, and the position has no PRICE field.
   NO_PRICE = 5;
   // On WarningProto (LM-585), position responses: the cost is zero.
   // PROFIT_LOSS_PERCENT is absent (no division by zero); PROFIT_LOSS keeps

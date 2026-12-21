@@ -912,7 +912,7 @@ pub enum MeasureProto {
     ///
     /// Warnings (LM-585), on position responses: unrealised P&L. NO_PRICE makes
     ///    the measure absent; STALE_PRICE keeps the value, computed at the price
-    ///    in PositionProto.price_used. Each WarningProto names the position and
+    ///    in the position's PRICE field. Each WarningProto names the position and
     ///    this measure (position_warning). See docs/adr/pnl_contract.md.
     ///
     /// Applicability: All security types.
@@ -961,7 +961,7 @@ pub enum MeasureProto {
     ///
     /// Warnings (LM-585), on position responses: NO_PRICE and ZERO_COST (the
     ///    cost is zero) make the measure absent; STALE_PRICE keeps the value,
-    ///    computed at the price in PositionProto.price_used. Each WarningProto
+    ///    computed at the price in the position's PRICE field. Each WarningProto
     ///    names the position and this measure (position_warning). See
     ///    docs/adr/pnl_contract.md.
     ///
@@ -1872,13 +1872,6 @@ pub struct PositionProto {
     /// Allows the UI to display the currency alongside MARKET_VALUE and other measures.
     #[prost(message, optional, tag = "22")]
     pub reporting_currency: ::core::option::Option<super::security::SecurityProto>,
-    /// LM-585: the price this position's P&L measures (PROFIT_LOSS,
-    /// PROFIT_LOSS_PERCENT) were valued at. Unset when no price was found: the
-    /// response then carries a NO_PRICE warning for this position (see
-    /// ErrorCode). Unset on messages written before LM-585.
-    /// See docs/adr/pnl_contract.md.
-    #[prost(message, optional, tag = "23")]
-    pub price_used: ::core::option::Option<PriceUsedProto>,
     /// ETF look-through tag (LM-587). Set on every row only when the request has
     /// QueryPositionRequestProto.lookthrough = true; unset otherwise, so
     /// responses without look-through are unchanged. Tag 24, because LM-585
@@ -1887,23 +1880,6 @@ pub struct PositionProto {
     /// QueryPositionRequestProto.lookthrough for the method.
     #[prost(message, optional, tag = "24")]
     pub lookthrough: ::core::option::Option<PositionLookthroughProto>,
-}
-/// LM-585: the price behind a position's P&L measures, with its business date
-/// and source. See docs/adr/pnl_contract.md.
-#[allow(clippy::derive_partial_eq_without_eq)]
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct PriceUsedProto {
-    /// The clean price used. Units: quoted price (% of par for bonds; dollar
-    /// price for equities), as UNADJUSTED_COST_BASIS.
-    #[prost(message, optional, tag = "1")]
-    pub price: ::core::option::Option<super::util::DecimalValueProto>,
-    /// The business date the price is for. Earlier than the valuation date when
-    /// the response carries a STALE_PRICE warning for this position.
-    #[prost(message, optional, tag = "2")]
-    pub business_date: ::core::option::Option<super::util::LocalDateProto>,
-    /// Where the price came from (PriceProto.price_source's vocabulary).
-    #[prost(enumeration = "super::price::PriceSourceProto", tag = "3")]
-    pub source: i32,
 }
 /// Where a position row comes from under ETF look-through (LM-587).
 #[allow(clippy::derive_partial_eq_without_eq)]

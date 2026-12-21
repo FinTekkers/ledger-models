@@ -1,0 +1,13 @@
+{
+  "item": "owner ruling 21 Dec 2026 (LS-131)",
+  "note": "LM-585's PositionProto.price_used = 23 and message PriceUsedProto removed before anything wrote them: the price behind a position's measures is the PRICE entry in PositionProto.fields (a PriceProto), returned when the query asks for it. Tag 23 and the name price_used are reserved. Nothing else changes.",
+  "removed_reserved": [
+    {"message": ".fintekkers.models.position.PositionProto", "number": 23, "name": "price_used", "type": ".fintekkers.models.position.PriceUsedProto"}
+  ],
+  "removed_messages": [".fintekkers.models.position.PriceUsedProto"],
+  "removed_fields": [
+    {"message": ".fintekkers.models.position.PriceUsedProto", "number": 1, "name": "price", "type": ".fintekkers.models.util.DecimalValueProto"},
+    {"message": ".fintekkers.models.position.PriceUsedProto", "number": 2, "name": "business_date", "type": ".fintekkers.models.util.LocalDateProto"},
+    {"message": ".fintekkers.models.position.PriceUsedProto", "number": 3, "name": "source", "type": ".fintekkers.models.price.PriceSourceProto"}
+  ]
+}

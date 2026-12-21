@@ -1,24 +1,17 @@
 //! LM-585 — the P&L contract on the wire.
 //!
-//! WarningProto.position_warning, with each P&L ErrorCode, and
-//! PositionProto.price_used round-trip equal (metrics 2 and 3). Unset reads
-//! back unset; an all-zero position_warning and a partial price_used still
-//! read back as set. Measures and codes are named, never numbered.
+//! WarningProto.position_warning, with each P&L ErrorCode, round-trips equal
+//! (metric 2). Unset reads back unset; an all-zero position_warning still reads
+//! back as set. Measures and codes are named, never numbered.
+//! (PositionProto.price_used was removed on 21 Dec, field 23 reserved.)
 
 mod common;
-use common::decimal;
 
-use ledger_models::fintekkers::models::position::{MeasureProto, PositionProto, PositionTypeProto, PriceUsedProto};
-use ledger_models::fintekkers::models::price::PriceSourceProto;
-use ledger_models::fintekkers::models::util::LocalDateProto;
+use ledger_models::fintekkers::models::position::MeasureProto;
 use ledger_models::fintekkers::requests::util::errors::{ErrorCode, PositionWarningProto, WarningProto};
 use prost::Message;
 
 const CODES: [&str; 5] = ["STALE_PRICE", "NO_PRICE", "ZERO_COST", "UNSUPPORTED_IN_VIEW", "TIPS_NO_CPI"];
-
-fn date(year: u32, month: u32, day: u32) -> LocalDateProto {
-    LocalDateProto { year, month, day }
-}
 
 fn code(name: &str) -> ErrorCode {
     ErrorCode::from_str_name(name).unwrap_or_else(|| panic!("{name} is not an ErrorCode"))
@@ -72,50 +65,4 @@ fn warning_with_only_a_code_has_no_position_warning() {
     let back = roundtrip(&WarningProto { code: ErrorCode::StalePrice as i32, ..Default::default() });
     assert_eq!(back.code(), ErrorCode::StalePrice);
     assert!(back.position_warning.is_none());
-}
-
-#[test]
-fn price_used_roundtrips_equal() {
-    let position = PositionProto {
-        price_used: Some(PriceUsedProto {
-            price: Some(decimal("81.375")),
-            business_date: Some(date(2026, 12, 18)),
-            source: PriceSourceProto::Evaluated as i32,
-        }),
-        ..Default::default()
-    };
-    let back = roundtrip(&position);
-    assert_eq!(back, position);
-    let used = back.price_used.expect("price_used is set");
-    assert_eq!(used.price, Some(decimal("81.375")));
-    assert_eq!(used.business_date, Some(date(2026, 12, 18)));
-    assert_eq!(used.source(), PriceSourceProto::Evaluated);
-}
-
-#[test]
-fn price_used_unset_reads_back_unset() {
-    let position = PositionProto { position_type: PositionTypeProto::Transaction as i32, ..Default::default() };
-    assert!(roundtrip(&position).price_used.is_none());
-}
-
-#[test]
-fn price_used_with_only_business_date_roundtrips() {
-    // R5: partial content, and source at its zero value.
-    let position = PositionProto {
-        price_used: Some(PriceUsedProto { business_date: Some(date(2026, 12, 17)), ..Default::default() }),
-        ..Default::default()
-    };
-    let back = roundtrip(&position);
-    assert_eq!(back, position);
-    let used = back.price_used.expect("price_used is set");
-    assert!(used.price.is_none());
-    assert_eq!(used.source(), PriceSourceProto::UnknownPriceSource);
-}
-
-#[test]
-fn empty_price_used_still_reads_as_set() {
-    let position = PositionProto { price_used: Some(PriceUsedProto::default()), ..Default::default() };
-    let back = roundtrip(&position);
-    assert_eq!(back, position);
-    assert!(back.price_used.is_some());
 }
