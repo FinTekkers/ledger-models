@@ -811,8 +811,9 @@ public enum MeasureProto
    *   ProfitLoss = 96,373.82 - 97,442.16 = -1,068.34.
    * Warnings (LM-585), on position responses: unrealised P&amp;L. NO_PRICE makes
    *   the measure absent; STALE_PRICE keeps the value, computed at the price
-   *   in the position's PRICE field. Each WarningProto names the position and
-   *   this measure (position_warning). See docs/adr/pnl_contract.md.
+   *   in the position's PRICE field. Each warning is a WarningProto in the
+   *   position's warnings, with measure set to this measure. See
+   *   docs/adr/pnl_contract.md.
    * Applicability: All security types.
    * Units: Dollars (or settlement currency).
    * </pre>
@@ -857,9 +858,9 @@ public enum MeasureProto
    *   ProfitLossPercent = -1,068.34 / 97,442.16 = -0.0109638 (rounded here only).
    * Warnings (LM-585), on position responses: NO_PRICE and ZERO_COST (the
    *   cost is zero) make the measure absent; STALE_PRICE keeps the value,
-   *   computed at the price in the position's PRICE field. Each WarningProto
-   *   names the position and this measure (position_warning). See
-   *   docs/adr/pnl_contract.md.
+   *   computed at the price in the position's PRICE field. Each warning is a
+   *   WarningProto in the position's warnings, with measure set to this
+   *   measure. See docs/adr/pnl_contract.md.
    * Applicability: All security types.
    * Units: Decimal (0-1 scale; e.g. 0.05 = 5.00% gain).
    * </pre>
@@ -1447,9 +1448,9 @@ public enum MeasureProto
    *   the sale's), as PROFIT_LOSS scales the lots.
    * No sales: 0, a computed value, not absent.
    * Zero position quantity: absent, with no warning.
-   * TAX_LOT view: absent, with a WarningProto whose code is
-   *   UNSUPPORTED_IN_VIEW and whose position_warning names the position and
-   *   this measure. Defined in the TRANSACTION view only.
+   * TAX_LOT view: absent, with a WarningProto in the position's warnings
+   *   whose code is UNSUPPORTED_IN_VIEW and whose measure is this measure.
+   *   Defined in the TRANSACTION view only.
    * Applicability: as PROFIT_LOSS.
    * Units: Dollars (or settlement currency), signed like PROFIT_LOSS.
    * </pre>
@@ -2417,8 +2418,9 @@ public enum MeasureProto
    *   ProfitLoss = 96,373.82 - 97,442.16 = -1,068.34.
    * Warnings (LM-585), on position responses: unrealised P&amp;L. NO_PRICE makes
    *   the measure absent; STALE_PRICE keeps the value, computed at the price
-   *   in the position's PRICE field. Each WarningProto names the position and
-   *   this measure (position_warning). See docs/adr/pnl_contract.md.
+   *   in the position's PRICE field. Each warning is a WarningProto in the
+   *   position's warnings, with measure set to this measure. See
+   *   docs/adr/pnl_contract.md.
    * Applicability: All security types.
    * Units: Dollars (or settlement currency).
    * </pre>
@@ -2463,9 +2465,9 @@ public enum MeasureProto
    *   ProfitLossPercent = -1,068.34 / 97,442.16 = -0.0109638 (rounded here only).
    * Warnings (LM-585), on position responses: NO_PRICE and ZERO_COST (the
    *   cost is zero) make the measure absent; STALE_PRICE keeps the value,
-   *   computed at the price in the position's PRICE field. Each WarningProto
-   *   names the position and this measure (position_warning). See
-   *   docs/adr/pnl_contract.md.
+   *   computed at the price in the position's PRICE field. Each warning is a
+   *   WarningProto in the position's warnings, with measure set to this
+   *   measure. See docs/adr/pnl_contract.md.
    * Applicability: All security types.
    * Units: Decimal (0-1 scale; e.g. 0.05 = 5.00% gain).
    * </pre>
@@ -3053,9 +3055,9 @@ public enum MeasureProto
    *   the sale's), as PROFIT_LOSS scales the lots.
    * No sales: 0, a computed value, not absent.
    * Zero position quantity: absent, with no warning.
-   * TAX_LOT view: absent, with a WarningProto whose code is
-   *   UNSUPPORTED_IN_VIEW and whose position_warning names the position and
-   *   this measure. Defined in the TRANSACTION view only.
+   * TAX_LOT view: absent, with a WarningProto in the position's warnings
+   *   whose code is UNSUPPORTED_IN_VIEW and whose measure is this measure.
+   *   Defined in the TRANSACTION view only.
    * Applicability: as PROFIT_LOSS.
    * Units: Dollars (or settlement currency), signed like PROFIT_LOSS.
    * </pre>

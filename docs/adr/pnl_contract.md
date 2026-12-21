@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (LM-585; Plan LM-358, Option A), amended 21 Dec 2026: `price_used` removed (see "Amendment" below). As first merged, additive only:
+Accepted (LM-585; Plan LM-358, Option A), amended 21 Dec 2026: `price_used` removed (see "Amendment, 21 Dec 2026"), and warnings moved onto the position (see "Amendment, 21 Dec 2026 (2)"). As first merged, additive only:
 
 - `MeasureProto.REALIZED_PROFIT_LOSS`, at the next free number when LM-585 merges (35 today; 31 is reserved and 32 is `TAX_PROFIT_LOSS`).
 - New message `PriceUsedProto` and `PositionProto.price_used = 23`.
@@ -36,6 +36,26 @@ In the `TAX_LOT` view it is the lot's clean price (`TaxLotProto.price`). In the 
 ### Amendment, 21 Dec 2026: no `price_used`
 
 Owner ruling (recorded in Plan LS-131): `PriceUsedProto` and `PositionProto.price_used = 23` are removed before anything wrote them, and tag 23 and the name `price_used` are reserved. They duplicated the price model. The price behind a position's measures is the `FieldProto.PRICE` entry in `PositionProto.fields` (a `PriceProto`: `price`, `price_source`, `as_of`, and `bid`/`ask` when those were used), the way tax lots carry `Field.PRICE`; the position's valuation date is its `FieldProto.AS_OF` field. Both are returned only when the query asks for them in `QueryPositionRequestProto.fields`. `STALE_PRICE` means the `PRICE` field's `as_of` date is before the position's `AS_OF` date; `NO_PRICE` means there is no price, and the position has no `PRICE` field. `wire-diff.py` rule `price_used_removal` allows exactly this removal (`test-fixtures/removed-fields/price-used.json`). The section below is LM-585's original text, kept for the record.
+
+### Amendment, 21 Dec 2026 (2): warnings on the position
+
+Owner ruling (recorded in ledger-service issue #131, Plan LS-131): a P&L warning is attached to the position it is about, not to the response by index. `WarningProto.position_warning = 3` and `PositionWarningProto` are removed before anything wrote them, and tag 3 and the name `position_warning` are reserved on `WarningProto`. In their place:
+
+```proto
+// position.proto
+repeated fintekkers.requests.util.errors.WarningProto warnings = 25;   // on PositionProto
+// error.proto
+fintekkers.models.position.MeasureProto measure = 4;                   // on WarningProto
+```
+
+Each warning is a `WarningProto` in the position's `warnings`, with `measure` set to the measure it is about; `measure` is unset when the warning is about the whole position (e.g. `NO_PRICE`), and on warnings not attached to a position. `ErrorCode` `STALE_PRICE` to `TIPS_NO_CPI` (4 to 8) keep their numbers and meanings; they now appear on `PositionProto.warnings`, not in `QueryPositionResponseProto.errors_or_warnings`. A position with no warning has an empty list.
+
+- Why: `position_index` tied a warning to the positions of one streamed message, so a consumer had to resolve it before buffering or re-ordering. On the position, the warning travels with the row.
+- `position.proto` now imports `error.proto`. The error types (`ErrorCode`, `WarningProto` and the other messages in `requests/util/errors`) are shared by models and requests and will be moved out of `requests/` later; for now only comments say so. There is no cycle: `error.proto` imports `measure.proto`, which imports nothing.
+- `wire-diff.py` rule `position_warnings_on_position` allows exactly this change (`test-fixtures/field-changes/position-warnings-on-position.json`): the two additions, and the removal of `position_warning` only with both reservations, with `PositionWarningProto` and its two fields.
+- Rust consumers that build `WarningProto` or `PositionProto` with a full struct literal need `..Default::default()`.
+
+The "Warnings" section below is LM-585's original text, kept for the record.
 
 ### `PositionProto.price_used`
 

@@ -863,10 +863,47 @@ def price_used_removal(key: str, old, new, head: dict) -> bool:
     return new is None and key in PRICE_USED_GONE and old == PRICE_USED_GONE[key]
 
 
+POSITION_WARNINGS_SPEC = json.loads((REPO / "test-fixtures/field-changes/position-warnings-on-position.json").read_text())
+POSITION_WARNINGS_ADDED = {
+    f"field {f['message']} = {f['number']}": f"{'repeated ' if f.get('repeated') else ''}{f['type']} {f['name']}"
+    for f in POSITION_WARNINGS_SPEC["added"]
+}
+POSITION_WARNINGS_REMOVED = {f"field {f['message']} = {f['number']}": f for f in POSITION_WARNINGS_SPEC["removed_reserved"]}
+POSITION_WARNINGS_RESERVED = (
+    {f"reserved {f['message']} = {f['number']}" for f in POSITION_WARNINGS_SPEC["removed_reserved"]}
+    | {f"reserved-name {f['message']} {f['name']}" for f in POSITION_WARNINGS_SPEC["removed_reserved"]})
+POSITION_WARNINGS_GONE = {
+    **{f"message {m}": "message" for m in POSITION_WARNINGS_SPEC["removed_messages"]},
+    **{f"field {f['message']} = {f['number']}": f"{f['type']} {f['name']}"
+       for f in POSITION_WARNINGS_SPEC["removed_fields"]},
+}
+
+
+def position_warnings_on_position(key: str, old, new, head: dict) -> bool:
+    """Owner ruling, 21 Dec 2026 (LS-131): P&L warnings move onto the
+    position. PositionProto.warnings = 25 (repeated WarningProto) and
+    WarningProto.measure = 4 added; LM-585's WarningProto.position_warning = 3
+    removed only when head reserves both tag 3 and the name position_warning,
+    and message PositionWarningProto (position_index = 1, measure = 2)
+    removed; those two reservations are the only other additions. ErrorCode
+    and every other field and value keep their number, name and type."""
+    if key in POSITION_WARNINGS_ADDED:
+        return old is None and new == POSITION_WARNINGS_ADDED[key]
+    if key in POSITION_WARNINGS_REMOVED:
+        f = POSITION_WARNINGS_REMOVED[key]
+        return (old == f"{f['type']} {f['name']}" and new is None
+                and head.get(f"reserved {f['message']} = {f['number']}") == "reserved"
+                and head.get(f"reserved-name {f['message']} {f['name']}") == "reserved")
+    if key in POSITION_WARNINGS_RESERVED:
+        return old is None and new == "reserved"
+    return new is None and key in POSITION_WARNINGS_GONE and old == POSITION_WARNINGS_GONE[key]
+
+
 ALLOWED = [lm318, lm332, lm343, lm348, lm349, lm344, lm365, lm367, lm364, lm382, lm389, lm395, lm408, lm412, lm411,
            lm433, lm465, lm477, lm484, lm491, lm498, lm508, lm509, lm514,
            lm522, lm529, lm531, lm532, lm536, lm540, lm520, lm551, lm574, lm585, lm584,
-           lm588, lm591, lm587, lm590, lm571, lm592, lm597, price_used_removal]
+           lm588, lm591, lm587, lm590, lm571, lm592, lm597, price_used_removal,
+           position_warnings_on_position]
 
 
 def main() -> int:

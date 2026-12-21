@@ -912,8 +912,9 @@ pub enum MeasureProto {
     ///
     /// Warnings (LM-585), on position responses: unrealised P&L. NO_PRICE makes
     ///    the measure absent; STALE_PRICE keeps the value, computed at the price
-    ///    in the position's PRICE field. Each WarningProto names the position and
-    ///    this measure (position_warning). See docs/adr/pnl_contract.md.
+    ///    in the position's PRICE field. Each warning is a WarningProto in the
+    ///    position's warnings, with measure set to this measure. See
+    ///    docs/adr/pnl_contract.md.
     ///
     /// Applicability: All security types.
     /// Units: Dollars (or settlement currency).
@@ -961,9 +962,9 @@ pub enum MeasureProto {
     ///
     /// Warnings (LM-585), on position responses: NO_PRICE and ZERO_COST (the
     ///    cost is zero) make the measure absent; STALE_PRICE keeps the value,
-    ///    computed at the price in the position's PRICE field. Each WarningProto
-    ///    names the position and this measure (position_warning). See
-    ///    docs/adr/pnl_contract.md.
+    ///    computed at the price in the position's PRICE field. Each warning is a
+    ///    WarningProto in the position's warnings, with measure set to this
+    ///    measure. See docs/adr/pnl_contract.md.
     ///
     /// Applicability: All security types.
     /// Units: Decimal (0-1 scale; e.g. 0.05 = 5.00% gain).
@@ -1525,9 +1526,9 @@ pub enum MeasureProto {
     ///    the sale's), as PROFIT_LOSS scales the lots.
     /// No sales: 0, a computed value, not absent.
     /// Zero position quantity: absent, with no warning.
-    /// TAX_LOT view: absent, with a WarningProto whose code is
-    ///    UNSUPPORTED_IN_VIEW and whose position_warning names the position and
-    ///    this measure. Defined in the TRANSACTION view only.
+    /// TAX_LOT view: absent, with a WarningProto in the position's warnings
+    ///    whose code is UNSUPPORTED_IN_VIEW and whose measure is this measure.
+    ///    Defined in the TRANSACTION view only.
     ///
     /// Applicability: as PROFIT_LOSS.
     /// Units: Dollars (or settlement currency), signed like PROFIT_LOSS.
@@ -1880,6 +1881,16 @@ pub struct PositionProto {
     /// QueryPositionRequestProto.lookthrough for the method.
     #[prost(message, optional, tag = "24")]
     pub lookthrough: ::core::option::Option<PositionLookthroughProto>,
+    /// P&L warnings about this position (LM-585; owner ruling, 21 Dec 2026,
+    /// LS-131). Each is a WarningProto whose code is one of ErrorCode
+    /// STALE_PRICE, NO_PRICE, ZERO_COST, UNSUPPORTED_IN_VIEW or TIPS_NO_CPI and
+    /// whose measure is the measure it is about, unset when it is about the
+    /// whole position (e.g. NO_PRICE). Empty when the position has no warning.
+    /// See docs/adr/pnl_contract.md.
+    #[prost(message, repeated, tag = "25")]
+    pub warnings: ::prost::alloc::vec::Vec<
+        super::super::requests::util::errors::WarningProto,
+    >,
 }
 /// Where a position row comes from under ETF look-through (LM-587).
 #[allow(clippy::derive_partial_eq_without_eq)]

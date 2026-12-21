@@ -1,0 +1,16 @@
+{
+  "item": "owner ruling 21 Dec 2026 (LS-131)",
+  "note": "P&L warnings move onto the position: PositionProto.warnings = 25 (repeated WarningProto) and WarningProto.measure = 4 are added. LM-585's WarningProto.position_warning = 3 and message PositionWarningProto are removed before anything wrote them; tag 3 and the name position_warning are reserved on WarningProto. ErrorCode 4 to 8 are kept unchanged. Nothing else changes.",
+  "added": [
+    {"message": ".fintekkers.models.position.PositionProto", "number": 25, "name": "warnings", "type": ".fintekkers.requests.util.errors.WarningProto", "repeated": true},
+    {"message": ".fintekkers.requests.util.errors.WarningProto", "number": 4, "name": "measure", "type": ".fintekkers.models.position.MeasureProto"}
+  ],
+  "removed_reserved": [
+    {"message": ".fintekkers.requests.util.errors.WarningProto", "number": 3, "name": "position_warning", "type": ".fintekkers.requests.util.errors.PositionWarningProto"}
+  ],
+  "removed_messages": [".fintekkers.requests.util.errors.PositionWarningProto"],
+  "removed_fields": [
+    {"message": ".fintekkers.requests.util.errors.PositionWarningProto", "number": 1, "name": "position_index", "type": "int32"},
+    {"message": ".fintekkers.requests.util.errors.PositionWarningProto", "number": 2, "name": "measure", "type": ".fintekkers.models.position.MeasureProto"}
+  ]
+}

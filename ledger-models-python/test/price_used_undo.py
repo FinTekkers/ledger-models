@@ -6,9 +6,10 @@ measures is the PRICE entry in PositionProto.fields. Two measure.proto comment
 lines and the matching catalog description lines changed wording. This puts
 LM-585's wording back. lm595_undo applies undo_proto and undo_catalog
 first, so every earlier undo reaches them; each swap runs only when its new text is present, so either can run
-twice on one text.
+twice on one text. The later position-warnings move is undone first
+(position_warnings_undo), so callers pass the shipped text.
 """
-import copy
+import position_warnings_undo
 
 PROTO_SWAPS = [
     ("  //   the measure absent; STALE_PRICE keeps the value, computed at the price\n"
@@ -26,6 +27,7 @@ CATALOG_OLD = "computed at the price in PositionProto.price_used."
 
 def undo_proto(text: str) -> str:
     """measure.proto text with LM-585's price_used wording back."""
+    text = position_warnings_undo.undo_proto(text)
     for after, before in PROTO_SWAPS:
         count = text.count(after)
         assert count <= 1, after
@@ -37,7 +39,7 @@ def undo_proto(text: str) -> str:
 def undo_catalog(catalog: dict) -> dict:
     """A copy of a parsed measures.json with LM-585's price_used wording back
     in the PROFIT_LOSS and PROFIT_LOSS_PERCENT descriptions."""
-    undone = copy.deepcopy(catalog)
+    undone = position_warnings_undo.undo_catalog(catalog)
     for m in undone["measures"]:
         if m["name"] not in ("PROFIT_LOSS", "PROFIT_LOSS_PERCENT"):
             continue

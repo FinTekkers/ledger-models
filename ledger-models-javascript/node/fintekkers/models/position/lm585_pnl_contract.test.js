@@ -2,13 +2,17 @@
 /**
  * LM-585 — the P&L contract on the wire.
  *
- * WarningProto.position_warning, with each P&L ErrorCode, round-trips equal
- * (metric 2). Unset reads back unset; an all-zero position_warning still reads
- * back as set. Measures and codes are named, never numbered.
- * (PositionProto.price_used was removed on 21 Dec, field 23 reserved.)
+ * P&L warnings on PositionProto.warnings round-trip equal (metric 2). Since
+ * the 21 Dec owner ruling (LS-131) each warning is a WarningProto in the
+ * warnings of the position it is about, with measure set to the measure it is
+ * about, or unset when it is about the whole position. Measures and codes are
+ * named, never numbered.
+ * (WarningProto.position_warning and PositionProto.price_used were removed on
+ * 21 Dec, fields 3 and 23 reserved.)
  */
 Object.defineProperty(exports, "__esModule", { value: true });
 const measure_pb_1 = require("./measure_pb");
+const position_pb_1 = require("./position_pb");
 const error_pb_1 = require("../../requests/util/errors/error_pb");
 const CODES = ['STALE_PRICE', 'NO_PRICE', 'ZERO_COST', 'UNSUPPORTED_IN_VIEW', 'TIPS_NO_CPI'];
 function code(name) {
@@ -16,41 +20,37 @@ function code(name) {
     expect([name, typeof value]).toEqual([name, 'number']);
     return value;
 }
-function warning(codeName, positionIndex, measure) {
-    return new error_pb_1.WarningProto()
-        .setCode(code(codeName))
-        .setPositionWarning(new error_pb_1.PositionWarningProto().setPositionIndex(positionIndex).setMeasure(measure));
+function warning(codeName, measure) {
+    const w = new error_pb_1.WarningProto().setCode(code(codeName));
+    return measure === undefined ? w : w.setMeasure(measure);
 }
-function roundtripWarning(message) {
-    const back = error_pb_1.WarningProto.deserializeBinary(message.serializeBinary());
+function roundtrip(message) {
+    const back = position_pb_1.PositionProto.deserializeBinary(message.serializeBinary());
     expect(back.toObject()).toEqual(message.toObject());
     expect(back.serializeBinary()).toEqual(message.serializeBinary());
     return back;
 }
-describe('WarningProto.position_warning (LM-585)', () => {
+describe('PositionProto.warnings (LM-585)', () => {
     test.each(CODES)('round-trips equal with %s', (name) => {
-        const back = roundtripWarning(warning(name, 2, measure_pb_1.MeasureProto.PROFIT_LOSS));
-        expect(back.getCode()).toBe(code(name));
-        expect(back.hasPositionWarning()).toBe(true);
-        expect(back.getPositionWarning().getPositionIndex()).toBe(2);
-        expect(back.getPositionWarning().getMeasure()).toBe(measure_pb_1.MeasureProto.PROFIT_LOSS);
+        const back = roundtrip(new position_pb_1.PositionProto().setWarningsList([warning(name, measure_pb_1.MeasureProto.PROFIT_LOSS)]));
+        expect(back.getWarningsList()).toHaveLength(1);
+        expect(back.getWarningsList()[0].getCode()).toBe(code(name));
+        expect(back.getWarningsList()[0].getMeasure()).toBe(measure_pb_1.MeasureProto.PROFIT_LOSS);
     });
-    test('REALIZED_PROFIT_LOSS in the TAX_LOT view round-trips', () => {
-        const back = roundtripWarning(warning('UNSUPPORTED_IN_VIEW', 1, measure_pb_1.MeasureProto.REALIZED_PROFIT_LOSS));
-        expect(back.getPositionWarning().getMeasure()).toBe(measure_pb_1.MeasureProto.REALIZED_PROFIT_LOSS);
+    test('a warning with a measure and one without round-trip', () => {
+        const back = roundtrip(new position_pb_1.PositionProto().setWarningsList([
+            warning('UNSUPPORTED_IN_VIEW', measure_pb_1.MeasureProto.REALIZED_PROFIT_LOSS),
+            warning('NO_PRICE'),
+        ]));
+        const [withMeasure, withoutMeasure] = back.getWarningsList();
+        expect(withMeasure.getCode()).toBe(error_pb_1.ErrorCode.UNSUPPORTED_IN_VIEW);
+        expect(withMeasure.getMeasure()).toBe(measure_pb_1.MeasureProto.REALIZED_PROFIT_LOSS);
+        // Unset: about the whole position.
+        expect(withoutMeasure.getCode()).toBe(error_pb_1.ErrorCode.NO_PRICE);
+        expect(withoutMeasure.getMeasure()).toBe(measure_pb_1.MeasureProto.UNKNOWN_MEASURE);
     });
-    test('an all-zero position_warning still reads as set', () => {
-        // R3: proto3 writes no zero inner fields; only presence ties it to position 0.
-        const back = roundtripWarning(warning('NO_PRICE', 0, measure_pb_1.MeasureProto.UNKNOWN_MEASURE));
-        expect(back.hasPositionWarning()).toBe(true);
-        expect(back.getPositionWarning().getPositionIndex()).toBe(0);
-        expect(back.getPositionWarning().getMeasure()).toBe(measure_pb_1.MeasureProto.UNKNOWN_MEASURE);
-    });
-    test('a warning with only a code has no position_warning', () => {
-        // R4: an old-shape warning is not given a subject.
-        const back = roundtripWarning(new error_pb_1.WarningProto().setCode(error_pb_1.ErrorCode.STALE_PRICE));
-        expect(back.getCode()).toBe(error_pb_1.ErrorCode.STALE_PRICE);
-        expect(back.hasPositionWarning()).toBe(false);
+    test('no warnings reads back empty', () => {
+        expect(roundtrip(new position_pb_1.PositionProto()).getWarningsList()).toEqual([]);
     });
 });
 //# sourceMappingURL=lm585_pnl_contract.test.js.map

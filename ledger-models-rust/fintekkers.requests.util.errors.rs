@@ -69,26 +69,12 @@ pub struct WarningProto {
     pub code: i32,
     #[prost(message, optional, tag = "2")]
     pub detail: ::core::option::Option<Message>,
-    /// LM-585: the position and measure this warning is about. Unset on warnings
-    /// that are not about one position's measure, and on warnings written before
-    /// LM-585.
-    #[prost(message, optional, tag = "3")]
-    pub position_warning: ::core::option::Option<PositionWarningProto>,
-}
-/// LM-585: which position and which measure a WarningProto is about.
-#[allow(clippy::derive_partial_eq_without_eq)]
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct PositionWarningProto {
-    /// Zero-based index into QueryPositionResponseProto.positions of the same
-    /// streamed response message only. It is not stable across messages:
-    /// consumers must not carry it to another message of the stream.
-    #[prost(int32, tag = "1")]
-    pub position_index: i32,
-    /// The measure the warning is about: absent for NO_PRICE, ZERO_COST,
-    /// UNSUPPORTED_IN_VIEW and TIPS_NO_CPI, kept for STALE_PRICE.
+    /// The measure a warning on a position (PositionProto.warnings) is about.
+    /// Unset when the warning is about the whole position (e.g. NO_PRICE), and
+    /// on warnings not attached to a position.
     #[prost(
         enumeration = "super::super::super::models::position::MeasureProto",
-        tag = "2"
+        tag = "4"
     )]
     pub measure: i32,
 }
@@ -114,29 +100,30 @@ pub enum ErrorCode {
     /// call_yields holds only the maturity entry.
     /// Z_SPREAD, G_SPREAD and CS01 use the maturity flows (LM-584).
     NoCallAfterSettlement = 3,
-    /// LM-585 (4 to 8): P&L warnings on position responses
-    /// (QueryPositionResponseProto.errors_or_warnings.warnings). Each such
-    /// WarningProto sets position_warning: the position and the measure it is
-    /// about, one warning per position and measure. See docs/adr/pnl_contract.md.
+    /// LM-585 (4 to 8): P&L warnings on positions. Each such WarningProto is in
+    /// PositionProto.warnings of the position it is about (owner ruling, 21 Dec
+    /// 2026, LS-131), not in the response's errors_or_warnings, and sets measure
+    /// to the measure it is about (unset when it is about the whole position):
+    /// one warning per position and measure. See docs/adr/pnl_contract.md.
     ///
-    /// On WarningProto (LM-585), position responses: the price used is for a
+    /// On PositionProto.warnings (LM-585): the price used is for a
     /// date before the valuation date (the PRICE field's as_of is before the
     /// position's AS_OF field). The values are kept, not absent: the P&L
     /// measures are computed at that price.
     StalePrice = 4,
-    /// On WarningProto (LM-585), position responses: no price was found. The
+    /// On PositionProto.warnings (LM-585): no price was found. The
     /// market-value-based measures (PROFIT_LOSS, PROFIT_LOSS_PERCENT) are
     /// absent, never 0, and the position has no PRICE field.
     NoPrice = 5,
-    /// On WarningProto (LM-585), position responses: the cost is zero.
+    /// On PositionProto.warnings (LM-585): the cost is zero.
     /// PROFIT_LOSS_PERCENT is absent (no division by zero); PROFIT_LOSS keeps
     /// its value.
     ZeroCost = 6,
-    /// On WarningProto (LM-585), position responses: the measure is not defined
+    /// On PositionProto.warnings (LM-585): the measure is not defined
     /// in the requested view, e.g. REALIZED_PROFIT_LOSS in the TAX_LOT view.
     /// The measure is absent.
     UnsupportedInView = 7,
-    /// On WarningProto (LM-585), position responses: a CPI-U month a TIPS
+    /// On PositionProto.warnings (LM-585): a CPI-U month a TIPS
     /// measure needs is missing. That measure is absent.
     ///
     /// TO THINK ABOUT

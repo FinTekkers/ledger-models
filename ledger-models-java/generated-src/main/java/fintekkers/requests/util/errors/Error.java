@@ -61,11 +61,12 @@ public final class Error {
     NO_CALL_AFTER_SETTLEMENT(3),
     /**
      * <pre>
-     * LM-585 (4 to 8): P&amp;L warnings on position responses
-     * (QueryPositionResponseProto.errors_or_warnings.warnings). Each such
-     * WarningProto sets position_warning: the position and the measure it is
-     * about, one warning per position and measure. See docs/adr/pnl_contract.md.
-     * On WarningProto (LM-585), position responses: the price used is for a
+     * LM-585 (4 to 8): P&amp;L warnings on positions. Each such WarningProto is in
+     * PositionProto.warnings of the position it is about (owner ruling, 21 Dec
+     * 2026, LS-131), not in the response's errors_or_warnings, and sets measure
+     * to the measure it is about (unset when it is about the whole position):
+     * one warning per position and measure. See docs/adr/pnl_contract.md.
+     * On PositionProto.warnings (LM-585): the price used is for a
      * date before the valuation date (the PRICE field's as_of is before the
      * position's AS_OF field). The values are kept, not absent: the P&amp;L
      * measures are computed at that price.
@@ -76,7 +77,7 @@ public final class Error {
     STALE_PRICE(4),
     /**
      * <pre>
-     * On WarningProto (LM-585), position responses: no price was found. The
+     * On PositionProto.warnings (LM-585): no price was found. The
      * market-value-based measures (PROFIT_LOSS, PROFIT_LOSS_PERCENT) are
      * absent, never 0, and the position has no PRICE field.
      * </pre>
@@ -86,7 +87,7 @@ public final class Error {
     NO_PRICE(5),
     /**
      * <pre>
-     * On WarningProto (LM-585), position responses: the cost is zero.
+     * On PositionProto.warnings (LM-585): the cost is zero.
      * PROFIT_LOSS_PERCENT is absent (no division by zero); PROFIT_LOSS keeps
      * its value.
      * </pre>
@@ -96,7 +97,7 @@ public final class Error {
     ZERO_COST(6),
     /**
      * <pre>
-     * On WarningProto (LM-585), position responses: the measure is not defined
+     * On PositionProto.warnings (LM-585): the measure is not defined
      * in the requested view, e.g. REALIZED_PROFIT_LOSS in the TAX_LOT view.
      * The measure is absent.
      * </pre>
@@ -106,7 +107,7 @@ public final class Error {
     UNSUPPORTED_IN_VIEW(7),
     /**
      * <pre>
-     * On WarningProto (LM-585), position responses: a CPI-U month a TIPS
+     * On PositionProto.warnings (LM-585): a CPI-U month a TIPS
      * measure needs is missing. That measure is absent.
      * </pre>
      *
@@ -152,11 +153,12 @@ public final class Error {
     public static final int NO_CALL_AFTER_SETTLEMENT_VALUE = 3;
     /**
      * <pre>
-     * LM-585 (4 to 8): P&amp;L warnings on position responses
-     * (QueryPositionResponseProto.errors_or_warnings.warnings). Each such
-     * WarningProto sets position_warning: the position and the measure it is
-     * about, one warning per position and measure. See docs/adr/pnl_contract.md.
-     * On WarningProto (LM-585), position responses: the price used is for a
+     * LM-585 (4 to 8): P&amp;L warnings on positions. Each such WarningProto is in
+     * PositionProto.warnings of the position it is about (owner ruling, 21 Dec
+     * 2026, LS-131), not in the response's errors_or_warnings, and sets measure
+     * to the measure it is about (unset when it is about the whole position):
+     * one warning per position and measure. See docs/adr/pnl_contract.md.
+     * On PositionProto.warnings (LM-585): the price used is for a
      * date before the valuation date (the PRICE field's as_of is before the
      * position's AS_OF field). The values are kept, not absent: the P&amp;L
      * measures are computed at that price.
@@ -167,7 +169,7 @@ public final class Error {
     public static final int STALE_PRICE_VALUE = 4;
     /**
      * <pre>
-     * On WarningProto (LM-585), position responses: no price was found. The
+     * On PositionProto.warnings (LM-585): no price was found. The
      * market-value-based measures (PROFIT_LOSS, PROFIT_LOSS_PERCENT) are
      * absent, never 0, and the position has no PRICE field.
      * </pre>
@@ -177,7 +179,7 @@ public final class Error {
     public static final int NO_PRICE_VALUE = 5;
     /**
      * <pre>
-     * On WarningProto (LM-585), position responses: the cost is zero.
+     * On PositionProto.warnings (LM-585): the cost is zero.
      * PROFIT_LOSS_PERCENT is absent (no division by zero); PROFIT_LOSS keeps
      * its value.
      * </pre>
@@ -187,7 +189,7 @@ public final class Error {
     public static final int ZERO_COST_VALUE = 6;
     /**
      * <pre>
-     * On WarningProto (LM-585), position responses: the measure is not defined
+     * On PositionProto.warnings (LM-585): the measure is not defined
      * in the requested view, e.g. REALIZED_PROFIT_LOSS in the TAX_LOT view.
      * The measure is absent.
      * </pre>
@@ -197,7 +199,7 @@ public final class Error {
     public static final int UNSUPPORTED_IN_VIEW_VALUE = 7;
     /**
      * <pre>
-     * On WarningProto (LM-585), position responses: a CPI-U month a TIPS
+     * On PositionProto.warnings (LM-585): a CPI-U month a TIPS
      * measure needs is missing. That measure is absent.
      * </pre>
      *
@@ -1591,36 +1593,26 @@ public final class Error {
 
     /**
      * <pre>
-     *LM-585: the position and measure this warning is about. Unset on warnings
-     *that are not about one position's measure, and on warnings written before
-     *LM-585.
+     *The measure a warning on a position (PositionProto.warnings) is about.
+     *Unset when the warning is about the whole position (e.g. NO_PRICE), and
+     *on warnings not attached to a position.
      * </pre>
      *
-     * <code>.fintekkers.requests.util.errors.PositionWarningProto position_warning = 3;</code>
-     * @return Whether the positionWarning field is set.
+     * <code>.fintekkers.models.position.MeasureProto measure = 4;</code>
+     * @return The enum numeric value on the wire for measure.
      */
-    boolean hasPositionWarning();
+    int getMeasureValue();
     /**
      * <pre>
-     *LM-585: the position and measure this warning is about. Unset on warnings
-     *that are not about one position's measure, and on warnings written before
-     *LM-585.
+     *The measure a warning on a position (PositionProto.warnings) is about.
+     *Unset when the warning is about the whole position (e.g. NO_PRICE), and
+     *on warnings not attached to a position.
      * </pre>
      *
-     * <code>.fintekkers.requests.util.errors.PositionWarningProto position_warning = 3;</code>
-     * @return The positionWarning.
+     * <code>.fintekkers.models.position.MeasureProto measure = 4;</code>
+     * @return The measure.
      */
-    fintekkers.requests.util.errors.Error.PositionWarningProto getPositionWarning();
-    /**
-     * <pre>
-     *LM-585: the position and measure this warning is about. Unset on warnings
-     *that are not about one position's measure, and on warnings written before
-     *LM-585.
-     * </pre>
-     *
-     * <code>.fintekkers.requests.util.errors.PositionWarningProto position_warning = 3;</code>
-     */
-    fintekkers.requests.util.errors.Error.PositionWarningProtoOrBuilder getPositionWarningOrBuilder();
+    fintekkers.models.position.MeasureProto getMeasure();
   }
   /**
    * <pre>
@@ -1642,6 +1634,7 @@ public final class Error {
     }
     private WarningProto() {
       code_ = 0;
+      measure_ = 0;
     }
 
     @java.lang.Override
@@ -1713,48 +1706,34 @@ public final class Error {
       return detail_ == null ? fintekkers.requests.util.errors.MessageOuterClass.Message.getDefaultInstance() : detail_;
     }
 
-    public static final int POSITION_WARNING_FIELD_NUMBER = 3;
-    private fintekkers.requests.util.errors.Error.PositionWarningProto positionWarning_;
+    public static final int MEASURE_FIELD_NUMBER = 4;
+    private int measure_ = 0;
     /**
      * <pre>
-     *LM-585: the position and measure this warning is about. Unset on warnings
-     *that are not about one position's measure, and on warnings written before
-     *LM-585.
+     *The measure a warning on a position (PositionProto.warnings) is about.
+     *Unset when the warning is about the whole position (e.g. NO_PRICE), and
+     *on warnings not attached to a position.
      * </pre>
      *
-     * <code>.fintekkers.requests.util.errors.PositionWarningProto position_warning = 3;</code>
-     * @return Whether the positionWarning field is set.
+     * <code>.fintekkers.models.position.MeasureProto measure = 4;</code>
+     * @return The enum numeric value on the wire for measure.
      */
-    @java.lang.Override
-    public boolean hasPositionWarning() {
-      return positionWarning_ != null;
+    @java.lang.Override public int getMeasureValue() {
+      return measure_;
     }
     /**
      * <pre>
-     *LM-585: the position and measure this warning is about. Unset on warnings
-     *that are not about one position's measure, and on warnings written before
-     *LM-585.
+     *The measure a warning on a position (PositionProto.warnings) is about.
+     *Unset when the warning is about the whole position (e.g. NO_PRICE), and
+     *on warnings not attached to a position.
      * </pre>
      *
-     * <code>.fintekkers.requests.util.errors.PositionWarningProto position_warning = 3;</code>
-     * @return The positionWarning.
+     * <code>.fintekkers.models.position.MeasureProto measure = 4;</code>
+     * @return The measure.
      */
-    @java.lang.Override
-    public fintekkers.requests.util.errors.Error.PositionWarningProto getPositionWarning() {
-      return positionWarning_ == null ? fintekkers.requests.util.errors.Error.PositionWarningProto.getDefaultInstance() : positionWarning_;
-    }
-    /**
-     * <pre>
-     *LM-585: the position and measure this warning is about. Unset on warnings
-     *that are not about one position's measure, and on warnings written before
-     *LM-585.
-     * </pre>
-     *
-     * <code>.fintekkers.requests.util.errors.PositionWarningProto position_warning = 3;</code>
-     */
-    @java.lang.Override
-    public fintekkers.requests.util.errors.Error.PositionWarningProtoOrBuilder getPositionWarningOrBuilder() {
-      return positionWarning_ == null ? fintekkers.requests.util.errors.Error.PositionWarningProto.getDefaultInstance() : positionWarning_;
+    @java.lang.Override public fintekkers.models.position.MeasureProto getMeasure() {
+      fintekkers.models.position.MeasureProto result = fintekkers.models.position.MeasureProto.forNumber(measure_);
+      return result == null ? fintekkers.models.position.MeasureProto.UNRECOGNIZED : result;
     }
 
     private byte memoizedIsInitialized = -1;
@@ -1777,8 +1756,8 @@ public final class Error {
       if (detail_ != null) {
         output.writeMessage(2, getDetail());
       }
-      if (positionWarning_ != null) {
-        output.writeMessage(3, getPositionWarning());
+      if (measure_ != fintekkers.models.position.MeasureProto.UNKNOWN_MEASURE.getNumber()) {
+        output.writeEnum(4, measure_);
       }
       getUnknownFields().writeTo(output);
     }
@@ -1797,9 +1776,9 @@ public final class Error {
         size += com.google.protobuf.CodedOutputStream
           .computeMessageSize(2, getDetail());
       }
-      if (positionWarning_ != null) {
+      if (measure_ != fintekkers.models.position.MeasureProto.UNKNOWN_MEASURE.getNumber()) {
         size += com.google.protobuf.CodedOutputStream
-          .computeMessageSize(3, getPositionWarning());
+          .computeEnumSize(4, measure_);
       }
       size += getUnknownFields().getSerializedSize();
       memoizedSize = size;
@@ -1822,11 +1801,7 @@ public final class Error {
         if (!getDetail()
             .equals(other.getDetail())) return false;
       }
-      if (hasPositionWarning() != other.hasPositionWarning()) return false;
-      if (hasPositionWarning()) {
-        if (!getPositionWarning()
-            .equals(other.getPositionWarning())) return false;
-      }
+      if (measure_ != other.measure_) return false;
       if (!getUnknownFields().equals(other.getUnknownFields())) return false;
       return true;
     }
@@ -1844,10 +1819,8 @@ public final class Error {
         hash = (37 * hash) + DETAIL_FIELD_NUMBER;
         hash = (53 * hash) + getDetail().hashCode();
       }
-      if (hasPositionWarning()) {
-        hash = (37 * hash) + POSITION_WARNING_FIELD_NUMBER;
-        hash = (53 * hash) + getPositionWarning().hashCode();
-      }
+      hash = (37 * hash) + MEASURE_FIELD_NUMBER;
+      hash = (53 * hash) + measure_;
       hash = (29 * hash) + getUnknownFields().hashCode();
       memoizedHashCode = hash;
       return hash;
@@ -1989,11 +1962,7 @@ public final class Error {
           detailBuilder_.dispose();
           detailBuilder_ = null;
         }
-        positionWarning_ = null;
-        if (positionWarningBuilder_ != null) {
-          positionWarningBuilder_.dispose();
-          positionWarningBuilder_ = null;
-        }
+        measure_ = 0;
         return this;
       }
 
@@ -2036,9 +2005,7 @@ public final class Error {
               : detailBuilder_.build();
         }
         if (((from_bitField0_ & 0x00000004) != 0)) {
-          result.positionWarning_ = positionWarningBuilder_ == null
-              ? positionWarning_
-              : positionWarningBuilder_.build();
+          result.measure_ = measure_;
         }
       }
 
@@ -2092,8 +2059,8 @@ public final class Error {
         if (other.hasDetail()) {
           mergeDetail(other.getDetail());
         }
-        if (other.hasPositionWarning()) {
-          mergePositionWarning(other.getPositionWarning());
+        if (other.measure_ != 0) {
+          setMeasureValue(other.getMeasureValue());
         }
         this.mergeUnknownFields(other.getUnknownFields());
         onChanged();
@@ -2133,13 +2100,11 @@ public final class Error {
                 bitField0_ |= 0x00000002;
                 break;
               } // case 18
-              case 26: {
-                input.readMessage(
-                    getPositionWarningFieldBuilder().getBuilder(),
-                    extensionRegistry);
+              case 32: {
+                measure_ = input.readEnum();
                 bitField0_ |= 0x00000004;
                 break;
-              } // case 26
+              } // case 32
               default: {
                 if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                   done = true; // was an endgroup tag
@@ -2329,177 +2294,87 @@ public final class Error {
         return detailBuilder_;
       }
 
-      private fintekkers.requests.util.errors.Error.PositionWarningProto positionWarning_;
-      private com.google.protobuf.SingleFieldBuilderV3<
-          fintekkers.requests.util.errors.Error.PositionWarningProto, fintekkers.requests.util.errors.Error.PositionWarningProto.Builder, fintekkers.requests.util.errors.Error.PositionWarningProtoOrBuilder> positionWarningBuilder_;
+      private int measure_ = 0;
       /**
        * <pre>
-       *LM-585: the position and measure this warning is about. Unset on warnings
-       *that are not about one position's measure, and on warnings written before
-       *LM-585.
+       *The measure a warning on a position (PositionProto.warnings) is about.
+       *Unset when the warning is about the whole position (e.g. NO_PRICE), and
+       *on warnings not attached to a position.
        * </pre>
        *
-       * <code>.fintekkers.requests.util.errors.PositionWarningProto position_warning = 3;</code>
-       * @return Whether the positionWarning field is set.
+       * <code>.fintekkers.models.position.MeasureProto measure = 4;</code>
+       * @return The enum numeric value on the wire for measure.
        */
-      public boolean hasPositionWarning() {
-        return ((bitField0_ & 0x00000004) != 0);
+      @java.lang.Override public int getMeasureValue() {
+        return measure_;
       }
       /**
        * <pre>
-       *LM-585: the position and measure this warning is about. Unset on warnings
-       *that are not about one position's measure, and on warnings written before
-       *LM-585.
+       *The measure a warning on a position (PositionProto.warnings) is about.
+       *Unset when the warning is about the whole position (e.g. NO_PRICE), and
+       *on warnings not attached to a position.
        * </pre>
        *
-       * <code>.fintekkers.requests.util.errors.PositionWarningProto position_warning = 3;</code>
-       * @return The positionWarning.
+       * <code>.fintekkers.models.position.MeasureProto measure = 4;</code>
+       * @param value The enum numeric value on the wire for measure to set.
+       * @return This builder for chaining.
        */
-      public fintekkers.requests.util.errors.Error.PositionWarningProto getPositionWarning() {
-        if (positionWarningBuilder_ == null) {
-          return positionWarning_ == null ? fintekkers.requests.util.errors.Error.PositionWarningProto.getDefaultInstance() : positionWarning_;
-        } else {
-          return positionWarningBuilder_.getMessage();
-        }
-      }
-      /**
-       * <pre>
-       *LM-585: the position and measure this warning is about. Unset on warnings
-       *that are not about one position's measure, and on warnings written before
-       *LM-585.
-       * </pre>
-       *
-       * <code>.fintekkers.requests.util.errors.PositionWarningProto position_warning = 3;</code>
-       */
-      public Builder setPositionWarning(fintekkers.requests.util.errors.Error.PositionWarningProto value) {
-        if (positionWarningBuilder_ == null) {
-          if (value == null) {
-            throw new NullPointerException();
-          }
-          positionWarning_ = value;
-        } else {
-          positionWarningBuilder_.setMessage(value);
-        }
+      public Builder setMeasureValue(int value) {
+        measure_ = value;
         bitField0_ |= 0x00000004;
         onChanged();
         return this;
       }
       /**
        * <pre>
-       *LM-585: the position and measure this warning is about. Unset on warnings
-       *that are not about one position's measure, and on warnings written before
-       *LM-585.
+       *The measure a warning on a position (PositionProto.warnings) is about.
+       *Unset when the warning is about the whole position (e.g. NO_PRICE), and
+       *on warnings not attached to a position.
        * </pre>
        *
-       * <code>.fintekkers.requests.util.errors.PositionWarningProto position_warning = 3;</code>
+       * <code>.fintekkers.models.position.MeasureProto measure = 4;</code>
+       * @return The measure.
        */
-      public Builder setPositionWarning(
-          fintekkers.requests.util.errors.Error.PositionWarningProto.Builder builderForValue) {
-        if (positionWarningBuilder_ == null) {
-          positionWarning_ = builderForValue.build();
-        } else {
-          positionWarningBuilder_.setMessage(builderForValue.build());
+      @java.lang.Override
+      public fintekkers.models.position.MeasureProto getMeasure() {
+        fintekkers.models.position.MeasureProto result = fintekkers.models.position.MeasureProto.forNumber(measure_);
+        return result == null ? fintekkers.models.position.MeasureProto.UNRECOGNIZED : result;
+      }
+      /**
+       * <pre>
+       *The measure a warning on a position (PositionProto.warnings) is about.
+       *Unset when the warning is about the whole position (e.g. NO_PRICE), and
+       *on warnings not attached to a position.
+       * </pre>
+       *
+       * <code>.fintekkers.models.position.MeasureProto measure = 4;</code>
+       * @param value The measure to set.
+       * @return This builder for chaining.
+       */
+      public Builder setMeasure(fintekkers.models.position.MeasureProto value) {
+        if (value == null) {
+          throw new NullPointerException();
         }
         bitField0_ |= 0x00000004;
+        measure_ = value.getNumber();
         onChanged();
         return this;
       }
       /**
        * <pre>
-       *LM-585: the position and measure this warning is about. Unset on warnings
-       *that are not about one position's measure, and on warnings written before
-       *LM-585.
+       *The measure a warning on a position (PositionProto.warnings) is about.
+       *Unset when the warning is about the whole position (e.g. NO_PRICE), and
+       *on warnings not attached to a position.
        * </pre>
        *
-       * <code>.fintekkers.requests.util.errors.PositionWarningProto position_warning = 3;</code>
+       * <code>.fintekkers.models.position.MeasureProto measure = 4;</code>
+       * @return This builder for chaining.
        */
-      public Builder mergePositionWarning(fintekkers.requests.util.errors.Error.PositionWarningProto value) {
-        if (positionWarningBuilder_ == null) {
-          if (((bitField0_ & 0x00000004) != 0) &&
-            positionWarning_ != null &&
-            positionWarning_ != fintekkers.requests.util.errors.Error.PositionWarningProto.getDefaultInstance()) {
-            getPositionWarningBuilder().mergeFrom(value);
-          } else {
-            positionWarning_ = value;
-          }
-        } else {
-          positionWarningBuilder_.mergeFrom(value);
-        }
-        bitField0_ |= 0x00000004;
-        onChanged();
-        return this;
-      }
-      /**
-       * <pre>
-       *LM-585: the position and measure this warning is about. Unset on warnings
-       *that are not about one position's measure, and on warnings written before
-       *LM-585.
-       * </pre>
-       *
-       * <code>.fintekkers.requests.util.errors.PositionWarningProto position_warning = 3;</code>
-       */
-      public Builder clearPositionWarning() {
+      public Builder clearMeasure() {
         bitField0_ = (bitField0_ & ~0x00000004);
-        positionWarning_ = null;
-        if (positionWarningBuilder_ != null) {
-          positionWarningBuilder_.dispose();
-          positionWarningBuilder_ = null;
-        }
+        measure_ = 0;
         onChanged();
         return this;
-      }
-      /**
-       * <pre>
-       *LM-585: the position and measure this warning is about. Unset on warnings
-       *that are not about one position's measure, and on warnings written before
-       *LM-585.
-       * </pre>
-       *
-       * <code>.fintekkers.requests.util.errors.PositionWarningProto position_warning = 3;</code>
-       */
-      public fintekkers.requests.util.errors.Error.PositionWarningProto.Builder getPositionWarningBuilder() {
-        bitField0_ |= 0x00000004;
-        onChanged();
-        return getPositionWarningFieldBuilder().getBuilder();
-      }
-      /**
-       * <pre>
-       *LM-585: the position and measure this warning is about. Unset on warnings
-       *that are not about one position's measure, and on warnings written before
-       *LM-585.
-       * </pre>
-       *
-       * <code>.fintekkers.requests.util.errors.PositionWarningProto position_warning = 3;</code>
-       */
-      public fintekkers.requests.util.errors.Error.PositionWarningProtoOrBuilder getPositionWarningOrBuilder() {
-        if (positionWarningBuilder_ != null) {
-          return positionWarningBuilder_.getMessageOrBuilder();
-        } else {
-          return positionWarning_ == null ?
-              fintekkers.requests.util.errors.Error.PositionWarningProto.getDefaultInstance() : positionWarning_;
-        }
-      }
-      /**
-       * <pre>
-       *LM-585: the position and measure this warning is about. Unset on warnings
-       *that are not about one position's measure, and on warnings written before
-       *LM-585.
-       * </pre>
-       *
-       * <code>.fintekkers.requests.util.errors.PositionWarningProto position_warning = 3;</code>
-       */
-      private com.google.protobuf.SingleFieldBuilderV3<
-          fintekkers.requests.util.errors.Error.PositionWarningProto, fintekkers.requests.util.errors.Error.PositionWarningProto.Builder, fintekkers.requests.util.errors.Error.PositionWarningProtoOrBuilder> 
-          getPositionWarningFieldBuilder() {
-        if (positionWarningBuilder_ == null) {
-          positionWarningBuilder_ = new com.google.protobuf.SingleFieldBuilderV3<
-              fintekkers.requests.util.errors.Error.PositionWarningProto, fintekkers.requests.util.errors.Error.PositionWarningProto.Builder, fintekkers.requests.util.errors.Error.PositionWarningProtoOrBuilder>(
-                  getPositionWarning(),
-                  getParentForChildren(),
-                  isClean());
-          positionWarning_ = null;
-        }
-        return positionWarningBuilder_;
       }
       @java.lang.Override
       public final Builder setUnknownFields(
@@ -2565,673 +2440,6 @@ public final class Error {
 
   }
 
-  public interface PositionWarningProtoOrBuilder extends
-      // @@protoc_insertion_point(interface_extends:fintekkers.requests.util.errors.PositionWarningProto)
-      com.google.protobuf.MessageOrBuilder {
-
-    /**
-     * <pre>
-     *Zero-based index into QueryPositionResponseProto.positions of the same
-     *streamed response message only. It is not stable across messages:
-     *consumers must not carry it to another message of the stream.
-     * </pre>
-     *
-     * <code>int32 position_index = 1;</code>
-     * @return The positionIndex.
-     */
-    int getPositionIndex();
-
-    /**
-     * <pre>
-     *The measure the warning is about: absent for NO_PRICE, ZERO_COST,
-     *UNSUPPORTED_IN_VIEW and TIPS_NO_CPI, kept for STALE_PRICE.
-     * </pre>
-     *
-     * <code>.fintekkers.models.position.MeasureProto measure = 2;</code>
-     * @return The enum numeric value on the wire for measure.
-     */
-    int getMeasureValue();
-    /**
-     * <pre>
-     *The measure the warning is about: absent for NO_PRICE, ZERO_COST,
-     *UNSUPPORTED_IN_VIEW and TIPS_NO_CPI, kept for STALE_PRICE.
-     * </pre>
-     *
-     * <code>.fintekkers.models.position.MeasureProto measure = 2;</code>
-     * @return The measure.
-     */
-    fintekkers.models.position.MeasureProto getMeasure();
-  }
-  /**
-   * <pre>
-   *LM-585: which position and which measure a WarningProto is about.
-   * </pre>
-   *
-   * Protobuf type {@code fintekkers.requests.util.errors.PositionWarningProto}
-   */
-  public static final class PositionWarningProto extends
-      com.google.protobuf.GeneratedMessageV3 implements
-      // @@protoc_insertion_point(message_implements:fintekkers.requests.util.errors.PositionWarningProto)
-      PositionWarningProtoOrBuilder {
-  private static final long serialVersionUID = 0L;
-    // Use PositionWarningProto.newBuilder() to construct.
-    private PositionWarningProto(com.google.protobuf.GeneratedMessageV3.Builder<?> builder) {
-      super(builder);
-    }
-    private PositionWarningProto() {
-      measure_ = 0;
-    }
-
-    @java.lang.Override
-    @SuppressWarnings({"unused"})
-    protected java.lang.Object newInstance(
-        UnusedPrivateParameter unused) {
-      return new PositionWarningProto();
-    }
-
-    @java.lang.Override
-    public final com.google.protobuf.UnknownFieldSet
-    getUnknownFields() {
-      return this.unknownFields;
-    }
-    public static final com.google.protobuf.Descriptors.Descriptor
-        getDescriptor() {
-      return fintekkers.requests.util.errors.Error.internal_static_fintekkers_requests_util_errors_PositionWarningProto_descriptor;
-    }
-
-    @java.lang.Override
-    protected com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
-        internalGetFieldAccessorTable() {
-      return fintekkers.requests.util.errors.Error.internal_static_fintekkers_requests_util_errors_PositionWarningProto_fieldAccessorTable
-          .ensureFieldAccessorsInitialized(
-              fintekkers.requests.util.errors.Error.PositionWarningProto.class, fintekkers.requests.util.errors.Error.PositionWarningProto.Builder.class);
-    }
-
-    public static final int POSITION_INDEX_FIELD_NUMBER = 1;
-    private int positionIndex_ = 0;
-    /**
-     * <pre>
-     *Zero-based index into QueryPositionResponseProto.positions of the same
-     *streamed response message only. It is not stable across messages:
-     *consumers must not carry it to another message of the stream.
-     * </pre>
-     *
-     * <code>int32 position_index = 1;</code>
-     * @return The positionIndex.
-     */
-    @java.lang.Override
-    public int getPositionIndex() {
-      return positionIndex_;
-    }
-
-    public static final int MEASURE_FIELD_NUMBER = 2;
-    private int measure_ = 0;
-    /**
-     * <pre>
-     *The measure the warning is about: absent for NO_PRICE, ZERO_COST,
-     *UNSUPPORTED_IN_VIEW and TIPS_NO_CPI, kept for STALE_PRICE.
-     * </pre>
-     *
-     * <code>.fintekkers.models.position.MeasureProto measure = 2;</code>
-     * @return The enum numeric value on the wire for measure.
-     */
-    @java.lang.Override public int getMeasureValue() {
-      return measure_;
-    }
-    /**
-     * <pre>
-     *The measure the warning is about: absent for NO_PRICE, ZERO_COST,
-     *UNSUPPORTED_IN_VIEW and TIPS_NO_CPI, kept for STALE_PRICE.
-     * </pre>
-     *
-     * <code>.fintekkers.models.position.MeasureProto measure = 2;</code>
-     * @return The measure.
-     */
-    @java.lang.Override public fintekkers.models.position.MeasureProto getMeasure() {
-      fintekkers.models.position.MeasureProto result = fintekkers.models.position.MeasureProto.forNumber(measure_);
-      return result == null ? fintekkers.models.position.MeasureProto.UNRECOGNIZED : result;
-    }
-
-    private byte memoizedIsInitialized = -1;
-    @java.lang.Override
-    public final boolean isInitialized() {
-      byte isInitialized = memoizedIsInitialized;
-      if (isInitialized == 1) return true;
-      if (isInitialized == 0) return false;
-
-      memoizedIsInitialized = 1;
-      return true;
-    }
-
-    @java.lang.Override
-    public void writeTo(com.google.protobuf.CodedOutputStream output)
-                        throws java.io.IOException {
-      if (positionIndex_ != 0) {
-        output.writeInt32(1, positionIndex_);
-      }
-      if (measure_ != fintekkers.models.position.MeasureProto.UNKNOWN_MEASURE.getNumber()) {
-        output.writeEnum(2, measure_);
-      }
-      getUnknownFields().writeTo(output);
-    }
-
-    @java.lang.Override
-    public int getSerializedSize() {
-      int size = memoizedSize;
-      if (size != -1) return size;
-
-      size = 0;
-      if (positionIndex_ != 0) {
-        size += com.google.protobuf.CodedOutputStream
-          .computeInt32Size(1, positionIndex_);
-      }
-      if (measure_ != fintekkers.models.position.MeasureProto.UNKNOWN_MEASURE.getNumber()) {
-        size += com.google.protobuf.CodedOutputStream
-          .computeEnumSize(2, measure_);
-      }
-      size += getUnknownFields().getSerializedSize();
-      memoizedSize = size;
-      return size;
-    }
-
-    @java.lang.Override
-    public boolean equals(final java.lang.Object obj) {
-      if (obj == this) {
-       return true;
-      }
-      if (!(obj instanceof fintekkers.requests.util.errors.Error.PositionWarningProto)) {
-        return super.equals(obj);
-      }
-      fintekkers.requests.util.errors.Error.PositionWarningProto other = (fintekkers.requests.util.errors.Error.PositionWarningProto) obj;
-
-      if (getPositionIndex()
-          != other.getPositionIndex()) return false;
-      if (measure_ != other.measure_) return false;
-      if (!getUnknownFields().equals(other.getUnknownFields())) return false;
-      return true;
-    }
-
-    @java.lang.Override
-    public int hashCode() {
-      if (memoizedHashCode != 0) {
-        return memoizedHashCode;
-      }
-      int hash = 41;
-      hash = (19 * hash) + getDescriptor().hashCode();
-      hash = (37 * hash) + POSITION_INDEX_FIELD_NUMBER;
-      hash = (53 * hash) + getPositionIndex();
-      hash = (37 * hash) + MEASURE_FIELD_NUMBER;
-      hash = (53 * hash) + measure_;
-      hash = (29 * hash) + getUnknownFields().hashCode();
-      memoizedHashCode = hash;
-      return hash;
-    }
-
-    public static fintekkers.requests.util.errors.Error.PositionWarningProto parseFrom(
-        java.nio.ByteBuffer data)
-        throws com.google.protobuf.InvalidProtocolBufferException {
-      return PARSER.parseFrom(data);
-    }
-    public static fintekkers.requests.util.errors.Error.PositionWarningProto parseFrom(
-        java.nio.ByteBuffer data,
-        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
-        throws com.google.protobuf.InvalidProtocolBufferException {
-      return PARSER.parseFrom(data, extensionRegistry);
-    }
-    public static fintekkers.requests.util.errors.Error.PositionWarningProto parseFrom(
-        com.google.protobuf.ByteString data)
-        throws com.google.protobuf.InvalidProtocolBufferException {
-      return PARSER.parseFrom(data);
-    }
-    public static fintekkers.requests.util.errors.Error.PositionWarningProto parseFrom(
-        com.google.protobuf.ByteString data,
-        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
-        throws com.google.protobuf.InvalidProtocolBufferException {
-      return PARSER.parseFrom(data, extensionRegistry);
-    }
-    public static fintekkers.requests.util.errors.Error.PositionWarningProto parseFrom(byte[] data)
-        throws com.google.protobuf.InvalidProtocolBufferException {
-      return PARSER.parseFrom(data);
-    }
-    public static fintekkers.requests.util.errors.Error.PositionWarningProto parseFrom(
-        byte[] data,
-        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
-        throws com.google.protobuf.InvalidProtocolBufferException {
-      return PARSER.parseFrom(data, extensionRegistry);
-    }
-    public static fintekkers.requests.util.errors.Error.PositionWarningProto parseFrom(java.io.InputStream input)
-        throws java.io.IOException {
-      return com.google.protobuf.GeneratedMessageV3
-          .parseWithIOException(PARSER, input);
-    }
-    public static fintekkers.requests.util.errors.Error.PositionWarningProto parseFrom(
-        java.io.InputStream input,
-        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
-        throws java.io.IOException {
-      return com.google.protobuf.GeneratedMessageV3
-          .parseWithIOException(PARSER, input, extensionRegistry);
-    }
-    public static fintekkers.requests.util.errors.Error.PositionWarningProto parseDelimitedFrom(java.io.InputStream input)
-        throws java.io.IOException {
-      return com.google.protobuf.GeneratedMessageV3
-          .parseDelimitedWithIOException(PARSER, input);
-    }
-    public static fintekkers.requests.util.errors.Error.PositionWarningProto parseDelimitedFrom(
-        java.io.InputStream input,
-        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
-        throws java.io.IOException {
-      return com.google.protobuf.GeneratedMessageV3
-          .parseDelimitedWithIOException(PARSER, input, extensionRegistry);
-    }
-    public static fintekkers.requests.util.errors.Error.PositionWarningProto parseFrom(
-        com.google.protobuf.CodedInputStream input)
-        throws java.io.IOException {
-      return com.google.protobuf.GeneratedMessageV3
-          .parseWithIOException(PARSER, input);
-    }
-    public static fintekkers.requests.util.errors.Error.PositionWarningProto parseFrom(
-        com.google.protobuf.CodedInputStream input,
-        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
-        throws java.io.IOException {
-      return com.google.protobuf.GeneratedMessageV3
-          .parseWithIOException(PARSER, input, extensionRegistry);
-    }
-
-    @java.lang.Override
-    public Builder newBuilderForType() { return newBuilder(); }
-    public static Builder newBuilder() {
-      return DEFAULT_INSTANCE.toBuilder();
-    }
-    public static Builder newBuilder(fintekkers.requests.util.errors.Error.PositionWarningProto prototype) {
-      return DEFAULT_INSTANCE.toBuilder().mergeFrom(prototype);
-    }
-    @java.lang.Override
-    public Builder toBuilder() {
-      return this == DEFAULT_INSTANCE
-          ? new Builder() : new Builder().mergeFrom(this);
-    }
-
-    @java.lang.Override
-    protected Builder newBuilderForType(
-        com.google.protobuf.GeneratedMessageV3.BuilderParent parent) {
-      Builder builder = new Builder(parent);
-      return builder;
-    }
-    /**
-     * <pre>
-     *LM-585: which position and which measure a WarningProto is about.
-     * </pre>
-     *
-     * Protobuf type {@code fintekkers.requests.util.errors.PositionWarningProto}
-     */
-    public static final class Builder extends
-        com.google.protobuf.GeneratedMessageV3.Builder<Builder> implements
-        // @@protoc_insertion_point(builder_implements:fintekkers.requests.util.errors.PositionWarningProto)
-        fintekkers.requests.util.errors.Error.PositionWarningProtoOrBuilder {
-      public static final com.google.protobuf.Descriptors.Descriptor
-          getDescriptor() {
-        return fintekkers.requests.util.errors.Error.internal_static_fintekkers_requests_util_errors_PositionWarningProto_descriptor;
-      }
-
-      @java.lang.Override
-      protected com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
-          internalGetFieldAccessorTable() {
-        return fintekkers.requests.util.errors.Error.internal_static_fintekkers_requests_util_errors_PositionWarningProto_fieldAccessorTable
-            .ensureFieldAccessorsInitialized(
-                fintekkers.requests.util.errors.Error.PositionWarningProto.class, fintekkers.requests.util.errors.Error.PositionWarningProto.Builder.class);
-      }
-
-      // Construct using fintekkers.requests.util.errors.Error.PositionWarningProto.newBuilder()
-      private Builder() {
-
-      }
-
-      private Builder(
-          com.google.protobuf.GeneratedMessageV3.BuilderParent parent) {
-        super(parent);
-
-      }
-      @java.lang.Override
-      public Builder clear() {
-        super.clear();
-        bitField0_ = 0;
-        positionIndex_ = 0;
-        measure_ = 0;
-        return this;
-      }
-
-      @java.lang.Override
-      public com.google.protobuf.Descriptors.Descriptor
-          getDescriptorForType() {
-        return fintekkers.requests.util.errors.Error.internal_static_fintekkers_requests_util_errors_PositionWarningProto_descriptor;
-      }
-
-      @java.lang.Override
-      public fintekkers.requests.util.errors.Error.PositionWarningProto getDefaultInstanceForType() {
-        return fintekkers.requests.util.errors.Error.PositionWarningProto.getDefaultInstance();
-      }
-
-      @java.lang.Override
-      public fintekkers.requests.util.errors.Error.PositionWarningProto build() {
-        fintekkers.requests.util.errors.Error.PositionWarningProto result = buildPartial();
-        if (!result.isInitialized()) {
-          throw newUninitializedMessageException(result);
-        }
-        return result;
-      }
-
-      @java.lang.Override
-      public fintekkers.requests.util.errors.Error.PositionWarningProto buildPartial() {
-        fintekkers.requests.util.errors.Error.PositionWarningProto result = new fintekkers.requests.util.errors.Error.PositionWarningProto(this);
-        if (bitField0_ != 0) { buildPartial0(result); }
-        onBuilt();
-        return result;
-      }
-
-      private void buildPartial0(fintekkers.requests.util.errors.Error.PositionWarningProto result) {
-        int from_bitField0_ = bitField0_;
-        if (((from_bitField0_ & 0x00000001) != 0)) {
-          result.positionIndex_ = positionIndex_;
-        }
-        if (((from_bitField0_ & 0x00000002) != 0)) {
-          result.measure_ = measure_;
-        }
-      }
-
-      @java.lang.Override
-      public Builder clone() {
-        return super.clone();
-      }
-      @java.lang.Override
-      public Builder setField(
-          com.google.protobuf.Descriptors.FieldDescriptor field,
-          java.lang.Object value) {
-        return super.setField(field, value);
-      }
-      @java.lang.Override
-      public Builder clearField(
-          com.google.protobuf.Descriptors.FieldDescriptor field) {
-        return super.clearField(field);
-      }
-      @java.lang.Override
-      public Builder clearOneof(
-          com.google.protobuf.Descriptors.OneofDescriptor oneof) {
-        return super.clearOneof(oneof);
-      }
-      @java.lang.Override
-      public Builder setRepeatedField(
-          com.google.protobuf.Descriptors.FieldDescriptor field,
-          int index, java.lang.Object value) {
-        return super.setRepeatedField(field, index, value);
-      }
-      @java.lang.Override
-      public Builder addRepeatedField(
-          com.google.protobuf.Descriptors.FieldDescriptor field,
-          java.lang.Object value) {
-        return super.addRepeatedField(field, value);
-      }
-      @java.lang.Override
-      public Builder mergeFrom(com.google.protobuf.Message other) {
-        if (other instanceof fintekkers.requests.util.errors.Error.PositionWarningProto) {
-          return mergeFrom((fintekkers.requests.util.errors.Error.PositionWarningProto)other);
-        } else {
-          super.mergeFrom(other);
-          return this;
-        }
-      }
-
-      public Builder mergeFrom(fintekkers.requests.util.errors.Error.PositionWarningProto other) {
-        if (other == fintekkers.requests.util.errors.Error.PositionWarningProto.getDefaultInstance()) return this;
-        if (other.getPositionIndex() != 0) {
-          setPositionIndex(other.getPositionIndex());
-        }
-        if (other.measure_ != 0) {
-          setMeasureValue(other.getMeasureValue());
-        }
-        this.mergeUnknownFields(other.getUnknownFields());
-        onChanged();
-        return this;
-      }
-
-      @java.lang.Override
-      public final boolean isInitialized() {
-        return true;
-      }
-
-      @java.lang.Override
-      public Builder mergeFrom(
-          com.google.protobuf.CodedInputStream input,
-          com.google.protobuf.ExtensionRegistryLite extensionRegistry)
-          throws java.io.IOException {
-        if (extensionRegistry == null) {
-          throw new java.lang.NullPointerException();
-        }
-        try {
-          boolean done = false;
-          while (!done) {
-            int tag = input.readTag();
-            switch (tag) {
-              case 0:
-                done = true;
-                break;
-              case 8: {
-                positionIndex_ = input.readInt32();
-                bitField0_ |= 0x00000001;
-                break;
-              } // case 8
-              case 16: {
-                measure_ = input.readEnum();
-                bitField0_ |= 0x00000002;
-                break;
-              } // case 16
-              default: {
-                if (!super.parseUnknownField(input, extensionRegistry, tag)) {
-                  done = true; // was an endgroup tag
-                }
-                break;
-              } // default:
-            } // switch (tag)
-          } // while (!done)
-        } catch (com.google.protobuf.InvalidProtocolBufferException e) {
-          throw e.unwrapIOException();
-        } finally {
-          onChanged();
-        } // finally
-        return this;
-      }
-      private int bitField0_;
-
-      private int positionIndex_ ;
-      /**
-       * <pre>
-       *Zero-based index into QueryPositionResponseProto.positions of the same
-       *streamed response message only. It is not stable across messages:
-       *consumers must not carry it to another message of the stream.
-       * </pre>
-       *
-       * <code>int32 position_index = 1;</code>
-       * @return The positionIndex.
-       */
-      @java.lang.Override
-      public int getPositionIndex() {
-        return positionIndex_;
-      }
-      /**
-       * <pre>
-       *Zero-based index into QueryPositionResponseProto.positions of the same
-       *streamed response message only. It is not stable across messages:
-       *consumers must not carry it to another message of the stream.
-       * </pre>
-       *
-       * <code>int32 position_index = 1;</code>
-       * @param value The positionIndex to set.
-       * @return This builder for chaining.
-       */
-      public Builder setPositionIndex(int value) {
-        
-        positionIndex_ = value;
-        bitField0_ |= 0x00000001;
-        onChanged();
-        return this;
-      }
-      /**
-       * <pre>
-       *Zero-based index into QueryPositionResponseProto.positions of the same
-       *streamed response message only. It is not stable across messages:
-       *consumers must not carry it to another message of the stream.
-       * </pre>
-       *
-       * <code>int32 position_index = 1;</code>
-       * @return This builder for chaining.
-       */
-      public Builder clearPositionIndex() {
-        bitField0_ = (bitField0_ & ~0x00000001);
-        positionIndex_ = 0;
-        onChanged();
-        return this;
-      }
-
-      private int measure_ = 0;
-      /**
-       * <pre>
-       *The measure the warning is about: absent for NO_PRICE, ZERO_COST,
-       *UNSUPPORTED_IN_VIEW and TIPS_NO_CPI, kept for STALE_PRICE.
-       * </pre>
-       *
-       * <code>.fintekkers.models.position.MeasureProto measure = 2;</code>
-       * @return The enum numeric value on the wire for measure.
-       */
-      @java.lang.Override public int getMeasureValue() {
-        return measure_;
-      }
-      /**
-       * <pre>
-       *The measure the warning is about: absent for NO_PRICE, ZERO_COST,
-       *UNSUPPORTED_IN_VIEW and TIPS_NO_CPI, kept for STALE_PRICE.
-       * </pre>
-       *
-       * <code>.fintekkers.models.position.MeasureProto measure = 2;</code>
-       * @param value The enum numeric value on the wire for measure to set.
-       * @return This builder for chaining.
-       */
-      public Builder setMeasureValue(int value) {
-        measure_ = value;
-        bitField0_ |= 0x00000002;
-        onChanged();
-        return this;
-      }
-      /**
-       * <pre>
-       *The measure the warning is about: absent for NO_PRICE, ZERO_COST,
-       *UNSUPPORTED_IN_VIEW and TIPS_NO_CPI, kept for STALE_PRICE.
-       * </pre>
-       *
-       * <code>.fintekkers.models.position.MeasureProto measure = 2;</code>
-       * @return The measure.
-       */
-      @java.lang.Override
-      public fintekkers.models.position.MeasureProto getMeasure() {
-        fintekkers.models.position.MeasureProto result = fintekkers.models.position.MeasureProto.forNumber(measure_);
-        return result == null ? fintekkers.models.position.MeasureProto.UNRECOGNIZED : result;
-      }
-      /**
-       * <pre>
-       *The measure the warning is about: absent for NO_PRICE, ZERO_COST,
-       *UNSUPPORTED_IN_VIEW and TIPS_NO_CPI, kept for STALE_PRICE.
-       * </pre>
-       *
-       * <code>.fintekkers.models.position.MeasureProto measure = 2;</code>
-       * @param value The measure to set.
-       * @return This builder for chaining.
-       */
-      public Builder setMeasure(fintekkers.models.position.MeasureProto value) {
-        if (value == null) {
-          throw new NullPointerException();
-        }
-        bitField0_ |= 0x00000002;
-        measure_ = value.getNumber();
-        onChanged();
-        return this;
-      }
-      /**
-       * <pre>
-       *The measure the warning is about: absent for NO_PRICE, ZERO_COST,
-       *UNSUPPORTED_IN_VIEW and TIPS_NO_CPI, kept for STALE_PRICE.
-       * </pre>
-       *
-       * <code>.fintekkers.models.position.MeasureProto measure = 2;</code>
-       * @return This builder for chaining.
-       */
-      public Builder clearMeasure() {
-        bitField0_ = (bitField0_ & ~0x00000002);
-        measure_ = 0;
-        onChanged();
-        return this;
-      }
-      @java.lang.Override
-      public final Builder setUnknownFields(
-          final com.google.protobuf.UnknownFieldSet unknownFields) {
-        return super.setUnknownFields(unknownFields);
-      }
-
-      @java.lang.Override
-      public final Builder mergeUnknownFields(
-          final com.google.protobuf.UnknownFieldSet unknownFields) {
-        return super.mergeUnknownFields(unknownFields);
-      }
-
-
-      // @@protoc_insertion_point(builder_scope:fintekkers.requests.util.errors.PositionWarningProto)
-    }
-
-    // @@protoc_insertion_point(class_scope:fintekkers.requests.util.errors.PositionWarningProto)
-    private static final fintekkers.requests.util.errors.Error.PositionWarningProto DEFAULT_INSTANCE;
-    static {
-      DEFAULT_INSTANCE = new fintekkers.requests.util.errors.Error.PositionWarningProto();
-    }
-
-    public static fintekkers.requests.util.errors.Error.PositionWarningProto getDefaultInstance() {
-      return DEFAULT_INSTANCE;
-    }
-
-    private static final com.google.protobuf.Parser<PositionWarningProto>
-        PARSER = new com.google.protobuf.AbstractParser<PositionWarningProto>() {
-      @java.lang.Override
-      public PositionWarningProto parsePartialFrom(
-          com.google.protobuf.CodedInputStream input,
-          com.google.protobuf.ExtensionRegistryLite extensionRegistry)
-          throws com.google.protobuf.InvalidProtocolBufferException {
-        Builder builder = newBuilder();
-        try {
-          builder.mergeFrom(input, extensionRegistry);
-        } catch (com.google.protobuf.InvalidProtocolBufferException e) {
-          throw e.setUnfinishedMessage(builder.buildPartial());
-        } catch (com.google.protobuf.UninitializedMessageException e) {
-          throw e.asInvalidProtocolBufferException().setUnfinishedMessage(builder.buildPartial());
-        } catch (java.io.IOException e) {
-          throw new com.google.protobuf.InvalidProtocolBufferException(e)
-              .setUnfinishedMessage(builder.buildPartial());
-        }
-        return builder.buildPartial();
-      }
-    };
-
-    public static com.google.protobuf.Parser<PositionWarningProto> parser() {
-      return PARSER;
-    }
-
-    @java.lang.Override
-    public com.google.protobuf.Parser<PositionWarningProto> getParserForType() {
-      return PARSER;
-    }
-
-    @java.lang.Override
-    public fintekkers.requests.util.errors.Error.PositionWarningProto getDefaultInstanceForType() {
-      return DEFAULT_INSTANCE;
-    }
-
-  }
-
   private static final com.google.protobuf.Descriptors.Descriptor
     internal_static_fintekkers_requests_util_errors_ErrorProto_descriptor;
   private static final 
@@ -3242,11 +2450,6 @@ public final class Error {
   private static final 
     com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
       internal_static_fintekkers_requests_util_errors_WarningProto_fieldAccessorTable;
-  private static final com.google.protobuf.Descriptors.Descriptor
-    internal_static_fintekkers_requests_util_errors_PositionWarningProto_descriptor;
-  private static final 
-    com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
-      internal_static_fintekkers_requests_util_errors_PositionWarningProto_fieldAccessorTable;
 
   public static com.google.protobuf.Descriptors.FileDescriptor
       getDescriptor() {
@@ -3266,20 +2469,18 @@ public final class Error {
       "rrors.ErrorCode\0228\n\006detail\030\002 \001(\0132(.fintek" +
       "kers.requests.util.errors.Message\022H\n\nvio" +
       "lations\030\003 \003(\01324.fintekkers.requests.util" +
-      ".errors.FieldViolationProto\"\323\001\n\014WarningP" +
+      ".errors.FieldViolationProto\"\325\001\n\014WarningP" +
       "roto\0228\n\004code\030\001 \001(\0162*.fintekkers.requests" +
       ".util.errors.ErrorCode\0228\n\006detail\030\002 \001(\0132(" +
       ".fintekkers.requests.util.errors.Message" +
-      "\022O\n\020position_warning\030\003 \001(\01325.fintekkers." +
-      "requests.util.errors.PositionWarningProt" +
-      "o\"i\n\024PositionWarningProto\022\026\n\016position_in" +
-      "dex\030\001 \001(\005\0229\n\007measure\030\002 \001(\0162(.fintekkers." +
-      "models.position.MeasureProto*\300\001\n\tErrorCo" +
-      "de\022\021\n\rUNKNOWN_ERROR\020\000\022\013\n\007WARNING\020\001\022\035\n\031CA" +
-      "LLABLE_WITHOUT_SCHEDULE\020\002\022\034\n\030NO_CALL_AFT" +
-      "ER_SETTLEMENT\020\003\022\017\n\013STALE_PRICE\020\004\022\014\n\010NO_P" +
-      "RICE\020\005\022\r\n\tZERO_COST\020\006\022\027\n\023UNSUPPORTED_IN_" +
-      "VIEW\020\007\022\017\n\013TIPS_NO_CPI\020\010b\006proto3"
+      "\0229\n\007measure\030\004 \001(\0162(.fintekkers.models.po" +
+      "sition.MeasureProtoJ\004\010\003\020\004R\020position_warn" +
+      "ing*\300\001\n\tErrorCode\022\021\n\rUNKNOWN_ERROR\020\000\022\013\n\007" +
+      "WARNING\020\001\022\035\n\031CALLABLE_WITHOUT_SCHEDULE\020\002" +
+      "\022\034\n\030NO_CALL_AFTER_SETTLEMENT\020\003\022\017\n\013STALE_" +
+      "PRICE\020\004\022\014\n\010NO_PRICE\020\005\022\r\n\tZERO_COST\020\006\022\027\n\023" +
+      "UNSUPPORTED_IN_VIEW\020\007\022\017\n\013TIPS_NO_CPI\020\010b\006" +
+      "proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -3299,13 +2500,7 @@ public final class Error {
     internal_static_fintekkers_requests_util_errors_WarningProto_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_fintekkers_requests_util_errors_WarningProto_descriptor,
-        new java.lang.String[] { "Code", "Detail", "PositionWarning", });
-    internal_static_fintekkers_requests_util_errors_PositionWarningProto_descriptor =
-      getDescriptor().getMessageTypes().get(2);
-    internal_static_fintekkers_requests_util_errors_PositionWarningProto_fieldAccessorTable = new
-      com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
-        internal_static_fintekkers_requests_util_errors_PositionWarningProto_descriptor,
-        new java.lang.String[] { "PositionIndex", "Measure", });
+        new java.lang.String[] { "Code", "Detail", "Measure", });
     fintekkers.models.position.MeasureProtos.getDescriptor();
     fintekkers.requests.util.errors.MessageOuterClass.getDescriptor();
     fintekkers.requests.util.errors.FieldViolation.getDescriptor();
