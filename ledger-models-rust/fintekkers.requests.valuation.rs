@@ -740,6 +740,12 @@ pub struct ReferenceRateFixingProto {
 /// missing history, factor, speed, term or price fails with INVALID_ARGUMENT
 /// naming the field; nothing falls back to bullet pricing.
 ///
+/// The PSA speed override and the model yield (LM-597) are these fields:
+/// prepayment (11) with convention PSA and source USER, and model_yield (15).
+/// LM-597 adds no MbsInput field. The PSA speed valuation ran at comes back as
+/// ValuationResponseProto.psa_speed_used (90), a percent (150 = 150% PSA).
+/// See docs/adr/mbs_prepayment_inputs.md.
+///
 /// G8 (valuation-service known gap 8, tracked as VS-71): MORTGAGE_BACKED is
 /// valued as a bullet fixed-rate bond (no amortisation or prepayment), because
 /// it descends from BOND. The mbs input type gives MBS its own route, but it still
@@ -786,6 +792,10 @@ pub struct MbsInput {
     /// The prepayment speed valuation projects the pool at (PREPAYMENT_ASSUMPTION).
     /// Required. Overrides mbs_extension.psa_speed (9) for valuation; field 9
     /// keeps its meaning. An UNKNOWN convention or an unset speed is invalid.
+    /// PSA speed override (LM-597): convention PSA, source USER. A PSA speed is
+    /// a percent of the PSA benchmark: 150 = 150% PSA, not 1.5. The PSA speed
+    /// valuation ran at comes back as ValuationResponseProto.psa_speed_used,
+    /// and WAL at it as the WEIGHTED_AVERAGE_LIFE measure (LM-595), in years.
     #[prost(message, optional, tag = "11")]
     pub prepayment: ::core::option::Option<PrepaymentAssumptionProto>,
     /// Pass-through coupon paid to investors, as a PERCENTAGE like coupon_rate:
@@ -1357,4 +1367,24 @@ pub struct ValuationResponseProto {
     /// Join entries to lots through the request echoed in valuation_request.
     #[prost(message, repeated, tag = "80")]
     pub lot_cost_basis: ::prost::alloc::vec::Vec<LotCostBasisProto>,
+    /// PSA prepayment speed the MBS model ran at (LM-597), in percent of the
+    /// PSA benchmark: 150 = 150% PSA. A percent, not a decimal fraction and not
+    /// a multiplier. Clients label the model price with it.
+    /// Equals MbsInput.prepayment.speed (11) when its convention is PSA, whether
+    /// the source is USER (an override) or DERIVED. Never read from
+    /// mbs_extension.psa_speed and never a default speed.
+    /// Set whenever the MBS model runs, including when the price comes from
+    /// clean_price rather than model_yield: the model price and every model
+    /// measure in measure_results (e.g. WEIGHTED_AVERAGE_LIFE, LM-595, in years)
+    /// are at this speed.
+    /// Unset when the prepayment convention is CPR (no PSA speed ran; the
+    /// request's CPR labels the price). Unset when no model price was produced:
+    /// a missing history, factor, speed, term or price is INVALID_ARGUMENT, never
+    /// a default or bullet pricing. Unset while MBS is on the bond engine (G8,
+    /// VS-71). Always unset for products other than MBS.
+    /// See docs/adr/mbs_prepayment_inputs.md.
+    #[prost(message, optional, tag = "90")]
+    pub psa_speed_used: ::core::option::Option<
+        super::super::models::util::DecimalValueProto,
+    >,
 }

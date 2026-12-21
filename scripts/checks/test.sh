@@ -185,6 +185,16 @@ echo "== MBS lot and cost-basis comments (LM-596)"
 scripts/checks/lm596-proto-comments.sh
 scripts/checks/lm596-proto-comments.test.sh
 
+echo "== MBS speed used comments (LM-597)"
+# psa_speed_used is a percent (150 = 150% PSA), equals MbsInput.prepayment's
+# PSA speed and never mbs_extension.psa_speed or a default, is set whenever
+# the model runs and unset for CPR, with no model price and for non-MBS
+# products, names WEIGHTED_AVERAGE_LIFE in years; MbsInput.prepayment names
+# the override; MbsExtensionProto.wac is the merge base's; the ADR covers the
+# units and the reuse of LM-590's prepayment (11) and model_yield (15).
+scripts/checks/lm597-proto-comments.sh
+scripts/checks/lm597-proto-comments.test.sh
+
 echo "== rust"
 (
   cd ledger-models-rust

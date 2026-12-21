@@ -825,6 +825,18 @@ def lm592(key: str, old, new, head: dict) -> bool:
     return old is None and key in LM592 and new == LM592[key]
 
 
+LM597_SPEC = json.loads((REPO / "test-fixtures/field-changes/lm-597.json").read_text())
+LM597 = {f"field {f['message']} = {f['number']}": f"{f['type']} {f['name']}" for f in LM597_SPEC["added"]}
+
+
+def lm597(key: str, old, new, head: dict) -> bool:
+    """LM-597: ValuationResponseProto psa_speed_used = 90 (DecimalValueProto)
+    added. That addition only; MbsInput is not touched (the speed override and
+    model yield are LM-590's prepayment = 11 and model_yield = 15), and every
+    existing field keeps its number, name and type."""
+    return old is None and key in LM597 and new == LM597[key]
+
+
 PRICE_USED_SPEC = json.loads((REPO / "test-fixtures/removed-fields/price-used.json").read_text())
 PRICE_USED_REMOVED = {f"field {f['message']} = {f['number']}": f for f in PRICE_USED_SPEC["removed_reserved"]}
 PRICE_USED_RESERVED = ({f"reserved {f['message']} = {f['number']}" for f in PRICE_USED_SPEC["removed_reserved"]}
@@ -854,7 +866,7 @@ def price_used_removal(key: str, old, new, head: dict) -> bool:
 ALLOWED = [lm318, lm332, lm343, lm348, lm349, lm344, lm365, lm367, lm364, lm382, lm389, lm395, lm408, lm412, lm411,
            lm433, lm465, lm477, lm484, lm491, lm498, lm508, lm509, lm514,
            lm522, lm529, lm531, lm532, lm536, lm540, lm520, lm551, lm574, lm585, lm584,
-           lm588, lm591, lm587, lm590, lm571, lm592, price_used_removal]
+           lm588, lm591, lm587, lm590, lm571, lm592, lm597, price_used_removal]
 
 
 def main() -> int:

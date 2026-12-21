@@ -38,7 +38,7 @@ class LotCostBasisProto(_message.Message):
     def __init__(self, lot_index: _Optional[int] = ..., adjusted_cost_basis: _Optional[_Union[_decimal_value_pb2.DecimalValueProto, _Mapping]] = ..., unadjusted_cost_basis: _Optional[_Union[_decimal_value_pb2.DecimalValueProto, _Mapping]] = ...) -> None: ...
 
 class ValuationResponseProto(_message.Message):
-    __slots__ = ("object_type", "version", "valuation_request", "measure_results", "summary", "cashflows", "settlement_date", "measure_asof_date", "call_yields", "yield_to_worst_date", "lot_cost_basis")
+    __slots__ = ("object_type", "version", "valuation_request", "measure_results", "summary", "cashflows", "settlement_date", "measure_asof_date", "call_yields", "yield_to_worst_date", "lot_cost_basis", "psa_speed_used")
     OBJECT_TYPE_FIELD_NUMBER: _ClassVar[int]
     VERSION_FIELD_NUMBER: _ClassVar[int]
     VALUATION_REQUEST_FIELD_NUMBER: _ClassVar[int]
@@ -50,6 +50,7 @@ class ValuationResponseProto(_message.Message):
     CALL_YIELDS_FIELD_NUMBER: _ClassVar[int]
     YIELD_TO_WORST_DATE_FIELD_NUMBER: _ClassVar[int]
     LOT_COST_BASIS_FIELD_NUMBER: _ClassVar[int]
+    PSA_SPEED_USED_FIELD_NUMBER: _ClassVar[int]
     object_type: _object_type_pb2.ObjectTypeProto
     version: _version_pb2.VersionProto
     valuation_request: _valuation_request_pb2.ValuationRequestProto
@@ -61,4 +62,5 @@ class ValuationResponseProto(_message.Message):
     call_yields: _containers.RepeatedCompositeFieldContainer[CallYieldProto]
     yield_to_worst_date: _local_date_pb2.LocalDateProto
     lot_cost_basis: _containers.RepeatedCompositeFieldContainer[LotCostBasisProto]
-    def __init__(self, object_type: _Optional[_Union[_object_type_pb2.ObjectTypeProto, str]] = ..., version: _Optional[_Union[_version_pb2.VersionProto, _Mapping]] = ..., valuation_request: _Optional[_Union[_valuation_request_pb2.ValuationRequestProto, _Mapping]] = ..., measure_results: _Optional[_Iterable[_Union[_position_util_pb2.MeasureMapEntry, _Mapping]]] = ..., summary: _Optional[_Union[_summary_pb2.SummaryProto, _Mapping]] = ..., cashflows: _Optional[_Iterable[_Union[_cashflow_pb2.CashflowProto, _Mapping]]] = ..., settlement_date: _Optional[_Union[_local_date_pb2.LocalDateProto, _Mapping]] = ..., measure_asof_date: _Optional[_Union[_local_date_pb2.LocalDateProto, _Mapping]] = ..., call_yields: _Optional[_Iterable[_Union[CallYieldProto, _Mapping]]] = ..., yield_to_worst_date: _Optional[_Union[_local_date_pb2.LocalDateProto, _Mapping]] = ..., lot_cost_basis: _Optional[_Iterable[_Union[LotCostBasisProto, _Mapping]]] = ...) -> None: ...
+    psa_speed_used: _decimal_value_pb2.DecimalValueProto
+    def __init__(self, object_type: _Optional[_Union[_object_type_pb2.ObjectTypeProto, str]] = ..., version: _Optional[_Union[_version_pb2.VersionProto, _Mapping]] = ..., valuation_request: _Optional[_Union[_valuation_request_pb2.ValuationRequestProto, _Mapping]] = ..., measure_results: _Optional[_Iterable[_Union[_position_util_pb2.MeasureMapEntry, _Mapping]]] = ..., summary: _Optional[_Union[_summary_pb2.SummaryProto, _Mapping]] = ..., cashflows: _Optional[_Iterable[_Union[_cashflow_pb2.CashflowProto, _Mapping]]] = ..., settlement_date: _Optional[_Union[_local_date_pb2.LocalDateProto, _Mapping]] = ..., measure_asof_date: _Optional[_Union[_local_date_pb2.LocalDateProto, _Mapping]] = ..., call_yields: _Optional[_Iterable[_Union[CallYieldProto, _Mapping]]] = ..., yield_to_worst_date: _Optional[_Union[_local_date_pb2.LocalDateProto, _Mapping]] = ..., lot_cost_basis: _Optional[_Iterable[_Union[LotCostBasisProto, _Mapping]]] = ..., psa_speed_used: _Optional[_Union[_decimal_value_pb2.DecimalValueProto, _Mapping]] = ...) -> None: ...

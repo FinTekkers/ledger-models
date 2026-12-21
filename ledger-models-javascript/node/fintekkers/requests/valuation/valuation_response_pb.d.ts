@@ -135,6 +135,11 @@ export class ValuationResponseProto extends jspb.Message {
     setLotCostBasisList(value: Array<LotCostBasisProto>): ValuationResponseProto;
     addLotCostBasis(value?: LotCostBasisProto, index?: number): LotCostBasisProto;
 
+    hasPsaSpeedUsed(): boolean;
+    clearPsaSpeedUsed(): void;
+    getPsaSpeedUsed(): fintekkers_models_util_decimal_value_pb.DecimalValueProto | undefined;
+    setPsaSpeedUsed(value?: fintekkers_models_util_decimal_value_pb.DecimalValueProto): ValuationResponseProto;
+
     serializeBinary(): Uint8Array;
     toObject(includeInstance?: boolean): ValuationResponseProto.AsObject;
     static toObject(includeInstance: boolean, msg: ValuationResponseProto): ValuationResponseProto.AsObject;
@@ -158,5 +163,6 @@ export namespace ValuationResponseProto {
         callYieldsList: Array<CallYieldProto.AsObject>,
         yieldToWorstDate?: fintekkers_models_util_local_date_pb.LocalDateProto.AsObject,
         lotCostBasisList: Array<LotCostBasisProto.AsObject>,
+        psaSpeedUsed?: fintekkers_models_util_decimal_value_pb.DecimalValueProto.AsObject,
     }
 }

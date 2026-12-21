@@ -108,8 +108,8 @@ def test_new_request_and_response_numbers_were_unused():
     # (test_lm522_yield_convention.py).
     assert set(ValuationRequestProto.DESCRIPTOR.fields_by_number) == {1, 2, 10, 21, 23, 30, 70, 80}
     # LM-551 adds call_yields = 70 and yield_to_worst_date = 71.
-    # LM-574 adds lot_cost_basis = 80.
-    assert set(ValuationResponseProto.DESCRIPTOR.fields_by_number) == {1, 2, 20, 30, 40, 50, 60, 61, 70, 71, 80}
+    # LM-574 adds lot_cost_basis = 80. LM-597 adds psa_speed_used = 90.
+    assert set(ValuationResponseProto.DESCRIPTOR.fields_by_number) == {1, 2, 20, 30, 40, 50, 60, 61, 70, 71, 80, 90}
 
 
 def test_settlement_convention_has_explicit_presence():

@@ -673,7 +673,8 @@ proto.fintekkers.requests.valuation.ValuationResponseProto.toObject = function(i
     proto.fintekkers.requests.valuation.CallYieldProto.toObject, includeInstance),
     yieldToWorstDate: (f = msg.getYieldToWorstDate()) && fintekkers_models_util_local_date_pb.LocalDateProto.toObject(includeInstance, f),
     lotCostBasisList: jspb.Message.toObjectList(msg.getLotCostBasisList(),
-    proto.fintekkers.requests.valuation.LotCostBasisProto.toObject, includeInstance)
+    proto.fintekkers.requests.valuation.LotCostBasisProto.toObject, includeInstance),
+    psaSpeedUsed: (f = msg.getPsaSpeedUsed()) && fintekkers_models_util_decimal_value_pb.DecimalValueProto.toObject(includeInstance, f)
   };
 
   if (includeInstance) {
@@ -763,6 +764,11 @@ proto.fintekkers.requests.valuation.ValuationResponseProto.deserializeBinaryFrom
       var value = new proto.fintekkers.requests.valuation.LotCostBasisProto;
       reader.readMessage(value,proto.fintekkers.requests.valuation.LotCostBasisProto.deserializeBinaryFromReader);
       msg.addLotCostBasis(value);
+      break;
+    case 90:
+      var value = new fintekkers_models_util_decimal_value_pb.DecimalValueProto;
+      reader.readMessage(value,fintekkers_models_util_decimal_value_pb.DecimalValueProto.deserializeBinaryFromReader);
+      msg.setPsaSpeedUsed(value);
       break;
     default:
       reader.skipField();
@@ -878,6 +884,14 @@ proto.fintekkers.requests.valuation.ValuationResponseProto.serializeBinaryToWrit
       80,
       f,
       proto.fintekkers.requests.valuation.LotCostBasisProto.serializeBinaryToWriter
+    );
+  }
+  f = message.getPsaSpeedUsed();
+  if (f != null) {
+    writer.writeMessage(
+      90,
+      f,
+      fintekkers_models_util_decimal_value_pb.DecimalValueProto.serializeBinaryToWriter
     );
   }
 };
@@ -1272,6 +1286,43 @@ proto.fintekkers.requests.valuation.ValuationResponseProto.prototype.addLotCostB
  */
 proto.fintekkers.requests.valuation.ValuationResponseProto.prototype.clearLotCostBasisList = function() {
   return this.setLotCostBasisList([]);
+};
+
+
+/**
+ * optional fintekkers.models.util.DecimalValueProto psa_speed_used = 90;
+ * @return {?proto.fintekkers.models.util.DecimalValueProto}
+ */
+proto.fintekkers.requests.valuation.ValuationResponseProto.prototype.getPsaSpeedUsed = function() {
+  return /** @type{?proto.fintekkers.models.util.DecimalValueProto} */ (
+    jspb.Message.getWrapperField(this, fintekkers_models_util_decimal_value_pb.DecimalValueProto, 90));
+};
+
+
+/**
+ * @param {?proto.fintekkers.models.util.DecimalValueProto|undefined} value
+ * @return {!proto.fintekkers.requests.valuation.ValuationResponseProto} returns this
+*/
+proto.fintekkers.requests.valuation.ValuationResponseProto.prototype.setPsaSpeedUsed = function(value) {
+  return jspb.Message.setWrapperField(this, 90, value);
+};
+
+
+/**
+ * Clears the message field making it undefined.
+ * @return {!proto.fintekkers.requests.valuation.ValuationResponseProto} returns this
+ */
+proto.fintekkers.requests.valuation.ValuationResponseProto.prototype.clearPsaSpeedUsed = function() {
+  return this.setPsaSpeedUsed(undefined);
+};
+
+
+/**
+ * Returns whether this field is set.
+ * @return {boolean}
+ */
+proto.fintekkers.requests.valuation.ValuationResponseProto.prototype.hasPsaSpeedUsed = function() {
+  return jspb.Message.getField(this, 90) != null;
 };
 
 
