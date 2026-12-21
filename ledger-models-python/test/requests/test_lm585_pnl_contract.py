@@ -1,21 +1,16 @@
-"""LM-585: WarningProto.position_warning, with each P&L ErrorCode, and
-PositionProto.price_used round-trip equal through the wire (metrics 2 and 3).
-Unset reads back unset: a warning with only a code has no position_warning,
-and a position with no price has no price_used. A position_warning of all
-zero values (position 0, UNKNOWN_MEASURE) still reads back as set, and so
-does a price_used with only some fields set.
+"""LM-585: WarningProto.position_warning, with each P&L ErrorCode, round-trips
+equal through the wire (metric 2). Unset reads back unset: a warning with only
+a code has no position_warning. A position_warning of all zero values
+(position 0, UNKNOWN_MEASURE) still reads back as set. (PositionProto.price_used
+was removed on 21 Dec; test_price_used_removed.py covers that.)
 
 Measures and codes are named, never numbered.
 """
-from decimal import Decimal
 
 import pytest
 
-from fintekkers.models.position import measure_pb2, position_pb2
-from fintekkers.models.price import price_source_pb2
-from fintekkers.models.util import local_date_pb2
+from fintekkers.models.position import measure_pb2
 from fintekkers.requests.util.errors import error_pb2
-from fintekkers.wrappers.models.util.decimal import encode_decimal
 
 ErrorCode = error_pb2.ErrorCode
 CODES = ["STALE_PRICE", "NO_PRICE", "ZERO_COST", "UNSUPPORTED_IN_VIEW", "TIPS_NO_CPI"]
@@ -64,45 +59,3 @@ def test_warning_with_only_a_code_has_no_position_warning():
     back = _roundtrip(error_pb2.WarningProto(code=ErrorCode.STALE_PRICE))
     assert back.code == ErrorCode.STALE_PRICE
     assert not back.HasField("position_warning")
-
-
-def _price_used(**fields) -> position_pb2.PriceUsedProto:
-    return position_pb2.PriceUsedProto(**fields)
-
-
-def test_price_used_roundtrips_equal():
-    position = position_pb2.PositionProto(price_used=_price_used(
-        price=encode_decimal(Decimal("81.375")),
-        business_date=local_date_pb2.LocalDateProto(year=2026, month=12, day=18),
-        source=price_source_pb2.PriceSourceProto.EVALUATED,
-    ))
-    back = _roundtrip(position)
-    assert back == position
-    assert back.HasField("price_used")
-    assert back.price_used.business_date == local_date_pb2.LocalDateProto(year=2026, month=12, day=18)
-    assert back.price_used.source == price_source_pb2.PriceSourceProto.EVALUATED
-    assert back.price_used.price == encode_decimal(Decimal("81.375"))
-
-
-def test_price_used_unset_reads_back_unset():
-    back = _roundtrip(position_pb2.PositionProto(position_type=position_pb2.PositionTypeProto.TRANSACTION))
-    assert not back.HasField("price_used")
-
-
-def test_price_used_with_only_business_date_roundtrips():
-    # R5: partial content, and source at its zero value.
-    position = position_pb2.PositionProto(price_used=_price_used(
-        business_date=local_date_pb2.LocalDateProto(year=2026, month=12, day=17)))
-    back = _roundtrip(position)
-    assert back == position
-    assert back.HasField("price_used")
-    assert not back.price_used.HasField("price")
-    assert back.price_used.source == price_source_pb2.PriceSourceProto.UNKNOWN_PRICE_SOURCE
-
-
-def test_empty_price_used_still_reads_as_set():
-    position = position_pb2.PositionProto(price_used=_price_used(
-        source=price_source_pb2.PriceSourceProto.UNKNOWN_PRICE_SOURCE))
-    back = _roundtrip(position)
-    assert back == position
-    assert back.HasField("price_used")

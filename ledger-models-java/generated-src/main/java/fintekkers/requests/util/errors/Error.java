@@ -65,10 +65,10 @@ public final class Error {
      * (QueryPositionResponseProto.errors_or_warnings.warnings). Each such
      * WarningProto sets position_warning: the position and the measure it is
      * about, one warning per position and measure. See docs/adr/pnl_contract.md.
-     * On WarningProto (LM-585), position responses: the price used
-     * (PositionProto.price_used) is for a business date before the valuation
-     * date. The values are kept, not absent: the P&amp;L measures are computed at
-     * that price and price_used says which.
+     * On WarningProto (LM-585), position responses: the price used is for a
+     * date before the valuation date (the PRICE field's as_of is before the
+     * position's AS_OF field). The values are kept, not absent: the P&amp;L
+     * measures are computed at that price.
      * </pre>
      *
      * <code>STALE_PRICE = 4;</code>
@@ -78,7 +78,7 @@ public final class Error {
      * <pre>
      * On WarningProto (LM-585), position responses: no price was found. The
      * market-value-based measures (PROFIT_LOSS, PROFIT_LOSS_PERCENT) are
-     * absent, never 0, and price_used is unset.
+     * absent, never 0, and the position has no PRICE field.
      * </pre>
      *
      * <code>NO_PRICE = 5;</code>
@@ -156,10 +156,10 @@ public final class Error {
      * (QueryPositionResponseProto.errors_or_warnings.warnings). Each such
      * WarningProto sets position_warning: the position and the measure it is
      * about, one warning per position and measure. See docs/adr/pnl_contract.md.
-     * On WarningProto (LM-585), position responses: the price used
-     * (PositionProto.price_used) is for a business date before the valuation
-     * date. The values are kept, not absent: the P&amp;L measures are computed at
-     * that price and price_used says which.
+     * On WarningProto (LM-585), position responses: the price used is for a
+     * date before the valuation date (the PRICE field's as_of is before the
+     * position's AS_OF field). The values are kept, not absent: the P&amp;L
+     * measures are computed at that price.
      * </pre>
      *
      * <code>STALE_PRICE = 4;</code>
@@ -169,7 +169,7 @@ public final class Error {
      * <pre>
      * On WarningProto (LM-585), position responses: no price was found. The
      * market-value-based measures (PROFIT_LOSS, PROFIT_LOSS_PERCENT) are
-     * absent, never 0, and price_used is unset.
+     * absent, never 0, and the position has no PRICE field.
      * </pre>
      *
      * <code>NO_PRICE = 5;</code>

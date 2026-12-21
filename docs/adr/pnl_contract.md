@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (LM-585; Plan LM-358, Option A). Additive only:
+Accepted (LM-585; Plan LM-358, Option A), amended 21 Dec 2026: `price_used` removed (see "Amendment" below). As first merged, additive only:
 
 - `MeasureProto.REALIZED_PROFIT_LOSS`, at the next free number when LM-585 merges (35 today; 31 is reserved and 32 is `TAX_PROFIT_LOSS`).
 - New message `PriceUsedProto` and `PositionProto.price_used = 23`.
@@ -32,6 +32,10 @@ The `measure.proto`, `position.proto` and `error.proto` comments are the spec. I
 ### `UNADJUSTED_COST_BASIS` per view
 
 In the `TAX_LOT` view it is the lot's clean price (`TaxLotProto.price`). In the `TRANSACTION` view it is the quantity-weighted average over the open lots (LM-572's rule, including its +100/−100 case). Units are per product: % of par for bonds, dollar price for equities. The comment keeps one units line.
+
+### Amendment, 21 Dec 2026: no `price_used`
+
+Owner ruling (recorded in Plan LS-131): `PriceUsedProto` and `PositionProto.price_used = 23` are removed before anything wrote them, and tag 23 and the name `price_used` are reserved. They duplicated the price model. The price behind a position's measures is the `FieldProto.PRICE` entry in `PositionProto.fields` (a `PriceProto`: `price`, `price_source`, `as_of`, and `bid`/`ask` when those were used), the way tax lots carry `Field.PRICE`; the position's valuation date is its `FieldProto.AS_OF` field. Both are returned only when the query asks for them in `QueryPositionRequestProto.fields`. `STALE_PRICE` means the `PRICE` field's `as_of` date is before the position's `AS_OF` date; `NO_PRICE` means there is no price, and the position has no `PRICE` field. `wire-diff.py` rule `price_used_removal` allows exactly this removal (`test-fixtures/removed-fields/price-used.json`). The section below is LM-585's original text, kept for the record.
 
 ### `PositionProto.price_used`
 

@@ -825,10 +825,36 @@ def lm592(key: str, old, new, head: dict) -> bool:
     return old is None and key in LM592 and new == LM592[key]
 
 
+PRICE_USED_SPEC = json.loads((REPO / "test-fixtures/removed-fields/price-used.json").read_text())
+PRICE_USED_REMOVED = {f"field {f['message']} = {f['number']}": f for f in PRICE_USED_SPEC["removed_reserved"]}
+PRICE_USED_RESERVED = ({f"reserved {f['message']} = {f['number']}" for f in PRICE_USED_SPEC["removed_reserved"]}
+                       | {f"reserved-name {f['message']} {f['name']}" for f in PRICE_USED_SPEC["removed_reserved"]})
+PRICE_USED_GONE = {
+    **{f"message {m}": "message" for m in PRICE_USED_SPEC["removed_messages"]},
+    **{f"field {f['message']} = {f['number']}": f"{f['type']} {f['name']}" for f in PRICE_USED_SPEC["removed_fields"]},
+}
+
+
+def price_used_removal(key: str, old, new, head: dict) -> bool:
+    """Owner ruling, 21 Dec 2026 (LS-131): LM-585's PositionProto.price_used =
+    23 removed only when head reserves both tag 23 and the name price_used,
+    and message PriceUsedProto (price = 1, business_date = 2, source = 3)
+    removed; those two reservations are the only additions. Every other field
+    and value keeps its number, name and type."""
+    if key in PRICE_USED_REMOVED:
+        f = PRICE_USED_REMOVED[key]
+        return (old == f"{f['type']} {f['name']}" and new is None
+                and head.get(f"reserved {f['message']} = {f['number']}") == "reserved"
+                and head.get(f"reserved-name {f['message']} {f['name']}") == "reserved")
+    if key in PRICE_USED_RESERVED:
+        return old is None and new == "reserved"
+    return new is None and key in PRICE_USED_GONE and old == PRICE_USED_GONE[key]
+
+
 ALLOWED = [lm318, lm332, lm343, lm348, lm349, lm344, lm365, lm367, lm364, lm382, lm389, lm395, lm408, lm412, lm411,
            lm433, lm465, lm477, lm484, lm491, lm498, lm508, lm509, lm514,
            lm522, lm529, lm531, lm532, lm536, lm540, lm520, lm551, lm574, lm585, lm584,
-           lm588, lm591, lm587, lm590, lm571, lm592]
+           lm588, lm591, lm587, lm590, lm571, lm592, price_used_removal]
 
 
 def main() -> int:

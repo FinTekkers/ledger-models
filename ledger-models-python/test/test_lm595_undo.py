@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 
 import lm595_undo
+import price_used_undo
 import lm596_undo
 import pnl_computed_by_undo
 import pytest
@@ -65,7 +66,8 @@ def test_bond_text_is_kept_and_mbs_appended(name):
 
 @pytest.mark.parametrize("path", CATALOGS, ids=CATALOG_IDS)
 def test_undo_gives_main_catalog(path):
-    shipped = json.loads(path.read_text())
+    # The catalog as LM-595 left it: the later 21 Dec price_used wording undone.
+    shipped = price_used_undo.undo_catalog(json.loads(path.read_text()))
     undone = lm595_undo.undo_catalog(shipped)
     assert _sha(_canonical(undone)) == BEFORE["main_catalog_canonical_sha256"]
     assert lm595_undo.undo_catalog(undone) == undone
