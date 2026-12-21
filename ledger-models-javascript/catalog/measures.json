@@ -350,7 +350,7 @@
       "model_assumptions": [
         "Rule (LM-519): PROFIT_LOSS = full market value − full cost. Full cost includes the accrued interest paid at purchase. Coupon income is booked as child cash (LM-493 decision 5) and is never part of PROFIT_LOSS.",
         "Views (LM-621): TAX_LOT view: the lot's full cost, ProfitLoss = the lot's full market value − the lot's full cost; TRANSACTION view: Σ full cost of the open lots, ProfitLoss = the position's full market value − Σ full cost of its open lots, and that sum equals the average full cost (weighted by open quantity) × the open quantity, so the TRANSACTION value is the sum of its TAX_LOT values. Zero open quantity (a fully closed position, TRANSACTION view): 0, a computed value (no market value, no open cost), not absent; the no-lots absent case does not apply to it, and its realised P&L is REALIZED_PROFIT_LOSS",
-        "Calculator (LM-621): one definition, computed by ledger-service. valuation-service's calculation is deprecated: it stays, and computed_by stays valuation-service, until LM-622 moves it (see deprecated). When the value cannot be computed the measure is absent with a typed warning, never 0 or a dummy value",
+        "Calculator (LM-621, LM-622): one definition, computed by ledger-service. valuation-service's calculation is retired (LM-622): it is no longer an implementer. When the value cannot be computed the measure is absent with a typed warning, never 0 or a dummy value",
         "Equity and Cash: they have no accrued interest, so MarketValue and the UnadjustedCostBasis cost are both full. The measure is absent, never 0, when MarketValue, UnadjustedCostBasis or DirectedQuantity is unavailable",
         "Bond and FRN (LM-519): cost_basis is BondInput.cost_basis or FrnInput.cost_basis; price_i is the lot's clean purchase price per 100 face (TaxLotProto.price); face_i is the open lot's remaining quantity (TaxLotProto.open_quantity); AccruedInterest(S_i, face_i) is the accrued interest paid at purchase: ACCRUED_INTEREST for face_i settling on S_i, on the bond's day count (BondDetails.day_count, else its hierarchy default); FRN: from the FrnInput.fixings for the lot's accrual period. UnadjustedCostBasis is not used: it is a clean price, and a clean cost against the full market value would put accrued interest into P&L",
         "TIPS (LM-405, LM-519): nominal, with both sides index-adjusted; MarketSide equals MARKET_VALUE for TIPS; price_i is the lot's real purchase price per 100 face (TaxLotProto.price); face_i is the open lot's remaining quantity (TaxLotProto.open_quantity), in original (unadjusted) face units; AccruedInterest(S_i, face_i) is the inflation-adjusted accrued interest paid at purchase: the real accrued on ACT/ACT ICMA for face_i at S_i, scaled by IndexRatio(S_i); it reuses the lot's L-3 and L-2 CPI-U months, so it adds no absent case; accrued interest is included on both sides",
@@ -362,8 +362,7 @@
         "Warnings (LM-585), on position responses: unrealised P&L. NO_PRICE makes the measure absent; STALE_PRICE keeps the value, computed at the price in the position's PRICE field. STALE_PRICE's business-day threshold by product (LM-621) is in ErrorCode.STALE_PRICE: more than 3 business days for STOCK, more than 5 for GOV_BOND and CREDIT_BOND (bond, TIPS, TREASURY_FRN), never for CASH_INSTRUMENT. FRN_NO_FIXING and TIPS_NO_CPI make the measure absent. Each warning is a WarningProto in the position's warnings, with measure set to this measure"
       ],
       "implemented": true,
-      "computed_by": "valuation-service",
-      "deprecated": {"replaced_by": "ledger-service", "until": "LM-622"},
+      "computed_by": "ledger-service",
       "depends_on": ["MARKET_VALUE", "UNADJUSTED_COST_BASIS", "DIRECTED_QUANTITY", "INDEX_RATIO", "TAX_LOTS", "ACCRUED_INTEREST"]
     },
     {
@@ -378,7 +377,7 @@
       "model_assumptions": [
         "Rule (LM-519): PROFIT_LOSS = full market value − full cost. Full cost includes the accrued interest paid at purchase. Coupon income is booked as child cash (LM-493 decision 5) and is never part of PROFIT_LOSS. The denominator is that full cost.",
         "Views (LM-621): supported in both views, with PROFIT_LOSS's full cost by view as the denominator: TAX_LOT view: ProfitLoss / the lot's full cost; TRANSACTION view: ProfitLoss / Σ full cost of the open lots (equal to the average full cost, weighted by open quantity, × the open quantity). Zero open quantity (a fully closed position): the cost is zero, so the measure is absent with ZERO_COST",
-        "Calculator (LM-621): one definition, computed by ledger-service. valuation-service's calculation is deprecated: it stays, and computed_by stays valuation-service, until LM-622 moves it (see deprecated). When the value cannot be computed the measure is absent with a typed warning, never 0 or a dummy value",
+        "Calculator (LM-621, LM-622): one definition, computed by ledger-service. valuation-service's calculation is retired (LM-622): it is no longer an implementer. When the value cannot be computed the measure is absent with a typed warning, never 0 or a dummy value",
         "Equity and Cash: the measure is absent, never 0, when MarketValue, UnadjustedCostBasis or DirectedQuantity is unavailable",
         "Bond and TIPS (LM-519): ProfitLoss and CostSide are PROFIT_LOSS (Bond, FRN and TIPS): full market value − full cost, where CostSide includes the accrued interest paid at purchase. For TIPS both are nominal, with the market side at INDEX_RATIO for the valuation date and each open lot's real price and accrued at the index ratio for its settlement date (TaxLotProto.open_date plus the product's settlement lag); accrued interest is included on both sides. TREASURY_FRN is not in applies_to (LM-427)",
         "Absent (Bond and TIPS): the measure is absent, never 0, never the clean-cost fallback and, for TIPS, never the real-price fallback (the UnadjustedCostBasis formula), when there are no lots (cost_basis unset or its lots empty), when a lot has no open_date, or for TIPS when a needed CPI-U month is missing (see PROFIT_LOSS)",
@@ -387,8 +386,7 @@
         "Warnings (LM-585), on position responses: NO_PRICE and ZERO_COST (the cost is zero) make the measure absent; STALE_PRICE keeps the value, computed at the price in the position's PRICE field. STALE_PRICE's business-day threshold by product (LM-621) is in ErrorCode.STALE_PRICE: more than 3 business days for STOCK, more than 5 for GOV_BOND and CREDIT_BOND (bond, TIPS, TREASURY_FRN), never for CASH_INSTRUMENT. TIPS_NO_CPI makes the measure absent. Each warning is a WarningProto in the position's warnings, with measure set to this measure"
       ],
       "implemented": true,
-      "computed_by": "valuation-service",
-      "deprecated": {"replaced_by": "ledger-service", "until": "LM-622"},
+      "computed_by": "ledger-service",
       "depends_on": ["PROFIT_LOSS", "UNADJUSTED_COST_BASIS", "INDEX_RATIO", "TAX_LOTS", "ACCRUED_INTEREST"]
     },
     {
@@ -667,10 +665,9 @@
         "TIPS: includes the inflation accretion on the matched principal: each side is scaled by IndexRatio at its own settlement date (the lot's and the sale's)",
         "No sales: 0, a computed value, not absent",
         "Fully closed position (quantity 0): reported in the TRANSACTION view, never absent",
-        "TAX_LOT view: absent, with the warning UNSUPPORTED_IN_VIEW in the position's warnings, with measure set to this measure. Defined in the TRANSACTION view only",
-        "Not computed yet: ledger-service computes it in a later item"
+        "TAX_LOT view: absent, with the warning UNSUPPORTED_IN_VIEW in the position's warnings, with measure set to this measure. Defined in the TRANSACTION view only"
       ],
-      "implemented": false,
+      "implemented": true,
       "computed_by": "ledger-service",
       "depends_on": ["TAX_LOTS"]
     },

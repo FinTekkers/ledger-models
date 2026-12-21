@@ -292,27 +292,27 @@ test.each([
         expect([leaf, measureSupport(measure, product)]).toEqual([leaf, expected]);
     }
 });
-// ---------- LM-585: REALIZED_PROFIT_LOSS is specified, not yet implemented ----------
-// NOT_IMPLEMENTED on every leaf PROFIT_LOSS applies to (it ships implemented
-// false), NOT_APPLICABLE on every other leaf, a product_type error on every
-// non-leaf.
-test('REALIZED_PROFIT_LOSS is NOT_IMPLEMENTED where PROFIT_LOSS applies', () => {
+// ---------- LM-585, LM-622: REALIZED_PROFIT_LOSS, implemented by ledger-service ----------
+// SUPPORTED on every leaf PROFIT_LOSS applies to (LM-622: implemented,
+// computed by ledger-service), NOT_APPLICABLE on every other leaf, a
+// product_type error on every non-leaf.
+test('REALIZED_PROFIT_LOSS is SUPPORTED where PROFIT_LOSS applies', () => {
     const leafNames = leaves();
-    const notImplemented = [];
+    const supported = [];
     for (const [name, product] of ALL_PRODUCT_TYPES) {
         const actual = status(measure_pb_1.MeasureProto.REALIZED_PROFIT_LOSS, product);
         if (!leafNames.has(name)) {
             expect([name, actual]).toEqual([name, ['product_type']]);
         }
         else if (status(measure_pb_1.MeasureProto.PROFIT_LOSS, product) === MeasureSupport.SUPPORTED) {
-            expect([name, actual]).toEqual([name, MeasureSupport.NOT_IMPLEMENTED]);
-            notImplemented.push(name);
+            expect([name, actual]).toEqual([name, MeasureSupport.SUPPORTED]);
+            supported.push(name);
         }
         else {
             expect([name, actual]).toEqual([name, MeasureSupport.NOT_APPLICABLE]);
         }
     }
-    expect(notImplemented.length).toBeGreaterThan(0);
+    expect(supported.length).toBeGreaterThan(0);
 });
 // ---------- LM-584: Z_SPREAD (36), G_SPREAD (37) and CS01 (38) ----------
 const CREDIT_SPREADS = [['Z_SPREAD', 36], ['G_SPREAD', 37], ['CS01', 38]];

@@ -1,32 +1,30 @@
 {
   "item": "LM-434",
-  "note": "Written by hand, never generated: the measures valuation-service computes for each ProductInput input type, which ProductInputs.measuresForInputType must return in Java, Python, JS and Rust (any order, no duplicates). frn has no PROFIT_LOSS_PERCENT (owner ruling, 31 Oct: src/engine/frn.rs returns UNIMPLEMENTED for it). unknown_input_type has no input type and must raise UnmappedProductTypeError. LM-429: bond, tips and frn gain ADJUSTED_COST_BASIS (valuation-service VS-121, VS-122, VS-123; found by VS-150's catalog test). LM-434: tips gains INFLATION_COMPENSATION (valuation-service VS-155). LM-536: equity gains ADJUSTED_COST_BASIS because the catalog's applies_to now lists the STOCK leaves; the measure is specified (equal to UNADJUSTED_COST_BASIS) but awaits valuation-service, which may return UNIMPLEMENTED until the follow-ups ship (VS-186, VS-187, VS-188; ledger-service LS-245, LS-246). LM-543: bond, tips, frn and equity gain TAX_PROFIT_LOSS, implemented wherever ADJUSTED_COST_BASIS is (valuation-service VS-195). LM-551: bond gains YIELD_TO_WORST and YIELD_TO_NEXT_CALL, implemented for CREDIT_BOND (valuation-service VS-199). LM-585: every input type loses PROFIT_LOSS and PROFIT_LOSS_PERCENT, because the catalog now records them as computed_by ledger-service (LS-131); valuation-service leaves a measure in no input type's list to its engine, unchanged. LM-604: mbs keeps only MARKET_VALUE and YIELD_TO_MATURITY, the only measures the MBS cashflow engine computes (valuation-service VS-230's catalog test); the other 9 measures' applies_to no longer reaches MORTGAGE_BACKED, so measure_support answers NOT_APPLICABLE for them. LM-586: bond gains Z_SPREAD, G_SPREAD and CS01, implemented for CORP_BOND, MUNI_BOND and AGENCY (valuation-service VS-227, VS-228); mbs gains CONVEXITY, MODIFIED_DURATION, DV01 and WEIGHTED_AVERAGE_LIFE, implemented for MORTGAGE_BACKED (valuation-service VS-231). VS-232: mbs gains ADJUSTED_COST_BASIS, the MBS cost basis LM-596 specified, now in the catalog's applies_to for MORTGAGE_BACKED (valuation-service VS-232); TAX_PROFIT_LOSS does not follow it for MBS yet.",
+  "note": "Written by hand, never generated: the measures valuation-service computes for each ProductInput input type, which ProductInputs.measuresForInputType must return in Java, Python, JS and Rust (any order, no duplicates). frn has no PROFIT_LOSS_PERCENT (owner ruling, 31 Oct: src/engine/frn.rs returns UNIMPLEMENTED for it). unknown_input_type has no input type and must raise UnmappedProductTypeError. LM-429: bond, tips and frn gain ADJUSTED_COST_BASIS (valuation-service VS-121, VS-122, VS-123; found by VS-150's catalog test). LM-434: tips gains INFLATION_COMPENSATION (valuation-service VS-155). LM-536: equity gains ADJUSTED_COST_BASIS because the catalog's applies_to now lists the STOCK leaves; the measure is specified (equal to UNADJUSTED_COST_BASIS) but awaits valuation-service, which may return UNIMPLEMENTED until the follow-ups ship (VS-186, VS-187, VS-188; ledger-service LS-245, LS-246). LM-543: bond, tips, frn and equity gain TAX_PROFIT_LOSS, implemented wherever ADJUSTED_COST_BASIS is (valuation-service VS-195). LM-551: bond gains YIELD_TO_WORST and YIELD_TO_NEXT_CALL, implemented for CREDIT_BOND (valuation-service VS-199). LM-585: every input type loses PROFIT_LOSS and PROFIT_LOSS_PERCENT, because the catalog now records them as computed_by ledger-service (LS-131); valuation-service leaves a measure in no input type's list to its engine, unchanged. LM-604: mbs keeps only MARKET_VALUE and YIELD_TO_MATURITY, the only measures the MBS cashflow engine computes (valuation-service VS-230's catalog test); the other 9 measures' applies_to no longer reaches MORTGAGE_BACKED, so measure_support answers NOT_APPLICABLE for them. LM-586: bond gains Z_SPREAD, G_SPREAD and CS01, implemented for CORP_BOND, MUNI_BOND and AGENCY (valuation-service VS-227, VS-228); mbs gains CONVEXITY, MODIFIED_DURATION, DV01 and WEIGHTED_AVERAGE_LIFE, implemented for MORTGAGE_BACKED (valuation-service VS-231). VS-232: mbs gains ADJUSTED_COST_BASIS, the MBS cost basis LM-596 specified, now in the catalog's applies_to for MORTGAGE_BACKED (valuation-service VS-232); TAX_PROFIT_LOSS does not follow it for MBS yet. LM-622: bond, tips, frn, equity and cash lose PROFIT_LOSS and PROFIT_LOSS_PERCENT again, because the catalog records them as computed_by ledger-service once ledger-service computes P&L (LS-280, LS-281); valuation-service's P&L is retired.",
   "input_types": {
     "bond": [
       "MARKET_VALUE", "CURRENT_YIELD", "YIELD_TO_MATURITY", "MACAULAY_DURATION", "PRESENT_VALUE",
       "PRESENT_VALUE_CASHFLOWS", "ACCRUED_INTEREST", "CONVEXITY",
       "DIRTY_PRICE", "MODIFIED_DURATION", "DV01", "DISCOUNT_YIELD", "BOND_EQUIVALENT_YIELD",
       "ADJUSTED_COST_BASIS", "TAX_PROFIT_LOSS", "YIELD_TO_WORST", "YIELD_TO_NEXT_CALL",
-      "Z_SPREAD", "G_SPREAD", "CS01",
-      "PROFIT_LOSS", "PROFIT_LOSS_PERCENT"
+      "Z_SPREAD", "G_SPREAD", "CS01"
     ],
     "tips": [
       "MARKET_VALUE", "CURRENT_YIELD", "YIELD_TO_MATURITY", "MACAULAY_DURATION", "PRESENT_VALUE",
       "REAL_YIELD", "INFLATION_ADJUSTED_PRINCIPAL", "PRESENT_VALUE_CASHFLOWS",
       "ACCRUED_INTEREST", "CONVEXITY", "DIRTY_PRICE", "MODIFIED_DURATION", "DV01",
-      "REFERENCE_CPI", "INDEX_RATIO", "ADJUSTED_COST_BASIS", "INFLATION_COMPENSATION", "TAX_PROFIT_LOSS",
-      "PROFIT_LOSS", "PROFIT_LOSS_PERCENT"
+      "REFERENCE_CPI", "INDEX_RATIO", "ADJUSTED_COST_BASIS", "INFLATION_COMPENSATION", "TAX_PROFIT_LOSS"
     ],
     "frn": [
       "MARKET_VALUE", "CURRENT_YIELD", "PRESENT_VALUE_CASHFLOWS", "DISCOUNT_MARGIN", "SPREAD_DURATION",
-      "ACCRUED_INTEREST", "DIRTY_PRICE", "ADJUSTED_COST_BASIS", "TAX_PROFIT_LOSS", "PROFIT_LOSS"
+      "ACCRUED_INTEREST", "DIRTY_PRICE", "ADJUSTED_COST_BASIS", "TAX_PROFIT_LOSS"
     ],
     "mbs": [
       "MARKET_VALUE", "ADJUSTED_COST_BASIS", "YIELD_TO_MATURITY", "CONVEXITY", "MODIFIED_DURATION", "DV01",
       "WEIGHTED_AVERAGE_LIFE"
     ],
-    "equity": ["MARKET_VALUE", "ADJUSTED_COST_BASIS", "TAX_PROFIT_LOSS", "PROFIT_LOSS", "PROFIT_LOSS_PERCENT"],
-    "cash": ["MARKET_VALUE", "PROFIT_LOSS", "PROFIT_LOSS_PERCENT"]
+    "equity": ["MARKET_VALUE", "ADJUSTED_COST_BASIS", "TAX_PROFIT_LOSS"],
+    "cash": ["MARKET_VALUE"]
   },
   "unknown_input_type": "swap"
 }

@@ -286,25 +286,25 @@ def test_call_yield_measures_supported_for_credit_bond(name, number):
         assert actual is expected, (name, leaf)
 
 
-# ---------- LM-585: REALIZED_PROFIT_LOSS is specified, not yet implemented ----------
+# ---------- LM-585, LM-622: REALIZED_PROFIT_LOSS, implemented by ledger-service ----------
 
-def test_realized_profit_loss_not_implemented_where_profit_loss_applies():
-    """NOT_IMPLEMENTED on every leaf PROFIT_LOSS applies to (it ships
-    implemented false), NOT_APPLICABLE on every other leaf, a product_type
-    error on every non-leaf."""
+def test_realized_profit_loss_supported_where_profit_loss_applies():
+    """SUPPORTED on every leaf PROFIT_LOSS applies to (LM-622: implemented,
+    computed by ledger-service), NOT_APPLICABLE on every other leaf, a
+    product_type error on every non-leaf."""
     leaves = _leaves()
-    not_implemented = set()
+    supported = set()
     for name in ProductTypeProto.keys():
         product = ProductTypeProto.Value(name)
         actual = _status(MeasureProto.Value("REALIZED_PROFIT_LOSS"), product)
         if name not in leaves:
             assert actual == ["product_type"], name
         elif _status(MeasureProto.PROFIT_LOSS, product) is MeasureSupport.SUPPORTED:
-            assert actual is MeasureSupport.NOT_IMPLEMENTED, name
-            not_implemented.add(name)
+            assert actual is MeasureSupport.SUPPORTED, name
+            supported.add(name)
         else:
             assert actual is MeasureSupport.NOT_APPLICABLE, name
-    assert not_implemented
+    assert supported
 
 
 # ---------- LM-584: Z_SPREAD (36), G_SPREAD (37) and CS01 (38) ----------

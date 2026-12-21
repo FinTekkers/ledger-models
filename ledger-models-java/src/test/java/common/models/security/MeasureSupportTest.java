@@ -224,7 +224,7 @@ class MeasureSupportTest {
             JsonObject row = product.getValue().getAsJsonObject();
             // LM-540 adds TAX_PROFIT_LOSS after the snapshot; see taxProfitLossMatchesAdjustedCostBasis.
             // LM-551 adds YIELD_TO_WORST and YIELD_TO_NEXT_CALL; see callYieldMeasuresSupportedForCreditBond.
-            // LM-585 adds REALIZED_PROFIT_LOSS; see realizedProfitLossNotImplementedWhereProfitLossApplies.
+            // LM-585 adds REALIZED_PROFIT_LOSS; see realizedProfitLossSupportedWhereProfitLossApplies.
             // LM-584 adds Z_SPREAD, G_SPREAD and CS01; see creditSpreadsNotImplementedOnTheThreeLeaves.
             // LM-590 adds WEIGHTED_AVERAGE_LIFE; see weightedAverageLifeNotImplementedForMbsOnly.
             assertEquals(allMeasures().filter(m -> m != MeasureProto.TAX_PROFIT_LOSS
@@ -439,29 +439,29 @@ class MeasureSupportTest {
         }
     }
 
-    // ---------- LM-585: REALIZED_PROFIT_LOSS is specified, not yet implemented ----------
+    // ---------- LM-585, LM-622: REALIZED_PROFIT_LOSS, implemented by ledger-service ----------
 
     /**
-     * NOT_IMPLEMENTED on every leaf PROFIT_LOSS applies to (it ships
-     * implemented false), NOT_APPLICABLE on every other leaf, a product_type
-     * error on every non-leaf.
+     * SUPPORTED on every leaf PROFIT_LOSS applies to (LM-622: implemented,
+     * computed by ledger-service), NOT_APPLICABLE on every other leaf, a
+     * product_type error on every non-leaf.
      */
     @Test
-    void realizedProfitLossNotImplementedWhereProfitLossApplies() throws IOException {
+    void realizedProfitLossSupportedWhereProfitLossApplies() throws IOException {
         Set<String> leaves = leaves();
-        Set<String> notImplemented = new HashSet<>();
+        Set<String> supported = new HashSet<>();
         for (ProductTypeProto product : allProductTypes().toArray(ProductTypeProto[]::new)) {
             String name = product.name();
             if (!leaves.contains(name)) {
                 assertProductTypeError(MeasureProto.REALIZED_PROFIT_LOSS, product);
             } else if (MeasureSupport.of(MeasureProto.PROFIT_LOSS, product) == MeasureSupport.SUPPORTED) {
-                assertEquals(MeasureSupport.NOT_IMPLEMENTED, MeasureSupport.of(MeasureProto.REALIZED_PROFIT_LOSS, product), name);
-                notImplemented.add(name);
+                assertEquals(MeasureSupport.SUPPORTED, MeasureSupport.of(MeasureProto.REALIZED_PROFIT_LOSS, product), name);
+                supported.add(name);
             } else {
                 assertEquals(MeasureSupport.NOT_APPLICABLE, MeasureSupport.of(MeasureProto.REALIZED_PROFIT_LOSS, product), name);
             }
         }
-        assertTrue(!notImplemented.isEmpty(), "no product type is NOT_IMPLEMENTED");
+        assertTrue(!supported.isEmpty(), "no product type is SUPPORTED");
     }
 
     // ---------- LM-584: Z_SPREAD (36), G_SPREAD (37) and CS01 (38) ----------
