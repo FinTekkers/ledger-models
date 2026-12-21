@@ -41,7 +41,9 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -440,6 +442,12 @@ public final class ProductInputs {
     }
 
     /**
+     * LM-586 (owner ruling, 21 Dec): measures that use no price. An mbs input
+     * whose request asks only for these needs neither clean_price nor model_yield.
+     */
+    private static final Set<MeasureProto> PRICE_INDEPENDENT_MEASURES = EnumSet.of(MeasureProto.WEIGHTED_AVERAGE_LIFE);
+
+    /**
      * Checks {@code productInput} is the input type {@link #inputTypeFor} picks for its
      * security, and holds every market-data kind that input type requires. An
      * {@code mbs} input must then also pass the LM-590 field rules, with one
@@ -451,6 +459,16 @@ public final class ProductInputs {
      * @throws MissingMarketDataError    when a required kind is missing
      */
     public static void checkProductInput(ProductInput productInput) {
+        checkProductInput(productInput, List.of());
+    }
+
+    /**
+     * {@link #checkProductInput(ProductInput)} for a request that asks for
+     * {@code measures} (LM-586): when there is at least one and every one is
+     * WEIGHTED_AVERAGE_LIFE, an mbs input needs no clean_price or model_yield.
+     * Null or empty keeps the price rule.
+     */
+    public static void checkProductInput(ProductInput productInput, Collection<MeasureProto> measures) {
         if (productInput == null || productInput.getInputCase() == ProductInput.InputCase.INPUT_NOT_SET) {
             throw new ModelValidationException(List.of(
                     ModelValidationException.violation("product_input", null, "no ProductInput input type is set")));
@@ -479,7 +497,9 @@ public final class ProductInputs {
             }
         }
         if (productInput.hasMbs()) {
-            List<FieldViolationProto> bad = mbsViolations(productInput.getMbs(), uuidOf(security));
+            boolean priceNeeded = measures == null || measures.isEmpty()
+                    || !PRICE_INDEPENDENT_MEASURES.containsAll(measures);
+            List<FieldViolationProto> bad = mbsViolations(productInput.getMbs(), uuidOf(security), priceNeeded);
             if (!bad.isEmpty()) throw new ModelValidationException(bad);
         }
     }
@@ -490,9 +510,10 @@ public final class ProductInputs {
      * UNKNOWN convention or unset speed (both on {@code mbs.prepayment.speed}:
      * a speed has no unit without its convention), an UNKNOWN source, a
      * missing pass_through_rate, payment_delay_days (or a negative one) or
-     * program, and neither clean_price nor model_yield ({@code mbs.model_yield}).
+     * program, and neither clean_price nor model_yield ({@code mbs.model_yield})
+     * when {@code priceNeeded}.
      */
-    private static List<FieldViolationProto> mbsViolations(MbsInput mbs, UUID id) {
+    private static List<FieldViolationProto> mbsViolations(MbsInput mbs, UUID id, boolean priceNeeded) {
         List<FieldViolationProto> out = new ArrayList<>();
         for (int i = 0; i < mbs.getHistoryCount(); i++) {
             PoolMonthProto month = mbs.getHistory(i);
@@ -530,7 +551,7 @@ public final class ProductInputs {
         }
         boolean cleanPrice = mbs.hasCleanPrice() && !ProtoSerializationUtil.isUnsetDecimal(mbs.getCleanPrice());
         boolean modelYield = mbs.hasModelYield() && !ProtoSerializationUtil.isUnsetDecimal(mbs.getModelYield());
-        if (!cleanPrice && !modelYield) {
+        if (priceNeeded && !cleanPrice && !modelYield) {
             out.add(ModelValidationException.violation("mbs.model_yield", id, "a clean_price or a model_yield is required"));
         }
         return out;

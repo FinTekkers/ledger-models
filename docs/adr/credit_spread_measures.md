@@ -178,3 +178,31 @@ The remote branch is deleted once the PR reviewer agrees.
   every language.
 - `scripts/checks/lm584-proto-comments.sh` fails if a comment loses a rule
   stated here, or if a hand-written wrapper starts computing the measures.
+
+## Switch-on (LM-586, 21 Dec 2026)
+
+valuation-service computes the three measures (VS-226, VS-227, VS-228), so
+the catalog sets `implemented: true` on `Z_SPREAD`, `G_SPREAD` and `CS01` in
+all five `measures.json` copies. Nothing else in the three entries changes:
+
+- `applies_to` stays the explicit `["CORP_BOND", "MUNI_BOND", "AGENCY"]`,
+  never `CREDIT_BOND`.
+- `model_assumptions` still says `CONVERTIBLE_BOND and COCO: unsupported in
+  v1`. Both stay `planned` in `hierarchy.json`, with no `ProductTypeProto`
+  value, so no entry covers them.
+- No proto change. `YIELD_TO_MATURITY`, `DV01`, `DISCOUNT_MARGIN` and
+  `SPREAD_DURATION` keep their meaning and values.
+
+`measure_support` now answers `SUPPORTED` for the three measures on
+`CORP_BOND`, `MUNI_BOND` and `AGENCY`, and `NOT_APPLICABLE` on every other
+leaf, `TREASURY_FRN` included. `measures_for_input_type("bond")` gains them.
+
+The same release switches on MBS risk (owner ruling, 21 Dec, after VS-231's
+calculators): `CONVEXITY`, `MODIFIED_DURATION` and `DV01` drop
+`not_implemented_for: ["MORTGAGE_BACKED"]` (docs/adr/measure_support.md),
+and `WEIGHTED_AVERAGE_LIFE` becomes `implemented: true`. `DV01`'s entry
+changes only there: its formula, units and Bond, TIPS and FRN rules are
+unchanged. An `MbsInput` whose request asks only for `WEIGHTED_AVERAGE_LIFE`
+needs no price, because WAL is price-independent:
+`checkProductInput` / `check_product_input` take the request's measures, and
+`ValuationRequests.typed` passes them (docs/adr/mbs_pool_history_and_prepayment.md).

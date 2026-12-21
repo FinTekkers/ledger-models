@@ -26,16 +26,19 @@ class ValuationRequests:
         (LM-518). The convention is copied in unchanged: build it with
         settlement_convention() below; no settlement date is computed here.
         `product_input` is checked with check_product_input first, so a tips
-        input with no cpi raises MissingMarketDataError here too. The caller's
-        protos are copied in as they are, not stamped (LM-322).
+        input with no cpi raises MissingMarketDataError here too. `measures`
+        are passed to it, so an mbs input that asks only for
+        WEIGHTED_AVERAGE_LIFE needs no price (LM-586). The caller's protos are
+        copied in as they are, not stamped (LM-322).
         """
         missing = [violation(field, None, f"{field} is required")
                    for field, value in (("asof_datetime", asof), ("position_input", position)) if value is None]
         if missing:
             raise ModelValidationError(missing)
-        check_product_input(product_input)
+        measures = list(measures)
+        check_product_input(product_input, measures)
         request = ValuationRequestProto(
-            measures=list(measures),
+            measures=measures,
             asof_datetime=asof,
             position_input=position,
             product_input=product_input,

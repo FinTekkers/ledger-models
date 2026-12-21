@@ -116,3 +116,8 @@ other answer is unchanged. When the MBS engine computes a measure, deleting
 `MORTGAGE_BACKED` from its `not_implemented_for` (and the key, once empty)
 turns it on: a catalog edit, no wrapper change.
 
+LM-586 (owner ruling, 21 Dec) does that for all three: no catalog entry has
+`not_implemented_for` now, and `MORTGAGE_BACKED` × `MODIFIED_DURATION`,
+`CONVEXITY` and `DV01` answer `SUPPORTED`. The key and the rule stay for the
+next measure that ships product by product.
+

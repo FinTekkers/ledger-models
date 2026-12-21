@@ -69,11 +69,13 @@ A missing one raises `MissingMarketDataError` naming `mbs.history` or `mbs.prepa
 | `pass_through_rate` unset | `mbs.pass_through_rate` |
 | `payment_delay_days` unset, or negative | `mbs.payment_delay_days` |
 | `program` is `UNKNOWN_MBS_PROGRAM` | `mbs.program` |
-| neither `clean_price` nor `model_yield` | `mbs.model_yield` |
+| neither `clean_price` nor `model_yield`, unless the request asks only for `WEIGHTED_AVERAGE_LIFE` (LM-586) | `mbs.model_yield` |
 
 `payment_delay_days` is `optional int32`, so unset is not 0. Each error maps to `INVALID_ARGUMENT`. Nothing falls back to bullet pricing.
 
 **Price rule:** `clean_price` drives the price measures. `model_yield` is used only when `clean_price` is unset.
+
+**WAL needs no price (LM-586, owner ruling 21 Dec).** `WEIGHTED_AVERAGE_LIFE` is price-independent, so a request that asks for it and nothing else needs neither `clean_price` nor `model_yield`. `checkProductInput` takes the request's measures as an optional second argument (Rust: `check_product_input_for(input, measures)`), and `ValuationRequests.typed` passes its measures. With no measures, or any other measure in the list, the price rule above holds. The MBS builders still check without measures, so a WAL-only caller with no price builds the `MbsInput` itself and passes it to `ValuationRequests.typed`. The `MbsInput.clean_price` comment ("with neither set the request is invalid") is unchanged: LM-586 makes no proto change.
 
 ### cprToPsa
 

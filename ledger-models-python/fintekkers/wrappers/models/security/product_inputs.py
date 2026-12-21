@@ -32,7 +32,7 @@ from dataclasses import dataclass
 from enum import Enum
 from functools import lru_cache
 from importlib import resources
-from typing import Any, Dict, FrozenSet, List, NamedTuple, Optional, Sequence, Set, Tuple
+from typing import Any, Dict, FrozenSet, Iterable, List, NamedTuple, Optional, Sequence, Set, Tuple
 from uuid import UUID
 
 from fintekkers.models.position.measure_pb2 import MeasureProto
@@ -453,14 +453,22 @@ def _build(security: SecurityProto, price: PriceProto, market_data: Optional[Mar
     return out
 
 
-def check_product_input(product_input: ProductInput) -> None:
+# LM-586 (owner ruling, 21 Dec): measures that use no price. An mbs input
+# whose request asks only for these needs neither clean_price nor model_yield.
+_PRICE_INDEPENDENT_MEASURES: FrozenSet[int] = frozenset({MeasureProto.WEIGHTED_AVERAGE_LIFE})
+
+
+def check_product_input(product_input: ProductInput, measures: Optional[Iterable[int]] = None) -> None:
     """Checks `product_input` is the input type input_type_for picks for its security, and
     holds every market-data kind that input type requires. Raises ModelValidationError
     (no input type, the wrong input type, or a bond with both clean_price and
     yield_to_maturity set, LM-571), UnmappedProductTypeError or
     MissingMarketDataError. An mbs input must then also pass the LM-590 field
     rules (_mbs_violations): ModelValidationError with one violation per bad
-    field."""
+    field. `measures` (LM-586) are the MeasureProto values the request asks
+    for: when there is at least one and every one is WEIGHTED_AVERAGE_LIFE, an
+    mbs input needs no clean_price or model_yield. None or empty keeps the
+    price rule."""
     input_type = product_input.WhichOneof("input")
     if input_type is None:
         raise ModelValidationError([violation("product_input", None, "no ProductInput input type is set")])
@@ -481,7 +489,9 @@ def check_product_input(product_input: ProductInput) -> None:
         if not _has(product_input, kind):
             raise MissingMarketDataError(input_type, kind.value, f"{input_type}.{_FIELD_OF[kind]}", _uuid_of(security))
     if input_type == "mbs":
-        bad = _mbs_violations(product_input.mbs, _uuid_of(security))
+        requested = set(measures) if measures is not None else set()
+        price_needed = not requested or not requested <= _PRICE_INDEPENDENT_MEASURES
+        bad = _mbs_violations(product_input.mbs, _uuid_of(security), price_needed)
         if bad:
             raise ModelValidationError(bad)
 
@@ -490,13 +500,13 @@ def _decimal_set(message: Any, field: str) -> bool:
     return message.HasField(field) and is_decimal_set(getattr(message, field))
 
 
-def _mbs_violations(mbs: MbsInput, object_id: Optional[UUID]) -> List[Any]:
+def _mbs_violations(mbs: MbsInput, object_id: Optional[UUID], price_needed: bool) -> List[Any]:
     """LM-590: no hidden defaults on MbsInput. One violation per bad field, in
     field order: a history month with no month or factor, an UNKNOWN
     convention or unset speed (both on mbs.prepayment.speed: a speed has no
     unit without its convention), an UNKNOWN source, a missing
     pass_through_rate, payment_delay_days (or a negative one) or program, and
-    neither clean_price nor model_yield (mbs.model_yield)."""
+    neither clean_price nor model_yield (mbs.model_yield) when `price_needed`."""
     out = []
     for i, month in enumerate(mbs.history):
         if not month.HasField("month"):
@@ -521,7 +531,7 @@ def _mbs_violations(mbs: MbsInput, object_id: Optional[UUID]) -> List[Any]:
                              f"payment_delay_days must not be negative, got {mbs.payment_delay_days}"))
     if mbs.program == MbsProgramProto.UNKNOWN_MBS_PROGRAM:
         out.append(violation("mbs.program", object_id, "program is required: UNKNOWN_MBS_PROGRAM is invalid"))
-    if not _decimal_set(mbs, "clean_price") and not _decimal_set(mbs, "model_yield"):
+    if price_needed and not _decimal_set(mbs, "clean_price") and not _decimal_set(mbs, "model_yield"):
         out.append(violation("mbs.model_yield", object_id, "a clean_price or a model_yield is required"))
     return out
 

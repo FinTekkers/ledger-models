@@ -5,23 +5,24 @@ use crate::fintekkers::models::position::{MeasureProto, PositionProto};
 use crate::fintekkers::models::util::{LocalDateProto, LocalTimestampProto};
 use crate::fintekkers::requests::util::errors::FieldViolationProto;
 use crate::fintekkers::requests::valuation::{ProductInput, SettlementConventionProto, ValuationRequestProto};
-use crate::fintekkers::wrappers::models::product_inputs::{check_product_input, ProductInputError};
+use crate::fintekkers::wrappers::models::product_inputs::{check_product_input_for, ProductInputError};
 use crate::fintekkers::wrappers::util::object_types::stamp_own;
 
 /// A `ValuationRequestProto` valued from `product_input` alone.
 ///
 /// Sets `asof_datetime` (23), `measures` (30), `position_input` (21) and
 /// `product_input` (70). `product_input` is checked with
-/// [`check_product_input`] first, so a tips input with no cpi is
-/// `Err(MissingMarketData)` here too. The caller's protos are copied in as
-/// they are, not stamped (LM-322).
+/// [`check_product_input_for`] first, with `measures`, so a tips input with
+/// no cpi is `Err(MissingMarketData)` here too, and an mbs input that asks
+/// only for `WEIGHTED_AVERAGE_LIFE` needs no price (LM-586). The caller's
+/// protos are copied in as they are, not stamped (LM-322).
 pub fn typed(
     asof: LocalTimestampProto,
     product_input: ProductInput,
     position: PositionProto,
     measures: &[MeasureProto],
 ) -> Result<ValuationRequestProto, ProductInputError> {
-    check_product_input(&product_input)?;
+    check_product_input_for(&product_input, measures)?;
     Ok(stamp_own(ValuationRequestProto {
         measures: measures.iter().map(|m| *m as i32).collect(),
         asof_datetime: Some(asof),

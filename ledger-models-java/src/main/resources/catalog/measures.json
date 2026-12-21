@@ -426,9 +426,8 @@
         "For TIPS: y = REAL_YIELD and CF_t are the inflation-adjusted cash flows",
         "For FRN: uses flat-forwards effective YTM (same model as PRESENT_VALUE)",
         "Street/SIFMA stub convention: w = DSC/E, the stub fraction to the next coupon (DSC = days from settlement to the next coupon, E = days in the coupon period); flow k falls at k−1+w periods; the yield is solved so the discounted flows equal the dirty price (clean + accrued on the bond's day count (BondDetails.day_count, else its hierarchy default)). The price input is the clean price.",
-        "MBS (MORTGAGE_BACKED, LM-595): an effective measure, a central-difference reprice of the projected schedule at the pool yield ± 1bp in the pool's own compounding (monthly for agency pass-throughs), with the prepayment speed held fixed (v1); positive when price falls as yield rises, as for Bond. Not implemented for MBS yet (not_implemented_for)"
+        "MBS (MORTGAGE_BACKED, LM-595): an effective measure, a central-difference reprice of the projected schedule at the pool yield ± 1bp in the pool's own compounding (monthly for agency pass-throughs), with the prepayment speed held fixed (v1); positive when price falls as yield rises, as for Bond"
       ],
-      "not_implemented_for": ["MORTGAGE_BACKED"],
       "implemented": true,
       "computed_by": "valuation-service",
       "depends_on": ["YIELD_TO_MATURITY"]
@@ -473,9 +472,8 @@
       "model_assumptions": [
         "Street/SIFMA stub convention: w = DSC/E, the stub fraction to the next coupon (DSC = days from settlement to the next coupon, E = days in the coupon period); flow k falls at k−1+w periods; the yield is solved so the discounted flows equal the dirty price (clean + accrued on the bond's day count (BondDetails.day_count, else its hierarchy default)). The price input is the clean price.",
         "Zero-coupon bonds: sensitivity to the simple (bond-equivalent) yield i, not to the annually compounded YIELD_TO_MATURITY (owner ruling, 18 Dec 2026). This is the money-market basis bills are quoted on, and matches BOND_EQUIVALENT_YIELD for bills of up to a half-year",
-        "MBS (MORTGAGE_BACKED, LM-595): an effective measure, a central-difference reprice of the projected schedule at the pool yield ± 1bp in the pool's own compounding (monthly for agency pass-throughs), with the prepayment speed held fixed (v1); positive when price falls as yield rises, as for Bond. Not implemented for MBS yet (not_implemented_for)"
+        "MBS (MORTGAGE_BACKED, LM-595): an effective measure, a central-difference reprice of the projected schedule at the pool yield ± 1bp in the pool's own compounding (monthly for agency pass-throughs), with the prepayment speed held fixed (v1); positive when price falls as yield rises, as for Bond"
       ],
-      "not_implemented_for": ["MORTGAGE_BACKED"],
       "implemented": true,
       "computed_by": "valuation-service",
       "depends_on": ["MACAULAY_DURATION"]
@@ -492,9 +490,8 @@
       "model_assumptions": [
         "Street/SIFMA stub convention: w = DSC/E, the stub fraction to the next coupon (DSC = days from settlement to the next coupon, E = days in the coupon period); flow k falls at k−1+w periods; the yield is solved so the discounted flows equal the dirty price (clean + accrued on the bond's day count (BondDetails.day_count, else its hierarchy default)). The price input is the clean price.",
         "Zero-coupon bonds (TBILL, STRIPS and other no-coupon bonds): per 1 bp of the simple (bond-equivalent) yield i = (F/P − 1) × 365/t, not of the annually compounded YIELD_TO_MATURITY; ModifiedDuration is the zero-coupon form in MODIFIED_DURATION, (t/365) / (1 + i × t/365)",
-        "MBS (MORTGAGE_BACKED, LM-595): an effective measure, a central-difference reprice of the projected schedule at the pool yield ± 1bp in the pool's own compounding (monthly for agency pass-throughs), with the prepayment speed held fixed (v1); positive when price falls as yield rises, as for Bond. Not implemented for MBS yet (not_implemented_for)"
+        "MBS (MORTGAGE_BACKED, LM-595): an effective measure, a central-difference reprice of the projected schedule at the pool yield ± 1bp in the pool's own compounding (monthly for agency pass-throughs), with the prepayment speed held fixed (v1); positive when price falls as yield rises, as for Bond"
       ],
-      "not_implemented_for": ["MORTGAGE_BACKED"],
       "implemented": true,
       "computed_by": "valuation-service",
       "depends_on": ["MODIFIED_DURATION", "MARKET_VALUE"]
@@ -696,7 +693,7 @@
         "Curve: BondInput.benchmark_curve (SecurityBasedCurveInput): PiecewiseLinearZero, Actual365Fixed, continuously compounded zero rates, linear in zero rate, flat extrapolation; a missing curve, fewer than 2 points or a duplicate maturity fails with INVALID_ARGUMENT naming the field",
         "CONVERTIBLE_BOND and COCO: unsupported in v1"
       ],
-      "implemented": false,
+      "implemented": true,
       "computed_by": "valuation-service",
       "depends_on": ["DIRTY_PRICE", "TREASURY_PRICES"]
     },
@@ -720,7 +717,7 @@
         "Curve: BondInput.benchmark_curve (SecurityBasedCurveInput): PiecewiseLinearZero, Actual365Fixed, continuously compounded zero rates, linear in zero rate, flat extrapolation; a missing curve, fewer than 2 points or a duplicate maturity fails with INVALID_ARGUMENT naming the field",
         "CONVERTIBLE_BOND and COCO: unsupported in v1"
       ],
-      "implemented": false,
+      "implemented": true,
       "computed_by": "valuation-service",
       "depends_on": ["DIRTY_PRICE", "TREASURY_PRICES"]
     },
@@ -744,7 +741,7 @@
         "Curve: BondInput.benchmark_curve (SecurityBasedCurveInput): PiecewiseLinearZero, Actual365Fixed, continuously compounded zero rates, linear in zero rate, flat extrapolation; a missing curve, fewer than 2 points or a duplicate maturity fails with INVALID_ARGUMENT naming the field",
         "CONVERTIBLE_BOND and COCO: unsupported in v1"
       ],
-      "implemented": false,
+      "implemented": true,
       "computed_by": "valuation-service",
       "depends_on": ["DIRTY_PRICE", "TREASURY_PRICES"]
     },
@@ -760,10 +757,11 @@
       "model_assumptions": [
         "Projected at MbsInput.prepayment (PSA by default convention, or CPR); it overrides MbsExtensionProto.psa_speed",
         "Inputs: MbsInput.history, MbsInput.prepayment and the MbsInput terms; a missing one fails with INVALID_ARGUMENT naming the field",
-        "Never a fallback to bullet maturity: absent until the MBS engine ships (VS-71)",
-        "Price-independent: no yield or price enters, only the projected principal and its timing"
+        "Never a fallback to bullet maturity",
+        "Price-independent: no yield or price enters, only the projected principal and its timing",
+        "No price needed: an MbsInput whose request asks only for WEIGHTED_AVERAGE_LIFE passes validation with neither clean_price nor model_yield (LM-586)"
       ],
-      "implemented": false,
+      "implemented": true,
       "computed_by": "valuation-service",
       "depends_on": ["SECURITY_TERMS", "MBS_POOL_HISTORY", "PREPAYMENT_ASSUMPTION"]
     }

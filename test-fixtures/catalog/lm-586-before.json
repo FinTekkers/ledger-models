@@ -1,0 +1,445 @@
+{
+  "item": "LM-586",
+  "note": "Snapshot from main (113f54d5) before LM-586. LM-586 switches on Z_SPREAD, G_SPREAD and CS01 for CORP_BOND, MUNI_BOND and AGENCY, and CONVEXITY, MODIFIED_DURATION, DV01 and WEIGHTED_AVERAGE_LIFE for MORTGAGE_BACKED (owner ruling, 21 Dec): implemented true, no not_implemented_for, and the not-yet wording gone from model_assumptions. lm586_undo sets each of these 7 catalog entries back to 'before' when it holds 'after' exactly. test_lm586_undo.py checks the undo gives back main's catalogs (canonically).",
+  "main_catalog_canonical_sha256": "60f67d57eebbce5605c1c80d00e9d051869a0f2d48ed526129d4d958455312eb",
+  "catalog_entries": {
+    "CONVEXITY": {
+      "before": {
+        "name": "CONVEXITY",
+        "enum_value": 21,
+        "display_name": "Convexity",
+        "description": "The second derivative of a bond's price with respect to yield, normalised by price. Convexity measures how the duration of a bond changes as yield changes — a bond with higher convexity gains more in price when yields fall and loses less when yields rise, compared to a bond with lower convexity of equal duration.",
+        "formula": "Convexity = (1/P_dirty) × Σ_{k=1}^{N} PV_k × (k−1+w)(k+w)/(f²(1+y/f)²), where PV_k = CF_k / (1 + y/f)^(k−1+w), P_dirty = dirty price × face / 100 and f = coupon frequency. MBS (MORTGAGE_BACKED, effective): Convexity = (P_down + P_up − 2 × P_base) / (0.0001² × P_base), in years², where P(y) = Σ CF_k / (1 + y/12)^(k − 1 + w), CF_k the projected principal plus interest of month k per 100 face, y the monthly-compounded yield that solves P(y) = the pool's full price; P_base = P(y), P_up = P(y + 0.0001), P_down = P(y − 0.0001), full (dirty) prices per 100 face",
+        "units": "Years² (e.g. 20.5 = 20.5 years²)",
+        "category": "risk",
+        "applies_to": [
+          "TBILL",
+          "TREASURY_NOTE",
+          "TREASURY_BOND",
+          "STRIPS",
+          "SOVEREIGN_BOND",
+          "CREDIT_BOND",
+          "TIPS",
+          "MORTGAGE_BACKED"
+        ],
+        "model_assumptions": [
+          "Same as MACAULAY_DURATION (flat yield curve, YTM-based discounting)",
+          "For TIPS: y = REAL_YIELD and CF_t are the inflation-adjusted cash flows",
+          "For FRN: uses flat-forwards effective YTM (same model as PRESENT_VALUE)",
+          "Street/SIFMA stub convention: w = DSC/E, the stub fraction to the next coupon (DSC = days from settlement to the next coupon, E = days in the coupon period); flow k falls at k−1+w periods; the yield is solved so the discounted flows equal the dirty price (clean + accrued on the bond's day count (BondDetails.day_count, else its hierarchy default)). The price input is the clean price.",
+          "MBS (MORTGAGE_BACKED, LM-595): an effective measure, a central-difference reprice of the projected schedule at the pool yield ± 1bp in the pool's own compounding (monthly for agency pass-throughs), with the prepayment speed held fixed (v1); positive when price falls as yield rises, as for Bond. Not implemented for MBS yet (not_implemented_for)"
+        ],
+        "not_implemented_for": [
+          "MORTGAGE_BACKED"
+        ],
+        "implemented": true,
+        "computed_by": "valuation-service",
+        "depends_on": [
+          "YIELD_TO_MATURITY"
+        ]
+      },
+      "after": {
+        "name": "CONVEXITY",
+        "enum_value": 21,
+        "display_name": "Convexity",
+        "description": "The second derivative of a bond's price with respect to yield, normalised by price. Convexity measures how the duration of a bond changes as yield changes — a bond with higher convexity gains more in price when yields fall and loses less when yields rise, compared to a bond with lower convexity of equal duration.",
+        "formula": "Convexity = (1/P_dirty) × Σ_{k=1}^{N} PV_k × (k−1+w)(k+w)/(f²(1+y/f)²), where PV_k = CF_k / (1 + y/f)^(k−1+w), P_dirty = dirty price × face / 100 and f = coupon frequency. MBS (MORTGAGE_BACKED, effective): Convexity = (P_down + P_up − 2 × P_base) / (0.0001² × P_base), in years², where P(y) = Σ CF_k / (1 + y/12)^(k − 1 + w), CF_k the projected principal plus interest of month k per 100 face, y the monthly-compounded yield that solves P(y) = the pool's full price; P_base = P(y), P_up = P(y + 0.0001), P_down = P(y − 0.0001), full (dirty) prices per 100 face",
+        "units": "Years² (e.g. 20.5 = 20.5 years²)",
+        "category": "risk",
+        "applies_to": [
+          "TBILL",
+          "TREASURY_NOTE",
+          "TREASURY_BOND",
+          "STRIPS",
+          "SOVEREIGN_BOND",
+          "CREDIT_BOND",
+          "TIPS",
+          "MORTGAGE_BACKED"
+        ],
+        "model_assumptions": [
+          "Same as MACAULAY_DURATION (flat yield curve, YTM-based discounting)",
+          "For TIPS: y = REAL_YIELD and CF_t are the inflation-adjusted cash flows",
+          "For FRN: uses flat-forwards effective YTM (same model as PRESENT_VALUE)",
+          "Street/SIFMA stub convention: w = DSC/E, the stub fraction to the next coupon (DSC = days from settlement to the next coupon, E = days in the coupon period); flow k falls at k−1+w periods; the yield is solved so the discounted flows equal the dirty price (clean + accrued on the bond's day count (BondDetails.day_count, else its hierarchy default)). The price input is the clean price.",
+          "MBS (MORTGAGE_BACKED, LM-595): an effective measure, a central-difference reprice of the projected schedule at the pool yield ± 1bp in the pool's own compounding (monthly for agency pass-throughs), with the prepayment speed held fixed (v1); positive when price falls as yield rises, as for Bond"
+        ],
+        "implemented": true,
+        "computed_by": "valuation-service",
+        "depends_on": [
+          "YIELD_TO_MATURITY"
+        ]
+      }
+    },
+    "MODIFIED_DURATION": {
+      "before": {
+        "name": "MODIFIED_DURATION",
+        "enum_value": 24,
+        "display_name": "Modified Duration",
+        "description": "Measures the percentage price change of a bond for a 1% (100bp) change in yield. Unlike Macaulay Duration (which is expressed in years), Modified Duration is a direct measure of price sensitivity: a bond with ModifiedDuration=5 will move approximately 5% in price for a 100bp parallel shift in yield.",
+        "formula": "ModifiedDuration = MacaulayDuration / (1 + ytm/n), where ytm = yield to maturity (annual), n = coupon periods per year. For TIPS, ytm = REAL_YIELD (on the inflation-adjusted cash flows). Zero-coupon bonds (TBILL, STRIPS and other no-coupon bonds): the compounding is simple, so do not divide Macaulay duration by (1 + YIELD_TO_MATURITY); ModifiedDuration = (t/365) × (P/F) = (t/365) / (1 + i × t/365), where i = (F/P − 1) × 365/t is the simple (bond-equivalent) yield, F = face (par), P = price and t = days from settlement to maturity. MBS (MORTGAGE_BACKED, effective): ModifiedDuration = (P_down − P_up) / (2 × 0.0001 × P_base), in years, where P(y) = Σ CF_k / (1 + y/12)^(k − 1 + w), CF_k the projected principal plus interest of month k per 100 face, y the monthly-compounded yield that solves P(y) = the pool's full price; P_base = P(y), P_up = P(y + 0.0001), P_down = P(y − 0.0001), full (dirty) prices per 100 face",
+        "units": "Years (dimensionally equivalent to years, interpreted as % per 100bp)",
+        "category": "risk",
+        "applies_to": [
+          "TBILL",
+          "TREASURY_NOTE",
+          "TREASURY_BOND",
+          "STRIPS",
+          "SOVEREIGN_BOND",
+          "CREDIT_BOND",
+          "TIPS",
+          "MORTGAGE_BACKED"
+        ],
+        "model_assumptions": [
+          "Street/SIFMA stub convention: w = DSC/E, the stub fraction to the next coupon (DSC = days from settlement to the next coupon, E = days in the coupon period); flow k falls at k−1+w periods; the yield is solved so the discounted flows equal the dirty price (clean + accrued on the bond's day count (BondDetails.day_count, else its hierarchy default)). The price input is the clean price.",
+          "Zero-coupon bonds: sensitivity to the simple (bond-equivalent) yield i, not to the annually compounded YIELD_TO_MATURITY (owner ruling, 18 Dec 2026). This is the money-market basis bills are quoted on, and matches BOND_EQUIVALENT_YIELD for bills of up to a half-year",
+          "MBS (MORTGAGE_BACKED, LM-595): an effective measure, a central-difference reprice of the projected schedule at the pool yield ± 1bp in the pool's own compounding (monthly for agency pass-throughs), with the prepayment speed held fixed (v1); positive when price falls as yield rises, as for Bond. Not implemented for MBS yet (not_implemented_for)"
+        ],
+        "not_implemented_for": [
+          "MORTGAGE_BACKED"
+        ],
+        "implemented": true,
+        "computed_by": "valuation-service",
+        "depends_on": [
+          "MACAULAY_DURATION"
+        ]
+      },
+      "after": {
+        "name": "MODIFIED_DURATION",
+        "enum_value": 24,
+        "display_name": "Modified Duration",
+        "description": "Measures the percentage price change of a bond for a 1% (100bp) change in yield. Unlike Macaulay Duration (which is expressed in years), Modified Duration is a direct measure of price sensitivity: a bond with ModifiedDuration=5 will move approximately 5% in price for a 100bp parallel shift in yield.",
+        "formula": "ModifiedDuration = MacaulayDuration / (1 + ytm/n), where ytm = yield to maturity (annual), n = coupon periods per year. For TIPS, ytm = REAL_YIELD (on the inflation-adjusted cash flows). Zero-coupon bonds (TBILL, STRIPS and other no-coupon bonds): the compounding is simple, so do not divide Macaulay duration by (1 + YIELD_TO_MATURITY); ModifiedDuration = (t/365) × (P/F) = (t/365) / (1 + i × t/365), where i = (F/P − 1) × 365/t is the simple (bond-equivalent) yield, F = face (par), P = price and t = days from settlement to maturity. MBS (MORTGAGE_BACKED, effective): ModifiedDuration = (P_down − P_up) / (2 × 0.0001 × P_base), in years, where P(y) = Σ CF_k / (1 + y/12)^(k − 1 + w), CF_k the projected principal plus interest of month k per 100 face, y the monthly-compounded yield that solves P(y) = the pool's full price; P_base = P(y), P_up = P(y + 0.0001), P_down = P(y − 0.0001), full (dirty) prices per 100 face",
+        "units": "Years (dimensionally equivalent to years, interpreted as % per 100bp)",
+        "category": "risk",
+        "applies_to": [
+          "TBILL",
+          "TREASURY_NOTE",
+          "TREASURY_BOND",
+          "STRIPS",
+          "SOVEREIGN_BOND",
+          "CREDIT_BOND",
+          "TIPS",
+          "MORTGAGE_BACKED"
+        ],
+        "model_assumptions": [
+          "Street/SIFMA stub convention: w = DSC/E, the stub fraction to the next coupon (DSC = days from settlement to the next coupon, E = days in the coupon period); flow k falls at k−1+w periods; the yield is solved so the discounted flows equal the dirty price (clean + accrued on the bond's day count (BondDetails.day_count, else its hierarchy default)). The price input is the clean price.",
+          "Zero-coupon bonds: sensitivity to the simple (bond-equivalent) yield i, not to the annually compounded YIELD_TO_MATURITY (owner ruling, 18 Dec 2026). This is the money-market basis bills are quoted on, and matches BOND_EQUIVALENT_YIELD for bills of up to a half-year",
+          "MBS (MORTGAGE_BACKED, LM-595): an effective measure, a central-difference reprice of the projected schedule at the pool yield ± 1bp in the pool's own compounding (monthly for agency pass-throughs), with the prepayment speed held fixed (v1); positive when price falls as yield rises, as for Bond"
+        ],
+        "implemented": true,
+        "computed_by": "valuation-service",
+        "depends_on": [
+          "MACAULAY_DURATION"
+        ]
+      }
+    },
+    "DV01": {
+      "before": {
+        "name": "DV01",
+        "enum_value": 25,
+        "display_name": "DV01",
+        "description": "DV01 (Dollar Value of 01) = the dollar P&L impact of a 1bp (0.01%) yield increase.",
+        "formula": "DV01 = ModifiedDuration × dirty price × face × 0.0001, where dirty price is per unit of face (the % of par dirty price / 100, e.g. 1.005 for 100.50) and face is the position's face. MBS (MORTGAGE_BACKED, effective): DV01 = (P_down − P_up) / 2 × face / 100, in dollars per basis point, where face is the position's face (as for Bond; at face 100 it is the per-100-face value) and P(y) = Σ CF_k / (1 + y/12)^(k − 1 + w), CF_k the projected principal plus interest of month k per 100 face, y the monthly-compounded yield that solves P(y) = the pool's full price; P_base = P(y), P_up = P(y + 0.0001), P_down = P(y − 0.0001), full (dirty) prices per 100 face",
+        "units": "Dollars per basis point",
+        "category": "risk",
+        "applies_to": [
+          "TBILL",
+          "TREASURY_NOTE",
+          "TREASURY_BOND",
+          "STRIPS",
+          "SOVEREIGN_BOND",
+          "CREDIT_BOND",
+          "TIPS",
+          "MORTGAGE_BACKED"
+        ],
+        "model_assumptions": [
+          "Street/SIFMA stub convention: w = DSC/E, the stub fraction to the next coupon (DSC = days from settlement to the next coupon, E = days in the coupon period); flow k falls at k−1+w periods; the yield is solved so the discounted flows equal the dirty price (clean + accrued on the bond's day count (BondDetails.day_count, else its hierarchy default)). The price input is the clean price.",
+          "Zero-coupon bonds (TBILL, STRIPS and other no-coupon bonds): per 1 bp of the simple (bond-equivalent) yield i = (F/P − 1) × 365/t, not of the annually compounded YIELD_TO_MATURITY; ModifiedDuration is the zero-coupon form in MODIFIED_DURATION, (t/365) / (1 + i × t/365)",
+          "MBS (MORTGAGE_BACKED, LM-595): an effective measure, a central-difference reprice of the projected schedule at the pool yield ± 1bp in the pool's own compounding (monthly for agency pass-throughs), with the prepayment speed held fixed (v1); positive when price falls as yield rises, as for Bond. Not implemented for MBS yet (not_implemented_for)"
+        ],
+        "not_implemented_for": [
+          "MORTGAGE_BACKED"
+        ],
+        "implemented": true,
+        "computed_by": "valuation-service",
+        "depends_on": [
+          "MODIFIED_DURATION",
+          "MARKET_VALUE"
+        ]
+      },
+      "after": {
+        "name": "DV01",
+        "enum_value": 25,
+        "display_name": "DV01",
+        "description": "DV01 (Dollar Value of 01) = the dollar P&L impact of a 1bp (0.01%) yield increase.",
+        "formula": "DV01 = ModifiedDuration × dirty price × face × 0.0001, where dirty price is per unit of face (the % of par dirty price / 100, e.g. 1.005 for 100.50) and face is the position's face. MBS (MORTGAGE_BACKED, effective): DV01 = (P_down − P_up) / 2 × face / 100, in dollars per basis point, where face is the position's face (as for Bond; at face 100 it is the per-100-face value) and P(y) = Σ CF_k / (1 + y/12)^(k − 1 + w), CF_k the projected principal plus interest of month k per 100 face, y the monthly-compounded yield that solves P(y) = the pool's full price; P_base = P(y), P_up = P(y + 0.0001), P_down = P(y − 0.0001), full (dirty) prices per 100 face",
+        "units": "Dollars per basis point",
+        "category": "risk",
+        "applies_to": [
+          "TBILL",
+          "TREASURY_NOTE",
+          "TREASURY_BOND",
+          "STRIPS",
+          "SOVEREIGN_BOND",
+          "CREDIT_BOND",
+          "TIPS",
+          "MORTGAGE_BACKED"
+        ],
+        "model_assumptions": [
+          "Street/SIFMA stub convention: w = DSC/E, the stub fraction to the next coupon (DSC = days from settlement to the next coupon, E = days in the coupon period); flow k falls at k−1+w periods; the yield is solved so the discounted flows equal the dirty price (clean + accrued on the bond's day count (BondDetails.day_count, else its hierarchy default)). The price input is the clean price.",
+          "Zero-coupon bonds (TBILL, STRIPS and other no-coupon bonds): per 1 bp of the simple (bond-equivalent) yield i = (F/P − 1) × 365/t, not of the annually compounded YIELD_TO_MATURITY; ModifiedDuration is the zero-coupon form in MODIFIED_DURATION, (t/365) / (1 + i × t/365)",
+          "MBS (MORTGAGE_BACKED, LM-595): an effective measure, a central-difference reprice of the projected schedule at the pool yield ± 1bp in the pool's own compounding (monthly for agency pass-throughs), with the prepayment speed held fixed (v1); positive when price falls as yield rises, as for Bond"
+        ],
+        "implemented": true,
+        "computed_by": "valuation-service",
+        "depends_on": [
+          "MODIFIED_DURATION",
+          "MARKET_VALUE"
+        ]
+      }
+    },
+    "Z_SPREAD": {
+      "before": {
+        "name": "Z_SPREAD",
+        "enum_value": 36,
+        "display_name": "Z-Spread",
+        "description": "The constant spread over the Treasury zero curve (BondInput.benchmark_curve) that reprices the bond's workout flows, discounted at the continuously compounded zero rate plus the spread, to its dirty price.",
+        "formula": "Solve for z: DIRTY_PRICE = Σ CF_i × exp(−(r(t_i) + z) × t_i) / exp(−(r(t_s) + z) × t_s), with CF_i and DIRTY_PRICE per 100 face, r the curve's continuously compounded zero rate, and t in ACT/365F years from the curve's reference_date (t_s to settlement). See MeasureProto.Z_SPREAD in measure.proto (the spec).",
+        "units": "Decimal (0-1 scale; e.g. 0.0125 = 125bp), continuously compounded, ACT/365F",
+        "category": "yield",
+        "applies_to": [
+          "CORP_BOND",
+          "MUNI_BOND",
+          "AGENCY"
+        ],
+        "model_assumptions": [
+          "Sign: positive when the bond is cheaper than the Treasury curve",
+          "QuantLib reference: BondFunctions::zSpread (Continuous, Actual365Fixed) on the workout flows",
+          "Callable rule (as YIELD_TO_WORST): uses the YTW workout flows, the flows to yield_to_worst_date with the principal equal to that candidate's redemption price",
+          "No call left after settlement: the maturity flows, and the response summary warns NO_CALL_AFTER_SETTLEMENT",
+          "Callable with an empty or make-whole-only call schedule: absent, with the error CALLABLE_WITHOUT_SCHEDULE; never a silent fallback to the maturity flows",
+          "Not callable: the maturity flows",
+          "Curve: BondInput.benchmark_curve (SecurityBasedCurveInput): PiecewiseLinearZero, Actual365Fixed, continuously compounded zero rates, linear in zero rate, flat extrapolation; a missing curve, fewer than 2 points or a duplicate maturity fails with INVALID_ARGUMENT naming the field",
+          "CONVERTIBLE_BOND and COCO: unsupported in v1"
+        ],
+        "implemented": false,
+        "computed_by": "valuation-service",
+        "depends_on": [
+          "DIRTY_PRICE",
+          "TREASURY_PRICES"
+        ]
+      },
+      "after": {
+        "name": "Z_SPREAD",
+        "enum_value": 36,
+        "display_name": "Z-Spread",
+        "description": "The constant spread over the Treasury zero curve (BondInput.benchmark_curve) that reprices the bond's workout flows, discounted at the continuously compounded zero rate plus the spread, to its dirty price.",
+        "formula": "Solve for z: DIRTY_PRICE = Σ CF_i × exp(−(r(t_i) + z) × t_i) / exp(−(r(t_s) + z) × t_s), with CF_i and DIRTY_PRICE per 100 face, r the curve's continuously compounded zero rate, and t in ACT/365F years from the curve's reference_date (t_s to settlement). See MeasureProto.Z_SPREAD in measure.proto (the spec).",
+        "units": "Decimal (0-1 scale; e.g. 0.0125 = 125bp), continuously compounded, ACT/365F",
+        "category": "yield",
+        "applies_to": [
+          "CORP_BOND",
+          "MUNI_BOND",
+          "AGENCY"
+        ],
+        "model_assumptions": [
+          "Sign: positive when the bond is cheaper than the Treasury curve",
+          "QuantLib reference: BondFunctions::zSpread (Continuous, Actual365Fixed) on the workout flows",
+          "Callable rule (as YIELD_TO_WORST): uses the YTW workout flows, the flows to yield_to_worst_date with the principal equal to that candidate's redemption price",
+          "No call left after settlement: the maturity flows, and the response summary warns NO_CALL_AFTER_SETTLEMENT",
+          "Callable with an empty or make-whole-only call schedule: absent, with the error CALLABLE_WITHOUT_SCHEDULE; never a silent fallback to the maturity flows",
+          "Not callable: the maturity flows",
+          "Curve: BondInput.benchmark_curve (SecurityBasedCurveInput): PiecewiseLinearZero, Actual365Fixed, continuously compounded zero rates, linear in zero rate, flat extrapolation; a missing curve, fewer than 2 points or a duplicate maturity fails with INVALID_ARGUMENT naming the field",
+          "CONVERTIBLE_BOND and COCO: unsupported in v1"
+        ],
+        "implemented": true,
+        "computed_by": "valuation-service",
+        "depends_on": [
+          "DIRTY_PRICE",
+          "TREASURY_PRICES"
+        ]
+      }
+    },
+    "G_SPREAD": {
+      "before": {
+        "name": "G_SPREAD",
+        "enum_value": 37,
+        "display_name": "G-Spread",
+        "description": "The bond's yield to worst over the Treasury curve's zero rate at the workout date, that zero rate converted to the compounding YIELD_TO_WORST is quoted at.",
+        "formula": "GSpread = YIELD_TO_WORST − f × (exp(r(T_w) / f) − 1), where r(T_w) is the curve's continuously compounded zero rate at the workout date (ACT/365F years from the curve's reference_date) and f the coupon frequency (1 for zero-coupon bonds). See MeasureProto.G_SPREAD in measure.proto (the spec).",
+        "units": "Decimal (0-1 scale; e.g. 0.0125 = 125bp), compounded at the coupon frequency (annual for zero-coupon bonds), as YIELD_TO_WORST",
+        "category": "yield",
+        "applies_to": [
+          "CORP_BOND",
+          "MUNI_BOND",
+          "AGENCY"
+        ],
+        "model_assumptions": [
+          "Uses YIELD_TO_WORST and its workout date (yield_to_worst_date)",
+          "Sign: positive when the bond yields more than the Treasury curve",
+          "QuantLib reference: YieldTermStructure::zeroRate(workout date, Actual365Fixed, Compounded, f)",
+          "Callable rule (as YIELD_TO_WORST): uses the YTW workout flows, the flows to yield_to_worst_date with the principal equal to that candidate's redemption price",
+          "No call left after settlement: the maturity flows, and the response summary warns NO_CALL_AFTER_SETTLEMENT",
+          "Callable with an empty or make-whole-only call schedule: absent, with the error CALLABLE_WITHOUT_SCHEDULE; never a silent fallback to the maturity flows",
+          "Not callable: the maturity flows",
+          "Curve: BondInput.benchmark_curve (SecurityBasedCurveInput): PiecewiseLinearZero, Actual365Fixed, continuously compounded zero rates, linear in zero rate, flat extrapolation; a missing curve, fewer than 2 points or a duplicate maturity fails with INVALID_ARGUMENT naming the field",
+          "CONVERTIBLE_BOND and COCO: unsupported in v1"
+        ],
+        "implemented": false,
+        "computed_by": "valuation-service",
+        "depends_on": [
+          "DIRTY_PRICE",
+          "TREASURY_PRICES"
+        ]
+      },
+      "after": {
+        "name": "G_SPREAD",
+        "enum_value": 37,
+        "display_name": "G-Spread",
+        "description": "The bond's yield to worst over the Treasury curve's zero rate at the workout date, that zero rate converted to the compounding YIELD_TO_WORST is quoted at.",
+        "formula": "GSpread = YIELD_TO_WORST − f × (exp(r(T_w) / f) − 1), where r(T_w) is the curve's continuously compounded zero rate at the workout date (ACT/365F years from the curve's reference_date) and f the coupon frequency (1 for zero-coupon bonds). See MeasureProto.G_SPREAD in measure.proto (the spec).",
+        "units": "Decimal (0-1 scale; e.g. 0.0125 = 125bp), compounded at the coupon frequency (annual for zero-coupon bonds), as YIELD_TO_WORST",
+        "category": "yield",
+        "applies_to": [
+          "CORP_BOND",
+          "MUNI_BOND",
+          "AGENCY"
+        ],
+        "model_assumptions": [
+          "Uses YIELD_TO_WORST and its workout date (yield_to_worst_date)",
+          "Sign: positive when the bond yields more than the Treasury curve",
+          "QuantLib reference: YieldTermStructure::zeroRate(workout date, Actual365Fixed, Compounded, f)",
+          "Callable rule (as YIELD_TO_WORST): uses the YTW workout flows, the flows to yield_to_worst_date with the principal equal to that candidate's redemption price",
+          "No call left after settlement: the maturity flows, and the response summary warns NO_CALL_AFTER_SETTLEMENT",
+          "Callable with an empty or make-whole-only call schedule: absent, with the error CALLABLE_WITHOUT_SCHEDULE; never a silent fallback to the maturity flows",
+          "Not callable: the maturity flows",
+          "Curve: BondInput.benchmark_curve (SecurityBasedCurveInput): PiecewiseLinearZero, Actual365Fixed, continuously compounded zero rates, linear in zero rate, flat extrapolation; a missing curve, fewer than 2 points or a duplicate maturity fails with INVALID_ARGUMENT naming the field",
+          "CONVERTIBLE_BOND and COCO: unsupported in v1"
+        ],
+        "implemented": true,
+        "computed_by": "valuation-service",
+        "depends_on": [
+          "DIRTY_PRICE",
+          "TREASURY_PRICES"
+        ]
+      }
+    },
+    "CS01": {
+      "before": {
+        "name": "CS01",
+        "enum_value": 38,
+        "display_name": "CS01",
+        "description": "The dollar change in the position's value for a 1bp change in Z_SPREAD: the credit-spread analogue of DV01.",
+        "formula": "CS01 = (PV(z − 0.0001) − PV(z + 0.0001)) / 2 × face, where z = Z_SPREAD, PV(s) is Z_SPREAD's discounted workout flows at spread s per unit of face, and face is the position's face, as in DV01. See MeasureProto.CS01 in measure.proto (the spec).",
+        "units": "Dollars per basis point",
+        "category": "risk",
+        "applies_to": [
+          "CORP_BOND",
+          "MUNI_BOND",
+          "AGENCY"
+        ],
+        "model_assumptions": [
+          "Uses Z_SPREAD: reprices the same workout flows at Z_SPREAD ± 1bp with the curve held fixed",
+          "Sign: positive for a long position, as DV01",
+          "QuantLib reference: CashFlows::npv on a ZeroSpreadedTermStructure (Continuous) at z ± 1bp",
+          "Callable rule (as YIELD_TO_WORST): uses the YTW workout flows, the flows to yield_to_worst_date with the principal equal to that candidate's redemption price",
+          "No call left after settlement: the maturity flows, and the response summary warns NO_CALL_AFTER_SETTLEMENT",
+          "Callable with an empty or make-whole-only call schedule: absent, with the error CALLABLE_WITHOUT_SCHEDULE; never a silent fallback to the maturity flows",
+          "Not callable: the maturity flows",
+          "Curve: BondInput.benchmark_curve (SecurityBasedCurveInput): PiecewiseLinearZero, Actual365Fixed, continuously compounded zero rates, linear in zero rate, flat extrapolation; a missing curve, fewer than 2 points or a duplicate maturity fails with INVALID_ARGUMENT naming the field",
+          "CONVERTIBLE_BOND and COCO: unsupported in v1"
+        ],
+        "implemented": false,
+        "computed_by": "valuation-service",
+        "depends_on": [
+          "DIRTY_PRICE",
+          "TREASURY_PRICES"
+        ]
+      },
+      "after": {
+        "name": "CS01",
+        "enum_value": 38,
+        "display_name": "CS01",
+        "description": "The dollar change in the position's value for a 1bp change in Z_SPREAD: the credit-spread analogue of DV01.",
+        "formula": "CS01 = (PV(z − 0.0001) − PV(z + 0.0001)) / 2 × face, where z = Z_SPREAD, PV(s) is Z_SPREAD's discounted workout flows at spread s per unit of face, and face is the position's face, as in DV01. See MeasureProto.CS01 in measure.proto (the spec).",
+        "units": "Dollars per basis point",
+        "category": "risk",
+        "applies_to": [
+          "CORP_BOND",
+          "MUNI_BOND",
+          "AGENCY"
+        ],
+        "model_assumptions": [
+          "Uses Z_SPREAD: reprices the same workout flows at Z_SPREAD ± 1bp with the curve held fixed",
+          "Sign: positive for a long position, as DV01",
+          "QuantLib reference: CashFlows::npv on a ZeroSpreadedTermStructure (Continuous) at z ± 1bp",
+          "Callable rule (as YIELD_TO_WORST): uses the YTW workout flows, the flows to yield_to_worst_date with the principal equal to that candidate's redemption price",
+          "No call left after settlement: the maturity flows, and the response summary warns NO_CALL_AFTER_SETTLEMENT",
+          "Callable with an empty or make-whole-only call schedule: absent, with the error CALLABLE_WITHOUT_SCHEDULE; never a silent fallback to the maturity flows",
+          "Not callable: the maturity flows",
+          "Curve: BondInput.benchmark_curve (SecurityBasedCurveInput): PiecewiseLinearZero, Actual365Fixed, continuously compounded zero rates, linear in zero rate, flat extrapolation; a missing curve, fewer than 2 points or a duplicate maturity fails with INVALID_ARGUMENT naming the field",
+          "CONVERTIBLE_BOND and COCO: unsupported in v1"
+        ],
+        "implemented": true,
+        "computed_by": "valuation-service",
+        "depends_on": [
+          "DIRTY_PRICE",
+          "TREASURY_PRICES"
+        ]
+      }
+    },
+    "WEIGHTED_AVERAGE_LIFE": {
+      "before": {
+        "name": "WEIGHTED_AVERAGE_LIFE",
+        "enum_value": 39,
+        "display_name": "Weighted Average Life",
+        "description": "The principal-weighted average time, in years, until an agency MBS pool's principal is returned, projected at the pool's prepayment assumption.",
+        "formula": "WAL = Σ t_k × P_k / Σ P_k, where P_k is the principal paid in month k (scheduled plus prepaid) from the projected prepaying schedule at MbsInput.prepayment, and t_k = (w + k − 1) / 12 years, w being the fraction of a month from settlement to the first payment date on the pool's day count, measured to the delayed first payment date (including MbsInput.payment_delay_days). See MeasureProto.WEIGHTED_AVERAGE_LIFE in measure.proto (the spec).",
+        "units": "Years",
+        "category": "risk",
+        "applies_to": [
+          "MORTGAGE_BACKED"
+        ],
+        "model_assumptions": [
+          "Projected at MbsInput.prepayment (PSA by default convention, or CPR); it overrides MbsExtensionProto.psa_speed",
+          "Inputs: MbsInput.history, MbsInput.prepayment and the MbsInput terms; a missing one fails with INVALID_ARGUMENT naming the field",
+          "Never a fallback to bullet maturity: absent until the MBS engine ships (VS-71)",
+          "Price-independent: no yield or price enters, only the projected principal and its timing"
+        ],
+        "implemented": false,
+        "computed_by": "valuation-service",
+        "depends_on": [
+          "SECURITY_TERMS",
+          "MBS_POOL_HISTORY",
+          "PREPAYMENT_ASSUMPTION"
+        ]
+      },
+      "after": {
+        "name": "WEIGHTED_AVERAGE_LIFE",
+        "enum_value": 39,
+        "display_name": "Weighted Average Life",
+        "description": "The principal-weighted average time, in years, until an agency MBS pool's principal is returned, projected at the pool's prepayment assumption.",
+        "formula": "WAL = Σ t_k × P_k / Σ P_k, where P_k is the principal paid in month k (scheduled plus prepaid) from the projected prepaying schedule at MbsInput.prepayment, and t_k = (w + k − 1) / 12 years, w being the fraction of a month from settlement to the first payment date on the pool's day count, measured to the delayed first payment date (including MbsInput.payment_delay_days). See MeasureProto.WEIGHTED_AVERAGE_LIFE in measure.proto (the spec).",
+        "units": "Years",
+        "category": "risk",
+        "applies_to": [
+          "MORTGAGE_BACKED"
+        ],
+        "model_assumptions": [
+          "Projected at MbsInput.prepayment (PSA by default convention, or CPR); it overrides MbsExtensionProto.psa_speed",
+          "Inputs: MbsInput.history, MbsInput.prepayment and the MbsInput terms; a missing one fails with INVALID_ARGUMENT naming the field",
+          "Never a fallback to bullet maturity",
+          "Price-independent: no yield or price enters, only the projected principal and its timing",
+          "No price needed: an MbsInput whose request asks only for WEIGHTED_AVERAGE_LIFE passes validation with neither clean_price nor model_yield (LM-586)"
+        ],
+        "implemented": true,
+        "computed_by": "valuation-service",
+        "depends_on": [
+          "SECURITY_TERMS",
+          "MBS_POOL_HISTORY",
+          "PREPAYMENT_ASSUMPTION"
+        ]
+      }
+    }
+  }
+}
