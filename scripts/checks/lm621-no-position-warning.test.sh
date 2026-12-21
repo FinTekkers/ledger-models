@@ -66,6 +66,14 @@ fresh 'line one'
 printf 'import %ss_undo\n' "$field" >>"$tmp/repo/src.txt"
 expect pass 'longer identifier'
 
+# A diff larger than the argument and environment limit (regenerated
+# bindings): still scanned, never "Argument list too long".
+fresh 'line one'
+python3 -c 'for i in range(60000): print("generated line %d %s" % (i, "y" * 60))' >>"$tmp/repo/src.txt"
+expect pass 'diff larger than the argument limit'
+printf 'WarningProto.%s = 3\n' "$field" >>"$tmp/repo/src.txt"
+expect fail 'hit in a diff larger than the argument limit'
+
 fresh 'line one'
 printf '%s\n' "$field" >"$tmp/repo/new.txt"
 expect fail 'new untracked file' new.txt
