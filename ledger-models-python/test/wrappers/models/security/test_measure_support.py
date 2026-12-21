@@ -151,6 +151,9 @@ def test_pre_lm529_answers_are_unchanged():
         for name, expected in row.items():
             if name == "ADJUSTED_COST_BASIS" and product in LM536_ACB_LEAVES:
                 continue
+            # VS-232: ADJUSTED_COST_BASIS applies to MBS (tested below).
+            if name == "ADJUSTED_COST_BASIS" and product == "MORTGAGE_BACKED":
+                continue
             if product == "MORTGAGE_BACKED" and name in LM604_NOT_APPLICABLE_FOR_MBS:
                 continue
             # 20 Dec P&L revert: MBS dropped from PROFIT_LOSS and
@@ -179,6 +182,11 @@ def test_lm536_leaves_now_support_adjusted_cost_basis():
     for product in LM536_ACB_LEAVES:
         actual = measure_support(MeasureProto.Value("ADJUSTED_COST_BASIS"), ProductTypeProto.Value(product))
         assert actual == MeasureSupport.SUPPORTED, product
+
+
+def test_vs232_mbs_supports_adjusted_cost_basis():
+    actual = measure_support(MeasureProto.ADJUSTED_COST_BASIS, ProductTypeProto.MORTGAGE_BACKED)
+    assert actual is MeasureSupport.SUPPORTED
 
 
 # ---------- LM-540 / LM-543: TAX_PROFIT_LOSS follows ADJUSTED_COST_BASIS ----------
@@ -212,7 +220,8 @@ def _status(measure: int, product: int):
 def test_tax_profit_loss_matches_adjusted_cost_basis():
     """LM-543 metric 1: over every ProductTypeProto, TAX_PROFIT_LOSS is
     SUPPORTED exactly where ADJUSTED_COST_BASIS is; a non-leaf gives the same
-    product_type error for both."""
+    product_type error for both. VS-232 later added MORTGAGE_BACKED to
+    ADJUSTED_COST_BASIS only, so MBS is the one exception."""
     leaves = _leaves()
     looped = 0
     supported = set()
@@ -220,7 +229,9 @@ def test_tax_profit_loss_matches_adjusted_cost_basis():
         product = ProductTypeProto.Value(name)
         acb = _status(MeasureProto.ADJUSTED_COST_BASIS, product)
         actual = _status(MeasureProto.TAX_PROFIT_LOSS, product)
-        if name in leaves:
+        if name == "MORTGAGE_BACKED":
+            assert acb is MeasureSupport.SUPPORTED and actual is MeasureSupport.NOT_APPLICABLE
+        elif name in leaves:
             assert isinstance(actual, MeasureSupport), name
             assert (actual is MeasureSupport.SUPPORTED) == (acb is MeasureSupport.SUPPORTED), name
             if actual is MeasureSupport.SUPPORTED:

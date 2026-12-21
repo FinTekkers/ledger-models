@@ -126,7 +126,10 @@ def test_wal_catalog_entry_is_mbs_only_and_not_implemented():
 
 
 def test_adjusted_cost_basis_still_omits_mortgage_backed():
-    assert "MORTGAGE_BACKED" not in _catalog_entry("ADJUSTED_COST_BASIS")["applies_to"]
+    # As LM-590 left it: VS-232 later adds MORTGAGE_BACKED (undone by the chain).
+    (entry,) = [m for m in _pre_lm586_measures() if m["name"] == "ADJUSTED_COST_BASIS"]
+    assert "MORTGAGE_BACKED" not in entry["applies_to"]
+    assert "MORTGAGE_BACKED" in _catalog_entry("ADJUSTED_COST_BASIS")["applies_to"]
 
 
 def test_wal_support_is_not_implemented_for_mbs_and_not_applicable_elsewhere():

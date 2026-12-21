@@ -250,9 +250,10 @@ def test_lm425_changes_per_input_type_are_only_the_listed_ones():
         # LM-604: mbs keeps only MARKET_VALUE and YIELD_TO_MATURITY, the only
         # measures the MBS cashflow engine computed then. LM-586 (owner ruling,
         # 21 Dec): CONVEXITY, MODIFIED_DURATION and DV01 come back, effective
-        # (VS-231), and WEIGHTED_AVERAGE_LIFE joins.
+        # (VS-231), and WEIGHTED_AVERAGE_LIFE joins. VS-232: ADJUSTED_COST_BASIS
+        # joins (the LM-596 MBS cost basis).
         "mbs": (pnl | {"CURRENT_YIELD", "MACAULAY_DURATION", "PRESENT_VALUE", "PRESENT_VALUE_CASHFLOWS",
-                       "ACCRUED_INTEREST", "DIRTY_PRICE"}, {"WEIGHTED_AVERAGE_LIFE"}),
+                       "ACCRUED_INTEREST", "DIRTY_PRICE"}, {"WEIGHTED_AVERAGE_LIFE", "ADJUSTED_COST_BASIS"}),
     }
     # What src/engine/frn.rs computes, ADJUSTED_COST_BASIS included (LM-429:
     # VS-123). PROFIT_LOSS_PERCENT is gone: frn.rs returns UNIMPLEMENTED for
