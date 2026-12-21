@@ -135,6 +135,10 @@ public interface MbsInputOrBuilder extends
    * The prepayment speed valuation projects the pool at (PREPAYMENT_ASSUMPTION).
    * Required. Overrides mbs_extension.psa_speed (9) for valuation; field 9
    * keeps its meaning. An UNKNOWN convention or an unset speed is invalid.
+   * PSA speed override (LM-597): convention PSA, source USER. A PSA speed is
+   * a percent of the PSA benchmark: 150 = 150% PSA, not 1.5. The PSA speed
+   * valuation ran at comes back as ValuationResponseProto.psa_speed_used,
+   * and WAL at it as the WEIGHTED_AVERAGE_LIFE measure (LM-595), in years.
    * </pre>
    *
    * <code>.fintekkers.requests.valuation.PrepaymentAssumptionProto prepayment = 11;</code>
@@ -146,6 +150,10 @@ public interface MbsInputOrBuilder extends
    * The prepayment speed valuation projects the pool at (PREPAYMENT_ASSUMPTION).
    * Required. Overrides mbs_extension.psa_speed (9) for valuation; field 9
    * keeps its meaning. An UNKNOWN convention or an unset speed is invalid.
+   * PSA speed override (LM-597): convention PSA, source USER. A PSA speed is
+   * a percent of the PSA benchmark: 150 = 150% PSA, not 1.5. The PSA speed
+   * valuation ran at comes back as ValuationResponseProto.psa_speed_used,
+   * and WAL at it as the WEIGHTED_AVERAGE_LIFE measure (LM-595), in years.
    * </pre>
    *
    * <code>.fintekkers.requests.valuation.PrepaymentAssumptionProto prepayment = 11;</code>
@@ -157,6 +165,10 @@ public interface MbsInputOrBuilder extends
    * The prepayment speed valuation projects the pool at (PREPAYMENT_ASSUMPTION).
    * Required. Overrides mbs_extension.psa_speed (9) for valuation; field 9
    * keeps its meaning. An UNKNOWN convention or an unset speed is invalid.
+   * PSA speed override (LM-597): convention PSA, source USER. A PSA speed is
+   * a percent of the PSA benchmark: 150 = 150% PSA, not 1.5. The PSA speed
+   * valuation ran at comes back as ValuationResponseProto.psa_speed_used,
+   * and WAL at it as the WEIGHTED_AVERAGE_LIFE measure (LM-595), in years.
    * </pre>
    *
    * <code>.fintekkers.requests.valuation.PrepaymentAssumptionProto prepayment = 11;</code>

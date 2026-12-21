@@ -27,6 +27,11 @@ package fintekkers.requests.valuation;
  * required (hierarchy.json valuation_input_types). No hidden defaults: a
  * missing history, factor, speed, term or price fails with INVALID_ARGUMENT
  * naming the field; nothing falls back to bullet pricing.
+ * The PSA speed override and the model yield (LM-597) are these fields:
+ * prepayment (11) with convention PSA and source USER, and model_yield (15).
+ * LM-597 adds no MbsInput field. The PSA speed valuation ran at comes back as
+ * ValuationResponseProto.psa_speed_used (90), a percent (150 = 150% PSA).
+ * See docs/adr/mbs_prepayment_inputs.md.
  * G8 (valuation-service known gap 8, tracked as VS-71): MORTGAGE_BACKED is
  * valued as a bullet fixed-rate bond (no amortisation or prepayment), because
  * it descends from BOND. The mbs input type gives MBS its own route, but it still
@@ -258,6 +263,10 @@ private static final long serialVersionUID = 0L;
    * The prepayment speed valuation projects the pool at (PREPAYMENT_ASSUMPTION).
    * Required. Overrides mbs_extension.psa_speed (9) for valuation; field 9
    * keeps its meaning. An UNKNOWN convention or an unset speed is invalid.
+   * PSA speed override (LM-597): convention PSA, source USER. A PSA speed is
+   * a percent of the PSA benchmark: 150 = 150% PSA, not 1.5. The PSA speed
+   * valuation ran at comes back as ValuationResponseProto.psa_speed_used,
+   * and WAL at it as the WEIGHTED_AVERAGE_LIFE measure (LM-595), in years.
    * </pre>
    *
    * <code>.fintekkers.requests.valuation.PrepaymentAssumptionProto prepayment = 11;</code>
@@ -272,6 +281,10 @@ private static final long serialVersionUID = 0L;
    * The prepayment speed valuation projects the pool at (PREPAYMENT_ASSUMPTION).
    * Required. Overrides mbs_extension.psa_speed (9) for valuation; field 9
    * keeps its meaning. An UNKNOWN convention or an unset speed is invalid.
+   * PSA speed override (LM-597): convention PSA, source USER. A PSA speed is
+   * a percent of the PSA benchmark: 150 = 150% PSA, not 1.5. The PSA speed
+   * valuation ran at comes back as ValuationResponseProto.psa_speed_used,
+   * and WAL at it as the WEIGHTED_AVERAGE_LIFE measure (LM-595), in years.
    * </pre>
    *
    * <code>.fintekkers.requests.valuation.PrepaymentAssumptionProto prepayment = 11;</code>
@@ -286,6 +299,10 @@ private static final long serialVersionUID = 0L;
    * The prepayment speed valuation projects the pool at (PREPAYMENT_ASSUMPTION).
    * Required. Overrides mbs_extension.psa_speed (9) for valuation; field 9
    * keeps its meaning. An UNKNOWN convention or an unset speed is invalid.
+   * PSA speed override (LM-597): convention PSA, source USER. A PSA speed is
+   * a percent of the PSA benchmark: 150 = 150% PSA, not 1.5. The PSA speed
+   * valuation ran at comes back as ValuationResponseProto.psa_speed_used,
+   * and WAL at it as the WEIGHTED_AVERAGE_LIFE measure (LM-595), in years.
    * </pre>
    *
    * <code>.fintekkers.requests.valuation.PrepaymentAssumptionProto prepayment = 11;</code>
@@ -785,6 +802,11 @@ private static final long serialVersionUID = 0L;
    * required (hierarchy.json valuation_input_types). No hidden defaults: a
    * missing history, factor, speed, term or price fails with INVALID_ARGUMENT
    * naming the field; nothing falls back to bullet pricing.
+   * The PSA speed override and the model yield (LM-597) are these fields:
+   * prepayment (11) with convention PSA and source USER, and model_yield (15).
+   * LM-597 adds no MbsInput field. The PSA speed valuation ran at comes back as
+   * ValuationResponseProto.psa_speed_used (90), a percent (150 = 150% PSA).
+   * See docs/adr/mbs_prepayment_inputs.md.
    * G8 (valuation-service known gap 8, tracked as VS-71): MORTGAGE_BACKED is
    * valued as a bullet fixed-rate bond (no amortisation or prepayment), because
    * it descends from BOND. The mbs input type gives MBS its own route, but it still
@@ -1877,6 +1899,10 @@ private static final long serialVersionUID = 0L;
      * The prepayment speed valuation projects the pool at (PREPAYMENT_ASSUMPTION).
      * Required. Overrides mbs_extension.psa_speed (9) for valuation; field 9
      * keeps its meaning. An UNKNOWN convention or an unset speed is invalid.
+     * PSA speed override (LM-597): convention PSA, source USER. A PSA speed is
+     * a percent of the PSA benchmark: 150 = 150% PSA, not 1.5. The PSA speed
+     * valuation ran at comes back as ValuationResponseProto.psa_speed_used,
+     * and WAL at it as the WEIGHTED_AVERAGE_LIFE measure (LM-595), in years.
      * </pre>
      *
      * <code>.fintekkers.requests.valuation.PrepaymentAssumptionProto prepayment = 11;</code>
@@ -1890,6 +1916,10 @@ private static final long serialVersionUID = 0L;
      * The prepayment speed valuation projects the pool at (PREPAYMENT_ASSUMPTION).
      * Required. Overrides mbs_extension.psa_speed (9) for valuation; field 9
      * keeps its meaning. An UNKNOWN convention or an unset speed is invalid.
+     * PSA speed override (LM-597): convention PSA, source USER. A PSA speed is
+     * a percent of the PSA benchmark: 150 = 150% PSA, not 1.5. The PSA speed
+     * valuation ran at comes back as ValuationResponseProto.psa_speed_used,
+     * and WAL at it as the WEIGHTED_AVERAGE_LIFE measure (LM-595), in years.
      * </pre>
      *
      * <code>.fintekkers.requests.valuation.PrepaymentAssumptionProto prepayment = 11;</code>
@@ -1907,6 +1937,10 @@ private static final long serialVersionUID = 0L;
      * The prepayment speed valuation projects the pool at (PREPAYMENT_ASSUMPTION).
      * Required. Overrides mbs_extension.psa_speed (9) for valuation; field 9
      * keeps its meaning. An UNKNOWN convention or an unset speed is invalid.
+     * PSA speed override (LM-597): convention PSA, source USER. A PSA speed is
+     * a percent of the PSA benchmark: 150 = 150% PSA, not 1.5. The PSA speed
+     * valuation ran at comes back as ValuationResponseProto.psa_speed_used,
+     * and WAL at it as the WEIGHTED_AVERAGE_LIFE measure (LM-595), in years.
      * </pre>
      *
      * <code>.fintekkers.requests.valuation.PrepaymentAssumptionProto prepayment = 11;</code>
@@ -1929,6 +1963,10 @@ private static final long serialVersionUID = 0L;
      * The prepayment speed valuation projects the pool at (PREPAYMENT_ASSUMPTION).
      * Required. Overrides mbs_extension.psa_speed (9) for valuation; field 9
      * keeps its meaning. An UNKNOWN convention or an unset speed is invalid.
+     * PSA speed override (LM-597): convention PSA, source USER. A PSA speed is
+     * a percent of the PSA benchmark: 150 = 150% PSA, not 1.5. The PSA speed
+     * valuation ran at comes back as ValuationResponseProto.psa_speed_used,
+     * and WAL at it as the WEIGHTED_AVERAGE_LIFE measure (LM-595), in years.
      * </pre>
      *
      * <code>.fintekkers.requests.valuation.PrepaymentAssumptionProto prepayment = 11;</code>
@@ -1949,6 +1987,10 @@ private static final long serialVersionUID = 0L;
      * The prepayment speed valuation projects the pool at (PREPAYMENT_ASSUMPTION).
      * Required. Overrides mbs_extension.psa_speed (9) for valuation; field 9
      * keeps its meaning. An UNKNOWN convention or an unset speed is invalid.
+     * PSA speed override (LM-597): convention PSA, source USER. A PSA speed is
+     * a percent of the PSA benchmark: 150 = 150% PSA, not 1.5. The PSA speed
+     * valuation ran at comes back as ValuationResponseProto.psa_speed_used,
+     * and WAL at it as the WEIGHTED_AVERAGE_LIFE measure (LM-595), in years.
      * </pre>
      *
      * <code>.fintekkers.requests.valuation.PrepaymentAssumptionProto prepayment = 11;</code>
@@ -1974,6 +2016,10 @@ private static final long serialVersionUID = 0L;
      * The prepayment speed valuation projects the pool at (PREPAYMENT_ASSUMPTION).
      * Required. Overrides mbs_extension.psa_speed (9) for valuation; field 9
      * keeps its meaning. An UNKNOWN convention or an unset speed is invalid.
+     * PSA speed override (LM-597): convention PSA, source USER. A PSA speed is
+     * a percent of the PSA benchmark: 150 = 150% PSA, not 1.5. The PSA speed
+     * valuation ran at comes back as ValuationResponseProto.psa_speed_used,
+     * and WAL at it as the WEIGHTED_AVERAGE_LIFE measure (LM-595), in years.
      * </pre>
      *
      * <code>.fintekkers.requests.valuation.PrepaymentAssumptionProto prepayment = 11;</code>
@@ -1993,6 +2039,10 @@ private static final long serialVersionUID = 0L;
      * The prepayment speed valuation projects the pool at (PREPAYMENT_ASSUMPTION).
      * Required. Overrides mbs_extension.psa_speed (9) for valuation; field 9
      * keeps its meaning. An UNKNOWN convention or an unset speed is invalid.
+     * PSA speed override (LM-597): convention PSA, source USER. A PSA speed is
+     * a percent of the PSA benchmark: 150 = 150% PSA, not 1.5. The PSA speed
+     * valuation ran at comes back as ValuationResponseProto.psa_speed_used,
+     * and WAL at it as the WEIGHTED_AVERAGE_LIFE measure (LM-595), in years.
      * </pre>
      *
      * <code>.fintekkers.requests.valuation.PrepaymentAssumptionProto prepayment = 11;</code>
@@ -2007,6 +2057,10 @@ private static final long serialVersionUID = 0L;
      * The prepayment speed valuation projects the pool at (PREPAYMENT_ASSUMPTION).
      * Required. Overrides mbs_extension.psa_speed (9) for valuation; field 9
      * keeps its meaning. An UNKNOWN convention or an unset speed is invalid.
+     * PSA speed override (LM-597): convention PSA, source USER. A PSA speed is
+     * a percent of the PSA benchmark: 150 = 150% PSA, not 1.5. The PSA speed
+     * valuation ran at comes back as ValuationResponseProto.psa_speed_used,
+     * and WAL at it as the WEIGHTED_AVERAGE_LIFE measure (LM-595), in years.
      * </pre>
      *
      * <code>.fintekkers.requests.valuation.PrepaymentAssumptionProto prepayment = 11;</code>
@@ -2024,6 +2078,10 @@ private static final long serialVersionUID = 0L;
      * The prepayment speed valuation projects the pool at (PREPAYMENT_ASSUMPTION).
      * Required. Overrides mbs_extension.psa_speed (9) for valuation; field 9
      * keeps its meaning. An UNKNOWN convention or an unset speed is invalid.
+     * PSA speed override (LM-597): convention PSA, source USER. A PSA speed is
+     * a percent of the PSA benchmark: 150 = 150% PSA, not 1.5. The PSA speed
+     * valuation ran at comes back as ValuationResponseProto.psa_speed_used,
+     * and WAL at it as the WEIGHTED_AVERAGE_LIFE measure (LM-595), in years.
      * </pre>
      *
      * <code>.fintekkers.requests.valuation.PrepaymentAssumptionProto prepayment = 11;</code>

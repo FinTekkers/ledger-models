@@ -1,9 +1,7 @@
 {
   "item": "LM-597",
-  "note": "Additions only. MbsInput psa_speed_override = 10 and model_yield = 11 (12-19 stay free for LM-596 and later curve inputs) and ValuationResponseProto psa_speed_used = 90. MbsInput keeps security = 1, clean_price = 2 and cost_basis = 20; MeasureProto and MbsExtensionProto are not touched.",
+  "note": "Additions only. ValuationResponseProto psa_speed_used = 90. MbsInput is not touched: the PSA speed override and the model yield are LM-590's prepayment = 11 and model_yield = 15. MeasureProto and MbsExtensionProto are not touched.",
   "added": [
-    {"message": ".fintekkers.requests.valuation.MbsInput", "number": 10, "name": "psa_speed_override", "type": ".fintekkers.models.util.DecimalValueProto"},
-    {"message": ".fintekkers.requests.valuation.MbsInput", "number": 11, "name": "model_yield", "type": ".fintekkers.models.util.DecimalValueProto"},
     {"message": ".fintekkers.requests.valuation.ValuationResponseProto", "number": 90, "name": "psa_speed_used", "type": ".fintekkers.models.util.DecimalValueProto"}
   ]
 }

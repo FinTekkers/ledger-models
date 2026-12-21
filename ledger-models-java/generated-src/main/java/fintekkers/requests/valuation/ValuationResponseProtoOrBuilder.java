@@ -462,14 +462,21 @@ public interface ValuationResponseProtoOrBuilder extends
   /**
    * <pre>
    * PSA prepayment speed the MBS model ran at (LM-597), in percent of the
-   * PSA benchmark: 150 = 150% PSA. Clients label the model price with it.
-   * Set whenever the MBS model runs, including on a clean_price-only
-   * request: the model price and every model measure in measure_results
-   * (e.g. WEIGHTED_AVERAGE_LIFE, LM-595, in years) are at this speed. Equals
-   * MbsInput.psa_speed_override; never a default speed.
-   * Unset when no model price was produced (e.g. INVALID_ARGUMENT for a
-   * missing speed, factor, term or price). Always unset for products other
-   * than MBS. See docs/adr/mbs_prepayment_inputs.md.
+   * PSA benchmark: 150 = 150% PSA. A percent, not a decimal fraction and not
+   * a multiplier. Clients label the model price with it.
+   * Equals MbsInput.prepayment.speed (11) when its convention is PSA, whether
+   * the source is USER (an override) or DERIVED. Never read from
+   * mbs_extension.psa_speed and never a default speed.
+   * Set whenever the MBS model runs, including when the price comes from
+   * clean_price rather than model_yield: the model price and every model
+   * measure in measure_results (e.g. WEIGHTED_AVERAGE_LIFE, LM-595, in years)
+   * are at this speed.
+   * Unset when the prepayment convention is CPR (no PSA speed ran; the
+   * request's CPR labels the price). Unset when no model price was produced:
+   * a missing history, factor, speed, term or price is INVALID_ARGUMENT, never
+   * a default or bullet pricing. Unset while MBS is on the bond engine (G8,
+   * VS-71). Always unset for products other than MBS.
+   * See docs/adr/mbs_prepayment_inputs.md.
    * </pre>
    *
    * <code>.fintekkers.models.util.DecimalValueProto psa_speed_used = 90;</code>
@@ -479,14 +486,21 @@ public interface ValuationResponseProtoOrBuilder extends
   /**
    * <pre>
    * PSA prepayment speed the MBS model ran at (LM-597), in percent of the
-   * PSA benchmark: 150 = 150% PSA. Clients label the model price with it.
-   * Set whenever the MBS model runs, including on a clean_price-only
-   * request: the model price and every model measure in measure_results
-   * (e.g. WEIGHTED_AVERAGE_LIFE, LM-595, in years) are at this speed. Equals
-   * MbsInput.psa_speed_override; never a default speed.
-   * Unset when no model price was produced (e.g. INVALID_ARGUMENT for a
-   * missing speed, factor, term or price). Always unset for products other
-   * than MBS. See docs/adr/mbs_prepayment_inputs.md.
+   * PSA benchmark: 150 = 150% PSA. A percent, not a decimal fraction and not
+   * a multiplier. Clients label the model price with it.
+   * Equals MbsInput.prepayment.speed (11) when its convention is PSA, whether
+   * the source is USER (an override) or DERIVED. Never read from
+   * mbs_extension.psa_speed and never a default speed.
+   * Set whenever the MBS model runs, including when the price comes from
+   * clean_price rather than model_yield: the model price and every model
+   * measure in measure_results (e.g. WEIGHTED_AVERAGE_LIFE, LM-595, in years)
+   * are at this speed.
+   * Unset when the prepayment convention is CPR (no PSA speed ran; the
+   * request's CPR labels the price). Unset when no model price was produced:
+   * a missing history, factor, speed, term or price is INVALID_ARGUMENT, never
+   * a default or bullet pricing. Unset while MBS is on the bond engine (G8,
+   * VS-71). Always unset for products other than MBS.
+   * See docs/adr/mbs_prepayment_inputs.md.
    * </pre>
    *
    * <code>.fintekkers.models.util.DecimalValueProto psa_speed_used = 90;</code>
@@ -496,14 +510,21 @@ public interface ValuationResponseProtoOrBuilder extends
   /**
    * <pre>
    * PSA prepayment speed the MBS model ran at (LM-597), in percent of the
-   * PSA benchmark: 150 = 150% PSA. Clients label the model price with it.
-   * Set whenever the MBS model runs, including on a clean_price-only
-   * request: the model price and every model measure in measure_results
-   * (e.g. WEIGHTED_AVERAGE_LIFE, LM-595, in years) are at this speed. Equals
-   * MbsInput.psa_speed_override; never a default speed.
-   * Unset when no model price was produced (e.g. INVALID_ARGUMENT for a
-   * missing speed, factor, term or price). Always unset for products other
-   * than MBS. See docs/adr/mbs_prepayment_inputs.md.
+   * PSA benchmark: 150 = 150% PSA. A percent, not a decimal fraction and not
+   * a multiplier. Clients label the model price with it.
+   * Equals MbsInput.prepayment.speed (11) when its convention is PSA, whether
+   * the source is USER (an override) or DERIVED. Never read from
+   * mbs_extension.psa_speed and never a default speed.
+   * Set whenever the MBS model runs, including when the price comes from
+   * clean_price rather than model_yield: the model price and every model
+   * measure in measure_results (e.g. WEIGHTED_AVERAGE_LIFE, LM-595, in years)
+   * are at this speed.
+   * Unset when the prepayment convention is CPR (no PSA speed ran; the
+   * request's CPR labels the price). Unset when no model price was produced:
+   * a missing history, factor, speed, term or price is INVALID_ARGUMENT, never
+   * a default or bullet pricing. Unset while MBS is on the bond engine (G8,
+   * VS-71). Always unset for products other than MBS.
+   * See docs/adr/mbs_prepayment_inputs.md.
    * </pre>
    *
    * <code>.fintekkers.models.util.DecimalValueProto psa_speed_used = 90;</code>

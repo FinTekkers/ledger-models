@@ -4,14 +4,15 @@ import com.google.protobuf.Descriptors.Descriptor;
 import com.google.protobuf.Descriptors.EnumValueDescriptor;
 import com.google.protobuf.Descriptors.FieldDescriptor;
 import com.google.protobuf.InvalidProtocolBufferException;
-import common.models.security.ProductInputs;
 import fintekkers.models.position.MeasureProto;
-import fintekkers.models.price.PriceProto;
 import fintekkers.models.security.MbsExtensionProto;
 import fintekkers.models.security.ProductTypeProto;
 import fintekkers.models.security.SecurityProto;
 import fintekkers.models.util.DecimalValue.DecimalValueProto;
 import fintekkers.requests.valuation.MbsInput;
+import fintekkers.requests.valuation.PrepaymentAssumptionProto;
+import fintekkers.requests.valuation.PrepaymentConventionProto;
+import fintekkers.requests.valuation.PrepaymentSourceProto;
 import fintekkers.requests.valuation.ProductInput;
 import fintekkers.requests.valuation.ValuationResponseProto;
 import org.junit.jupiter.api.Test;
@@ -24,10 +25,11 @@ import java.util.stream.Collectors;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * LM-597: MbsInput psa_speed_override = 10 and model_yield = 11, and
- * ValuationResponseProto psa_speed_used = 90, all DecimalValueProto. WAL is
+ * LM-597: the PSA speed override and the model yield are LM-590's MbsInput
+ * prepayment = 11 (convention PSA, source USER) and model_yield = 15; LM-597
+ * adds ValuationResponseProto psa_speed_used = 90 (DecimalValueProto). WAL is
  * LM-595's WEIGHTED_AVERAGE_LIFE: MeasureProto has exactly one average-life
- * measure. The wrapper builder never sets the new inputs (no default speed).
+ * measure. Nothing defaults a speed, a yield or psa_speed_used.
  * Parity with Python test_lm597_mbs_prepayment.py, Rust
  * mbs_prepayment_roundtrip_test.rs and JS mbs_prepayment.test.ts.
  */
@@ -49,44 +51,50 @@ class MbsPrepaymentInputsRoundtripTest {
         ProductInput original = ProductInput.newBuilder()
                 .setMbs(MbsInput.newBuilder()
                         .setSecurity(mbsSecurity())
-                        .setCleanPrice(Decimals.decimal("101.5"))
-                        .setPsaSpeedOverride(Decimals.decimal("150"))
-                        .setModelYield(Decimals.decimal("0.045")))
+                        .setPrepayment(PrepaymentAssumptionProto.newBuilder()
+                                .setConvention(PrepaymentConventionProto.PSA)
+                                .setSpeed(Decimals.decimal("150"))
+                                .setSource(PrepaymentSourceProto.USER))
+                        .setModelYield(Decimals.decimal("5.1")))
                 .build();
 
         ProductInput parsed = ProductInput.parseFrom(original.toByteArray());
 
-        assertEquals("150", Decimals.text(parsed.getMbs().getPsaSpeedOverride()));
-        assertEquals("0.045", Decimals.text(parsed.getMbs().getModelYield()));
+        assertEquals(PrepaymentConventionProto.PSA, parsed.getMbs().getPrepayment().getConvention());
+        assertEquals(PrepaymentSourceProto.USER, parsed.getMbs().getPrepayment().getSource());
+        assertEquals("150", Decimals.text(parsed.getMbs().getPrepayment().getSpeed()));
+        assertEquals("5.1", Decimals.text(parsed.getMbs().getModelYield()));
         assertEquals(original, parsed);
-        int speed = MbsInput.getDescriptor().findFieldByName("psa_speed_override").getNumber();
+        int speed = MbsInput.getDescriptor().findFieldByName("prepayment").getNumber();
         int yield = MbsInput.getDescriptor().findFieldByName("model_yield").getNumber();
-        assertTrue(speed >= 10 && speed <= 19, "psa_speed_override = " + speed);
+        assertTrue(speed >= 10 && speed <= 19, "prepayment = " + speed);
         assertTrue(yield >= 10 && yield <= 19, "model_yield = " + yield);
     }
 
     // ---------- R3: exact numbers and types; existing numbers unchanged ----------
 
-    private static void assertDecimalField(Descriptor message, String name, int number) {
+    private static void assertMessageField(Descriptor message, String name, int number, Descriptor type) {
         FieldDescriptor f = message.findFieldByName(name);
         assertNotNull(f, message.getName() + "." + name);
         assertEquals(number, f.getNumber(), name);
         assertEquals(FieldDescriptor.Type.MESSAGE, f.getType(), name);
-        assertSame(DecimalValueProto.getDescriptor(), f.getMessageType(), name);
+        assertSame(type, f.getMessageType(), name);
     }
 
     @Test
-    void newFieldsHaveExactNumbersAndTypes() {
-        assertDecimalField(MbsInput.getDescriptor(), "psa_speed_override", 10);
-        assertDecimalField(MbsInput.getDescriptor(), "model_yield", 11);
-        assertDecimalField(ValuationResponseProto.getDescriptor(), "psa_speed_used", 90);
+    void fieldsHaveExactNumbersAndTypes() {
+        assertMessageField(MbsInput.getDescriptor(), "prepayment", 11, PrepaymentAssumptionProto.getDescriptor());
+        assertMessageField(MbsInput.getDescriptor(), "model_yield", 15, DecimalValueProto.getDescriptor());
+        assertMessageField(ValuationResponseProto.getDescriptor(), "psa_speed_used", 90,
+                DecimalValueProto.getDescriptor());
     }
 
     @Test
     void existingMbsInputNumbersUnchanged() {
         Map<String, Integer> byName = MbsInput.getDescriptor().getFields().stream()
                 .collect(Collectors.toMap(FieldDescriptor::getName, FieldDescriptor::getNumber));
-        assertEquals(Map.of("security", 1, "clean_price", 2, "psa_speed_override", 10, "model_yield", 11,
+        assertEquals(Map.of("security", 1, "clean_price", 2, "history", 10, "prepayment", 11,
+                "pass_through_rate", 12, "payment_delay_days", 13, "program", 14, "model_yield", 15,
                 "cost_basis", 20), byName);
     }
 
@@ -105,18 +113,20 @@ class MbsPrepaymentInputsRoundtripTest {
         assertEquals(original, parsed);
     }
 
-    // ---------- R4: unset stays unset (no default speed or yield) ----------
+    // ---------- R4: unset stays unset (no default speed, yield or speed used) ----------
 
     @Test
-    void mbsBuilderLeavesBothInputsUnset() throws InvalidProtocolBufferException {
-        PriceProto price = PriceProto.newBuilder().setPrice(Decimals.decimal("101.5")).build();
-        ProductInput out = ProductInputs.forSecurity(mbsSecurity(), price, null);
+    void unsetSpeedAndYieldStayUnset() throws InvalidProtocolBufferException {
+        ProductInput original = ProductInput.newBuilder()
+                .setMbs(MbsInput.newBuilder()
+                        .setSecurity(mbsSecurity())
+                        .setCleanPrice(Decimals.decimal("101.5")))
+                .build();
 
-        ProductInput parsed = ProductInput.parseFrom(out.toByteArray());
+        ProductInput parsed = ProductInput.parseFrom(original.toByteArray());
 
-        assertEquals(ProductInput.InputCase.MBS, parsed.getInputCase());
         assertEquals("101.5", Decimals.text(parsed.getMbs().getCleanPrice()));
-        assertFalse(parsed.getMbs().hasPsaSpeedOverride());
+        assertFalse(parsed.getMbs().hasPrepayment());
         assertFalse(parsed.getMbs().hasModelYield());
     }
 
