@@ -1,12 +1,16 @@
 /**
  * Whether the catalog supports a measure for a leaf product type (LM-521).
- * Read from the bundled catalog/measures.json alone: each entry's applies_to
- * and implemented fields. There is no measure list in code. Same rule in
- * Java / Rust / Python / JS-TS. See docs/adr/measure_support.md.
+ * Read from the bundled catalog/measures.json alone: each entry's applies_to,
+ * implemented and not_implemented_for fields. There is no measure list in
+ * code. Same rule in Java / Rust / Python / JS-TS. See
+ * docs/adr/measure_support.md.
  *
  * - applies_to names neither the product type nor one of its ancestors in
  *   hierarchy.json: NOT_APPLICABLE, even when the entry is also implemented false.
  * - Otherwise implemented false: NOT_IMPLEMENTED.
+ * - Otherwise not_implemented_for names the product type or one of its
+ *   ancestors: NOT_IMPLEMENTED (LM-595). applies_to alone does not mean
+ *   supported.
  * - Otherwise SUPPORTED.
  *
  * computed_by is ignored: an input measure such as DIRECTED_QUANTITY is

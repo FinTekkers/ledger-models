@@ -3,13 +3,17 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.measureSupportIn = exports.measureSupport = exports.measureSupportReason = exports.MeasureSupport = exports.REASON_NOT_APPLICABLE = exports.REASON_NOT_IMPLEMENTED = void 0;
 /**
  * Whether the catalog supports a measure for a leaf product type (LM-521).
- * Read from the bundled catalog/measures.json alone: each entry's applies_to
- * and implemented fields. There is no measure list in code. Same rule in
- * Java / Rust / Python / JS-TS. See docs/adr/measure_support.md.
+ * Read from the bundled catalog/measures.json alone: each entry's applies_to,
+ * implemented and not_implemented_for fields. There is no measure list in
+ * code. Same rule in Java / Rust / Python / JS-TS. See
+ * docs/adr/measure_support.md.
  *
  * - applies_to names neither the product type nor one of its ancestors in
  *   hierarchy.json: NOT_APPLICABLE, even when the entry is also implemented false.
  * - Otherwise implemented false: NOT_IMPLEMENTED.
+ * - Otherwise not_implemented_for names the product type or one of its
+ *   ancestors: NOT_IMPLEMENTED (LM-595). applies_to alone does not mean
+ *   supported.
  * - Otherwise SUPPORTED.
  *
  * computed_by is ignored: an input measure such as DIRECTED_QUANTITY is
@@ -70,13 +74,13 @@ function measureSupportIn(measures, measure, productType) {
     const entry = measures.find(m => m.name === name);
     if (entry === undefined)
         throw new Error(`catalog/measures.json has no entry for ${name}`);
-    const lineage = new Set();
-    for (let node = leaf; node !== null; node = (0, product_hierarchy_1.parentOf)(node))
-        lineage.add(node);
-    if (!(0, product_inputs_1.appliesToAny)(entry, lineage))
+    const covering = (0, product_inputs_1.lineage)(leaf);
+    // Checked before applies_to, so a malformed not_implemented_for always fails.
+    const notImplemented = (0, product_inputs_1.notImplementedForAny)(entry, covering);
+    if (!(0, product_inputs_1.appliesToAny)(entry, covering))
         return MeasureSupport.NOT_APPLICABLE;
     if (entry.implemented === true)
-        return MeasureSupport.SUPPORTED;
+        return notImplemented ? MeasureSupport.NOT_IMPLEMENTED : MeasureSupport.SUPPORTED;
     if (entry.implemented === false)
         return MeasureSupport.NOT_IMPLEMENTED;
     throw new Error(`catalog/measures.json: 'implemented' must be a boolean in ${name}`);

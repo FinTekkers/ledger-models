@@ -1,12 +1,16 @@
 /**
  * Whether the catalog supports a measure for a leaf product type (LM-521).
- * Read from the bundled catalog/measures.json alone: each entry's applies_to
- * and implemented fields. There is no measure list in code. Same rule in
- * Java / Rust / Python / JS-TS. See docs/adr/measure_support.md.
+ * Read from the bundled catalog/measures.json alone: each entry's applies_to,
+ * implemented and not_implemented_for fields. There is no measure list in
+ * code. Same rule in Java / Rust / Python / JS-TS. See
+ * docs/adr/measure_support.md.
  *
  * - applies_to names neither the product type nor one of its ancestors in
  *   hierarchy.json: NOT_APPLICABLE, even when the entry is also implemented false.
  * - Otherwise implemented false: NOT_IMPLEMENTED.
+ * - Otherwise not_implemented_for names the product type or one of its
+ *   ancestors: NOT_IMPLEMENTED (LM-595). applies_to alone does not mean
+ *   supported.
  * - Otherwise SUPPORTED.
  *
  * computed_by is ignored: an input measure such as DIRECTED_QUANTITY is
@@ -16,8 +20,8 @@
 import { MeasureProto } from '../../../fintekkers/models/position/measure_pb';
 import { ProductTypeProto } from '../../../fintekkers/models/security/product_type_pb';
 import { ModelValidationError, violation } from '../errors';
-import { allProductTypes, descendantsOf, parentOf } from './product_hierarchy';
-import { appliesToAny, shippedMeasures } from './product_inputs';
+import { allProductTypes, descendantsOf } from './product_hierarchy';
+import { appliesToAny, lineage, notImplementedForAny, shippedMeasures } from './product_inputs';
 
 /** Reason text for MeasureSupport.NOT_IMPLEMENTED. Report it as-is. */
 export const REASON_NOT_IMPLEMENTED = 'not implemented';
@@ -71,10 +75,11 @@ export function measureSupportIn(
   }
   const entry = measures.find(m => (m as Record<string, unknown>).name === name) as Record<string, unknown> | undefined;
   if (entry === undefined) throw new Error(`catalog/measures.json has no entry for ${name}`);
-  const lineage = new Set<string>();
-  for (let node: string | null = leaf; node !== null; node = parentOf(node)) lineage.add(node);
-  if (!appliesToAny(entry, lineage)) return MeasureSupport.NOT_APPLICABLE;
-  if (entry.implemented === true) return MeasureSupport.SUPPORTED;
+  const covering = lineage(leaf);
+  // Checked before applies_to, so a malformed not_implemented_for always fails.
+  const notImplemented = notImplementedForAny(entry, covering);
+  if (!appliesToAny(entry, covering)) return MeasureSupport.NOT_APPLICABLE;
+  if (entry.implemented === true) return notImplemented ? MeasureSupport.NOT_IMPLEMENTED : MeasureSupport.SUPPORTED;
   if (entry.implemented === false) return MeasureSupport.NOT_IMPLEMENTED;
   throw new Error(`catalog/measures.json: 'implemented' must be a boolean in ${name}`);
 }

@@ -951,7 +951,26 @@ public enum MeasureProto
    *     the discounted flows equal the dirty price (clean + accrued on
    *     the bond's day count (BondDetails.day_count, else its hierarchy default)).
    *     The price input is the clean price.
-   * Applicability: Bond, TIPS, FRN. UNIMPLEMENTED for Equity and Cash.
+   * MBS (effective, LM-595):
+   *   An effective convexity: a central-difference reprice of the projected
+   *   schedule, never the closed form above.
+   *   P(y) = Σ_{k=1}^{N} CF_k / (1 + y/12)^(k − 1 + w)
+   *   Where CF_k = the projected principal plus interest of month k, per 100
+   *   face, and w is the stub fraction to the first payment (as in
+   *   WEIGHTED_AVERAGE_LIFE). Compounding is the pool's own payment
+   *   frequency: monthly (12 per year) for agency pass-throughs.
+   *   y = the monthly-compounded yield that solves P(y) = the pool's full
+   *   price.
+   *   P_base = P(y), P_up = P(y + 0.0001), P_down = P(y − 0.0001): full
+   *   (dirty) prices per 100 face, from a symmetric 1bp bump.
+   *   The prepayment speed is held fixed (v1): the schedule is not
+   *   re-projected at the bumped yields.
+   *   Convexity = (P_down + P_up − 2 × P_base) / (0.0001² × P_base)
+   *   Units: years². Sign: positive when price falls as yield rises, the same
+   *   convention as Bond.
+   *   Example (golden pool A at par: CF 10.5, 20.45, 30.35, 15.2, 15.125,
+   *   10.05; w = 1; y = 6%): Convexity = 0.11354 years².
+   * Applicability: Bond, TIPS, FRN, MBS. UNIMPLEMENTED for Equity and Cash.
    * Units: Years² (e.g. 20.5 = 20.5 years²).
    * </pre>
    *
@@ -1028,7 +1047,26 @@ public enum MeasureProto
    *     The price input is the clean price.
    *   - Zero-coupon bonds: sensitivity to the simple (bond-equivalent) yield i,
    *     not to the annually compounded YIELD_TO_MATURITY.
-   * Applicability: Bond, TIPS, FRN. UNIMPLEMENTED for Equity and Cash.
+   * MBS (effective, LM-595):
+   *   An effective duration: a central-difference reprice of the projected
+   *   schedule, never MacaulayDuration / (1 + ytm/n).
+   *   P(y) = Σ_{k=1}^{N} CF_k / (1 + y/12)^(k − 1 + w)
+   *   Where CF_k = the projected principal plus interest of month k, per 100
+   *   face, and w is the stub fraction to the first payment (as in
+   *   WEIGHTED_AVERAGE_LIFE). Compounding is the pool's own payment
+   *   frequency: monthly (12 per year) for agency pass-throughs.
+   *   y = the monthly-compounded yield that solves P(y) = the pool's full
+   *   price.
+   *   P_base = P(y), P_up = P(y + 0.0001), P_down = P(y − 0.0001): full
+   *   (dirty) prices per 100 face, from a symmetric 1bp bump.
+   *   The prepayment speed is held fixed (v1): the schedule is not
+   *   re-projected at the bumped yields.
+   *   ModifiedDuration = (P_down − P_up) / (2 × 0.0001 × P_base)
+   *   Units: years. Sign: positive when price falls as yield rises, the same
+   *   convention as Bond.
+   *   Example (golden pool A at par: CF 10.5, 20.45, 30.35, 15.2, 15.125,
+   *   10.05; w = 1; y = 6%): ModifiedDuration = 0.275724 years.
+   * Applicability: Bond, TIPS, FRN, MBS. UNIMPLEMENTED for Equity and Cash.
    * Units: Years (dimensionally equivalent to years, interpreted as % per 100bp).
    * </pre>
    *
@@ -1056,7 +1094,29 @@ public enum MeasureProto
    *     i = (F/P − 1) × 365/t, not of the annually compounded
    *     YIELD_TO_MATURITY. ModifiedDuration is the zero-coupon form in
    *     MODIFIED_DURATION, (t/365) / (1 + i × t/365).
-   * Applicability: Bond, TIPS, FRN. UNIMPLEMENTED for Equity and Cash.
+   * MBS (effective, LM-595):
+   *   An effective DV01: a central-difference reprice of the projected
+   *   schedule, never ModifiedDuration × dirty price.
+   *   P(y) = Σ_{k=1}^{N} CF_k / (1 + y/12)^(k − 1 + w)
+   *   Where CF_k = the projected principal plus interest of month k, per 100
+   *   face, and w is the stub fraction to the first payment (as in
+   *   WEIGHTED_AVERAGE_LIFE). Compounding is the pool's own payment
+   *   frequency: monthly (12 per year) for agency pass-throughs.
+   *   y = the monthly-compounded yield that solves P(y) = the pool's full
+   *   price.
+   *   P_base = P(y), P_up = P(y + 0.0001), P_down = P(y − 0.0001): full
+   *   (dirty) prices per 100 face, from a symmetric 1bp bump.
+   *   The prepayment speed is held fixed (v1): the schedule is not
+   *   re-projected at the bumped yields.
+   *   DV01 = (P_down − P_up) / 2 × face / 100
+   *   Face basis: face is the position's face, as for Bond, so the result is
+   *   dollars per basis point for the whole position. At face 100 it is the
+   *   per-100-face value.
+   *   Units: dollars per basis point. Sign: positive when price falls as yield
+   *   rises, the same convention as Bond.
+   *   Example (golden pool A at par: CF 10.5, 20.45, 30.35, 15.2, 15.125,
+   *   10.05; w = 1; y = 6%; face 100): DV01 = 0.002757 dollars per bp.
+   * Applicability: Bond, TIPS, FRN, MBS. UNIMPLEMENTED for Equity and Cash.
    * Units: Dollars per basis point.
    * </pre>
    *
@@ -1534,21 +1594,29 @@ public enum MeasureProto
    * WEIGHTED_AVERAGE_LIFE (LM-590): the principal-weighted average time, in
    * years, until an agency MBS pool's principal is returned. See
    * docs/adr/mbs_pool_history_and_prepayment.md. ledger-models only carries
-   * the result; valuation-service computes it (VS-71).
-   * Formula: WAL = Σ t_i × P_i / Σ P_i
-   *   Where P_i = the principal paid in month i (scheduled plus prepaid),
-   *   projected at MbsInput.prepayment, and t_i = ACT/365 years from the
-   *   settlement date to payment date i. Payment date i includes
-   *   MbsInput.payment_delay_days.
-   * Example: principal of 40 paid at 1 year and 60 at 3 years:
-   *   WAL = (1 × 40 + 3 × 60) / 100 = 2.2 years.
+   * the result.
+   * Formula (LM-595): WAL = Σ_{k=1}^{N} t_k × P_k / Σ_{k=1}^{N} P_k
+   *   Where P_k = the principal paid in month k (scheduled plus prepaid),
+   *   from the projected prepaying schedule at MbsInput.prepayment, and
+   *   t_k = (w + k − 1) / 12 years: payment k falls k − 1 whole months after
+   *   the first payment.
+   *   w = the fraction of a month from settlement to the first payment date,
+   *   on the pool's day count (e.g. 15 of 30 days gives w = 0.5; settling on
+   *   a payment cycle date a month before the first payment gives w = 1).
+   *   w is measured to the delayed first payment date: the payment date
+   *   includes MbsInput.payment_delay_days.
+   *   Price-independent: no yield or price enters. Only the projected
+   *   principal and its timing do.
+   * Example (golden pool A): principal 10, 20, 30, 15, 15, 10 paid in months
+   *   1 to 6, w = 1:
+   *   WAL = (1 × 10 + 2 × 20 + 3 × 30 + 4 × 15 + 5 × 15 + 6 × 10) / 12 / 100
+   *       = 335 / 1200 = 0.279167 years.
    * Units: years.
    * Inputs: MbsInput.history, MbsInput.prepayment and the MbsInput terms
    *   (pass_through_rate, payment_delay_days, program). A missing one fails
    *   the request with INVALID_ARGUMENT naming the field. Never a fallback to
-   *   bullet maturity: until the MBS engine ships (VS-71), the measure is
-   *   absent.
-   * Applicability: MORTGAGE_BACKED.
+   *   bullet maturity: until the MBS engine ships, the measure is absent.
+   * Applicability: MBS (MORTGAGE_BACKED).
    * </pre>
    *
    * <code>WEIGHTED_AVERAGE_LIFE = 39;</code>
@@ -2489,7 +2557,26 @@ public enum MeasureProto
    *     the discounted flows equal the dirty price (clean + accrued on
    *     the bond's day count (BondDetails.day_count, else its hierarchy default)).
    *     The price input is the clean price.
-   * Applicability: Bond, TIPS, FRN. UNIMPLEMENTED for Equity and Cash.
+   * MBS (effective, LM-595):
+   *   An effective convexity: a central-difference reprice of the projected
+   *   schedule, never the closed form above.
+   *   P(y) = Σ_{k=1}^{N} CF_k / (1 + y/12)^(k − 1 + w)
+   *   Where CF_k = the projected principal plus interest of month k, per 100
+   *   face, and w is the stub fraction to the first payment (as in
+   *   WEIGHTED_AVERAGE_LIFE). Compounding is the pool's own payment
+   *   frequency: monthly (12 per year) for agency pass-throughs.
+   *   y = the monthly-compounded yield that solves P(y) = the pool's full
+   *   price.
+   *   P_base = P(y), P_up = P(y + 0.0001), P_down = P(y − 0.0001): full
+   *   (dirty) prices per 100 face, from a symmetric 1bp bump.
+   *   The prepayment speed is held fixed (v1): the schedule is not
+   *   re-projected at the bumped yields.
+   *   Convexity = (P_down + P_up − 2 × P_base) / (0.0001² × P_base)
+   *   Units: years². Sign: positive when price falls as yield rises, the same
+   *   convention as Bond.
+   *   Example (golden pool A at par: CF 10.5, 20.45, 30.35, 15.2, 15.125,
+   *   10.05; w = 1; y = 6%): Convexity = 0.11354 years².
+   * Applicability: Bond, TIPS, FRN, MBS. UNIMPLEMENTED for Equity and Cash.
    * Units: Years² (e.g. 20.5 = 20.5 years²).
    * </pre>
    *
@@ -2566,7 +2653,26 @@ public enum MeasureProto
    *     The price input is the clean price.
    *   - Zero-coupon bonds: sensitivity to the simple (bond-equivalent) yield i,
    *     not to the annually compounded YIELD_TO_MATURITY.
-   * Applicability: Bond, TIPS, FRN. UNIMPLEMENTED for Equity and Cash.
+   * MBS (effective, LM-595):
+   *   An effective duration: a central-difference reprice of the projected
+   *   schedule, never MacaulayDuration / (1 + ytm/n).
+   *   P(y) = Σ_{k=1}^{N} CF_k / (1 + y/12)^(k − 1 + w)
+   *   Where CF_k = the projected principal plus interest of month k, per 100
+   *   face, and w is the stub fraction to the first payment (as in
+   *   WEIGHTED_AVERAGE_LIFE). Compounding is the pool's own payment
+   *   frequency: monthly (12 per year) for agency pass-throughs.
+   *   y = the monthly-compounded yield that solves P(y) = the pool's full
+   *   price.
+   *   P_base = P(y), P_up = P(y + 0.0001), P_down = P(y − 0.0001): full
+   *   (dirty) prices per 100 face, from a symmetric 1bp bump.
+   *   The prepayment speed is held fixed (v1): the schedule is not
+   *   re-projected at the bumped yields.
+   *   ModifiedDuration = (P_down − P_up) / (2 × 0.0001 × P_base)
+   *   Units: years. Sign: positive when price falls as yield rises, the same
+   *   convention as Bond.
+   *   Example (golden pool A at par: CF 10.5, 20.45, 30.35, 15.2, 15.125,
+   *   10.05; w = 1; y = 6%): ModifiedDuration = 0.275724 years.
+   * Applicability: Bond, TIPS, FRN, MBS. UNIMPLEMENTED for Equity and Cash.
    * Units: Years (dimensionally equivalent to years, interpreted as % per 100bp).
    * </pre>
    *
@@ -2594,7 +2700,29 @@ public enum MeasureProto
    *     i = (F/P − 1) × 365/t, not of the annually compounded
    *     YIELD_TO_MATURITY. ModifiedDuration is the zero-coupon form in
    *     MODIFIED_DURATION, (t/365) / (1 + i × t/365).
-   * Applicability: Bond, TIPS, FRN. UNIMPLEMENTED for Equity and Cash.
+   * MBS (effective, LM-595):
+   *   An effective DV01: a central-difference reprice of the projected
+   *   schedule, never ModifiedDuration × dirty price.
+   *   P(y) = Σ_{k=1}^{N} CF_k / (1 + y/12)^(k − 1 + w)
+   *   Where CF_k = the projected principal plus interest of month k, per 100
+   *   face, and w is the stub fraction to the first payment (as in
+   *   WEIGHTED_AVERAGE_LIFE). Compounding is the pool's own payment
+   *   frequency: monthly (12 per year) for agency pass-throughs.
+   *   y = the monthly-compounded yield that solves P(y) = the pool's full
+   *   price.
+   *   P_base = P(y), P_up = P(y + 0.0001), P_down = P(y − 0.0001): full
+   *   (dirty) prices per 100 face, from a symmetric 1bp bump.
+   *   The prepayment speed is held fixed (v1): the schedule is not
+   *   re-projected at the bumped yields.
+   *   DV01 = (P_down − P_up) / 2 × face / 100
+   *   Face basis: face is the position's face, as for Bond, so the result is
+   *   dollars per basis point for the whole position. At face 100 it is the
+   *   per-100-face value.
+   *   Units: dollars per basis point. Sign: positive when price falls as yield
+   *   rises, the same convention as Bond.
+   *   Example (golden pool A at par: CF 10.5, 20.45, 30.35, 15.2, 15.125,
+   *   10.05; w = 1; y = 6%; face 100): DV01 = 0.002757 dollars per bp.
+   * Applicability: Bond, TIPS, FRN, MBS. UNIMPLEMENTED for Equity and Cash.
    * Units: Dollars per basis point.
    * </pre>
    *
@@ -3072,21 +3200,29 @@ public enum MeasureProto
    * WEIGHTED_AVERAGE_LIFE (LM-590): the principal-weighted average time, in
    * years, until an agency MBS pool's principal is returned. See
    * docs/adr/mbs_pool_history_and_prepayment.md. ledger-models only carries
-   * the result; valuation-service computes it (VS-71).
-   * Formula: WAL = Σ t_i × P_i / Σ P_i
-   *   Where P_i = the principal paid in month i (scheduled plus prepaid),
-   *   projected at MbsInput.prepayment, and t_i = ACT/365 years from the
-   *   settlement date to payment date i. Payment date i includes
-   *   MbsInput.payment_delay_days.
-   * Example: principal of 40 paid at 1 year and 60 at 3 years:
-   *   WAL = (1 × 40 + 3 × 60) / 100 = 2.2 years.
+   * the result.
+   * Formula (LM-595): WAL = Σ_{k=1}^{N} t_k × P_k / Σ_{k=1}^{N} P_k
+   *   Where P_k = the principal paid in month k (scheduled plus prepaid),
+   *   from the projected prepaying schedule at MbsInput.prepayment, and
+   *   t_k = (w + k − 1) / 12 years: payment k falls k − 1 whole months after
+   *   the first payment.
+   *   w = the fraction of a month from settlement to the first payment date,
+   *   on the pool's day count (e.g. 15 of 30 days gives w = 0.5; settling on
+   *   a payment cycle date a month before the first payment gives w = 1).
+   *   w is measured to the delayed first payment date: the payment date
+   *   includes MbsInput.payment_delay_days.
+   *   Price-independent: no yield or price enters. Only the projected
+   *   principal and its timing do.
+   * Example (golden pool A): principal 10, 20, 30, 15, 15, 10 paid in months
+   *   1 to 6, w = 1:
+   *   WAL = (1 × 10 + 2 × 20 + 3 × 30 + 4 × 15 + 5 × 15 + 6 × 10) / 12 / 100
+   *       = 335 / 1200 = 0.279167 years.
    * Units: years.
    * Inputs: MbsInput.history, MbsInput.prepayment and the MbsInput terms
    *   (pass_through_rate, payment_delay_days, program). A missing one fails
    *   the request with INVALID_ARGUMENT naming the field. Never a fallback to
-   *   bullet maturity: until the MBS engine ships (VS-71), the measure is
-   *   absent.
-   * Applicability: MORTGAGE_BACKED.
+   *   bullet maturity: until the MBS engine ships, the measure is absent.
+   * Applicability: MBS (MORTGAGE_BACKED).
    * </pre>
    *
    * <code>WEIGHTED_AVERAGE_LIFE = 39;</code>

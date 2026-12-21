@@ -30,7 +30,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.checkProductInput = exports.forSecurity = exports.shippedValuationArms = exports.parseValuationArms = exports.ValuationArms = exports.measuresForArmIn = exports.appliesToAny = exports.shippedMeasures = exports.measuresForInputTypeIn = exports.measuresForArm = exports.measuresForInputType = exports.requiredMarketData = exports.armFor = exports.inputTypeFor = exports.shippedValuationInputTypes = exports.valuationInputTypesFromHierarchy = exports.parseValuationInputTypes = exports.ValuationInputTypes = void 0;
+exports.checkProductInput = exports.forSecurity = exports.shippedValuationArms = exports.parseValuationArms = exports.ValuationArms = exports.measuresForArmIn = exports.lineage = exports.notImplementedForAny = exports.appliesToAny = exports.shippedMeasures = exports.measuresForInputTypeIn = exports.measuresForArm = exports.measuresForInputType = exports.requiredMarketData = exports.armFor = exports.inputTypeFor = exports.shippedValuationInputTypes = exports.valuationInputTypesFromHierarchy = exports.parseValuationInputTypes = exports.ValuationInputTypes = void 0;
 const hierarchy_json_1 = __importDefault(require("../../../../hierarchy.json"));
 const measures_json_1 = __importDefault(require("../../../../catalog/measures.json"));
 const measure_pb_1 = require("../../../fintekkers/models/position/measure_pb");
@@ -257,7 +257,8 @@ exports.requiredMarketData = requiredMarketData;
  * The measures valuation-service computes for `inputType` (e.g. 'frn'), in catalog
  * order: entries of the bundled catalog/measures.json with computed_by
  * valuation-service and implemented true whose applies_to names a leaf product
- * type the input type values, or an ancestor of one. Throws
+ * type the input type values, or an ancestor of one, and whose
+ * not_implemented_for names none of them (LM-595). Throws
  * UnmappedProductTypeError(inputType, 'UNKNOWN_COUPON_TYPE') when no leaf maps
  * to `inputType`. A fresh array.
  */
@@ -293,9 +294,11 @@ function measuresForInputTypeIn(measures, inputType) {
     const out = [];
     for (const raw of measures) {
         const m = raw;
+        // Checked for every entry, so a malformed not_implemented_for fails here.
+        const notImplemented = notImplementedForAny(m, lineage);
         if (m.computed_by !== 'valuation-service' || m.implemented !== true)
             continue;
-        if (!appliesToAny(m, lineage))
+        if (!appliesToAny(m, lineage) || notImplemented)
             continue;
         const name = m.name;
         if (typeof name !== 'string' || !hasOwn(measure_pb_1.MeasureProto, name)) {
@@ -331,6 +334,39 @@ function appliesToAny(m, nodes) {
     return m.applies_to.some(n => typeof n === 'string' && nodes.has(n));
 }
 exports.appliesToAny = appliesToAny;
+/**
+ * True when the catalog entry `m`'s optional not_implemented_for names any of
+ * `nodes` (LM-595); false when the key is absent. Throws when it is not a list
+ * of names, or names one that applies_to does not cover (the name, or an
+ * ancestor of it). Not exported from the package index.
+ * @internal
+ */
+function notImplementedForAny(m, nodes) {
+    if (!hasOwn(m, 'not_implemented_for'))
+        return false;
+    const listed = m.not_implemented_for;
+    if (!Array.isArray(listed) || !listed.every(n => typeof n === 'string')) {
+        throw new Error(`catalog/measures.json: 'not_implemented_for' must be a list of names in ${JSON.stringify(m)}`);
+    }
+    for (const name of listed) {
+        if (!appliesToAny(m, lineage(name))) {
+            throw new Error(`catalog/measures.json: not_implemented_for names ${name}, which applies_to does not cover, in ${JSON.stringify(m)}`);
+        }
+    }
+    return listed.some(n => nodes.has(n));
+}
+exports.notImplementedForAny = notImplementedForAny;
+/**
+ * `node` and its ancestors in hierarchy.json. Not exported from the package index.
+ * @internal
+ */
+function lineage(node) {
+    const out = new Set();
+    for (let n = node; n !== null; n = (0, product_hierarchy_1.parentOf)(n))
+        out.add(n);
+    return out;
+}
+exports.lineage = lineage;
 /**
  * @deprecated Use measuresForInputTypeIn. Removed in a later release (LM-418).
  * @internal

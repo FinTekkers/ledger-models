@@ -271,7 +271,8 @@ export function requiredMarketData(security: SecurityProto): MarketDataKind[] {
  * The measures valuation-service computes for `inputType` (e.g. 'frn'), in catalog
  * order: entries of the bundled catalog/measures.json with computed_by
  * valuation-service and implemented true whose applies_to names a leaf product
- * type the input type values, or an ancestor of one. Throws
+ * type the input type values, or an ancestor of one, and whose
+ * not_implemented_for names none of them (LM-595). Throws
  * UnmappedProductTypeError(inputType, 'UNKNOWN_COUPON_TYPE') when no leaf maps
  * to `inputType`. A fresh array.
  */
@@ -302,8 +303,10 @@ export function measuresForInputTypeIn(measures: ReadonlyArray<unknown>, inputTy
   const out: MeasureProto[] = [];
   for (const raw of measures) {
     const m = raw as Record<string, unknown>;
+    // Checked for every entry, so a malformed not_implemented_for fails here.
+    const notImplemented = notImplementedForAny(m, lineage);
     if (m.computed_by !== 'valuation-service' || m.implemented !== true) continue;
-    if (!appliesToAny(m, lineage)) continue;
+    if (!appliesToAny(m, lineage) || notImplemented) continue;
     const name = m.name;
     if (typeof name !== 'string' || !hasOwn(MeasureProto, name)) {
       throw new Error(`catalog/measures.json: '${String(name)}' is not a MeasureProto name`);
@@ -334,6 +337,38 @@ export function appliesToAny(m: Record<string, unknown>, nodes: ReadonlySet<stri
     throw new Error(`catalog/measures.json: 'applies_to' must be a list in ${JSON.stringify(m)}`);
   }
   return m.applies_to.some(n => typeof n === 'string' && nodes.has(n));
+}
+
+/**
+ * True when the catalog entry `m`'s optional not_implemented_for names any of
+ * `nodes` (LM-595); false when the key is absent. Throws when it is not a list
+ * of names, or names one that applies_to does not cover (the name, or an
+ * ancestor of it). Not exported from the package index.
+ * @internal
+ */
+export function notImplementedForAny(m: Record<string, unknown>, nodes: ReadonlySet<string>): boolean {
+  if (!hasOwn(m, 'not_implemented_for')) return false;
+  const listed = m.not_implemented_for;
+  if (!Array.isArray(listed) || !listed.every(n => typeof n === 'string')) {
+    throw new Error(`catalog/measures.json: 'not_implemented_for' must be a list of names in ${JSON.stringify(m)}`);
+  }
+  for (const name of listed as string[]) {
+    if (!appliesToAny(m, lineage(name))) {
+      throw new Error(
+        `catalog/measures.json: not_implemented_for names ${name}, which applies_to does not cover, in ${JSON.stringify(m)}`);
+    }
+  }
+  return (listed as string[]).some(n => nodes.has(n));
+}
+
+/**
+ * `node` and its ancestors in hierarchy.json. Not exported from the package index.
+ * @internal
+ */
+export function lineage(node: string): Set<string> {
+  const out = new Set<string>();
+  for (let n: string | null = node; n !== null; n = parentOf(n)) out.add(n);
+  return out;
 }
 
 /**

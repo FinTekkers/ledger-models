@@ -1,12 +1,16 @@
 //! Whether the catalog supports a measure for a leaf product type (LM-521).
 //! Read from the embedded catalog/measures.json alone: each entry's
-//! `applies_to` and `implemented` fields. There is no measure list in code.
-//! Same rule in Java / Rust / Python / JS-TS. See docs/adr/measure_support.md.
+//! `applies_to`, `implemented` and `not_implemented_for` fields. There is no
+//! measure list in code. Same rule in Java / Rust / Python / JS-TS. See
+//! docs/adr/measure_support.md.
 //!
 //! - `applies_to` names neither the product type nor one of its ancestors in
 //!   hierarchy.json: [`MeasureSupport::NotApplicable`], even when the entry is
 //!   also `implemented: false`.
 //! - Otherwise `implemented: false`: [`MeasureSupport::NotImplemented`].
+//! - Otherwise `not_implemented_for` names the product type or one of its
+//!   ancestors: [`MeasureSupport::NotImplemented`] (LM-595). `applies_to` alone
+//!   does not mean supported.
 //! - Otherwise [`MeasureSupport::Supported`].
 //!
 //! `computed_by` is ignored: an input measure such as `DIRECTED_QUANTITY` is
@@ -17,9 +21,10 @@ use crate::fintekkers::models::position::MeasureProto;
 use crate::fintekkers::models::security::ProductTypeProto;
 use crate::fintekkers::requests::util::errors::FieldViolationProto;
 use crate::fintekkers::wrappers::models::product_hierarchy;
-use crate::fintekkers::wrappers::models::product_inputs::{applies_to_any, shipped_measures, ProductInputError};
+use crate::fintekkers::wrappers::models::product_inputs::{
+    applies_to_any, lineage, not_implemented_for_any, shipped_measures, ProductInputError,
+};
 use serde_json::Value;
-use std::collections::HashSet;
 use std::fmt;
 
 /// Reason text for [`MeasureSupport::NotImplemented`]. Report it as-is.
@@ -85,12 +90,14 @@ fn measure_support_in(
         .iter()
         .find(|m| m.get("name").and_then(Value::as_str) == Some(name))
         .ok_or_else(|| ProductInputError::InvalidRegistry(format!("catalog/measures.json has no entry for {name}")))?;
-    let lineage: HashSet<String> =
-        std::iter::successors(Some(leaf.to_string()), |n| product_hierarchy::parent_of(n)).collect();
+    let lineage = lineage(leaf);
+    // Checked before applies_to, so a malformed not_implemented_for always fails.
+    let not_implemented = not_implemented_for_any(entry, &lineage)?;
     if !applies_to_any(entry, &lineage)? {
         return Ok(MeasureSupport::NotApplicable);
     }
     match entry.get("implemented").and_then(Value::as_bool) {
+        Some(true) if not_implemented => Ok(MeasureSupport::NotImplemented),
         Some(true) => Ok(MeasureSupport::Supported),
         Some(false) => Ok(MeasureSupport::NotImplemented),
         None => Err(ProductInputError::InvalidRegistry(format!(
@@ -120,5 +127,33 @@ mod tests {
         let measure = MeasureProto::from_str_name(edited["name"].as_str().unwrap_or_default()).expect("enum");
         assert_eq!(measure_support_in(&measures, measure, ProductTypeProto::CorpBond), Ok(MeasureSupport::NotApplicable));
         assert_eq!(measure_support(measure, ProductTypeProto::CorpBond), Ok(MeasureSupport::Supported));
+    }
+
+    fn with_not_implemented_for(name: &str, value: Value) -> Vec<Value> {
+        let mut measures = shipped_measures().expect("catalog").to_vec();
+        let entry = measures.iter_mut().find(|m| m["name"] == name).expect("entry");
+        entry["not_implemented_for"] = value;
+        measures
+    }
+
+    // LM-595: a malformed not_implemented_for is a registry error, never a
+    // silent status.
+    #[test]
+    fn malformed_not_implemented_for_is_a_registry_error() {
+        let cases = [
+            (MeasureProto::Dv01, with_not_implemented_for("DV01", serde_json::json!("MORTGAGE_BACKED"))),
+            (
+                MeasureProto::WeightedAverageLife,
+                with_not_implemented_for("WEIGHTED_AVERAGE_LIFE", serde_json::json!(["TREASURY_NOTE"])),
+            ),
+        ];
+        for (measure, measures) in &cases {
+            for product in [ProductTypeProto::MortgageBacked, ProductTypeProto::TreasuryNote] {
+                assert!(
+                    matches!(measure_support_in(measures, *measure, product), Err(ProductInputError::InvalidRegistry(_))),
+                    "{measure:?} {product:?}"
+                );
+            }
+        }
     }
 }

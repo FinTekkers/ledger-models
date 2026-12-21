@@ -8,21 +8,24 @@ import common.models.errors.ModelValidationException;
 import fintekkers.models.position.MeasureProto;
 import fintekkers.models.security.ProductTypeProto;
 
-import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
 /**
  * Whether the catalog supports a measure for a leaf product type (LM-521).
  * Read from the bundled catalog/measures.json alone: each entry's
- * {@code applies_to} and {@code implemented} fields. There is no measure list
- * in code. Same rule in Java / Rust / Python / JS-TS. See docs/adr/measure_support.md.
+ * {@code applies_to}, {@code implemented} and {@code not_implemented_for}
+ * fields. There is no measure list in code. Same rule in Java / Rust / Python /
+ * JS-TS. See docs/adr/measure_support.md.
  *
  * <ul>
  *   <li>{@code applies_to} names neither the product type nor one of its
  *       ancestors in hierarchy.json: {@link #NOT_APPLICABLE}, even when the
  *       entry is also {@code implemented: false}.</li>
  *   <li>Otherwise {@code implemented: false}: {@link #NOT_IMPLEMENTED}.</li>
+ *   <li>Otherwise {@code not_implemented_for} names the product type or one of
+ *       its ancestors: {@link #NOT_IMPLEMENTED} (LM-595). {@code applies_to}
+ *       alone does not mean supported.</li>
  *   <li>Otherwise {@link #SUPPORTED}.</li>
  * </ul>
  *
@@ -32,9 +35,15 @@ import java.util.Set;
  * valuation-service computes it.
  */
 public enum MeasureSupport {
-    /** {@code applies_to} covers the product type and the entry is {@code implemented: true}. */
+    /**
+     * {@code applies_to} covers the product type, the entry is {@code implemented: true}
+     * and its {@code not_implemented_for} does not cover the product type.
+     */
     SUPPORTED,
-    /** {@code applies_to} covers the product type but the entry is {@code implemented: false}. */
+    /**
+     * {@code applies_to} covers the product type but the entry is {@code implemented: false},
+     * or its {@code not_implemented_for} covers the product type.
+     */
     NOT_IMPLEMENTED,
     /** {@code applies_to} names neither the product type nor one of its ancestors. */
     NOT_APPLICABLE;
@@ -98,11 +107,12 @@ public enum MeasureSupport {
             }
         }
         if (entry == null) throw new IllegalStateException("catalog/measures.json has no entry for " + name);
-        Set<String> lineage = new HashSet<>();
-        for (String node = leaf; node != null; node = ProductHierarchy.parentOf(node)) lineage.add(node);
+        Set<String> lineage = ProductInputs.lineage(leaf);
+        // Checked before applies_to, so a malformed not_implemented_for always fails.
+        boolean notImplemented = ProductInputs.notImplementedForAny(entry, lineage);
         if (!ProductInputs.appliesToAny(entry, lineage)) return NOT_APPLICABLE;
         JsonElement implemented = entry.get("implemented");
-        if (new JsonPrimitive(true).equals(implemented)) return SUPPORTED;
+        if (new JsonPrimitive(true).equals(implemented)) return notImplemented ? NOT_IMPLEMENTED : SUPPORTED;
         if (new JsonPrimitive(false).equals(implemented)) return NOT_IMPLEMENTED;
         throw new IllegalStateException("catalog/measures.json: 'implemented' must be a boolean in " + name);
     }

@@ -1,5 +1,5 @@
 {
-  "_doc": "applies_to lists the products a measure covers. Each entry is a ProductTypeProto name (e.g. TIPS, TREASURY_FRN) or a node name from ../hierarchy.json (e.g. BOND, STOCK, CASH_INSTRUMENT), which covers every product type under it. computed_by says where a measure's value comes from: input (supplied by the caller, not computed), ledger-service or valuation-service. The UNKNOWN_MEASURE sentinel has computed_by null. depends_on lists what a measure is computed from: other measure names from this catalog, plus these inputs: TAX_LOTS (the position's tax lots), SECURITY_TERMS (the security's terms and conditions), CPI_U (the CPI-U index series), BILL_FIXINGS (T-bill auction fixings), YIELD_CURVE (the discount curve), TREASURY_PRICES (Treasury market prices), MBS_POOL_HISTORY (an MBS pool's month-by-month history, MbsInput.history) and PREPAYMENT_ASSUMPTION (the prepayment speed, MbsInput.prepayment). It is empty for an input.",
+  "_doc": "applies_to lists the products a measure covers. Each entry is a ProductTypeProto name (e.g. TIPS, TREASURY_FRN) or a node name from ../hierarchy.json (e.g. BOND, STOCK, CASH_INSTRUMENT), which covers every product type under it. computed_by says where a measure's value comes from: input (supplied by the caller, not computed), ledger-service or valuation-service. The UNKNOWN_MEASURE sentinel has computed_by null. depends_on lists what a measure is computed from: other measure names from this catalog, plus these inputs: TAX_LOTS (the position's tax lots), SECURITY_TERMS (the security's terms and conditions), CPI_U (the CPI-U index series), BILL_FIXINGS (T-bill auction fixings), YIELD_CURVE (the discount curve), TREASURY_PRICES (Treasury market prices), MBS_POOL_HISTORY (an MBS pool's month-by-month history, MbsInput.history) and PREPAYMENT_ASSUMPTION (the prepayment speed, MbsInput.prepayment). It is empty for an input. not_implemented_for (optional) lists products, as ProductTypeProto or hierarchy.json node names, that applies_to covers but the measure is not computed for yet: a product it names or sits under answers NOT_IMPLEMENTED even when implemented is true. Every name must also be covered by applies_to. applies_to alone does not mean supported.",
   "schema_version": "1.0",
   "measures": [
     {
@@ -411,16 +411,18 @@
       "enum_value": 21,
       "display_name": "Convexity",
       "description": "The second derivative of a bond's price with respect to yield, normalised by price. Convexity measures how the duration of a bond changes as yield changes — a bond with higher convexity gains more in price when yields fall and loses less when yields rise, compared to a bond with lower convexity of equal duration.",
-      "formula": "Convexity = (1/P_dirty) × Σ_{k=1}^{N} PV_k × (k−1+w)(k+w)/(f²(1+y/f)²), where PV_k = CF_k / (1 + y/f)^(k−1+w), P_dirty = dirty price × face / 100 and f = coupon frequency",
+      "formula": "Convexity = (1/P_dirty) × Σ_{k=1}^{N} PV_k × (k−1+w)(k+w)/(f²(1+y/f)²), where PV_k = CF_k / (1 + y/f)^(k−1+w), P_dirty = dirty price × face / 100 and f = coupon frequency. MBS (MORTGAGE_BACKED, effective): Convexity = (P_down + P_up − 2 × P_base) / (0.0001² × P_base), in years², where P(y) = Σ CF_k / (1 + y/12)^(k − 1 + w), CF_k the projected principal plus interest of month k per 100 face, y the monthly-compounded yield that solves P(y) = the pool's full price; P_base = P(y), P_up = P(y + 0.0001), P_down = P(y − 0.0001), full (dirty) prices per 100 face",
       "units": "Years² (e.g. 20.5 = 20.5 years²)",
       "category": "risk",
-      "applies_to": ["TBILL", "TREASURY_NOTE", "TREASURY_BOND", "STRIPS", "SOVEREIGN_BOND", "CREDIT_BOND", "TIPS"],
+      "applies_to": ["TBILL", "TREASURY_NOTE", "TREASURY_BOND", "STRIPS", "SOVEREIGN_BOND", "CREDIT_BOND", "TIPS", "MORTGAGE_BACKED"],
       "model_assumptions": [
         "Same as MACAULAY_DURATION (flat yield curve, YTM-based discounting)",
         "For TIPS: y = REAL_YIELD and CF_t are the inflation-adjusted cash flows",
         "For FRN: uses flat-forwards effective YTM (same model as PRESENT_VALUE)",
-        "Street/SIFMA stub convention: w = DSC/E, the stub fraction to the next coupon (DSC = days from settlement to the next coupon, E = days in the coupon period); flow k falls at k−1+w periods; the yield is solved so the discounted flows equal the dirty price (clean + accrued on the bond's day count (BondDetails.day_count, else its hierarchy default)). The price input is the clean price."
+        "Street/SIFMA stub convention: w = DSC/E, the stub fraction to the next coupon (DSC = days from settlement to the next coupon, E = days in the coupon period); flow k falls at k−1+w periods; the yield is solved so the discounted flows equal the dirty price (clean + accrued on the bond's day count (BondDetails.day_count, else its hierarchy default)). The price input is the clean price.",
+        "MBS (MORTGAGE_BACKED, LM-595): an effective measure, a central-difference reprice of the projected schedule at the pool yield ± 1bp in the pool's own compounding (monthly for agency pass-throughs), with the prepayment speed held fixed (v1); positive when price falls as yield rises, as for Bond. Not implemented for MBS yet (not_implemented_for)"
       ],
+      "not_implemented_for": ["MORTGAGE_BACKED"],
       "implemented": true,
       "computed_by": "valuation-service",
       "depends_on": ["YIELD_TO_MATURITY"]
@@ -458,14 +460,16 @@
       "enum_value": 24,
       "display_name": "Modified Duration",
       "description": "Measures the percentage price change of a bond for a 1% (100bp) change in yield. Unlike Macaulay Duration (which is expressed in years), Modified Duration is a direct measure of price sensitivity: a bond with ModifiedDuration=5 will move approximately 5% in price for a 100bp parallel shift in yield.",
-      "formula": "ModifiedDuration = MacaulayDuration / (1 + ytm/n), where ytm = yield to maturity (annual), n = coupon periods per year. For TIPS, ytm = REAL_YIELD (on the inflation-adjusted cash flows). Zero-coupon bonds (TBILL, STRIPS and other no-coupon bonds): the compounding is simple, so do not divide Macaulay duration by (1 + YIELD_TO_MATURITY); ModifiedDuration = (t/365) × (P/F) = (t/365) / (1 + i × t/365), where i = (F/P − 1) × 365/t is the simple (bond-equivalent) yield, F = face (par), P = price and t = days from settlement to maturity",
+      "formula": "ModifiedDuration = MacaulayDuration / (1 + ytm/n), where ytm = yield to maturity (annual), n = coupon periods per year. For TIPS, ytm = REAL_YIELD (on the inflation-adjusted cash flows). Zero-coupon bonds (TBILL, STRIPS and other no-coupon bonds): the compounding is simple, so do not divide Macaulay duration by (1 + YIELD_TO_MATURITY); ModifiedDuration = (t/365) × (P/F) = (t/365) / (1 + i × t/365), where i = (F/P − 1) × 365/t is the simple (bond-equivalent) yield, F = face (par), P = price and t = days from settlement to maturity. MBS (MORTGAGE_BACKED, effective): ModifiedDuration = (P_down − P_up) / (2 × 0.0001 × P_base), in years, where P(y) = Σ CF_k / (1 + y/12)^(k − 1 + w), CF_k the projected principal plus interest of month k per 100 face, y the monthly-compounded yield that solves P(y) = the pool's full price; P_base = P(y), P_up = P(y + 0.0001), P_down = P(y − 0.0001), full (dirty) prices per 100 face",
       "units": "Years (dimensionally equivalent to years, interpreted as % per 100bp)",
       "category": "risk",
-      "applies_to": ["TBILL", "TREASURY_NOTE", "TREASURY_BOND", "STRIPS", "SOVEREIGN_BOND", "CREDIT_BOND", "TIPS"],
+      "applies_to": ["TBILL", "TREASURY_NOTE", "TREASURY_BOND", "STRIPS", "SOVEREIGN_BOND", "CREDIT_BOND", "TIPS", "MORTGAGE_BACKED"],
       "model_assumptions": [
         "Street/SIFMA stub convention: w = DSC/E, the stub fraction to the next coupon (DSC = days from settlement to the next coupon, E = days in the coupon period); flow k falls at k−1+w periods; the yield is solved so the discounted flows equal the dirty price (clean + accrued on the bond's day count (BondDetails.day_count, else its hierarchy default)). The price input is the clean price.",
-        "Zero-coupon bonds: sensitivity to the simple (bond-equivalent) yield i, not to the annually compounded YIELD_TO_MATURITY (owner ruling, 18 Dec 2026). This is the money-market basis bills are quoted on, and matches BOND_EQUIVALENT_YIELD for bills of up to a half-year"
+        "Zero-coupon bonds: sensitivity to the simple (bond-equivalent) yield i, not to the annually compounded YIELD_TO_MATURITY (owner ruling, 18 Dec 2026). This is the money-market basis bills are quoted on, and matches BOND_EQUIVALENT_YIELD for bills of up to a half-year",
+        "MBS (MORTGAGE_BACKED, LM-595): an effective measure, a central-difference reprice of the projected schedule at the pool yield ± 1bp in the pool's own compounding (monthly for agency pass-throughs), with the prepayment speed held fixed (v1); positive when price falls as yield rises, as for Bond. Not implemented for MBS yet (not_implemented_for)"
       ],
+      "not_implemented_for": ["MORTGAGE_BACKED"],
       "implemented": true,
       "computed_by": "valuation-service",
       "depends_on": ["MACAULAY_DURATION"]
@@ -475,14 +479,16 @@
       "enum_value": 25,
       "display_name": "DV01",
       "description": "DV01 (Dollar Value of 01) = the dollar P&L impact of a 1bp (0.01%) yield increase.",
-      "formula": "DV01 = ModifiedDuration × dirty price × face × 0.0001, where dirty price is per unit of face (the % of par dirty price / 100, e.g. 1.005 for 100.50) and face is the position's face",
+      "formula": "DV01 = ModifiedDuration × dirty price × face × 0.0001, where dirty price is per unit of face (the % of par dirty price / 100, e.g. 1.005 for 100.50) and face is the position's face. MBS (MORTGAGE_BACKED, effective): DV01 = (P_down − P_up) / 2 × face / 100, in dollars per basis point, where face is the position's face (as for Bond; at face 100 it is the per-100-face value) and P(y) = Σ CF_k / (1 + y/12)^(k − 1 + w), CF_k the projected principal plus interest of month k per 100 face, y the monthly-compounded yield that solves P(y) = the pool's full price; P_base = P(y), P_up = P(y + 0.0001), P_down = P(y − 0.0001), full (dirty) prices per 100 face",
       "units": "Dollars per basis point",
       "category": "risk",
-      "applies_to": ["TBILL", "TREASURY_NOTE", "TREASURY_BOND", "STRIPS", "SOVEREIGN_BOND", "CREDIT_BOND", "TIPS"],
+      "applies_to": ["TBILL", "TREASURY_NOTE", "TREASURY_BOND", "STRIPS", "SOVEREIGN_BOND", "CREDIT_BOND", "TIPS", "MORTGAGE_BACKED"],
       "model_assumptions": [
         "Street/SIFMA stub convention: w = DSC/E, the stub fraction to the next coupon (DSC = days from settlement to the next coupon, E = days in the coupon period); flow k falls at k−1+w periods; the yield is solved so the discounted flows equal the dirty price (clean + accrued on the bond's day count (BondDetails.day_count, else its hierarchy default)). The price input is the clean price.",
-        "Zero-coupon bonds (TBILL, STRIPS and other no-coupon bonds): per 1 bp of the simple (bond-equivalent) yield i = (F/P − 1) × 365/t, not of the annually compounded YIELD_TO_MATURITY; ModifiedDuration is the zero-coupon form in MODIFIED_DURATION, (t/365) / (1 + i × t/365)"
+        "Zero-coupon bonds (TBILL, STRIPS and other no-coupon bonds): per 1 bp of the simple (bond-equivalent) yield i = (F/P − 1) × 365/t, not of the annually compounded YIELD_TO_MATURITY; ModifiedDuration is the zero-coupon form in MODIFIED_DURATION, (t/365) / (1 + i × t/365)",
+        "MBS (MORTGAGE_BACKED, LM-595): an effective measure, a central-difference reprice of the projected schedule at the pool yield ± 1bp in the pool's own compounding (monthly for agency pass-throughs), with the prepayment speed held fixed (v1); positive when price falls as yield rises, as for Bond. Not implemented for MBS yet (not_implemented_for)"
       ],
+      "not_implemented_for": ["MORTGAGE_BACKED"],
       "implemented": true,
       "computed_by": "valuation-service",
       "depends_on": ["MODIFIED_DURATION", "MARKET_VALUE"]
@@ -741,14 +747,15 @@
       "enum_value": 39,
       "display_name": "Weighted Average Life",
       "description": "The principal-weighted average time, in years, until an agency MBS pool's principal is returned, projected at the pool's prepayment assumption.",
-      "formula": "WAL = Σ t_i × P_i / Σ P_i, where P_i is the principal paid in month i (scheduled plus prepaid) projected at MbsInput.prepayment, and t_i is ACT/365 years from the settlement date to payment date i, including MbsInput.payment_delay_days. See MeasureProto.WEIGHTED_AVERAGE_LIFE in measure.proto (the spec).",
+      "formula": "WAL = Σ t_k × P_k / Σ P_k, where P_k is the principal paid in month k (scheduled plus prepaid) from the projected prepaying schedule at MbsInput.prepayment, and t_k = (w + k − 1) / 12 years, w being the fraction of a month from settlement to the first payment date on the pool's day count, measured to the delayed first payment date (including MbsInput.payment_delay_days). See MeasureProto.WEIGHTED_AVERAGE_LIFE in measure.proto (the spec).",
       "units": "Years",
       "category": "risk",
       "applies_to": ["MORTGAGE_BACKED"],
       "model_assumptions": [
         "Projected at MbsInput.prepayment (PSA by default convention, or CPR); it overrides MbsExtensionProto.psa_speed",
         "Inputs: MbsInput.history, MbsInput.prepayment and the MbsInput terms; a missing one fails with INVALID_ARGUMENT naming the field",
-        "Never a fallback to bullet maturity: absent until the MBS engine ships (VS-71)"
+        "Never a fallback to bullet maturity: absent until the MBS engine ships (VS-71)",
+        "Price-independent: no yield or price enters, only the projected principal and its timing"
       ],
       "implemented": false,
       "computed_by": "valuation-service",

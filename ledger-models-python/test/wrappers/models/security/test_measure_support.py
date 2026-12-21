@@ -1,5 +1,6 @@
-"""LM-521: measure_support follows catalog/measures.json applies_to and
-implemented for every measure, the same rule as Rust. The expected status is
+"""LM-521: measure_support follows catalog/measures.json applies_to,
+implemented and (LM-595) not_implemented_for for every measure, the same rule
+as Rust. The expected status is
 derived here from ledger-models-protos' catalog and hierarchy.json, never from
 a list in code."""
 
@@ -16,13 +17,15 @@ import pytest
 
 from fintekkers.models.position.measure_pb2 import MeasureProto
 from fintekkers.models.security.product_type_pb2 import ProductTypeProto
-from fintekkers.wrappers.models.errors import ModelValidationError
+from fintekkers.wrappers.models.errors import InvalidRegistryError, ModelValidationError
 from fintekkers.wrappers.models.security.measure_support import (
     REASON_NOT_APPLICABLE,
     REASON_NOT_IMPLEMENTED,
     MeasureSupport,
+    _measure_support_in,
     measure_support,
 )
+from fintekkers.wrappers.models.security.product_inputs import _measures_for_input_type_in, _shipped_measures
 
 
 def _protos() -> Path:
@@ -55,7 +58,7 @@ def test_corp_bond_status_follows_the_catalog():
         name = m["name"]
         assert name in MeasureProto.keys(), f"{name} is not a MeasureProto name"
         covered = any(n in covering for n in m["applies_to"])
-        implemented = m["implemented"]
+        implemented = m["implemented"] and not any(n in covering for n in m.get("not_implemented_for", []))
         if not covered:
             expected = MeasureSupport.NOT_APPLICABLE
         elif not implemented:
@@ -124,6 +127,9 @@ LM604_NOT_APPLICABLE_FOR_MBS = (
     "CURRENT_YIELD", "MACAULAY_DURATION", "PRESENT_VALUE", "PRESENT_VALUE_CASHFLOWS", "ACCRUED_INTEREST",
     "CONVEXITY", "DIRTY_PRICE", "MODIFIED_DURATION", "DV01",
 )
+# LM-595 lists MBS on these 3 again, with not_implemented_for MORTGAGE_BACKED:
+# they answer NOT_IMPLEMENTED for MBS until the MBS engine computes them.
+LM595_NOT_IMPLEMENTED_FOR_MBS = ("MODIFIED_DURATION", "CONVEXITY", "DV01")
 
 
 def test_pre_lm529_answers_are_unchanged():
@@ -153,7 +159,10 @@ def test_lm604_mbs_answers_are_not_applicable():
     for name in LM604_NOT_APPLICABLE_FOR_MBS:
         assert LM529_BEFORE["measure_support"]["MORTGAGE_BACKED"][name] == MeasureSupport.SUPPORTED.value, name
         actual = measure_support(MeasureProto.Value(name), ProductTypeProto.MORTGAGE_BACKED)
-        assert actual is MeasureSupport.NOT_APPLICABLE, name
+        # LM-595 flips its 3 from NOT_APPLICABLE to NOT_IMPLEMENTED.
+        expected = (MeasureSupport.NOT_IMPLEMENTED if name in LM595_NOT_IMPLEMENTED_FOR_MBS
+                    else MeasureSupport.NOT_APPLICABLE)
+        assert actual is expected, name
     for name in ("MARKET_VALUE", "YIELD_TO_MATURITY"):
         actual = measure_support(MeasureProto.Value(name), ProductTypeProto.MORTGAGE_BACKED)
         assert actual is MeasureSupport.SUPPORTED, name
@@ -310,3 +319,41 @@ def test_credit_spreads_not_implemented_on_the_three_leaves(name, number):
         actual = measure_support(number, ProductTypeProto.Value(leaf))
         expected = MeasureSupport.NOT_IMPLEMENTED if leaf in CREDIT_SPREAD_LEAVES else MeasureSupport.NOT_APPLICABLE
         assert actual is expected, (name, leaf)
+
+
+# ---------- LM-595: WEIGHTED_AVERAGE_LIFE and the MBS risk measures ----------
+
+def test_lm595_wal_and_mbs_risk_statuses():
+    wal = MeasureProto.WEIGHTED_AVERAGE_LIFE
+    assert measure_support(wal, ProductTypeProto.MORTGAGE_BACKED) is MeasureSupport.NOT_IMPLEMENTED
+    assert measure_support(wal, ProductTypeProto.TREASURY_NOTE) is MeasureSupport.NOT_APPLICABLE
+    for name in LM595_NOT_IMPLEMENTED_FOR_MBS:
+        measure = MeasureProto.Value(name)
+        assert measure_support(measure, ProductTypeProto.MORTGAGE_BACKED) is MeasureSupport.NOT_IMPLEMENTED, name
+        assert measure_support(measure, ProductTypeProto.TREASURY_NOTE) is MeasureSupport.SUPPORTED, name
+
+
+def test_lm595_mbs_input_type_measures_unchanged():
+    expected = _read("../test-fixtures/catalog/measures-for-input-type.json")["input_types"]["mbs"]
+    actual = [MeasureProto.Name(m) for m in _measures_for_input_type_in(_shipped_measures(), "mbs")]
+    assert actual == expected
+
+
+def _with_not_implemented_for(name: str, value) -> list:
+    measures = json.loads(json.dumps(_shipped_measures()))
+    (entry,) = [m for m in measures if m["name"] == name]
+    entry["not_implemented_for"] = value
+    return measures
+
+
+@pytest.mark.parametrize("name, value", [
+    ("DV01", "MORTGAGE_BACKED"),                       # not a list
+    ("WEIGHTED_AVERAGE_LIFE", ["TREASURY_NOTE"]),      # not covered by applies_to
+])
+def test_lm595_malformed_not_implemented_for_is_a_registry_error(name, value):
+    measures = _with_not_implemented_for(name, value)
+    for product in (ProductTypeProto.MORTGAGE_BACKED, ProductTypeProto.TREASURY_NOTE):
+        with pytest.raises(InvalidRegistryError):
+            _measure_support_in(measures, MeasureProto.Value(name), product)
+    with pytest.raises(InvalidRegistryError):
+        _measures_for_input_type_in(measures, "mbs")
