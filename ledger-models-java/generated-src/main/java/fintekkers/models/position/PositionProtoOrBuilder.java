@@ -138,45 +138,6 @@ public interface PositionProtoOrBuilder extends
 
   /**
    * <pre>
-   * LM-585: the price this position's P&amp;L measures (PROFIT_LOSS,
-   * PROFIT_LOSS_PERCENT) were valued at. Unset when no price was found: the
-   * response then carries a NO_PRICE warning for this position (see
-   * ErrorCode). Unset on messages written before LM-585.
-   * See docs/adr/pnl_contract.md.
-   * </pre>
-   *
-   * <code>.fintekkers.models.position.PriceUsedProto price_used = 23;</code>
-   * @return Whether the priceUsed field is set.
-   */
-  boolean hasPriceUsed();
-  /**
-   * <pre>
-   * LM-585: the price this position's P&amp;L measures (PROFIT_LOSS,
-   * PROFIT_LOSS_PERCENT) were valued at. Unset when no price was found: the
-   * response then carries a NO_PRICE warning for this position (see
-   * ErrorCode). Unset on messages written before LM-585.
-   * See docs/adr/pnl_contract.md.
-   * </pre>
-   *
-   * <code>.fintekkers.models.position.PriceUsedProto price_used = 23;</code>
-   * @return The priceUsed.
-   */
-  fintekkers.models.position.PriceUsedProto getPriceUsed();
-  /**
-   * <pre>
-   * LM-585: the price this position's P&amp;L measures (PROFIT_LOSS,
-   * PROFIT_LOSS_PERCENT) were valued at. Unset when no price was found: the
-   * response then carries a NO_PRICE warning for this position (see
-   * ErrorCode). Unset on messages written before LM-585.
-   * See docs/adr/pnl_contract.md.
-   * </pre>
-   *
-   * <code>.fintekkers.models.position.PriceUsedProto price_used = 23;</code>
-   */
-  fintekkers.models.position.PriceUsedProtoOrBuilder getPriceUsedOrBuilder();
-
-  /**
-   * <pre>
    * ETF look-through tag (LM-587). Set on every row only when the request has
    * QueryPositionRequestProto.lookthrough = true; unset otherwise, so
    * responses without look-through are unchanged. Tag 24, because LM-585

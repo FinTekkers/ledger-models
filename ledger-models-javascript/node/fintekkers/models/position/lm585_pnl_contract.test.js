@@ -2,25 +2,15 @@
 /**
  * LM-585 — the P&L contract on the wire.
  *
- * WarningProto.position_warning, with each P&L ErrorCode, and
- * PositionProto.price_used round-trip equal (metrics 2 and 3). Unset reads
- * back unset; an all-zero position_warning and a partial price_used still read
+ * WarningProto.position_warning, with each P&L ErrorCode, round-trips equal
+ * (metric 2). Unset reads back unset; an all-zero position_warning still reads
  * back as set. Measures and codes are named, never numbered.
+ * (PositionProto.price_used was removed on 21 Dec, field 23 reserved.)
  */
 Object.defineProperty(exports, "__esModule", { value: true });
 const measure_pb_1 = require("./measure_pb");
-const position_pb_1 = require("./position_pb");
-const price_source_pb_1 = require("../price/price_source_pb");
-const local_date_pb_1 = require("../util/local_date_pb");
 const error_pb_1 = require("../../requests/util/errors/error_pb");
-const decimal_1 = require("../../../wrappers/models/utils/decimal");
 const CODES = ['STALE_PRICE', 'NO_PRICE', 'ZERO_COST', 'UNSUPPORTED_IN_VIEW', 'TIPS_NO_CPI'];
-function decimal(value) {
-    return (0, decimal_1.encodeDecimal)((0, decimal_1.parseDecimalString)(value));
-}
-function date(year, month, day) {
-    return new local_date_pb_1.LocalDateProto().setYear(year).setMonth(month).setDay(day);
-}
 function code(name) {
     const value = error_pb_1.ErrorCode[name];
     expect([name, typeof value]).toEqual([name, 'number']);
@@ -33,12 +23,6 @@ function warning(codeName, positionIndex, measure) {
 }
 function roundtripWarning(message) {
     const back = error_pb_1.WarningProto.deserializeBinary(message.serializeBinary());
-    expect(back.toObject()).toEqual(message.toObject());
-    expect(back.serializeBinary()).toEqual(message.serializeBinary());
-    return back;
-}
-function roundtripPosition(message) {
-    const back = position_pb_1.PositionProto.deserializeBinary(message.serializeBinary());
     expect(back.toObject()).toEqual(message.toObject());
     expect(back.serializeBinary()).toEqual(message.serializeBinary());
     return back;
@@ -67,35 +51,6 @@ describe('WarningProto.position_warning (LM-585)', () => {
         const back = roundtripWarning(new error_pb_1.WarningProto().setCode(error_pb_1.ErrorCode.STALE_PRICE));
         expect(back.getCode()).toBe(error_pb_1.ErrorCode.STALE_PRICE);
         expect(back.hasPositionWarning()).toBe(false);
-    });
-});
-describe('PositionProto.price_used (LM-585)', () => {
-    test('round-trips equal with its price, business date and source', () => {
-        const position = new position_pb_1.PositionProto().setPriceUsed(new position_pb_1.PriceUsedProto()
-            .setPrice(decimal('81.375'))
-            .setBusinessDate(date(2026, 12, 18))
-            .setSource(price_source_pb_1.PriceSourceProto.EVALUATED));
-        const back = roundtripPosition(position);
-        expect(back.hasPriceUsed()).toBe(true);
-        const used = back.getPriceUsed();
-        expect((0, decimal_1.toCanonicalString)((0, decimal_1.decodeDecimal)(used.getPrice()))).toBe('81.375');
-        expect(used.getBusinessDate().toObject()).toEqual({ year: 2026, month: 12, day: 18 });
-        expect(used.getSource()).toBe(price_source_pb_1.PriceSourceProto.EVALUATED);
-    });
-    test('unset reads back unset', () => {
-        const back = roundtripPosition(new position_pb_1.PositionProto().setPositionType(position_pb_1.PositionTypeProto.TRANSACTION));
-        expect(back.hasPriceUsed()).toBe(false);
-    });
-    test('with only a business date it round-trips and reads as set', () => {
-        // R5: partial content, and source at its zero value.
-        const back = roundtripPosition(new position_pb_1.PositionProto().setPriceUsed(new position_pb_1.PriceUsedProto().setBusinessDate(date(2026, 12, 17))));
-        expect(back.hasPriceUsed()).toBe(true);
-        expect(back.getPriceUsed().hasPrice()).toBe(false);
-        expect(back.getPriceUsed().getSource()).toBe(price_source_pb_1.PriceSourceProto.UNKNOWN_PRICE_SOURCE);
-    });
-    test('an empty price_used still reads as set', () => {
-        const back = roundtripPosition(new position_pb_1.PositionProto().setPriceUsed(new position_pb_1.PriceUsedProto()));
-        expect(back.hasPriceUsed()).toBe(true);
     });
 });
 //# sourceMappingURL=lm585_pnl_contract.test.js.map

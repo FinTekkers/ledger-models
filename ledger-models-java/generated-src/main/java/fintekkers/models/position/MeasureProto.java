@@ -811,7 +811,7 @@ public enum MeasureProto
    *   ProfitLoss = 96,373.82 - 97,442.16 = -1,068.34.
    * Warnings (LM-585), on position responses: unrealised P&amp;L. NO_PRICE makes
    *   the measure absent; STALE_PRICE keeps the value, computed at the price
-   *   in PositionProto.price_used. Each WarningProto names the position and
+   *   in the position's PRICE field. Each WarningProto names the position and
    *   this measure (position_warning). See docs/adr/pnl_contract.md.
    * Applicability: All security types.
    * Units: Dollars (or settlement currency).
@@ -857,7 +857,7 @@ public enum MeasureProto
    *   ProfitLossPercent = -1,068.34 / 97,442.16 = -0.0109638 (rounded here only).
    * Warnings (LM-585), on position responses: NO_PRICE and ZERO_COST (the
    *   cost is zero) make the measure absent; STALE_PRICE keeps the value,
-   *   computed at the price in PositionProto.price_used. Each WarningProto
+   *   computed at the price in the position's PRICE field. Each WarningProto
    *   names the position and this measure (position_warning). See
    *   docs/adr/pnl_contract.md.
    * Applicability: All security types.
@@ -2417,7 +2417,7 @@ public enum MeasureProto
    *   ProfitLoss = 96,373.82 - 97,442.16 = -1,068.34.
    * Warnings (LM-585), on position responses: unrealised P&amp;L. NO_PRICE makes
    *   the measure absent; STALE_PRICE keeps the value, computed at the price
-   *   in PositionProto.price_used. Each WarningProto names the position and
+   *   in the position's PRICE field. Each WarningProto names the position and
    *   this measure (position_warning). See docs/adr/pnl_contract.md.
    * Applicability: All security types.
    * Units: Dollars (or settlement currency).
@@ -2463,7 +2463,7 @@ public enum MeasureProto
    *   ProfitLossPercent = -1,068.34 / 97,442.16 = -0.0109638 (rounded here only).
    * Warnings (LM-585), on position responses: NO_PRICE and ZERO_COST (the
    *   cost is zero) make the measure absent; STALE_PRICE keeps the value,
-   *   computed at the price in PositionProto.price_used. Each WarningProto
+   *   computed at the price in the position's PRICE field. Each WarningProto
    *   names the position and this measure (position_warning). See
    *   docs/adr/pnl_contract.md.
    * Applicability: All security types.
