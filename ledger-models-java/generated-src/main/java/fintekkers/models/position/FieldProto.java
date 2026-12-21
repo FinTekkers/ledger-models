@@ -148,6 +148,12 @@ public enum FieldProto
   /**
    * <pre>
    *Miscellaneous
+   * PRICE: when requested in a position's fields
+   * (QueryPositionRequestProto.fields), the market PriceProto used to value
+   * the position (LM-621). Output only: set by the service, never read from
+   * the request. Its own as_of is the price date; AS_OF stays the
+   * position's as-of date. A price whose as_of is too far before AS_OF is
+   * STALE_PRICE (see ErrorCode); no price means no PRICE field (NO_PRICE).
    * </pre>
    *
    * <code>PRICE = 16;</code>
@@ -360,6 +366,12 @@ public enum FieldProto
   /**
    * <pre>
    *Miscellaneous
+   * PRICE: when requested in a position's fields
+   * (QueryPositionRequestProto.fields), the market PriceProto used to value
+   * the position (LM-621). Output only: set by the service, never read from
+   * the request. Its own as_of is the price date; AS_OF stays the
+   * position's as-of date. A price whose as_of is too far before AS_OF is
+   * STALE_PRICE (see ErrorCode); no price means no PRICE field (NO_PRICE).
    * </pre>
    *
    * <code>PRICE = 16;</code>

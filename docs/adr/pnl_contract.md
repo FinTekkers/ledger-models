@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (LM-585; Plan LM-358, Option A), amended 21 Dec 2026: `price_used` removed (see "Amendment, 21 Dec 2026"), and warnings moved onto the position (see "Amendment, 21 Dec 2026 (2)"). As first merged, additive only:
+Accepted (LM-585; Plan LM-358, Option A), amended 21 Dec 2026: `price_used` removed (see "Amendment, 21 Dec 2026"), warnings moved onto the position (see "Amendment, 21 Dec 2026 (2)"), and the P&L spec restated for ledger-service: views, staleness and closed positions, with `ErrorCode.FRN_NO_FIXING = 9` (see "Amendment, 21 Dec 2026 (3)"). As first merged, additive only:
 
 - `MeasureProto.REALIZED_PROFIT_LOSS`, at the next free number when LM-585 merges (35 today; 31 is reserved and 32 is `TAX_PROFIT_LOSS`).
 - New message `PriceUsedProto` and `PositionProto.price_used = 23`.
@@ -25,7 +25,7 @@ The `measure.proto`, `position.proto` and `error.proto` comments are the spec. I
 - **Clean, unlike `PROFIT_LOSS`.** `PROFIT_LOSS` for Bond, TIPS and FRN is full market value − full cost (LM-519): accrued interest is on both sides. Realised P&L leaves accrued interest out on both sides. This difference is deliberate, not a mistake: accrued paid or received on a trade is income, not part of the gain on the sale.
 - **TIPS includes accretion.** Each side is scaled by the index ratio at its own settlement date, so the inflation accretion on the matched principal is in the result.
 - **No sales: `0`**, a computed value, not absent.
-- **Zero position quantity: absent, with no warning.** This applies the `LS-131` ruling as written. The owner was asked (LM-585 flag 1) whether the ruling should cover a fully closed position's realised P&L; until they rule otherwise the comment follows the ruling.
+- **Zero position quantity: absent, with no warning.** This applies the `LS-131` ruling as written. The owner was asked (LM-585 flag 1) whether the ruling should cover a fully closed position's realised P&L; until they rule otherwise the comment follows the ruling. *Superseded by amendment (3), which closes flag 1: a fully closed position reports `REALIZED_PROFIT_LOSS` in `TRANSACTION`.*
 - **`TAX_LOT` view: absent**, with an `UNSUPPORTED_IN_VIEW` warning naming the position and the measure. Realised P&L is defined in the `TRANSACTION` view only.
 - Catalog: `display_name` `Realized P&L`, `computed_by: ledger-service`, `implemented: false` until ledger-service computes it. `MeasureSupport` answers `NOT_IMPLEMENTED` wherever `PROFIT_LOSS` applies.
 
@@ -56,6 +56,70 @@ Each warning is a `WarningProto` in the position's `warnings`, with `measure` se
 - Rust consumers that build `WarningProto` or `PositionProto` with a full struct literal need `..Default::default()`.
 
 The "Warnings" section below is LM-585's original text, kept for the record.
+
+### Amendment, 21 Dec 2026 (3): views, staleness and closed positions
+
+LM-621 (filed by Plan LS-131) restates the P&L spec in one place for ledger-service. The `measure.proto` comments on `PROFIT_LOSS`, `PROFIT_LOSS_PERCENT` and `REALIZED_PROFIT_LOSS`, the `ErrorCode.STALE_PRICE` comment and the `FieldProto.PRICE` comment are the spec; this section records the decisions and the worked numbers. Only comments, docs and the catalog change, plus one enum value, `ErrorCode.FRN_NO_FIXING = 9`. No field is added, renumbered or removed. Units are as LM-336 and LM-519 define them.
+
+**One spec, one calculator.** ledger-service computes P&L. valuation-service's `PROFIT_LOSS` and `PROFIT_LOSS_PERCENT` are deprecated. They stay, and the catalog keeps `computed_by: valuation-service`, until LM-622 moves them after LS-281 deploys (owner ruling, 21 Dec: flipping them early blanked production P&L on LM-585). Each catalog entry carries `"deprecated": {"replaced_by": "ledger-service", "until": "LM-622"}`. The catalog `_doc` defines the key. `REALIZED_PROFIT_LOSS` stays `computed_by: ledger-service`. So the "Catalog labels and `computed_by`" section below no longer describes `computed_by`: since 20 Dec both entries read `valuation-service`. When a value cannot be computed, the measure is absent with a typed warning. It is never 0 or a dummy value.
+
+**Views.**
+
+| View | `PROFIT_LOSS` cost side | `PROFIT_LOSS_PERCENT` denominator |
+| --- | --- | --- |
+| `TAX_LOT` | the lot's full cost | the lot's full cost |
+| `TRANSACTION` | Σ full cost of the open lots | Σ full cost of the open lots |
+
+Σ full cost of the open lots equals the average full cost, weighted by open quantity, × the open quantity. So a `TRANSACTION` P&L is the sum of its `TAX_LOT` P&Ls. The percent is supported in both views.
+
+**Staleness.** `STALE_PRICE` is on the position when the `PRICE` field's `as_of` is more than N business days before the position's `AS_OF`. The count covers the business days d with `PRICE.as_of` < d ≤ `AS_OF`, on the product's settlement calendar (a weekday that is not a holiday on it, as in `settlement_convention.md`). No second calendar is defined. The value is still computed at that price.
+
+| `hierarchy.json` node (and every product under it) | N |
+| --- | --- |
+| `STOCK` (equity) | 3 |
+| `GOV_BOND`, `CREDIT_BOND` (bond, TIPS, `TREASURY_FRN`) | 5 |
+| `CASH_INSTRUMENT` | never stale |
+| any other product | not applicable: P&L does not apply to it |
+
+A price exactly N business days back is not stale. A price dated after `AS_OF` is not stale either. MBS: `MORTGAGE_BACKED` sits under `STRUCTURED_BOND`, not `GOV_BOND` or `CREDIT_BOND`. It stays out of every P&L `applies_to` until Plan LM-354, and it gets N = 5 when LM-354 adds it.
+
+**Closed positions (closes LM-585 flag 1).** A fully closed position (open quantity 0) reports `REALIZED_PROFIT_LOSS` in `TRANSACTION`. The value is the clean FIFO sum over its sales, and it is not absent. This replaces "Zero position quantity: absent, with no warning". Its unrealised P&L is also stated:
+- `PROFIT_LOSS` is 0, a computed value: there is no market value and no open cost. The "no lots" absent case does not apply to a closed position.
+- `PROFIT_LOSS_PERCENT` is absent, with `ZERO_COST`, because its denominator is 0.
+
+The closed position has no lots, so the `TAX_LOT` view has no row for it. `REALIZED_PROFIT_LOSS` in `TAX_LOT` stays absent, with `UNSUPPORTED_IN_VIEW`.
+
+**`FRN_NO_FIXING = 9`.** When a reference-rate fixing that an FRN P&L measure needs is missing (`FrnInput.fixings` has no fixing for a lot's purchase accrual period), that measure is absent. One `FRN_NO_FIXING` warning goes on `PositionProto.warnings`, with `measure` set to the measure. Before, the measure was absent with no typed warning. The value mirrors `TIPS_NO_CPI = 8`. `wire-diff.py` rule `lm621` allows exactly this value (`test-fixtures/field-changes/lm-621.json`).
+
+| Code | Means | The measure |
+| --- | --- | --- |
+| `FRN_NO_FIXING` | A fixing an FRN P&L measure needs is missing | Absent |
+
+**`FieldProto.PRICE`.** When requested in a position's `fields`, it carries the market `PriceProto` used for valuation. It is output only. Its own `as_of` is the price date. `AS_OF` stays the position's as-of date.
+
+#### Quant golden cases
+
+These are the oracle for ledger-service (LS-281) and LM-622. Equity keeps the arithmetic plain: there is no accrued interest, so full cost is price × quantity. Percents are rounded to 7 decimal places here only.
+
+1. **Views.** Lot A is 100 sh @ 50 (full cost 5,000). Lot B is 100 sh @ 60 (full cost 6,000). The price is 58.
+   - `TAX_LOT` A: 5,800 − 5,000 = **+800**. Percent 800 / 5,000 = **0.16**.
+   - `TAX_LOT` B: 5,800 − 6,000 = **−200**. Percent −200 / 6,000 = **−0.0333333**.
+   - `TRANSACTION`: Σ full cost = 5,000 + 6,000 = 11,000 = average 55 × 200. MV = 58 × 200 = 11,600. P&L = **+600**. Percent 600 / 11,000 = **0.0545455**.
+   - Check: `TAX_LOT` A + B = 800 − 200 = 600 = `TRANSACTION`.
+2. **Partial close.** From case 1, sell 100 @ 58. FIFO closes lot A.
+   - `REALIZED_PROFIT_LOSS` = (58 − 50) × 100 = **+800**.
+   - Only lot B is open. `TRANSACTION` Σ full cost = 6,000, MV = 5,800, `PROFIT_LOSS` = **−200**, percent **−0.0333333**.
+3. **Staleness, equity (N = 3).** Position `AS_OF` is Thu 2026-12-17.
+   - A price `as_of` Mon 12-14 is 3 business days back (15, 16, 17). **Not stale.**
+   - A price `as_of` Fri 12-11 is 4 business days back (14, 15, 16, 17). **Stale.**
+4. **Staleness, bond (N = 5).** Position `AS_OF` is Mon 2026-11-30, on US_SIFMA, whose holiday is Thu 11-26.
+   - A price `as_of` Fri 11-20 is 5 business days back (23, 24, 25, 27, 30). **Not stale.**
+   - A price `as_of` Thu 11-19 is 6 business days back. **Stale.**
+5. **Cash.** A price `as_of` 30 days back is **never stale**. There is no warning.
+6. **Closed position.** Buy 100 @ 50, then sell 100 @ 58. The open quantity is 0.
+   - In `TRANSACTION`, `REALIZED_PROFIT_LOSS` = **+800**, `PROFIT_LOSS` = **0**, and `PROFIT_LOSS_PERCENT` is absent with `ZERO_COST`.
+   - In `TAX_LOT`, `REALIZED_PROFIT_LOSS` is absent with `UNSUPPORTED_IN_VIEW` (unchanged).
+7. **FRN.** One lot's purchase accrual period has no fixing in `FrnInput.fixings`. `PROFIT_LOSS` is absent. There is one `FRN_NO_FIXING` warning, whose `measure` is `PROFIT_LOSS`.
 
 ### `PositionProto.price_used`
 

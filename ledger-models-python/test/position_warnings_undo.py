@@ -8,9 +8,10 @@ blocks (PROFIT_LOSS, PROFIT_LOSS_PERCENT, REALIZED_PROFIT_LOSS) and the
 matching catalog description lines changed wording. This puts the earlier
 wording back. price_used_undo applies undo_proto and undo_catalog first, so
 every earlier undo reaches them; each swap runs only when its new text is
-present, at most once, so either can run twice on one text.
+present, at most once, so either can run twice on one text. The later LM-621
+P&L spec text is undone first (lm621_undo), so callers pass the shipped text.
 """
-import copy
+import lm621_undo
 
 PROTO_SWAPS = [
     ("  //   in the position's PRICE field. Each warning is a WarningProto in the\n"
@@ -47,6 +48,7 @@ CATALOG_SWAPS = [
 
 def undo_proto(text: str) -> str:
     """measure.proto text with the position_warning wording back."""
+    text = lm621_undo.undo_proto(text)
     for after, before in PROTO_SWAPS:
         count = text.count(after)
         assert count <= 1, after
@@ -68,7 +70,7 @@ def undo_catalog(catalog: dict) -> dict:
     """A copy of a parsed measures.json with the position_warning wording back
     in the PROFIT_LOSS, PROFIT_LOSS_PERCENT and REALIZED_PROFIT_LOSS
     descriptions."""
-    undone = copy.deepcopy(catalog)
+    undone = lm621_undo.undo_catalog(catalog)
     for m in undone["measures"]:
         for name, new, old in CATALOG_SWAPS:
             if m["name"] != name:

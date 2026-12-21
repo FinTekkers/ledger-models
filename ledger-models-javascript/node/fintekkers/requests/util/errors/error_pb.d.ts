@@ -79,4 +79,5 @@ export enum ErrorCode {
     ZERO_COST = 6,
     UNSUPPORTED_IN_VIEW = 7,
     TIPS_NO_CPI = 8,
+    FRN_NO_FIXING = 9,
 }

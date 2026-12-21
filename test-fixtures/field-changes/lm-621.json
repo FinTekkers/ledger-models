@@ -1,0 +1,7 @@
+{
+  "item": "LM-621",
+  "note": "One addition only: ErrorCode FRN_NO_FIXING = 9, the typed warning on PositionProto.warnings for a missing FRN fixing (mirrors TIPS_NO_CPI = 8). Everything else in LM-621 is comments, docs and the catalog: no field or other value is added, renumbered or removed.",
+  "added_values": [
+    {"enum": ".fintekkers.requests.util.errors.ErrorCode", "number": 9, "name": "FRN_NO_FIXING"}
+  ]
+}
