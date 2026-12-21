@@ -3,6 +3,7 @@ package common.models.price;
 import common.models.RawDataModelObject;
 import common.models.security.DefaultPriceTypes;
 import common.models.security.Security;
+import fintekkers.models.price.PriceSourceProto;
 import fintekkers.models.price.PriceTypeProto;
 
 import java.math.BigDecimal;
@@ -19,6 +20,8 @@ public class Price extends RawDataModelObject {
     private BigDecimal price;
     private final BigDecimal bid;
     private final BigDecimal ask;
+    // PriceProto.price_source; UNKNOWN_PRICE_SOURCE is unset.
+    private PriceSourceProto priceSource = PriceSourceProto.UNKNOWN_PRICE_SOURCE;
 
     /**
      * The price_type is {@code UNKNOWN_PRICE_TYPE}. For a trade price use
@@ -95,6 +98,16 @@ public class Price extends RawDataModelObject {
 
     public PriceTypeProto getPriceType() {
         return priceType;
+    }
+
+    /** PriceProto.price_source; {@code UNKNOWN_PRICE_SOURCE} when unset. */
+    public PriceSourceProto getPriceSource() {
+        return priceSource;
+    }
+
+    /** Sets PriceProto.price_source; null is {@code UNKNOWN_PRICE_SOURCE} (unset). */
+    public void setPriceSource(PriceSourceProto priceSource) {
+        this.priceSource = priceSource != null ? priceSource : PriceSourceProto.UNKNOWN_PRICE_SOURCE;
     }
 
     /** Sets the raw price (field 10); bid and ask are unchanged. */

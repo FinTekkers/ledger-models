@@ -71,9 +71,9 @@ public final class Error {
      * are kept, not absent: the P&amp;L measures are computed at that price.
      * Threshold (LM-621): the price is stale when the PRICE field's as_of is
      * more than N business days before the position's AS_OF field. The count
-     * is the business days d with PRICE.as_of &lt; d &lt;= AS_OF, on the product's
-     * settlement calendar (a weekday that is not a holiday on it; see
-     * docs/adr/settlement_convention.md). N by product, as hierarchy.json
+     * is the business days d with PRICE.as_of &lt; d &lt;= AS_OF, where a business
+     * day is any weekday, Monday to Friday, with no holiday calendar (owner
+     * ruling, 21 Dec 2026). N by product, as hierarchy.json
      * nodes, covering every product P&amp;L applies_to lists:
      *   - STOCK and every product under it (equity): N = 3.
      *   - GOV_BOND and CREDIT_BOND and every product under them (bond, TIPS,
@@ -188,9 +188,9 @@ public final class Error {
      * are kept, not absent: the P&amp;L measures are computed at that price.
      * Threshold (LM-621): the price is stale when the PRICE field's as_of is
      * more than N business days before the position's AS_OF field. The count
-     * is the business days d with PRICE.as_of &lt; d &lt;= AS_OF, on the product's
-     * settlement calendar (a weekday that is not a holiday on it; see
-     * docs/adr/settlement_convention.md). N by product, as hierarchy.json
+     * is the business days d with PRICE.as_of &lt; d &lt;= AS_OF, where a business
+     * day is any weekday, Monday to Friday, with no holiday calendar (owner
+     * ruling, 21 Dec 2026). N by product, as hierarchy.json
      * nodes, covering every product P&amp;L applies_to lists:
      *   - STOCK and every product under it (equity): N = 3.
      *   - GOV_BOND and CREDIT_BOND and every product under them (bond, TIPS,

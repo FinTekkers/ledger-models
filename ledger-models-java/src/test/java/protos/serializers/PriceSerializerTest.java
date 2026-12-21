@@ -4,6 +4,7 @@ import common.models.errors.ModelValidationException;
 import common.models.price.Price;
 import common.util.ObjectTypes;
 import fintekkers.models.price.PriceProto;
+import fintekkers.models.price.PriceSourceProto;
 import fintekkers.models.price.PriceTypeProto;
 import fintekkers.models.util.ObjectTypeProto;
 import org.junit.jupiter.api.Test;
@@ -123,4 +124,24 @@ class PriceSerializerTest {
     }
 
     // testJSONSerialization removed in FinTekkers/second-brain#338.
+
+    @Test
+    public void priceSource_set_readsBackEqual() {
+        Price price = DummyEquityObjects.getDummyPrice();
+        price.setPriceSource(PriceSourceProto.QUOTE);
+
+        PriceProto proto = PriceSerializer.getInstance().serialize(price);
+        assertEquals(PriceSourceProto.QUOTE, proto.getPriceSource());
+        assertEquals(PriceSourceProto.QUOTE, PriceSerializer.getInstance().deserialize(proto).getPriceSource());
+    }
+
+    @Test
+    public void priceSource_unset_staysUnset() {
+        Price price = DummyEquityObjects.getDummyPrice();
+
+        PriceProto proto = PriceSerializer.getInstance().serialize(price);
+        assertEquals(PriceSourceProto.UNKNOWN_PRICE_SOURCE, proto.getPriceSource());
+        assertEquals(PriceSourceProto.UNKNOWN_PRICE_SOURCE,
+                PriceSerializer.getInstance().deserialize(proto).getPriceSource());
+    }
 }
