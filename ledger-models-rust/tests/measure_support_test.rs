@@ -190,7 +190,7 @@ fn pre_lm529_answers_are_unchanged() {
         let row = row.as_object().expect("row");
         // LM-540 adds TAX_PROFIT_LOSS after the snapshot; see tax_profit_loss_matches_adjusted_cost_basis.
         // LM-551 adds YIELD_TO_WORST and YIELD_TO_NEXT_CALL; see call_yield_measures_supported_for_credit_bond.
-        // LM-585 adds REALIZED_PROFIT_LOSS; see realized_profit_loss_not_implemented_where_profit_loss_applies.
+        // LM-585 adds REALIZED_PROFIT_LOSS; see realized_profit_loss_supported_where_profit_loss_applies.
         // LM-584 adds Z_SPREAD, G_SPREAD and CS01; see credit_spreads_supported_on_the_three_leaves.
         // LM-590 adds WEIGHTED_AVERAGE_LIFE; see weighted_average_life_supported_for_mbs_only.
         let added = [
@@ -362,28 +362,28 @@ fn call_yield_measures_supported_for_credit_bond() {
     }
 }
 
-// ---------- LM-585: REALIZED_PROFIT_LOSS is specified, not yet implemented ----------
+// ---------- LM-585, LM-622: REALIZED_PROFIT_LOSS, implemented by ledger-service ----------
 
-/// NotImplemented on every leaf PROFIT_LOSS applies to (it ships implemented
-/// false), NotApplicable on every other leaf, a product_type error on every
-/// non-leaf.
+/// Supported on every leaf PROFIT_LOSS applies to (LM-622: implemented,
+/// computed by ledger-service), NotApplicable on every other leaf, a
+/// product_type error on every non-leaf.
 #[test]
-fn realized_profit_loss_not_implemented_where_profit_loss_applies() {
+fn realized_profit_loss_supported_where_profit_loss_applies() {
     let leaves = leaves();
-    let mut not_implemented = HashSet::new();
+    let mut supported = HashSet::new();
     for product in all_product_types() {
         let name = product.as_str_name();
         let actual = measure_support(MeasureProto::RealizedProfitLoss, product);
         if !leaves.contains(name) {
             assert_product_type_error(actual, name);
         } else if measure_support(MeasureProto::ProfitLoss, product) == Ok(MeasureSupport::Supported) {
-            assert_eq!(actual, Ok(MeasureSupport::NotImplemented), "{name}");
-            not_implemented.insert(name);
+            assert_eq!(actual, Ok(MeasureSupport::Supported), "{name}");
+            supported.insert(name);
         } else {
             assert_eq!(actual, Ok(MeasureSupport::NotApplicable), "{name}");
         }
     }
-    assert!(!not_implemented.is_empty(), "no product type is NotImplemented");
+    assert!(!supported.is_empty(), "no product type is Supported");
 }
 
 // ---------- LM-584: Z_SPREAD (36), G_SPREAD (37) and CS01 (38) ----------

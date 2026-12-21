@@ -4,14 +4,16 @@ Metric 4 (owner ruling, 21 Dec): REALIZED_PROFIT_LOSS keeps computed_by
 ledger-service; PROFIT_LOSS and PROFIT_LOSS_PERCENT keep computed_by
 valuation-service until LM-622 moves them (after LS-281 deploys), each with a
 deprecated marker naming ledger-service and LM-622. No other entry is marked.
-Metric 2: MBS stays out of every P&L applies_to until LM-354. Metric 5:
-ErrorCode gains FRN_NO_FIXING = 9 and nothing else.
+LM-622 then moves them, so metric 4 is checked on the catalog with LM-622
+undone (lm622_undo). Metric 2: MBS stays out of every P&L applies_to until
+LM-354. Metric 5: ErrorCode gains FRN_NO_FIXING = 9 and nothing else.
 
 Every catalog copy is checked. No comment or description text is asserted.
 """
 import json
 from pathlib import Path
 
+import lm622_undo
 import pytest
 
 from fintekkers.requests.util.errors import error_pb2
@@ -49,7 +51,8 @@ def _mbs_and_ancestors() -> set:
 
 @pytest.mark.parametrize("path", CATALOGS, ids=lambda p: str(p.relative_to(REPO)))
 def test_pnl_deprecated_until_lm622(path):
-    entries = _entries(path)
+    undone = lm622_undo.undo_catalog(json.loads(path.read_text()))
+    entries = {m["name"]: m for m in undone["measures"]}
     for name, computed_by in COMPUTED_BY.items():
         assert entries[name]["computed_by"] == computed_by, name
     assert entries["PROFIT_LOSS"]["deprecated"] == DEPRECATED
