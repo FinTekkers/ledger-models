@@ -14,7 +14,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 const measure_pb_1 = require("./measure_pb");
 const position_pb_1 = require("./position_pb");
 const error_pb_1 = require("../../requests/util/errors/error_pb");
-const CODES = ['STALE_PRICE', 'NO_PRICE', 'ZERO_COST', 'UNSUPPORTED_IN_VIEW', 'TIPS_NO_CPI'];
+const CODES = ['STALE_PRICE', 'NO_PRICE', 'ZERO_COST', 'UNSUPPORTED_IN_VIEW', 'TIPS_NO_CPI', 'FRN_NO_FIXING'];
 function code(name) {
     const value = error_pb_1.ErrorCode[name];
     expect([name, typeof value]).toEqual([name, 'number']);

@@ -182,10 +182,10 @@ public interface PositionProtoOrBuilder extends
    * <pre>
    * P&amp;L warnings about this position (LM-585; owner ruling, 21 Dec 2026,
    * LS-131). Each is a WarningProto whose code is one of ErrorCode
-   * STALE_PRICE, NO_PRICE, ZERO_COST, UNSUPPORTED_IN_VIEW or TIPS_NO_CPI and
-   * whose measure is the measure it is about, unset when it is about the
-   * whole position (e.g. NO_PRICE). Empty when the position has no warning.
-   * See docs/adr/pnl_contract.md.
+   * STALE_PRICE, NO_PRICE, ZERO_COST, UNSUPPORTED_IN_VIEW, TIPS_NO_CPI or
+   * FRN_NO_FIXING (LM-621) and whose measure is the measure it is about,
+   * unset when it is about the whole position (e.g. NO_PRICE). Empty when
+   * the position has no warning. See docs/adr/pnl_contract.md.
    * </pre>
    *
    * <code>repeated .fintekkers.requests.util.errors.WarningProto warnings = 25;</code>
@@ -196,10 +196,10 @@ public interface PositionProtoOrBuilder extends
    * <pre>
    * P&amp;L warnings about this position (LM-585; owner ruling, 21 Dec 2026,
    * LS-131). Each is a WarningProto whose code is one of ErrorCode
-   * STALE_PRICE, NO_PRICE, ZERO_COST, UNSUPPORTED_IN_VIEW or TIPS_NO_CPI and
-   * whose measure is the measure it is about, unset when it is about the
-   * whole position (e.g. NO_PRICE). Empty when the position has no warning.
-   * See docs/adr/pnl_contract.md.
+   * STALE_PRICE, NO_PRICE, ZERO_COST, UNSUPPORTED_IN_VIEW, TIPS_NO_CPI or
+   * FRN_NO_FIXING (LM-621) and whose measure is the measure it is about,
+   * unset when it is about the whole position (e.g. NO_PRICE). Empty when
+   * the position has no warning. See docs/adr/pnl_contract.md.
    * </pre>
    *
    * <code>repeated .fintekkers.requests.util.errors.WarningProto warnings = 25;</code>
@@ -209,10 +209,10 @@ public interface PositionProtoOrBuilder extends
    * <pre>
    * P&amp;L warnings about this position (LM-585; owner ruling, 21 Dec 2026,
    * LS-131). Each is a WarningProto whose code is one of ErrorCode
-   * STALE_PRICE, NO_PRICE, ZERO_COST, UNSUPPORTED_IN_VIEW or TIPS_NO_CPI and
-   * whose measure is the measure it is about, unset when it is about the
-   * whole position (e.g. NO_PRICE). Empty when the position has no warning.
-   * See docs/adr/pnl_contract.md.
+   * STALE_PRICE, NO_PRICE, ZERO_COST, UNSUPPORTED_IN_VIEW, TIPS_NO_CPI or
+   * FRN_NO_FIXING (LM-621) and whose measure is the measure it is about,
+   * unset when it is about the whole position (e.g. NO_PRICE). Empty when
+   * the position has no warning. See docs/adr/pnl_contract.md.
    * </pre>
    *
    * <code>repeated .fintekkers.requests.util.errors.WarningProto warnings = 25;</code>
@@ -222,10 +222,10 @@ public interface PositionProtoOrBuilder extends
    * <pre>
    * P&amp;L warnings about this position (LM-585; owner ruling, 21 Dec 2026,
    * LS-131). Each is a WarningProto whose code is one of ErrorCode
-   * STALE_PRICE, NO_PRICE, ZERO_COST, UNSUPPORTED_IN_VIEW or TIPS_NO_CPI and
-   * whose measure is the measure it is about, unset when it is about the
-   * whole position (e.g. NO_PRICE). Empty when the position has no warning.
-   * See docs/adr/pnl_contract.md.
+   * STALE_PRICE, NO_PRICE, ZERO_COST, UNSUPPORTED_IN_VIEW, TIPS_NO_CPI or
+   * FRN_NO_FIXING (LM-621) and whose measure is the measure it is about,
+   * unset when it is about the whole position (e.g. NO_PRICE). Empty when
+   * the position has no warning. See docs/adr/pnl_contract.md.
    * </pre>
    *
    * <code>repeated .fintekkers.requests.util.errors.WarningProto warnings = 25;</code>
@@ -236,10 +236,10 @@ public interface PositionProtoOrBuilder extends
    * <pre>
    * P&amp;L warnings about this position (LM-585; owner ruling, 21 Dec 2026,
    * LS-131). Each is a WarningProto whose code is one of ErrorCode
-   * STALE_PRICE, NO_PRICE, ZERO_COST, UNSUPPORTED_IN_VIEW or TIPS_NO_CPI and
-   * whose measure is the measure it is about, unset when it is about the
-   * whole position (e.g. NO_PRICE). Empty when the position has no warning.
-   * See docs/adr/pnl_contract.md.
+   * STALE_PRICE, NO_PRICE, ZERO_COST, UNSUPPORTED_IN_VIEW, TIPS_NO_CPI or
+   * FRN_NO_FIXING (LM-621) and whose measure is the measure it is about,
+   * unset when it is about the whole position (e.g. NO_PRICE). Empty when
+   * the position has no warning. See docs/adr/pnl_contract.md.
    * </pre>
    *
    * <code>repeated .fintekkers.requests.util.errors.WarningProto warnings = 25;</code>

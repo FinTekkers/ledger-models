@@ -100,16 +100,31 @@ pub enum ErrorCode {
     /// call_yields holds only the maturity entry.
     /// Z_SPREAD, G_SPREAD and CS01 use the maturity flows (LM-584).
     NoCallAfterSettlement = 3,
-    /// LM-585 (4 to 8): P&L warnings on positions. Each such WarningProto is in
-    /// PositionProto.warnings of the position it is about (owner ruling, 21 Dec
-    /// 2026, LS-131), not in the response's errors_or_warnings, and sets measure
-    /// to the measure it is about (unset when it is about the whole position):
-    /// one warning per position and measure. See docs/adr/pnl_contract.md.
+    /// LM-585 (4 to 8) and LM-621 (9): P&L warnings on positions. Each such
+    /// WarningProto is in PositionProto.warnings of the position it is about
+    /// (owner ruling, 21 Dec 2026, LS-131), not in the response's
+    /// errors_or_warnings, and sets measure to the measure it is about (unset
+    /// when it is about the whole position): one warning per position and
+    /// measure. See docs/adr/pnl_contract.md.
     ///
-    /// On PositionProto.warnings (LM-585): the price used is for a
-    /// date before the valuation date (the PRICE field's as_of is before the
-    /// position's AS_OF field). The values are kept, not absent: the P&L
-    /// measures are computed at that price.
+    /// On PositionProto.warnings (LM-585): the price used is stale. The values
+    /// are kept, not absent: the P&L measures are computed at that price.
+    ///
+    /// Threshold (LM-621): the price is stale when the PRICE field's as_of is
+    /// more than N business days before the position's AS_OF field. The count
+    /// is the business days d with PRICE.as_of < d <= AS_OF, on the product's
+    /// settlement calendar (a weekday that is not a holiday on it; see
+    /// docs/adr/settlement_convention.md). N by product, as hierarchy.json
+    /// nodes, covering every product P&L applies_to lists:
+    ///    - STOCK and every product under it (equity): N = 3.
+    ///    - GOV_BOND and CREDIT_BOND and every product under them (bond, TIPS,
+    ///      TREASURY_FRN): N = 5.
+    ///    - CASH_INSTRUMENT and every product under it: never stale.
+    ///    - Any other product: not applicable; P&L does not apply to it.
+    /// A price exactly N business days back is not stale. A price whose as_of
+    /// is after AS_OF is not stale either.
+    /// MORTGAGE_BACKED is not in P&L applies_to yet: it gets N = 5 once LM-354
+    /// adds it.
     StalePrice = 4,
     /// On PositionProto.warnings (LM-585): no price was found. The
     /// market-value-based measures (PROFIT_LOSS, PROFIT_LOSS_PERCENT) are
@@ -125,9 +140,14 @@ pub enum ErrorCode {
     UnsupportedInView = 7,
     /// On PositionProto.warnings (LM-585): a CPI-U month a TIPS
     /// measure needs is missing. That measure is absent.
+    TipsNoCpi = 8,
+    /// On PositionProto.warnings (LM-621): a reference-rate fixing an FRN P&L
+    /// measure needs is missing (FrnInput.fixings has no fixing for a lot's
+    /// purchase accrual period). That measure is absent, never 0, and measure
+    /// is set to it.
     ///
     /// TO THINK ABOUT
-    TipsNoCpi = 8,
+    FrnNoFixing = 9,
 }
 impl ErrorCode {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -145,6 +165,7 @@ impl ErrorCode {
             ErrorCode::ZeroCost => "ZERO_COST",
             ErrorCode::UnsupportedInView => "UNSUPPORTED_IN_VIEW",
             ErrorCode::TipsNoCpi => "TIPS_NO_CPI",
+            ErrorCode::FrnNoFixing => "FRN_NO_FIXING",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -159,6 +180,7 @@ impl ErrorCode {
             "ZERO_COST" => Some(Self::ZeroCost),
             "UNSUPPORTED_IN_VIEW" => Some(Self::UnsupportedInView),
             "TIPS_NO_CPI" => Some(Self::TipsNoCpi),
+            "FRN_NO_FIXING" => Some(Self::FrnNoFixing),
             _ => None,
         }
     }

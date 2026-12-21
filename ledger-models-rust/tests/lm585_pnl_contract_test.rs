@@ -14,7 +14,14 @@ use ledger_models::fintekkers::models::position::{MeasureProto, PositionProto};
 use ledger_models::fintekkers::requests::util::errors::{ErrorCode, WarningProto};
 use prost::Message;
 
-const CODES: [&str; 5] = ["STALE_PRICE", "NO_PRICE", "ZERO_COST", "UNSUPPORTED_IN_VIEW", "TIPS_NO_CPI"];
+const CODES: [&str; 6] = [
+    "STALE_PRICE",
+    "NO_PRICE",
+    "ZERO_COST",
+    "UNSUPPORTED_IN_VIEW",
+    "TIPS_NO_CPI",
+    "FRN_NO_FIXING",
+];
 
 fn code(name: &str) -> ErrorCode {
     ErrorCode::from_str_name(name).unwrap_or_else(|| panic!("{name} is not an ErrorCode"))

@@ -49,7 +49,7 @@ def test_new_fields():
 
 def test_error_codes_kept():
     for name, number in [("STALE_PRICE", 4), ("NO_PRICE", 5), ("ZERO_COST", 6),
-                         ("UNSUPPORTED_IN_VIEW", 7), ("TIPS_NO_CPI", 8)]:
+                         ("UNSUPPORTED_IN_VIEW", 7), ("TIPS_NO_CPI", 8), ("FRN_NO_FIXING", 9)]:
         assert error_pb2.ErrorCode.Value(name) == number
 
 

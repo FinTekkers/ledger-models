@@ -43,6 +43,12 @@ pub enum FieldProto {
     PortfolioId = 15,
     PortfolioName = 60,
     /// Miscellaneous
+    /// PRICE: when requested in a position's fields
+    /// (QueryPositionRequestProto.fields), the market PriceProto used to value
+    /// the position (LM-621). Output only: set by the service, never read from
+    /// the request. Its own as_of is the price date; AS_OF stays the
+    /// position's as-of date. A price whose as_of is too far before AS_OF is
+    /// STALE_PRICE (see ErrorCode); no price means no PRICE field (NO_PRICE).
     ///
     /// common.model.price.Price.class
     Price = 16,
@@ -809,6 +815,25 @@ pub enum MeasureProto {
     ///    includes the accrued interest paid at purchase. Coupon income is booked
     ///    as child cash (LM-493 decision 5) and is never part of PROFIT_LOSS.
     ///
+    /// Views (LM-621): the full cost by view.
+    ///    - TAX_LOT view: the lot's full cost. ProfitLoss = the lot's full
+    ///      market value − the lot's full cost.
+    ///    - TRANSACTION view: Σ full cost of the open lots. ProfitLoss = the
+    ///      position's full market value − Σ full cost of its open lots. That
+    ///      sum equals the average full cost (weighted by open quantity) × the
+    ///      open quantity, so the TRANSACTION value is the sum of its TAX_LOT
+    ///      values.
+    ///    - Zero open quantity (a fully closed position, TRANSACTION view): 0, a
+    ///      computed value (no market value, no open cost), not absent; the
+    ///      "no lots" absent case below does not apply to it. Its realised P&L
+    ///      is REALIZED_PROFIT_LOSS.
+    ///
+    /// Calculator (LM-621): one definition, computed by ledger-service.
+    ///    valuation-service's calculation is deprecated: it stays, and the
+    ///    catalog's computed_by stays valuation-service, until LM-622 moves it.
+    ///    When the value cannot be computed the measure is absent with a typed
+    ///    warning (below), never 0 or a dummy value.
+    ///
     /// Formula (Equity and Cash):
     ///    ProfitLoss = MarketValue - (UnadjustedCostBasis / d * DirectedQuantity)
     ///    Where d = 1 for dollar-quoted securities (equities, cash). They have no
@@ -877,7 +902,7 @@ pub enum MeasureProto {
     ///    - there are no lots (cost_basis unset or its lots empty);
     ///    - a lot has no open_date;
     ///    - FRN: a needed fixing is missing: FrnInput.fixings has no fixing for
-    ///      a lot's purchase accrual period;
+    ///      a lot's purchase accrual period (warning FRN_NO_FIXING, LM-621);
     ///    - TIPS: a needed CPI-U month is missing: L-3 or L-2 of any lot's settlement
     ///      month. TipsInput.cpi with reference_cpi carries no lot months, so the
     ///      measure is absent then. (A missing m-3 or m-2 of the valuation month
@@ -912,8 +937,10 @@ pub enum MeasureProto {
     ///
     /// Warnings (LM-585), on position responses: unrealised P&L. NO_PRICE makes
     ///    the measure absent; STALE_PRICE keeps the value, computed at the price
-    ///    in the position's PRICE field. Each warning is a WarningProto in the
-    ///    position's warnings, with measure set to this measure. See
+    ///    in the position's PRICE field. STALE_PRICE's business-day threshold by
+    ///    product (LM-621) is in ErrorCode.STALE_PRICE. FRN_NO_FIXING and
+    ///    TIPS_NO_CPI make the measure absent. Each warning is a WarningProto in
+    ///    the position's warnings, with measure set to this measure. See
     ///    docs/adr/pnl_contract.md.
     ///
     /// Applicability: All security types.
@@ -925,6 +952,21 @@ pub enum MeasureProto {
     ///    includes the accrued interest paid at purchase. Coupon income is booked
     ///    as child cash (LM-493 decision 5) and is never part of PROFIT_LOSS. The
     ///    denominator is that full cost.
+    ///
+    /// Views (LM-621): supported in both views, with PROFIT_LOSS's full cost
+    ///    by view as the denominator.
+    ///    - TAX_LOT view: ProfitLoss / the lot's full cost.
+    ///    - TRANSACTION view: ProfitLoss / Σ full cost of the open lots (equal to
+    ///      the average full cost, weighted by open quantity, × the open
+    ///      quantity).
+    ///    - Zero open quantity (a fully closed position): the cost is zero, so
+    ///      the measure is absent with ZERO_COST.
+    ///
+    /// Calculator (LM-621): one definition, computed by ledger-service.
+    ///    valuation-service's calculation is deprecated: it stays, and the
+    ///    catalog's computed_by stays valuation-service, until LM-622 moves it.
+    ///    When the value cannot be computed the measure is absent with a typed
+    ///    warning (below), never 0 or a dummy value.
     ///
     /// Formula (Equity and Cash):
     ///    ProfitLossPercent = ProfitLoss / (UnadjustedCostBasis / d * DirectedQuantity)
@@ -962,7 +1004,9 @@ pub enum MeasureProto {
     ///
     /// Warnings (LM-585), on position responses: NO_PRICE and ZERO_COST (the
     ///    cost is zero) make the measure absent; STALE_PRICE keeps the value,
-    ///    computed at the price in the position's PRICE field. Each warning is a
+    ///    computed at the price in the position's PRICE field. STALE_PRICE's
+    ///    business-day threshold by product (LM-621) is in ErrorCode.STALE_PRICE.
+    ///    TIPS_NO_CPI makes the measure absent. Each warning is a
     ///    WarningProto in the position's warnings, with measure set to this
     ///    measure. See docs/adr/pnl_contract.md.
     ///
@@ -1885,10 +1929,10 @@ pub struct PositionProto {
     pub lookthrough: ::core::option::Option<PositionLookthroughProto>,
     /// P&L warnings about this position (LM-585; owner ruling, 21 Dec 2026,
     /// LS-131). Each is a WarningProto whose code is one of ErrorCode
-    /// STALE_PRICE, NO_PRICE, ZERO_COST, UNSUPPORTED_IN_VIEW or TIPS_NO_CPI and
-    /// whose measure is the measure it is about, unset when it is about the
-    /// whole position (e.g. NO_PRICE). Empty when the position has no warning.
-    /// See docs/adr/pnl_contract.md.
+    /// STALE_PRICE, NO_PRICE, ZERO_COST, UNSUPPORTED_IN_VIEW, TIPS_NO_CPI or
+    /// FRN_NO_FIXING (LM-621) and whose measure is the measure it is about,
+    /// unset when it is about the whole position (e.g. NO_PRICE). Empty when
+    /// the position has no warning. See docs/adr/pnl_contract.md.
     #[prost(message, repeated, tag = "25")]
     pub warnings: ::prost::alloc::vec::Vec<
         super::super::requests::util::errors::WarningProto,

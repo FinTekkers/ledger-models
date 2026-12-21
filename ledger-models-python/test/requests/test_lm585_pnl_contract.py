@@ -16,7 +16,7 @@ from fintekkers.requests.util.errors import error_pb2
 
 ErrorCode = error_pb2.ErrorCode
 MeasureProto = measure_pb2.MeasureProto
-CODES = ["STALE_PRICE", "NO_PRICE", "ZERO_COST", "UNSUPPORTED_IN_VIEW", "TIPS_NO_CPI"]
+CODES = ["STALE_PRICE", "NO_PRICE", "ZERO_COST", "UNSUPPORTED_IN_VIEW", "TIPS_NO_CPI", "FRN_NO_FIXING"]
 
 
 def _roundtrip(message):

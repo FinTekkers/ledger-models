@@ -33,7 +33,7 @@ class PnlContractRoundtripTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"STALE_PRICE", "NO_PRICE", "ZERO_COST", "UNSUPPORTED_IN_VIEW", "TIPS_NO_CPI"})
+    @ValueSource(strings = {"STALE_PRICE", "NO_PRICE", "ZERO_COST", "UNSUPPORTED_IN_VIEW", "TIPS_NO_CPI", "FRN_NO_FIXING"})
     void positionWarningsRoundtripForEachCode(String code) throws InvalidProtocolBufferException {
         PositionProto position = PositionProto.newBuilder()
                 .addWarnings(warning(code, MeasureProto.PROFIT_LOSS))
