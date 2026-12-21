@@ -663,7 +663,7 @@
         "Clean, unlike PROFIT_LOSS: accrued interest is on neither side. PROFIT_LOSS for Bond, TIPS and FRN uses the full cost from the lots (LM-519); this difference is deliberate",
         "TIPS: includes the inflation accretion on the matched principal: each side is scaled by IndexRatio at its own settlement date (the lot's and the sale's)",
         "No sales: 0, a computed value, not absent",
-        "Zero position quantity: absent, with no warning",
+        "Fully closed position (quantity 0): reported in the TRANSACTION view, never absent",
         "TAX_LOT view: absent, with the warning UNSUPPORTED_IN_VIEW in the position's warnings, with measure set to this measure. Defined in the TRANSACTION view only",
         "Not computed yet: ledger-service computes it in a later item"
       ],

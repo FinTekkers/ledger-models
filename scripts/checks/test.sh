@@ -195,6 +195,15 @@ echo "== MBS speed used comments (LM-597)"
 scripts/checks/lm597-proto-comments.sh
 scripts/checks/lm597-proto-comments.test.sh
 
+echo "== realised P&L closed-position comments (LM-623)"
+# REALIZED_PROFIT_LOSS: a fully closed position (quantity 0) reports in the
+# TRANSACTION view and is never absent there, in measure.proto,
+# pnl_contract.md and all 5 catalogs; the PROFIT_LOSS and
+# PROFIT_LOSS_PERCENT comments and the TAX_LOT rule are the merge base's;
+# the RealizedProfitLoss helper has no Python, Rust or JS port.
+scripts/checks/lm623-proto-comments.sh
+scripts/checks/lm623-proto-comments.test.sh
+
 echo "== rust"
 (
   cd ledger-models-rust

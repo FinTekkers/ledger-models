@@ -1447,7 +1447,9 @@ public enum MeasureProto
    *   side is scaled by IndexRatio at its own settlement date (the lot's and
    *   the sale's), as PROFIT_LOSS scales the lots.
    * No sales: 0, a computed value, not absent.
-   * Zero position quantity: absent, with no warning.
+   * Fully closed position (quantity 0 because sales relieved all its lots):
+   *   reports its realised P&amp;L in the TRANSACTION view, by the formula above.
+   *   The measure is never absent there (LM-623).
    * TAX_LOT view: absent, with a WarningProto in the position's warnings
    *   whose code is UNSUPPORTED_IN_VIEW and whose measure is this measure.
    *   Defined in the TRANSACTION view only.
@@ -3054,7 +3056,9 @@ public enum MeasureProto
    *   side is scaled by IndexRatio at its own settlement date (the lot's and
    *   the sale's), as PROFIT_LOSS scales the lots.
    * No sales: 0, a computed value, not absent.
-   * Zero position quantity: absent, with no warning.
+   * Fully closed position (quantity 0 because sales relieved all its lots):
+   *   reports its realised P&amp;L in the TRANSACTION view, by the formula above.
+   *   The measure is never absent there (LM-623).
    * TAX_LOT view: absent, with a WarningProto in the position's warnings
    *   whose code is UNSUPPORTED_IN_VIEW and whose measure is this measure.
    *   Defined in the TRANSACTION view only.
