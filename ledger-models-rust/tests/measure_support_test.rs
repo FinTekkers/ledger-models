@@ -8,7 +8,7 @@ use ledger_models::fintekkers::models::security::ProductTypeProto;
 use ledger_models::fintekkers::wrappers::models::measure_support::{
     measure_support, MeasureSupport, REASON_NOT_APPLICABLE, REASON_NOT_IMPLEMENTED,
 };
-use ledger_models::fintekkers::wrappers::models::product_inputs::ProductInputError;
+use ledger_models::fintekkers::wrappers::models::product_inputs::{measures_for_input_type, ProductInputError};
 use serde_json::Value;
 use std::collections::HashSet;
 
@@ -42,7 +42,11 @@ fn corp_bond_status_follows_the_catalog() {
         let name = m["name"].as_str().expect("name");
         let measure = MeasureProto::from_str_name(name).unwrap_or_else(|| panic!("{name} is not a MeasureProto name"));
         let covered = m["applies_to"].as_array().expect("applies_to").iter().any(|n| covering.contains(n.as_str().unwrap_or_default()));
-        let implemented = m["implemented"].as_bool().expect("implemented");
+        // LM-595: not_implemented_for covering the product type also means NotImplemented.
+        let blocked = m.get("not_implemented_for").and_then(Value::as_array).is_some_and(|listed| {
+            listed.iter().any(|n| covering.contains(n.as_str().unwrap_or_default()))
+        });
+        let implemented = m["implemented"].as_bool().expect("implemented") && !blocked;
         let expected = if !covered {
             MeasureSupport::NotApplicable
         } else if !implemented {
@@ -143,13 +147,23 @@ const LM604_NOT_APPLICABLE_FOR_MBS: [&str; 9] = [
     "DV01",
 ];
 
+// LM-595 lists MBS on these 3 again, with not_implemented_for MORTGAGE_BACKED:
+// they answer NotImplemented for MBS until the MBS engine computes them.
+const LM595_NOT_IMPLEMENTED_FOR_MBS: [&str; 3] = ["MODIFIED_DURATION", "CONVEXITY", "DV01"];
+
 #[test]
 fn lm604_mbs_answers_are_not_applicable() {
     let before = read_json("../test-fixtures/catalog/lm-529-before.json")["measure_support"]["MORTGAGE_BACKED"].clone();
     for name in LM604_NOT_APPLICABLE_FOR_MBS {
         assert_eq!(before[name].as_str(), Some("SUPPORTED"), "{name}");
         let measure = MeasureProto::from_str_name(name).unwrap_or_else(|| panic!("{name}"));
-        assert_eq!(measure_support(measure, ProductTypeProto::MortgageBacked), Ok(MeasureSupport::NotApplicable), "{name}");
+        // LM-595 flips its 3 from NotApplicable to NotImplemented.
+        let expected = if LM595_NOT_IMPLEMENTED_FOR_MBS.contains(&name) {
+            MeasureSupport::NotImplemented
+        } else {
+            MeasureSupport::NotApplicable
+        };
+        assert_eq!(measure_support(measure, ProductTypeProto::MortgageBacked), Ok(expected), "{name}");
     }
     for measure in [MeasureProto::MarketValue, MeasureProto::YieldToMaturity] {
         assert_eq!(measure_support(measure, ProductTypeProto::MortgageBacked), Ok(MeasureSupport::Supported), "{measure:?}");
@@ -454,4 +468,28 @@ fn weighted_average_life_not_implemented_for_mbs_only() {
         };
         assert_eq!(measure_support(MeasureProto::WeightedAverageLife, product), Ok(expected), "{leaf}");
     }
+}
+
+// LM-595: WEIGHTED_AVERAGE_LIFE and the MBS risk measures.
+#[test]
+fn lm595_wal_and_mbs_risk_statuses() {
+    let wal = MeasureProto::WeightedAverageLife;
+    assert_eq!(measure_support(wal, ProductTypeProto::MortgageBacked), Ok(MeasureSupport::NotImplemented));
+    assert_eq!(measure_support(wal, ProductTypeProto::TreasuryNote), Ok(MeasureSupport::NotApplicable));
+    for name in LM595_NOT_IMPLEMENTED_FOR_MBS {
+        let measure = MeasureProto::from_str_name(name).unwrap_or_else(|| panic!("{name}"));
+        assert_eq!(measure_support(measure, ProductTypeProto::MortgageBacked), Ok(MeasureSupport::NotImplemented), "{name}");
+        assert_eq!(measure_support(measure, ProductTypeProto::TreasuryNote), Ok(MeasureSupport::Supported), "{name}");
+    }
+}
+
+#[test]
+fn lm595_mbs_input_type_measures_unchanged() {
+    let expected: Vec<MeasureProto> = read_json("../test-fixtures/catalog/measures-for-input-type.json")["input_types"]["mbs"]
+        .as_array()
+        .expect("mbs list")
+        .iter()
+        .map(|n| MeasureProto::from_str_name(n.as_str().unwrap_or_default()).expect("measure"))
+        .collect();
+    assert_eq!(measures_for_input_type("mbs"), Ok(expected));
 }

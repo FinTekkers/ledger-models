@@ -1,0 +1,669 @@
+{
+  "item": "LM-595",
+  "note": "The 20 approved golden cases (approved by Admin), copied verbatim from the approved golden-cases artifact of LM-595; nothing is added to or edited in a case. MBS prices are full prices per 100 face, discounted monthly at (1 + y/12)^(k - 1 + w). The mbs-dv01-* expected values are per 100 face (dv01_basis); every case runs at face 100, where the position-face DV01 of MeasureProto.DV01 equals it. Expected values and tolerances come from here, never from the code under test. ledger-models computes no risk measure: test_lm595_mbs_risk_golden_cases.py checks each value against an oracle in test code, and no engine runs. Never edit a case.",
+  "cases": [
+    {
+      "id": "mbs-wal-pool-a-par",
+      "inputs": {
+        "product": "MBS",
+        "face": 100,
+        "coupon": 0.06,
+        "payment_frequency": 12,
+        "settlement": "2027-01-25",
+        "w": 1,
+        "principal_schedule": [
+          10,
+          20,
+          30,
+          15,
+          15,
+          10
+        ],
+        "prepayment": "held fixed (schedule given)"
+      },
+      "measure": "weighted_average_life",
+      "expected": 0.279166666667,
+      "tolerance": {
+        "abs": 1e-09
+      },
+      "source": "fintekkers-horizon__farm-projects-fintekkers-knowledge-bond-maths-c8759be5f1#macaulay-duration"
+    },
+    {
+      "id": "mbs-wal-pool-a-price-independent",
+      "inputs": {
+        "product": "MBS",
+        "face": 100,
+        "coupon": 0.06,
+        "payment_frequency": 12,
+        "settlement": "2027-01-25",
+        "w": 1,
+        "principal_schedule": [
+          10,
+          20,
+          30,
+          15,
+          15,
+          10
+        ],
+        "yield": 0.12,
+        "price": 98.365879179,
+        "prepayment": "held fixed (schedule given)"
+      },
+      "measure": "weighted_average_life",
+      "expected": 0.279166666667,
+      "tolerance": {
+        "abs": 1e-09
+      },
+      "source": "fintekkers-horizon__farm-projects-fintekkers-knowledge-bond-maths-c8759be5f1#macaulay-duration"
+    },
+    {
+      "id": "mbs-wal-pool-a-mid-period",
+      "inputs": {
+        "product": "MBS",
+        "face": 100,
+        "coupon": 0.06,
+        "payment_frequency": 12,
+        "day_count": "30/360 US",
+        "pcd": "2026-12-25",
+        "settlement": "2027-01-10",
+        "ncd": "2027-01-25",
+        "w": 0.5,
+        "principal_schedule": [
+          10,
+          20,
+          30,
+          15,
+          15,
+          10
+        ],
+        "prepayment": "held fixed (schedule given)"
+      },
+      "measure": "weighted_average_life",
+      "expected": 0.2375,
+      "tolerance": {
+        "abs": 1e-09
+      },
+      "source": "fintekkers-horizon__farm-projects-fintekkers-knowledge-bond-maths-c8759be5f1#macaulay-duration"
+    },
+    {
+      "id": "mbs-wal-pool-b-12m",
+      "inputs": {
+        "product": "MBS",
+        "face": 100,
+        "coupon": 0.055,
+        "payment_frequency": 12,
+        "settlement": "2027-01-25",
+        "w": 1,
+        "principal_schedule": [
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          10,
+          10,
+          10,
+          10,
+          10,
+          5
+        ],
+        "prepayment": "held fixed (schedule given)"
+      },
+      "measure": "weighted_average_life",
+      "expected": 0.570833333333,
+      "tolerance": {
+        "abs": 1e-09
+      },
+      "source": "fintekkers-horizon__farm-projects-fintekkers-knowledge-bond-maths-c8759be5f1#macaulay-duration"
+    },
+    {
+      "id": "mbs-wal-bullet-12m",
+      "inputs": {
+        "product": "MBS",
+        "face": 100,
+        "coupon": 0.06,
+        "payment_frequency": 12,
+        "settlement": "2027-01-25",
+        "w": 1,
+        "principal_schedule": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          100
+        ],
+        "prepayment": "held fixed (schedule given)"
+      },
+      "measure": "weighted_average_life",
+      "expected": 1,
+      "tolerance": {
+        "abs": 1e-12
+      },
+      "source": "fintekkers-horizon__farm-projects-fintekkers-knowledge-bond-maths-c8759be5f1#macaulay-duration"
+    },
+    {
+      "id": "mbs-wal-position-face",
+      "inputs": {
+        "product": "MBS",
+        "face": 1000000,
+        "coupon": 0.06,
+        "payment_frequency": 12,
+        "settlement": "2027-01-25",
+        "w": 1,
+        "principal_schedule": [
+          250000,
+          250000,
+          500000
+        ],
+        "prepayment": "held fixed (schedule given)"
+      },
+      "measure": "weighted_average_life",
+      "expected": 0.1875,
+      "tolerance": {
+        "abs": 1e-12
+      },
+      "source": "fintekkers-horizon__farm-projects-fintekkers-knowledge-bond-maths-c8759be5f1#macaulay-duration"
+    },
+    {
+      "id": "mbs-effdur-pool-a-par",
+      "inputs": {
+        "product": "MBS",
+        "face": 100,
+        "coupon": 0.06,
+        "payment_frequency": 12,
+        "compounding": "monthly",
+        "settlement": "2027-01-25",
+        "w": 1,
+        "principal_schedule": [
+          10,
+          20,
+          30,
+          15,
+          15,
+          10
+        ],
+        "cash_flows": [
+          10.5,
+          20.45,
+          30.35,
+          15.2,
+          15.125,
+          10.05
+        ],
+        "yield": 0.06,
+        "bump": 0.0001,
+        "prepayment": "held fixed (schedule given)"
+      },
+      "measure": "modified_duration",
+      "expected": 0.275724129,
+      "tolerance": {
+        "abs": 1e-06
+      },
+      "source": "fintekkers-horizon__farm-projects-fintekkers-knowledge-bond-maths-c8759be5f1#modified-duration"
+    },
+    {
+      "id": "mbs-effconv-pool-a-par",
+      "inputs": {
+        "product": "MBS",
+        "face": 100,
+        "coupon": 0.06,
+        "payment_frequency": 12,
+        "compounding": "monthly",
+        "settlement": "2027-01-25",
+        "w": 1,
+        "principal_schedule": [
+          10,
+          20,
+          30,
+          15,
+          15,
+          10
+        ],
+        "cash_flows": [
+          10.5,
+          20.45,
+          30.35,
+          15.2,
+          15.125,
+          10.05
+        ],
+        "yield": 0.06,
+        "bump": 0.0001,
+        "prepayment": "held fixed (schedule given)"
+      },
+      "measure": "convexity",
+      "expected": 0.113541896,
+      "tolerance": {
+        "abs": 1e-05
+      },
+      "source": "fintekkers-horizon__farm-projects-fintekkers-knowledge-bond-maths-c8759be5f1#convexity"
+    },
+    {
+      "id": "mbs-dv01-pool-a-par",
+      "inputs": {
+        "product": "MBS",
+        "face": 100,
+        "dv01_basis": "per 100 face",
+        "coupon": 0.06,
+        "payment_frequency": 12,
+        "compounding": "monthly",
+        "settlement": "2027-01-25",
+        "w": 1,
+        "principal_schedule": [
+          10,
+          20,
+          30,
+          15,
+          15,
+          10
+        ],
+        "cash_flows": [
+          10.5,
+          20.45,
+          30.35,
+          15.2,
+          15.125,
+          10.05
+        ],
+        "yield": 0.06,
+        "bump": 0.0001,
+        "prepayment": "held fixed (schedule given)"
+      },
+      "measure": "dv01",
+      "expected": 0.002757241,
+      "tolerance": {
+        "abs": 1e-08
+      },
+      "source": "fintekkers-horizon__farm-projects-fintekkers-knowledge-bond-maths-c8759be5f1#convexity"
+    },
+    {
+      "id": "mbs-effdur-pool-a-discount",
+      "inputs": {
+        "product": "MBS",
+        "face": 100,
+        "coupon": 0.06,
+        "payment_frequency": 12,
+        "compounding": "monthly",
+        "settlement": "2027-01-25",
+        "w": 1,
+        "principal_schedule": [
+          10,
+          20,
+          30,
+          15,
+          15,
+          10
+        ],
+        "cash_flows": [
+          10.5,
+          20.45,
+          30.35,
+          15.2,
+          15.125,
+          10.05
+        ],
+        "yield": 0.12,
+        "bump": 0.0001,
+        "prepayment": "held fixed (schedule given)"
+      },
+      "measure": "modified_duration",
+      "expected": 0.273487186,
+      "tolerance": {
+        "abs": 1e-06
+      },
+      "source": "fintekkers-horizon__farm-projects-fintekkers-knowledge-bond-maths-c8759be5f1#modified-duration"
+    },
+    {
+      "id": "mbs-effconv-pool-a-discount",
+      "inputs": {
+        "product": "MBS",
+        "face": 100,
+        "coupon": 0.06,
+        "payment_frequency": 12,
+        "compounding": "monthly",
+        "settlement": "2027-01-25",
+        "w": 1,
+        "principal_schedule": [
+          10,
+          20,
+          30,
+          15,
+          15,
+          10
+        ],
+        "cash_flows": [
+          10.5,
+          20.45,
+          30.35,
+          15.2,
+          15.125,
+          10.05
+        ],
+        "yield": 0.12,
+        "bump": 0.0001,
+        "prepayment": "held fixed (schedule given)"
+      },
+      "measure": "convexity",
+      "expected": 0.111843161,
+      "tolerance": {
+        "abs": 1e-05
+      },
+      "source": "fintekkers-horizon__farm-projects-fintekkers-knowledge-bond-maths-c8759be5f1#convexity"
+    },
+    {
+      "id": "mbs-dv01-pool-a-discount",
+      "inputs": {
+        "product": "MBS",
+        "face": 100,
+        "dv01_basis": "per 100 face",
+        "coupon": 0.06,
+        "payment_frequency": 12,
+        "compounding": "monthly",
+        "settlement": "2027-01-25",
+        "w": 1,
+        "principal_schedule": [
+          10,
+          20,
+          30,
+          15,
+          15,
+          10
+        ],
+        "cash_flows": [
+          10.5,
+          20.45,
+          30.35,
+          15.2,
+          15.125,
+          10.05
+        ],
+        "yield": 0.12,
+        "bump": 0.0001,
+        "prepayment": "held fixed (schedule given)"
+      },
+      "measure": "dv01",
+      "expected": 0.002690181,
+      "tolerance": {
+        "abs": 1e-08
+      },
+      "source": "fintekkers-horizon__farm-projects-fintekkers-knowledge-bond-maths-c8759be5f1#convexity"
+    },
+    {
+      "id": "mbs-effdur-pool-a-mid-period",
+      "inputs": {
+        "product": "MBS",
+        "face": 100,
+        "coupon": 0.06,
+        "payment_frequency": 12,
+        "compounding": "monthly",
+        "day_count": "30/360 US",
+        "pcd": "2026-12-25",
+        "settlement": "2027-01-10",
+        "ncd": "2027-01-25",
+        "w": 0.5,
+        "principal_schedule": [
+          10,
+          20,
+          30,
+          15,
+          15,
+          10
+        ],
+        "cash_flows": [
+          10.5,
+          20.45,
+          30.35,
+          15.2,
+          15.125,
+          10.05
+        ],
+        "yield": 0.06,
+        "bump": 0.0001,
+        "prepayment": "held fixed (schedule given)"
+      },
+      "measure": "modified_duration",
+      "expected": 0.234264759,
+      "tolerance": {
+        "abs": 1e-06
+      },
+      "source": "fintekkers-horizon__farm-projects-fintekkers-knowledge-bond-maths-c8759be5f1#modified-duration"
+    },
+    {
+      "id": "mbs-effconv-pool-a-mid-period",
+      "inputs": {
+        "product": "MBS",
+        "face": 100,
+        "coupon": 0.06,
+        "payment_frequency": 12,
+        "compounding": "monthly",
+        "day_count": "30/360 US",
+        "pcd": "2026-12-25",
+        "settlement": "2027-01-10",
+        "ncd": "2027-01-25",
+        "w": 0.5,
+        "principal_schedule": [
+          10,
+          20,
+          30,
+          15,
+          15,
+          10
+        ],
+        "cash_flows": [
+          10.5,
+          20.45,
+          30.35,
+          15.2,
+          15.125,
+          10.05
+        ],
+        "yield": 0.06,
+        "bump": 0.0001,
+        "prepayment": "held fixed (schedule given)"
+      },
+      "measure": "convexity",
+      "expected": 0.088960319,
+      "tolerance": {
+        "abs": 1e-05
+      },
+      "source": "fintekkers-horizon__farm-projects-fintekkers-knowledge-bond-maths-c8759be5f1#convexity"
+    },
+    {
+      "id": "mbs-dv01-pool-a-mid-period",
+      "inputs": {
+        "product": "MBS",
+        "face": 100,
+        "dv01_basis": "per 100 face",
+        "coupon": 0.06,
+        "payment_frequency": 12,
+        "compounding": "monthly",
+        "day_count": "30/360 US",
+        "pcd": "2026-12-25",
+        "settlement": "2027-01-10",
+        "ncd": "2027-01-25",
+        "w": 0.5,
+        "principal_schedule": [
+          10,
+          20,
+          30,
+          15,
+          15,
+          10
+        ],
+        "cash_flows": [
+          10.5,
+          20.45,
+          30.35,
+          15.2,
+          15.125,
+          10.05
+        ],
+        "yield": 0.06,
+        "bump": 0.0001,
+        "prepayment": "held fixed (schedule given)"
+      },
+      "measure": "dv01",
+      "expected": 0.002348497,
+      "tolerance": {
+        "abs": 1e-08
+      },
+      "source": "fintekkers-horizon__farm-projects-fintekkers-knowledge-bond-maths-c8759be5f1#convexity"
+    },
+    {
+      "id": "mbs-effdur-pool-a-negative-yield",
+      "inputs": {
+        "product": "MBS",
+        "face": 100,
+        "coupon": 0.06,
+        "payment_frequency": 12,
+        "compounding": "monthly",
+        "settlement": "2027-01-25",
+        "w": 1,
+        "principal_schedule": [
+          10,
+          20,
+          30,
+          15,
+          15,
+          10
+        ],
+        "cash_flows": [
+          10.5,
+          20.45,
+          30.35,
+          15.2,
+          15.125,
+          10.05
+        ],
+        "yield": -0.012,
+        "bump": 0.0001,
+        "prepayment": "held fixed (schedule given)"
+      },
+      "measure": "modified_duration",
+      "expected": 0.278446038,
+      "tolerance": {
+        "abs": 1e-06
+      },
+      "source": "fintekkers-horizon__farm-projects-fintekkers-knowledge-bond-maths-c8759be5f1#modified-duration"
+    },
+    {
+      "id": "mbs-effconv-pool-a-negative-yield",
+      "inputs": {
+        "product": "MBS",
+        "face": 100,
+        "coupon": 0.06,
+        "payment_frequency": 12,
+        "compounding": "monthly",
+        "settlement": "2027-01-25",
+        "w": 1,
+        "principal_schedule": [
+          10,
+          20,
+          30,
+          15,
+          15,
+          10
+        ],
+        "cash_flows": [
+          10.5,
+          20.45,
+          30.35,
+          15.2,
+          15.125,
+          10.05
+        ],
+        "yield": -0.012,
+        "bump": 0.0001,
+        "prepayment": "held fixed (schedule given)"
+      },
+      "measure": "convexity",
+      "expected": 0.115624522,
+      "tolerance": {
+        "abs": 1e-05
+      },
+      "source": "fintekkers-horizon__farm-projects-fintekkers-knowledge-bond-maths-c8759be5f1#convexity"
+    },
+    {
+      "id": "mbs-dv01-pool-a-negative-yield",
+      "inputs": {
+        "product": "MBS",
+        "face": 100,
+        "dv01_basis": "per 100 face",
+        "coupon": 0.06,
+        "payment_frequency": 12,
+        "compounding": "monthly",
+        "settlement": "2027-01-25",
+        "w": 1,
+        "principal_schedule": [
+          10,
+          20,
+          30,
+          15,
+          15,
+          10
+        ],
+        "cash_flows": [
+          10.5,
+          20.45,
+          30.35,
+          15.2,
+          15.125,
+          10.05
+        ],
+        "yield": -0.012,
+        "bump": 0.0001,
+        "prepayment": "held fixed (schedule given)"
+      },
+      "measure": "dv01",
+      "expected": 0.002840568,
+      "tolerance": {
+        "abs": 1e-08
+      },
+      "source": "fintekkers-horizon__farm-projects-fintekkers-knowledge-bond-maths-c8759be5f1#convexity"
+    },
+    {
+      "id": "bond-guardrail-moddur-actact",
+      "inputs": {
+        "product": "Bond",
+        "coupon": 0.0925,
+        "frequency": 2,
+        "maturity": "2030-06-01",
+        "settlement": "2027-03-01",
+        "day_count": "ACT/ACT ICMA",
+        "clean_price": 85
+      },
+      "measure": "modified_duration",
+      "expected": 2.579,
+      "tolerance": {
+        "abs": 0.0001
+      },
+      "source": "fintekkers-horizon__farm-projects-fintekkers-knowledge-bond-maths-c8759be5f1#worked-example"
+    },
+    {
+      "id": "bond-guardrail-moddur-30360",
+      "inputs": {
+        "product": "Bond",
+        "coupon": 0.0925,
+        "frequency": 2,
+        "maturity": "2030-06-01",
+        "settlement": "2027-03-01",
+        "day_count": "30/360 US",
+        "clean_price": 85
+      },
+      "measure": "modified_duration",
+      "expected": 2.5764,
+      "tolerance": {
+        "abs": 0.0001
+      },
+      "source": "fintekkers-horizon__farm-projects-fintekkers-knowledge-bond-maths-c8759be5f1#worked-example"
+    }
+  ]
+}

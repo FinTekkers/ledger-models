@@ -31,6 +31,8 @@ Object.defineProperty(exports, "__esModule", { value: true });
  */
 const fs = __importStar(require("fs"));
 const path = __importStar(require("path"));
+const measure_support_1 = require("./measure_support");
+const product_inputs_1 = require("./product_inputs");
 const errors_1 = require("../errors");
 const measure_pb_1 = require("../../../fintekkers/models/position/measure_pb");
 const product_type_pb_1 = require("../../../fintekkers/models/security/product_type_pb");
@@ -53,6 +55,7 @@ function lineage(leaf) {
     return out;
 }
 test('CORP_BOND status follows the catalog for every measure', () => {
+    var _a;
     const covering = lineage('CORP_BOND');
     const seen = new Set();
     let precedence = false;
@@ -60,7 +63,9 @@ test('CORP_BOND status follows the catalog for every measure', () => {
         const name = m.name;
         expect(Object.prototype.hasOwnProperty.call(measure_pb_1.MeasureProto, name)).toBe(true);
         const covered = m.applies_to.some(n => covering.has(n));
-        const implemented = m.implemented;
+        // LM-595: not_implemented_for covering the product type also means NOT_IMPLEMENTED.
+        const blocked = ((_a = m.not_implemented_for) !== null && _a !== void 0 ? _a : []).some(n => covering.has(n));
+        const implemented = m.implemented && !blocked;
         const expected = !covered ? MeasureSupport.NOT_APPLICABLE
             : !implemented ? MeasureSupport.NOT_IMPLEMENTED
                 : MeasureSupport.SUPPORTED;
@@ -123,14 +128,19 @@ const LM604_NOT_APPLICABLE_FOR_MBS = [
     'CURRENT_YIELD', 'MACAULAY_DURATION', 'PRESENT_VALUE', 'PRESENT_VALUE_CASHFLOWS', 'ACCRUED_INTEREST',
     'CONVEXITY', 'DIRTY_PRICE', 'MODIFIED_DURATION', 'DV01',
 ];
+// LM-595 lists MBS on these 3 again, with not_implemented_for MORTGAGE_BACKED:
+// they answer NOT_IMPLEMENTED for MBS until the MBS engine computes them.
+const LM595_NOT_IMPLEMENTED_FOR_MBS = ['MODIFIED_DURATION', 'CONVEXITY', 'DV01'];
 test('LM-604: the 9 narrowed measures are NOT_APPLICABLE for MORTGAGE_BACKED', () => {
     const before = readJson('../test-fixtures/catalog/lm-529-before.json').measure_support.MORTGAGE_BACKED;
     const measures = measure_pb_1.MeasureProto;
     expect(LM604_NOT_APPLICABLE_FOR_MBS).toHaveLength(9);
     for (const name of LM604_NOT_APPLICABLE_FOR_MBS) {
         expect([name, before[name]]).toEqual([name, 'SUPPORTED']);
-        expect([name, measureSupport(measures[name], product_type_pb_1.ProductTypeProto.MORTGAGE_BACKED)])
-            .toEqual([name, MeasureSupport.NOT_APPLICABLE]);
+        // LM-595 flips its 3 from NOT_APPLICABLE to NOT_IMPLEMENTED.
+        const expected = LM595_NOT_IMPLEMENTED_FOR_MBS.includes(name)
+            ? MeasureSupport.NOT_IMPLEMENTED : MeasureSupport.NOT_APPLICABLE;
+        expect([name, measureSupport(measures[name], product_type_pb_1.ProductTypeProto.MORTGAGE_BACKED)]).toEqual([name, expected]);
     }
     expect(measureSupport(measure_pb_1.MeasureProto.MARKET_VALUE, product_type_pb_1.ProductTypeProto.MORTGAGE_BACKED)).toBe(MeasureSupport.SUPPORTED);
     expect(measureSupport(measure_pb_1.MeasureProto.YIELD_TO_MATURITY, product_type_pb_1.ProductTypeProto.MORTGAGE_BACKED)).toBe(MeasureSupport.SUPPORTED);
@@ -322,5 +332,41 @@ test('WEIGHTED_AVERAGE_LIFE (39) is NOT_IMPLEMENTED for MORTGAGE_BACKED only', (
         const expected = leaf === 'MORTGAGE_BACKED' ? MeasureSupport.NOT_IMPLEMENTED : MeasureSupport.NOT_APPLICABLE;
         expect([leaf, measureSupport(measure_pb_1.MeasureProto.WEIGHTED_AVERAGE_LIFE, product)]).toEqual([leaf, expected]);
     }
+});
+// ---------- LM-595: WEIGHTED_AVERAGE_LIFE and the MBS risk measures ----------
+test('LM-595: WAL and the MBS risk measures are NOT_IMPLEMENTED for MORTGAGE_BACKED', () => {
+    const wal = measure_pb_1.MeasureProto.WEIGHTED_AVERAGE_LIFE;
+    expect(measureSupport(wal, product_type_pb_1.ProductTypeProto.MORTGAGE_BACKED)).toBe(MeasureSupport.NOT_IMPLEMENTED);
+    expect(measureSupport(wal, product_type_pb_1.ProductTypeProto.TREASURY_NOTE)).toBe(MeasureSupport.NOT_APPLICABLE);
+    const measures = measure_pb_1.MeasureProto;
+    for (const name of LM595_NOT_IMPLEMENTED_FOR_MBS) {
+        expect([name, measureSupport(measures[name], product_type_pb_1.ProductTypeProto.MORTGAGE_BACKED)])
+            .toEqual([name, MeasureSupport.NOT_IMPLEMENTED]);
+        expect([name, measureSupport(measures[name], product_type_pb_1.ProductTypeProto.TREASURY_NOTE)])
+            .toEqual([name, MeasureSupport.SUPPORTED]);
+    }
+});
+test('LM-595: measuresForInputType("mbs") is unchanged', () => {
+    const expected = readJson('../test-fixtures/catalog/measures-for-input-type.json').input_types.mbs;
+    const measures = measure_pb_1.MeasureProto;
+    expect((0, product_inputs_1.measuresForInputType)('mbs')).toEqual(expected.map(n => measures[n]));
+});
+function withNotImplementedFor(name, value) {
+    const measures = JSON.parse(JSON.stringify((0, product_inputs_1.shippedMeasures)()));
+    const entry = measures.find(m => m.name === name);
+    if (entry === undefined)
+        throw new Error(`no catalog entry for ${name}`);
+    entry.not_implemented_for = value;
+    return measures;
+}
+test.each([
+    ['DV01', measure_pb_1.MeasureProto.DV01, 'MORTGAGE_BACKED'],
+    ['WEIGHTED_AVERAGE_LIFE', measure_pb_1.MeasureProto.WEIGHTED_AVERAGE_LIFE, ['TREASURY_NOTE']], // not covered by applies_to
+])('LM-595: a malformed not_implemented_for on %s throws', (name, measure, value) => {
+    const measures = withNotImplementedFor(name, value);
+    for (const product of [product_type_pb_1.ProductTypeProto.MORTGAGE_BACKED, product_type_pb_1.ProductTypeProto.TREASURY_NOTE]) {
+        expect(() => (0, measure_support_1.measureSupportIn)(measures, measure, product)).toThrow(/not_implemented_for/);
+    }
+    expect(() => (0, product_inputs_1.measuresForInputTypeIn)(measures, 'mbs')).toThrow(/not_implemented_for/);
 });
 //# sourceMappingURL=measure_support.test.js.map

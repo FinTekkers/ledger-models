@@ -207,7 +207,8 @@ public final class ProductInputs {
      * in catalog order: entries of the bundled catalog/measures.json with
      * {@code computed_by: valuation-service} and {@code implemented: true} whose
      * {@code applies_to} names a leaf product type the input type values, or an
-     * ancestor of one. A fresh, modifiable list.
+     * ancestor of one, and whose {@code not_implemented_for} names none of them
+     * (LM-595). A fresh, modifiable list.
      *
      * @throws UnmappedProductTypeError with {@code productType} = {@code inputType}
      *         when no leaf maps to {@code inputType}
@@ -243,9 +244,11 @@ public final class ProductInputs {
         List<MeasureProto> out = new ArrayList<>();
         for (JsonElement e : measures) {
             JsonObject m = e.getAsJsonObject();
+            // Checked for every entry, so a malformed not_implemented_for fails here.
+            boolean notImplemented = notImplementedForAny(m, lineage);
             boolean implemented = new JsonPrimitive(true).equals(m.get("implemented"));
             if (!"valuation-service".equals(stringOrNull(m.get("computed_by"))) || !implemented) continue;
-            if (!appliesToAny(m, lineage)) continue;
+            if (!appliesToAny(m, lineage) || notImplemented) continue;
             String name = stringOrNull(m.get("name"));
             MeasureProto measure;
             try {
@@ -269,6 +272,37 @@ public final class ProductInputs {
             if (nodes.contains(stringOrNull(node))) applies = true;
         }
         return applies;
+    }
+
+    /**
+     * True when the catalog entry {@code m}'s optional {@code not_implemented_for}
+     * names any of {@code nodes} (LM-595); false when the key is absent.
+     *
+     * @throws IllegalStateException if it is not a list of names, or names one
+     *         that {@code applies_to} does not cover (the name, or an ancestor of it)
+     */
+    static boolean notImplementedForAny(JsonObject m, Set<String> nodes) {
+        if (!m.has("not_implemented_for")) return false;
+        boolean any = false;
+        for (JsonElement node : catalogArray(m, "not_implemented_for")) {
+            String name = node.isJsonPrimitive() && node.getAsJsonPrimitive().isString() ? node.getAsString() : null;
+            if (name == null) {
+                throw new IllegalStateException("catalog/measures.json: 'not_implemented_for' must be a list of names in " + m);
+            }
+            if (!appliesToAny(m, lineage(name))) {
+                throw new IllegalStateException("catalog/measures.json: not_implemented_for names " + name
+                        + ", which applies_to does not cover, in " + m);
+            }
+            if (nodes.contains(name)) any = true;
+        }
+        return any;
+    }
+
+    /** {@code node} and its ancestors in hierarchy.json. */
+    static Set<String> lineage(String node) {
+        Set<String> out = new HashSet<>();
+        for (String n = node; n != null; n = ProductHierarchy.parentOf(n)) out.add(n);
+        return out;
     }
 
     /**

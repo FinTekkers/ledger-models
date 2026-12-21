@@ -1,11 +1,14 @@
 """Whether the catalog supports a measure for a leaf product type (LM-521).
-Read from the packaged catalog/measures.json alone: each entry's applies_to and
-implemented fields. There is no measure list in code. Same rule in Java / Rust /
-Python / JS-TS. See docs/adr/measure_support.md.
+Read from the packaged catalog/measures.json alone: each entry's applies_to,
+implemented and not_implemented_for fields. There is no measure list in code.
+Same rule in Java / Rust / Python / JS-TS. See docs/adr/measure_support.md.
 
 - applies_to names neither the product type nor one of its ancestors in
   hierarchy.json: NOT_APPLICABLE, even when the entry is also implemented false.
 - Otherwise implemented false: NOT_IMPLEMENTED.
+- Otherwise not_implemented_for names the product type or one of its
+  ancestors: NOT_IMPLEMENTED (LM-595). applies_to alone does not mean
+  supported.
 - Otherwise SUPPORTED.
 
 computed_by is ignored: an input measure such as DIRECTED_QUANTITY is
@@ -16,13 +19,18 @@ product type, not that valuation-service computes it.
 from __future__ import annotations
 
 from enum import Enum
-from typing import Any, Dict, List, Optional, Set
+from typing import Any, Dict, List, Optional
 
 from fintekkers.models.position.measure_pb2 import MeasureProto
 from fintekkers.models.security.product_type_pb2 import ProductTypeProto
 from fintekkers.wrappers.models.errors import InvalidRegistryError, ModelValidationError, violation
 from fintekkers.wrappers.models.security import product_hierarchy
-from fintekkers.wrappers.models.security.product_inputs import _applies_to_any, _shipped_measures
+from fintekkers.wrappers.models.security.product_inputs import (
+    _applies_to_any,
+    _lineage,
+    _not_implemented_for_any,
+    _shipped_measures,
+)
 
 REASON_NOT_IMPLEMENTED = "not implemented"
 REASON_NOT_APPLICABLE = "not applicable"
@@ -70,16 +78,14 @@ def _measure_support_in(measures: List[Dict[str, Any]], measure: int, product_ty
     entry = next((m for m in measures if m.get("name") == name), None)
     if entry is None:
         raise InvalidRegistryError(f"catalog/measures.json has no entry for {name}")
-    lineage: Set[str] = set()
-    node: Optional[str] = leaf
-    while node is not None:
-        lineage.add(node)
-        node = product_hierarchy.parent_of(node)
+    lineage = _lineage(leaf)
+    # Checked before applies_to, so a malformed not_implemented_for always fails.
+    not_implemented = _not_implemented_for_any(entry, lineage)
     if not _applies_to_any(entry, lineage):
         return MeasureSupport.NOT_APPLICABLE
     implemented = entry.get("implemented")
     if implemented is True:
-        return MeasureSupport.SUPPORTED
+        return MeasureSupport.NOT_IMPLEMENTED if not_implemented else MeasureSupport.SUPPORTED
     if implemented is False:
         return MeasureSupport.NOT_IMPLEMENTED
     raise InvalidRegistryError(f"catalog/measures.json: 'implemented' must be a boolean in {name}")

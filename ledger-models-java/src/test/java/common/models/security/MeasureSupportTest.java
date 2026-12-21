@@ -1,8 +1,10 @@
 package common.models.security;
 
 import com.google.gson.Gson;
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
 import common.models.errors.ModelValidationException;
 import fintekkers.models.position.MeasureProto;
 import fintekkers.models.security.ProductTypeProto;
@@ -13,8 +15,10 @@ import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Stream;
@@ -65,6 +69,10 @@ class MeasureSupportTest {
             boolean covered = false;
             for (JsonElement n : m.getAsJsonArray("applies_to")) covered |= covering.contains(n.getAsString());
             boolean implemented = m.get("implemented").getAsBoolean();
+            // LM-595: not_implemented_for covering the product type also means NOT_IMPLEMENTED.
+            if (m.has("not_implemented_for")) {
+                for (JsonElement n : m.getAsJsonArray("not_implemented_for")) implemented &= !covering.contains(n.getAsString());
+            }
             MeasureSupport expected = !covered ? MeasureSupport.NOT_APPLICABLE
                     : !implemented ? MeasureSupport.NOT_IMPLEMENTED
                     : MeasureSupport.SUPPORTED;
@@ -149,6 +157,12 @@ class MeasureSupportTest {
             "CURRENT_YIELD", "MACAULAY_DURATION", "PRESENT_VALUE", "PRESENT_VALUE_CASHFLOWS", "ACCRUED_INTEREST",
             "CONVEXITY", "DIRTY_PRICE", "MODIFIED_DURATION", "DV01");
 
+    /**
+     * LM-595 lists MBS on these 3 again, with not_implemented_for MORTGAGE_BACKED:
+     * they answer NOT_IMPLEMENTED for MBS until the MBS engine computes them.
+     */
+    private static final Set<String> LM595_NOT_IMPLEMENTED_FOR_MBS = Set.of("MODIFIED_DURATION", "CONVEXITY", "DV01");
+
     @Test
     void lm604MbsAnswersAreNotApplicable() throws IOException {
         JsonObject mbsBefore = readJson(Path.of("..", "test-fixtures", "catalog", "lm-529-before.json"))
@@ -156,7 +170,10 @@ class MeasureSupportTest {
         assertEquals(9, LM604_NOT_APPLICABLE_FOR_MBS.size());
         for (String name : LM604_NOT_APPLICABLE_FOR_MBS) {
             assertEquals("SUPPORTED", mbsBefore.get(name).getAsString(), name);
-            assertEquals(MeasureSupport.NOT_APPLICABLE,
+            // LM-595 flips its 3 from NOT_APPLICABLE to NOT_IMPLEMENTED.
+            MeasureSupport expected = LM595_NOT_IMPLEMENTED_FOR_MBS.contains(name)
+                    ? MeasureSupport.NOT_IMPLEMENTED : MeasureSupport.NOT_APPLICABLE;
+            assertEquals(expected,
                     MeasureSupport.of(MeasureProto.valueOf(name), ProductTypeProto.MORTGAGE_BACKED), name);
         }
         for (MeasureProto kept : new MeasureProto[] {MeasureProto.MARKET_VALUE, MeasureProto.YIELD_TO_MATURITY}) {
@@ -195,6 +212,56 @@ class MeasureSupportTest {
                         MeasureSupport.of(MeasureProto.valueOf(m.getKey()), ProductTypeProto.valueOf(product.getKey())),
                         product.getKey() + " " + m.getKey());
             }
+        }
+    }
+
+    // ---------- LM-595: WEIGHTED_AVERAGE_LIFE and the MBS risk measures ----------
+
+    @Test
+    void lm595WalAndMbsRiskStatuses() {
+        assertEquals(MeasureSupport.NOT_IMPLEMENTED,
+                MeasureSupport.of(MeasureProto.WEIGHTED_AVERAGE_LIFE, ProductTypeProto.MORTGAGE_BACKED));
+        assertEquals(MeasureSupport.NOT_APPLICABLE,
+                MeasureSupport.of(MeasureProto.WEIGHTED_AVERAGE_LIFE, ProductTypeProto.TREASURY_NOTE));
+        for (String name : LM595_NOT_IMPLEMENTED_FOR_MBS) {
+            MeasureProto measure = MeasureProto.valueOf(name);
+            assertEquals(MeasureSupport.NOT_IMPLEMENTED, MeasureSupport.of(measure, ProductTypeProto.MORTGAGE_BACKED), name);
+            assertEquals(MeasureSupport.SUPPORTED, MeasureSupport.of(measure, ProductTypeProto.TREASURY_NOTE), name);
+        }
+    }
+
+    @Test
+    void lm595MbsInputTypeMeasuresUnchanged() throws IOException {
+        List<MeasureProto> expected = new ArrayList<>();
+        for (JsonElement n : readJson(Path.of("..", "test-fixtures", "catalog", "measures-for-input-type.json"))
+                .getAsJsonObject("input_types").getAsJsonArray("mbs")) {
+            expected.add(MeasureProto.valueOf(n.getAsString()));
+        }
+        assertEquals(expected, ProductInputs.measuresForInputType("mbs"));
+    }
+
+    private static JsonArray withNotImplementedFor(String name, JsonElement value) throws IOException {
+        JsonArray measures = readJson(PROTOS.resolve("catalog").resolve("measures.json")).getAsJsonArray("measures");
+        for (JsonElement e : measures) {
+            if (e.getAsJsonObject().get("name").getAsString().equals(name)) e.getAsJsonObject().add("not_implemented_for", value);
+        }
+        return measures;
+    }
+
+    @Test
+    void lm595MalformedNotImplementedForIsARegistryError() throws IOException {
+        JsonArray notCovered = new JsonArray();
+        notCovered.add("TREASURY_NOTE");
+        Map<MeasureProto, JsonArray> cases = Map.of(
+                MeasureProto.DV01, withNotImplementedFor("DV01", new JsonPrimitive("MORTGAGE_BACKED")),
+                MeasureProto.WEIGHTED_AVERAGE_LIFE, withNotImplementedFor("WEIGHTED_AVERAGE_LIFE", notCovered));
+        for (Map.Entry<MeasureProto, JsonArray> c : cases.entrySet()) {
+            for (ProductTypeProto product : new ProductTypeProto[] {ProductTypeProto.MORTGAGE_BACKED, ProductTypeProto.TREASURY_NOTE}) {
+                assertThrows(IllegalStateException.class, () -> MeasureSupport.of(c.getValue(), c.getKey(), product),
+                        c.getKey() + " " + product);
+            }
+            assertThrows(IllegalStateException.class, () -> ProductInputs.measuresForInputType(c.getValue(), "mbs"),
+                    c.getKey().name());
         }
     }
 

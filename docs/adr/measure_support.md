@@ -77,3 +77,42 @@ catalog (gRPC `INTERNAL`), never a guessed status. Bad caller input is
   the MBS cashflow engine computes. `implemented` is per measure, not per
   product, so narrowing `applies_to` is the only lever the catalog schema
   gives; it does not mean those measures are meaningless for an MBS.
+
+## Amendment: per-product `not_implemented_for` (LM-595)
+
+`implemented` is per measure, not per product: the gap LM-604 named. LM-595
+specifies `MODIFIED_DURATION`, `CONVEXITY` and `DV01` for MBS (effective
+measures, see their `measure.proto` comments) before the MBS engine computes
+them. Listing `MORTGAGE_BACKED` in `applies_to` alone would answer `SUPPORTED`
+and grow `measures_for_input_type("mbs")` to measures the engine does not
+compute, undoing LM-604. Leaving MBS out of `applies_to` hides that the
+measures apply.
+
+So a catalog entry may carry an optional `not_implemented_for`: a list of
+`ProductTypeProto` or `hierarchy.json` node names, each of which `applies_to`
+must also cover (the name, or an ancestor of it). The rule gains one step:
+
+1. `applies_to` covers neither the product type nor an ancestor: `NOT_APPLICABLE` (unchanged).
+2. `implemented: false`: `NOT_IMPLEMENTED` (unchanged).
+3. **New:** `not_implemented_for` names the product type or an ancestor: `NOT_IMPLEMENTED`.
+4. Otherwise `SUPPORTED`.
+
+`measures_for_input_type` skips an entry whose `not_implemented_for` names a
+node of the input type's lineage, so `mbs` still returns `MARKET_VALUE` and
+`YIELD_TO_MATURITY` only. Each binding checks the field with one helper next
+to its `applies_to` helper (`_not_implemented_for_any`, `notImplementedForAny`,
+`not_implemented_for_any`), on the same lineage walk. A field that is not a
+list of names, or names a product `applies_to` does not cover, is the
+registry error in the table above, never a silent status.
+
+**`applies_to` alone no longer means supported.** Code that reads the raw
+`measures.json` and ignores `not_implemented_for` will treat MBS duration,
+convexity and DV01 as computed. Use `MeasureSupport` / `measure_support` or
+`measures_for_input_type`, whose answers follow the full rule.
+
+Status changes for callers: `MORTGAGE_BACKED` × `MODIFIED_DURATION`,
+`CONVEXITY` and `DV01` go from `NOT_APPLICABLE` to `NOT_IMPLEMENTED`. Every
+other answer is unchanged. When the MBS engine computes a measure, deleting
+`MORTGAGE_BACKED` from its `not_implemented_for` (and the key, once empty)
+turns it on: a catalog edit, no wrapper change.
+

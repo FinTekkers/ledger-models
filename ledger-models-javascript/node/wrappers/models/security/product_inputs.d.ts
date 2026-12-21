@@ -77,7 +77,8 @@ export declare function requiredMarketData(security: SecurityProto): MarketDataK
  * The measures valuation-service computes for `inputType` (e.g. 'frn'), in catalog
  * order: entries of the bundled catalog/measures.json with computed_by
  * valuation-service and implemented true whose applies_to names a leaf product
- * type the input type values, or an ancestor of one. Throws
+ * type the input type values, or an ancestor of one, and whose
+ * not_implemented_for names none of them (LM-595). Throws
  * UnmappedProductTypeError(inputType, 'UNKNOWN_COUPON_TYPE') when no leaf maps
  * to `inputType`. A fresh array.
  */
@@ -100,6 +101,19 @@ export declare function shippedMeasures(): ReadonlyArray<unknown>;
  * @internal
  */
 export declare function appliesToAny(m: Record<string, unknown>, nodes: ReadonlySet<string>): boolean;
+/**
+ * True when the catalog entry `m`'s optional not_implemented_for names any of
+ * `nodes` (LM-595); false when the key is absent. Throws when it is not a list
+ * of names, or names one that applies_to does not cover (the name, or an
+ * ancestor of it). Not exported from the package index.
+ * @internal
+ */
+export declare function notImplementedForAny(m: Record<string, unknown>, nodes: ReadonlySet<string>): boolean;
+/**
+ * `node` and its ancestors in hierarchy.json. Not exported from the package index.
+ * @internal
+ */
+export declare function lineage(node: string): Set<string>;
 /**
  * @deprecated Use measuresForInputTypeIn. Removed in a later release (LM-418).
  * @internal

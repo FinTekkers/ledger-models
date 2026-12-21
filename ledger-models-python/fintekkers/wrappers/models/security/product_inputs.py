@@ -185,7 +185,8 @@ def measures_for_input_type(input_type: str) -> List[int]:
     """The MeasureProto values valuation-service computes for `input_type` (e.g.
     "frn"), in catalog order: entries of the packaged catalog/measures.json
     with computed_by valuation-service and implemented true whose applies_to
-    names a leaf product type the input type values, or an ancestor of one. Raises
+    names a leaf product type the input type values, or an ancestor of one, and
+    whose not_implemented_for names none of them (LM-595). Raises
     UnmappedProductTypeError(input_type, "UNKNOWN_COUPON_TYPE") when no leaf maps
     to `input_type`. A fresh list."""
     return _measures_for_input_type_in(_shipped_measures(), input_type)
@@ -219,9 +220,11 @@ def _measures_for_input_type_in(measures: List[Dict[str, Any]], input_type: str)
         raise UnmappedProductTypeError(input_type, _UNKNOWN_COUPON)
     out: List[int] = []
     for m in measures:
+        # Checked for every entry, so a malformed not_implemented_for fails here.
+        not_implemented = _not_implemented_for_any(m, lineage)
         if m.get("computed_by") != "valuation-service" or m.get("implemented") is not True:
             continue
-        if not _applies_to_any(m, lineage):
+        if not _applies_to_any(m, lineage) or not_implemented:
             continue
         name = m.get("name")
         if name not in MeasureProto.keys():
@@ -239,6 +242,33 @@ def _applies_to_any(m: Dict[str, Any], nodes: Set[str]) -> bool:
     if not isinstance(applies_to, list):
         raise InvalidRegistryError(f"catalog/measures.json: 'applies_to' must be a list in {m!r}")
     return any(node in nodes for node in applies_to)
+
+
+def _not_implemented_for_any(m: Dict[str, Any], nodes: Set[str]) -> bool:
+    """True when the catalog entry `m`'s optional not_implemented_for names any
+    of `nodes` (LM-595). False when the key is absent. Raises
+    InvalidRegistryError when it is not a list of names, or names one that
+    applies_to does not cover (the name, or an ancestor of it)."""
+    if "not_implemented_for" not in m:
+        return False
+    listed = m["not_implemented_for"]
+    if not isinstance(listed, list) or not all(isinstance(n, str) for n in listed):
+        raise InvalidRegistryError(f"catalog/measures.json: 'not_implemented_for' must be a list in {m!r}")
+    for name in listed:
+        if not _applies_to_any(m, _lineage(name)):
+            raise InvalidRegistryError(
+                f"catalog/measures.json: not_implemented_for names {name}, which applies_to does not cover, in {m!r}")
+    return any(node in nodes for node in listed)
+
+
+def _lineage(node: str) -> Set[str]:
+    """`node` and its ancestors in hierarchy.json."""
+    lineage: Set[str] = set()
+    current: Optional[str] = node
+    while current is not None:
+        lineage.add(current)
+        current = product_hierarchy.parent_of(current)
+    return lineage
 
 
 @lru_cache(maxsize=1)

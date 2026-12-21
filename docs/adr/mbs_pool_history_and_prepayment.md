@@ -117,6 +117,8 @@ One shared fixture, `test-fixtures/prepayment/cpr-to-psa.json`, drives the same 
 
 `WAL = Σ t_i × P_i / Σ P_i` in years, where `P_i` is the scheduled plus prepaid principal of month i projected at `MbsInput.prepayment`, and `t_i` is ACT/365 years from settlement to payment date i, including `payment_delay_days`. The `measure.proto` comment is the spec.
 
+**Amended by LM-595: the time basis is the month grid.** `t_k = (w + k − 1) / 12` years, where `w` is the fraction of a month from settlement to the first payment date on the pool's day count, measured to the delayed first payment date (it includes `payment_delay_days`). Payment k falls k − 1 whole months after the first. This matches the approved golden cases (`ledger-models-protos/fixtures/mbs_risk_golden_cases.json`) and the monthly grid the MBS effective `MODIFIED_DURATION`, `CONVEXITY` and `DV01` discount on. WAL is price-independent: no yield or price enters. Nothing computed WAL under the ACT/365 wording, so no consumer's numbers change.
+
 The catalog lists it for `MORTGAGE_BACKED` with `implemented: false` and `depends_on` `SECURITY_TERMS`, `MBS_POOL_HISTORY` and `PREPAYMENT_ASSUMPTION`. Until the MBS engine ships (VS-71) valuation-service returns it absent, never a bullet value.
 
 ### MBS lots and ADJUSTED_COST_BASIS

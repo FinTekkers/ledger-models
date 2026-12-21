@@ -515,7 +515,8 @@ pub fn required_market_data(security: &SecurityProto) -> Result<Vec<MarketDataKi
 /// The measures valuation-service computes for `input_type` (e.g. `"frn"`), in
 /// catalog order: entries of the embedded catalog/measures.json with
 /// `computed_by: valuation-service` and `implemented: true` whose `applies_to`
-/// names a leaf product type the input type values, or an ancestor of one (LM-427).
+/// names a leaf product type the input type values, or an ancestor of one (LM-427),
+/// and whose `not_implemented_for` names none of them (LM-595).
 /// `Err(Unmapped)` with `product_type` = `input_type` when no leaf maps to
 /// `input_type`.
 pub fn measures_for_input_type(input_type: &str) -> Result<Vec<MeasureProto>, ProductInputError> {
@@ -565,12 +566,14 @@ fn measures_for_input_type_in(measures: &[Value], input_type: &str) -> Result<Ve
     }
     let mut out = Vec::new();
     for m in measures {
+        // Checked for every entry, so a malformed not_implemented_for fails here.
+        let not_implemented = not_implemented_for_any(m, &lineage)?;
         if m.get("computed_by").and_then(Value::as_str) != Some("valuation-service")
             || m.get("implemented").and_then(Value::as_bool) != Some(true)
         {
             continue;
         }
-        if !applies_to_any(m, &lineage)? {
+        if !applies_to_any(m, &lineage)? || not_implemented {
             continue;
         }
         let name = m.get("name").and_then(Value::as_str).unwrap_or_default();
@@ -590,6 +593,37 @@ pub(crate) fn applies_to_any(m: &Value, nodes: &HashSet<String>) -> Result<bool,
         bad(format!("catalog/measures.json: 'applies_to' must be a list in {m}"))
     })?;
     Ok(applies_to.iter().any(|n| n.as_str().is_some_and(|n| nodes.contains(n))))
+}
+
+/// True when the catalog entry `m`'s optional `not_implemented_for` names any
+/// of `nodes` (LM-595); false when the key is absent. `Err(InvalidRegistry)`
+/// when it is not a list of names, or names one that `applies_to` does not
+/// cover (the name, or an ancestor of it).
+pub(crate) fn not_implemented_for_any(m: &Value, nodes: &HashSet<String>) -> Result<bool, ProductInputError> {
+    let Some(listed) = m.get("not_implemented_for") else {
+        return Ok(false);
+    };
+    let listed = listed
+        .as_array()
+        .ok_or_else(|| bad(format!("catalog/measures.json: 'not_implemented_for' must be a list in {m}")))?;
+    let mut any = false;
+    for node in listed {
+        let name = node
+            .as_str()
+            .ok_or_else(|| bad(format!("catalog/measures.json: 'not_implemented_for' must be a list of names in {m}")))?;
+        if !applies_to_any(m, &lineage(name))? {
+            return Err(bad(format!(
+                "catalog/measures.json: not_implemented_for names {name}, which applies_to does not cover, in {m}"
+            )));
+        }
+        any |= nodes.contains(name);
+    }
+    Ok(any)
+}
+
+/// `node` and its ancestors in hierarchy.json.
+pub(crate) fn lineage(node: &str) -> HashSet<String> {
+    std::iter::successors(Some(node.to_string()), |n| product_hierarchy::parent_of(n)).collect()
 }
 
 /// Market data for [`for_security`], one field per [`MarketDataKind`]:
