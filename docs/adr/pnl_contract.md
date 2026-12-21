@@ -72,7 +72,7 @@ LM-621 (filed by Plan LS-131) restates the P&L spec in one place for ledger-serv
 
 Σ full cost of the open lots equals the average full cost, weighted by open quantity, × the open quantity. So a `TRANSACTION` P&L is the sum of its `TAX_LOT` P&Ls. The percent is supported in both views.
 
-**Staleness.** `STALE_PRICE` is on the position when the `PRICE` field's `as_of` is more than N business days before the position's `AS_OF`. The count covers the business days d with `PRICE.as_of` < d ≤ `AS_OF`, on the product's settlement calendar (a weekday that is not a holiday on it, as in `settlement_convention.md`). No second calendar is defined. The value is still computed at that price.
+**Staleness.** `STALE_PRICE` is on the position when the `PRICE` field's `as_of` is more than N business days before the position's `AS_OF`. The count covers the business days d with `PRICE.as_of` < d ≤ `AS_OF`, where a business day is any weekday, Monday to Friday, with no holiday calendar (owner ruling, 21 Dec 2026). The value is still computed at that price.
 
 | `hierarchy.json` node (and every product under it) | N |
 | --- | --- |
@@ -112,9 +112,9 @@ These are the oracle for ledger-service (LS-281) and LM-622. Equity keeps the ar
 3. **Staleness, equity (N = 3).** Position `AS_OF` is Thu 2026-12-17.
    - A price `as_of` Mon 12-14 is 3 business days back (15, 16, 17). **Not stale.**
    - A price `as_of` Fri 12-11 is 4 business days back (14, 15, 16, 17). **Stale.**
-4. **Staleness, bond (N = 5).** Position `AS_OF` is Mon 2026-11-30, on US_SIFMA, whose holiday is Thu 11-26.
-   - A price `as_of` Fri 11-20 is 5 business days back (23, 24, 25, 27, 30). **Not stale.**
-   - A price `as_of` Thu 11-19 is 6 business days back. **Stale.**
+4. **Staleness, bond (N = 5).** Position `AS_OF` is Mon 2026-11-30. Thu 11-26 (Thanksgiving) counts: holidays are not skipped.
+   - A price `as_of` Mon 11-23 is 5 business days back (24, 25, 26, 27, 30). **Not stale.**
+   - A price `as_of` Fri 11-20 is 6 business days back (23, 24, 25, 26, 27, 30). **Stale.**
 5. **Cash.** A price `as_of` 30 days back is **never stale**. There is no warning.
 6. **Closed position.** Buy 100 @ 50, then sell 100 @ 58. The open quantity is 0.
    - In `TRANSACTION`, `REALIZED_PROFIT_LOSS` = **+800**, `PROFIT_LOSS` = **0**, and `PROFIT_LOSS_PERCENT` is absent with `ZERO_COST`.

@@ -5,6 +5,7 @@ import common.util.ObjectTypes;
 import common.models.price.Price;
 import common.models.security.Security;
 import fintekkers.models.price.PriceProto;
+import fintekkers.models.price.PriceSourceProto;
 import fintekkers.models.price.PriceTypeProto;
 import fintekkers.models.util.DecimalValue.DecimalValueProto;
 import protos.serializers.IRawDataModelObjectSerializer;
@@ -45,6 +46,10 @@ public class PriceSerializer implements IRawDataModelObjectSerializer<PriceProto
         if (type != PriceTypeProto.UNKNOWN_PRICE_TYPE && type != PriceTypeProto.UNRECOGNIZED) {
             builder.setPriceType(type);
         }
+        PriceSourceProto source = price.getPriceSource();
+        if (source != PriceSourceProto.UNKNOWN_PRICE_SOURCE && source != PriceSourceProto.UNRECOGNIZED) {
+            builder.setPriceSource(source);
+        }
 
         return builder.build();
 
@@ -52,7 +57,7 @@ public class PriceSerializer implements IRawDataModelObjectSerializer<PriceProto
 
     @Override
     public Price deserialize(PriceProto proto) {
-        return new Price(
+        Price price = new Price(
                 ProtoSerializationUtil.deserializeUUID(proto.getUuid()),
                 optionalDecimal(proto.getPrice()),
                 optionalDecimal(proto.getBid()),
@@ -66,6 +71,8 @@ public class PriceSerializer implements IRawDataModelObjectSerializer<PriceProto
                         proto.hasAsOf() ? proto.getAsOf() : null, "price.as_of"),
                 proto.getPriceType()
         );
+        price.setPriceSource(proto.getPriceSource());
+        return price;
     }
 
     /**
