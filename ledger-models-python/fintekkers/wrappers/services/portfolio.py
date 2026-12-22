@@ -84,13 +84,11 @@ class PortfolioService:
         responses = self.stub.Search(request=request.proto)
 
         try:
-            while not responses._is_complete():
-                response: QueryPortfolioResponseProto = responses.next()
+            for response in responses:
+                response: QueryPortfolioResponseProto
 
                 for portfolio_proto in response.portfolio_response:
                     yield Portfolio(portfolio_proto)
-        except StopIteration:
-            pass
         except RpcError as e:
             print(e)
             self._reconnect()  # Replace the cached stub with a fresh channel

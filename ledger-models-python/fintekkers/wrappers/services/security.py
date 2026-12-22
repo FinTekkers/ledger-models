@@ -83,13 +83,11 @@ class SecurityService:
         responses = self.stub.Search(request=request.proto)
 
         try:
-            while not responses._is_complete():
-                response: QuerySecurityResponseProto = responses.next()
+            for response in responses:
+                response: QuerySecurityResponseProto
 
                 for security_proto in response.security_response:
                     yield Security(security_proto)
-        except StopIteration:
-            pass
         except RpcError as e:
             print(e)
 
