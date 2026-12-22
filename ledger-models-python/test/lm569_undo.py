@@ -13,8 +13,9 @@ measure.proto, security.proto and catalogs byte for byte.
 
 LM-572's UNADJUSTED_COST_BASIS text is swapped back first (lm572_undo), so
 undo_proto and undo_catalog still give the text as LM-569 left it. LM-588's
-MbsExtensionProto.program field is removed first (lm588_undo), so
-undo_security_proto still gives the text as LM-569 left it.
+MbsExtensionProto.program field is removed first (lm588_undo), and LM-633's
+EquityDetailsProto.first_trade_date and issue_date comment before that
+(lm633_undo), so undo_security_proto still gives the text as LM-569 left it.
 """
 import copy
 import json
@@ -22,6 +23,7 @@ from pathlib import Path
 
 import lm572_undo
 import lm588_undo
+import lm633_undo
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 # A missing file fails at import: never skipped.
@@ -47,7 +49,7 @@ def undo_proto(text: str) -> str:
 def undo_security_proto(text: str) -> str:
     """security.proto text with LM-569's BondDetailsProto comment lines
     swapped back to main's."""
-    return _swap(lm588_undo.undo_security_proto(text), BEFORE["security_proto_swaps"])
+    return _swap(lm588_undo.undo_security_proto(lm633_undo.undo_security_proto(text)), BEFORE["security_proto_swaps"])
 
 
 def undo_catalog(catalog: dict) -> dict:

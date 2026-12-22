@@ -34,6 +34,7 @@ public final class SecurityRules {
     public static final String FACE_VALUE = "bond_details.face_value";
     public static final String ISSUE_DATE = "bond_details.issue_date";
     public static final String MATURITY_DATE = "bond_details.maturity_date";
+    public static final String FIRST_TRADE_DATE = "equity_details.first_trade_date";
     public static final String COUPON_RATE = "bond_details.coupon_rate";
     public static final String CALLABLE = "bond_details.callable";
     public static final String CALL_DATE = "bond_details.call_date";

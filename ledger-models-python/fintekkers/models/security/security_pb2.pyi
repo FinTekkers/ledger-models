@@ -157,8 +157,10 @@ class IndexDetailsProto(_message.Message):
     def __init__(self, index_type: _Optional[_Union[_index_type_pb2.IndexTypeProto, str]] = ..., constituents: _Optional[_Iterable[_Union[SecurityProto, _Mapping]]] = ...) -> None: ...
 
 class EquityDetailsProto(_message.Message):
-    __slots__ = ()
-    def __init__(self) -> None: ...
+    __slots__ = ("first_trade_date",)
+    FIRST_TRADE_DATE_FIELD_NUMBER: _ClassVar[int]
+    first_trade_date: _local_date_pb2.LocalDateProto
+    def __init__(self, first_trade_date: _Optional[_Union[_local_date_pb2.LocalDateProto, _Mapping]] = ...) -> None: ...
 
 class CashDetailsProto(_message.Message):
     __slots__ = ("cash_id",)

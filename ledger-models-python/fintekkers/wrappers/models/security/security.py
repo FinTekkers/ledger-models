@@ -254,11 +254,28 @@ class Security():
             return self.proto.bond_details
         return None
 
+    def _is_equity(self) -> bool:
+        """True when equity_details is set: the LM-633 rule for an equity, not
+        product_type COMMON_STOCK alone."""
+        return self.proto.WhichOneof('non_bond_details') == 'equity_details'
+
+    def _first_trade_date(self) -> Optional[date]:
+        """equity_details.first_trade_date, the IPO or first trade date. None
+        when unset: never a placeholder such as 1970-01-01 (LM-633)."""
+        equity = self.proto.equity_details
+        if not equity.HasField('first_trade_date'):
+            return None
+        return ProtoSerializationUtil.deserialize(equity.first_trade_date)
+
     def _optional_issue_date(self) -> Optional[date]:
         """get_field's read of bond_details.issue_date. Any security type may
         carry it. None when unset: never a placeholder such as 1900-01-01
-        (LM-441). get_issue_date still raises for callers that need a date."""
+        (LM-441). An equity (equity_details set) reads
+        equity_details.first_trade_date instead and never bond_details
+        (LM-633). get_issue_date still raises for callers that need a date."""
         self._ensure_hydrated()
+        if self._is_equity():
+            return self._first_trade_date()
         bond = self._get_bond_like_details()
         if bond is None or not bond.HasField('issue_date'):
             return None
@@ -274,8 +291,17 @@ class Security():
             return None
         return ProtoSerializationUtil.deserialize(bond.maturity_date)
 
-    def get_issue_date(self) -> datetime:
+    def get_issue_date(self) -> Optional[datetime]:
+        """The issue date. Three cases:
+        - equity (equity_details set): equity_details.first_trade_date, the IPO
+          or first trade date, or None when unset. Never reads
+          bond_details.issue_date (LM-633).
+        - bond and any other type with bond_details.issue_date set: that date.
+        - otherwise (including COMMON_STOCK without equity_details): raises
+          ValueError."""
         self._ensure_hydrated()
+        if self._is_equity():
+            return self._first_trade_date()
         bond = self._get_bond_like_details()
         if bond is None or not bond.HasField('issue_date'):
             raise ValueError("issue_date is not set; populate SecurityProto.bond_details.issue_date")

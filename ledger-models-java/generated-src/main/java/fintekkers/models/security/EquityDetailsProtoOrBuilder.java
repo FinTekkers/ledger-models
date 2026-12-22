@@ -6,4 +6,52 @@ package fintekkers.models.security;
 public interface EquityDetailsProtoOrBuilder extends
     // @@protoc_insertion_point(interface_extends:fintekkers.models.security.EquityDetailsProto)
     com.google.protobuf.MessageOrBuilder {
+
+  /**
+   * <pre>
+   * first_trade_date: the IPO date. If the stock never had an IPO (direct
+   * listing, spin-off), it is the first date it traded on an exchange.
+   * Example: AAPL 1980-12-12. Unset means unknown: there is no placeholder
+   * date (no 1970-01-01). A security is an equity when equity_details is set
+   * (not merely product_type COMMON_STOCK); its issue-date readers (Java
+   * getIssueDate / getField(ISSUE_DATE), JS getIssueDate, Python
+   * get_issue_date, Rust issue_date) return this field and never
+   * bond_details.issue_date (LM-633).
+   * </pre>
+   *
+   * <code>.fintekkers.models.util.LocalDateProto first_trade_date = 1;</code>
+   * @return Whether the firstTradeDate field is set.
+   */
+  boolean hasFirstTradeDate();
+  /**
+   * <pre>
+   * first_trade_date: the IPO date. If the stock never had an IPO (direct
+   * listing, spin-off), it is the first date it traded on an exchange.
+   * Example: AAPL 1980-12-12. Unset means unknown: there is no placeholder
+   * date (no 1970-01-01). A security is an equity when equity_details is set
+   * (not merely product_type COMMON_STOCK); its issue-date readers (Java
+   * getIssueDate / getField(ISSUE_DATE), JS getIssueDate, Python
+   * get_issue_date, Rust issue_date) return this field and never
+   * bond_details.issue_date (LM-633).
+   * </pre>
+   *
+   * <code>.fintekkers.models.util.LocalDateProto first_trade_date = 1;</code>
+   * @return The firstTradeDate.
+   */
+  fintekkers.models.util.LocalDate.LocalDateProto getFirstTradeDate();
+  /**
+   * <pre>
+   * first_trade_date: the IPO date. If the stock never had an IPO (direct
+   * listing, spin-off), it is the first date it traded on an exchange.
+   * Example: AAPL 1980-12-12. Unset means unknown: there is no placeholder
+   * date (no 1970-01-01). A security is an equity when equity_details is set
+   * (not merely product_type COMMON_STOCK); its issue-date readers (Java
+   * getIssueDate / getField(ISSUE_DATE), JS getIssueDate, Python
+   * get_issue_date, Rust issue_date) return this field and never
+   * bond_details.issue_date (LM-633).
+   * </pre>
+   *
+   * <code>.fintekkers.models.util.LocalDateProto first_trade_date = 1;</code>
+   */
+  fintekkers.models.util.LocalDate.LocalDateProtoOrBuilder getFirstTradeDateOrBuilder();
 }

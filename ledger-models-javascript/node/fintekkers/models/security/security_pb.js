@@ -3299,7 +3299,7 @@ proto.fintekkers.models.security.EquityDetailsProto.prototype.toObject = functio
  */
 proto.fintekkers.models.security.EquityDetailsProto.toObject = function(includeInstance, msg) {
   var f, obj = {
-
+    firstTradeDate: (f = msg.getFirstTradeDate()) && fintekkers_models_util_local_date_pb.LocalDateProto.toObject(includeInstance, f)
   };
 
   if (includeInstance) {
@@ -3336,6 +3336,11 @@ proto.fintekkers.models.security.EquityDetailsProto.deserializeBinaryFromReader 
     }
     var field = reader.getFieldNumber();
     switch (field) {
+    case 1:
+      var value = new fintekkers_models_util_local_date_pb.LocalDateProto;
+      reader.readMessage(value,fintekkers_models_util_local_date_pb.LocalDateProto.deserializeBinaryFromReader);
+      msg.setFirstTradeDate(value);
+      break;
     default:
       reader.skipField();
       break;
@@ -3365,6 +3370,51 @@ proto.fintekkers.models.security.EquityDetailsProto.prototype.serializeBinary = 
  */
 proto.fintekkers.models.security.EquityDetailsProto.serializeBinaryToWriter = function(message, writer) {
   var f = undefined;
+  f = message.getFirstTradeDate();
+  if (f != null) {
+    writer.writeMessage(
+      1,
+      f,
+      fintekkers_models_util_local_date_pb.LocalDateProto.serializeBinaryToWriter
+    );
+  }
+};
+
+
+/**
+ * optional fintekkers.models.util.LocalDateProto first_trade_date = 1;
+ * @return {?proto.fintekkers.models.util.LocalDateProto}
+ */
+proto.fintekkers.models.security.EquityDetailsProto.prototype.getFirstTradeDate = function() {
+  return /** @type{?proto.fintekkers.models.util.LocalDateProto} */ (
+    jspb.Message.getWrapperField(this, fintekkers_models_util_local_date_pb.LocalDateProto, 1));
+};
+
+
+/**
+ * @param {?proto.fintekkers.models.util.LocalDateProto|undefined} value
+ * @return {!proto.fintekkers.models.security.EquityDetailsProto} returns this
+*/
+proto.fintekkers.models.security.EquityDetailsProto.prototype.setFirstTradeDate = function(value) {
+  return jspb.Message.setWrapperField(this, 1, value);
+};
+
+
+/**
+ * Clears the message field making it undefined.
+ * @return {!proto.fintekkers.models.security.EquityDetailsProto} returns this
+ */
+proto.fintekkers.models.security.EquityDetailsProto.prototype.clearFirstTradeDate = function() {
+  return this.setFirstTradeDate(undefined);
+};
+
+
+/**
+ * Returns whether this field is set.
+ * @return {boolean}
+ */
+proto.fintekkers.models.security.EquityDetailsProto.prototype.hasFirstTradeDate = function() {
+  return jspb.Message.getField(this, 1) != null;
 };
 
 

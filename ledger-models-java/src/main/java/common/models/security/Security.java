@@ -14,6 +14,7 @@ import common.models.security.metric.SecurityMetrics;
 import common.util.LinkCache;
 import fintekkers.models.security.BondDetailsProto;
 import fintekkers.models.security.DayCountConventionProto;
+import fintekkers.models.security.EquityDetailsProto;
 import fintekkers.models.security.SecurityMetricTypeProto;
 import fintekkers.services.SecurityMetricService;
 import fintekkers.models.security.IdentifierProto;
@@ -651,9 +652,19 @@ public class Security extends RawDataModelObject implements Comparable, IFinanci
      * Reads {@code bond_details.issue_date} from the proto. Any security type
      * may carry it. Returns null when bond_details or the date is unset: never
      * a placeholder such as 1900-01-01 (LM-441).
-     * {@link BondSecurity#getIssueDate()} delegates here.
+     * An equity ({@code equity_details} set) reads
+     * {@code equity_details.first_trade_date} instead, null when unset, and
+     * never {@code bond_details.issue_date} (LM-633).
+     * {@link BondSecurity#getIssueDate()} and
+     * {@link EquitySecurity#getIssueDate()} delegate here.
      */
     protected LocalDate optionalIssueDate() {
+        SecurityProto proto = getProto();
+        if (proto.hasEquityDetails()) {
+            EquityDetailsProto eq = proto.getEquityDetails();
+            if (!eq.hasFirstTradeDate()) return null;
+            return ProtoSerializationUtil.deserializeOptionalLocalDate(eq.getFirstTradeDate(), SecurityRules.FIRST_TRADE_DATE);
+        }
         BondDetailsProto bd = bondDetailsOrNull();
         if (bd == null || !bd.hasIssueDate()) return null;
         return ProtoSerializationUtil.deserializeOptionalLocalDate(bd.getIssueDate(), SecurityRules.ISSUE_DATE);
