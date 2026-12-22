@@ -606,13 +606,8 @@ public class Transaction extends RawDataModelObject implements ITransaction {
 
     @Override
     public boolean isMatch(PositionFilter filter) {
-        boolean isMatch = true;
-        for (Map.Entry<Field, PositionFilter.PositionComparator> entry : filter.getFilters().entrySet()) {
-            Field field = entry.getKey();
-            PositionFilter.PositionComparator comparator = entry.getValue();
-            isMatch = isMatch && PositionFilter.matches(field, comparator, getField(field));
-        }
-        return isMatch;
+        // Every condition must hold, including several on one field (LM-659).
+        return PositionFilter.matchesAll(filter, this);
     }
 
     public void setParentTransaction(Transaction parentTransaction) {

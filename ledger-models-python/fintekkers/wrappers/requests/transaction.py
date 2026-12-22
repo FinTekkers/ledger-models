@@ -17,7 +17,7 @@ from fintekkers.requests.transaction.create_transaction_request_pb2 import Creat
 from fintekkers.requests.transaction.query_transaction_request_pb2 import QueryTransactionRequestProto
 
 from fintekkers.wrappers.models.transaction import Transaction
-from fintekkers.wrappers.models.util.serialization import ProtoSerializationUtil
+from fintekkers.wrappers.models.util.serialization import ProtoSerializationUtil, pack_any
 from fintekkers.wrappers.util.object_types import stamp
 
 from datetime import datetime
@@ -83,8 +83,7 @@ class QueryTransactionRequest():
 
             field_value = fields[field]            
 
-            packed_value:Any = Any()
-            packed_value.Pack(msg=field_value)
+            packed_value:Any = pack_any(field_value)
 
             entry = FieldMapEntry(
                 field=field, field_value_packed=packed_value

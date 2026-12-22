@@ -51,6 +51,7 @@ from google.protobuf.timestamp_pb2 import Timestamp
 from fintekkers.models.portfolio.portfolio_pb2 import PortfolioProto
 from fintekkers.models.position.field_pb2 import FieldProto
 from fintekkers.models.position.position_filter_pb2 import PositionFilterProto
+from fintekkers.models.position.position_util_pb2 import PositionFilterOperator
 from fintekkers.models.position.measure_pb2 import MeasureProto
 from fintekkers.models.position.position_pb2 import PositionProto, PositionViewProto
 from fintekkers.models.position.position_status_pb2 import PositionStatusProto
@@ -96,6 +97,7 @@ from fintekkers.wrappers.models import errors
 from fintekkers.wrappers.models.issues.issuance import Issuance, IssuanceHistory
 from fintekkers.wrappers.models.portfolio import Portfolio
 from fintekkers.wrappers.models.position import Position
+from fintekkers.wrappers.models.position_filter import PositionFilter
 from fintekkers.wrappers.models.price import Price
 from fintekkers.wrappers.models.strategy import Strategy
 from fintekkers.wrappers.models.security.bond_security import BondSecurity
@@ -411,6 +413,12 @@ _BOND_ARGS = dict(
 )
 
 
+def _december_range() -> PositionFilter:
+    return (PositionFilter()
+            .add_filter(FieldProto.TRADE_DATE, PositionFilterOperator.MORE_THAN_OR_EQUALS, date(2026, 12, 1))
+            .add_filter(FieldProto.TRADE_DATE, PositionFilterOperator.LESS_THAN_OR_EQUALS, date(2026, 12, 31)))
+
+
 # Qualified name (relative to ROOT) -> a zero-argument sample call returning
 # the message(s) the builder created.
 BUILDERS = {
@@ -572,6 +580,11 @@ BUILDERS = {
     "models.security.corporate_action.Split.create": lambda: Split.create(
         UUID(int=126), date(2026, 6, 10), Decimal(1), Decimal(10), as_of=_timestamp()).proto,
     "models.security.corporate_action.Split.to_proto": lambda: Split(SplitProto(uuid=_uuid(127))).to_proto(),
+    # LM-659: a two-bound TRADE_DATE range; the dates are packed into Anys.
+    "models.position_filter.PositionFilter": lambda: _december_range().to_proto(),
+    "models.position_filter.PositionFilter.to_proto": lambda: _december_range().to_proto(),
+    "models.position_filter.PositionFilter.from_proto": lambda: PositionFilter.from_proto(
+        _december_range().to_proto()).to_proto(),
 }
 
 _PRODUCT_HIERARCHY_LOOKUPS = (
@@ -609,6 +622,7 @@ NOT_BUILDERS = {
     "models.position_filter.filter_rows": "predicate over rows",
     "models.position_filter.matches": "predicate over a row",
     "models.position_filter.strategy_matches": "predicate over a strategy allocation",
+    "models.util.serialization.pack_any": "packs the caller's message into an Any; no object_type field",
     "models.price_rules.validate": "validator; its FieldViolationProtos come from errors.violation (a builder)",
     "models.price_rules.require_valid": "validator; raises or returns None",
     "models.price_rules.is_market_price": "predicate; returns a bool, builds no proto",

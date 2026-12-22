@@ -72,14 +72,29 @@ class PositionFilter {
         this.filters.push(fieldMapEntry);
         return this;
     }
-    getFilters() {
-        return this.filters;
+    /**
+     * Every entry, in insertion order; with a field, only that field's entries, in order.
+     * A field may carry several entries (e.g. a TRADE_DATE range); all are ANDed (LM-659).
+     */
+    getFilters(field) {
+        if (field === undefined)
+            return this.filters;
+        return this.filters.filter(entry => entry.getField() === field);
     }
     toProto() {
         const positionFilterProto = new position_filter_pb_1.PositionFilterProto();
         (0, object_types_1.stamp)(positionFilterProto, object_type_pb_1.ObjectTypeProto.OBJECT_TYPE_POSITION_FILTER);
         positionFilterProto.setFiltersList(this.filters);
         return positionFilterProto;
+    }
+    /**
+     * Wraps every entry of `proto`, in order. Repeated fields are kept, never merged
+     * or deduped (LM-659).
+     */
+    static fromProto(proto) {
+        const filter = new PositionFilter();
+        filter.filters = proto.getFiltersList().slice();
+        return filter;
     }
 }
 exports.PositionFilter = PositionFilter;

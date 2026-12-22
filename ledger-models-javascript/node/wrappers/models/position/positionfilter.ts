@@ -78,8 +78,14 @@ export class PositionFilter {
         return this;
     }
 
-    getFilters(): Array<FieldMapEntry> {
-        return this.filters;
+    /**
+     * Every entry, in insertion order; with a field, only that field's entries, in order.
+     * A field may carry several entries (e.g. a TRADE_DATE range); all are ANDed (LM-659).
+     */
+    getFilters(field?: FieldProto): Array<FieldMapEntry> {
+        if (field === undefined)
+            return this.filters;
+        return this.filters.filter(entry => entry.getField() === field);
     }
 
     toProto(): PositionFilterProto {
@@ -88,5 +94,15 @@ export class PositionFilter {
         positionFilterProto.setFiltersList(this.filters);
 
         return positionFilterProto;
+    }
+
+    /**
+     * Wraps every entry of `proto`, in order. Repeated fields are kept, never merged
+     * or deduped (LM-659).
+     */
+    static fromProto(proto: PositionFilterProto): PositionFilter {
+        const filter = new PositionFilter();
+        filter.filters = proto.getFiltersList().slice();
+        return filter;
     }
 }

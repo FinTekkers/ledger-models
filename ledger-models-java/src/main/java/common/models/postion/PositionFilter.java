@@ -12,20 +12,25 @@ import protos.serializers.util.proto.ProtoSerializationUtil;
 import java.time.LocalDate;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.UUID;
 
 /**
  * Allows for filtering of positions based on exact matches.
  *
+ * <p>A filter is an ordered list of conditions. A field may carry several
+ * conditions, e.g. a date range {@code TRADE_DATE >= d1} and
+ * {@code TRADE_DATE <= d2}; a row must satisfy every condition (LM-659).
  */
 public class PositionFilter {
-    private final HashMap<Field, PositionComparator> filters;
+    private final List<Condition> conditions;
     private final ZonedDateTime asOf;
 
     public PositionFilter(ZonedDateTime asOf) {
-        this.filters = new HashMap<>();
+        this.conditions = new ArrayList<>();
         this.asOf = asOf;
     }
     public PositionFilter() {
@@ -37,7 +42,10 @@ public class PositionFilter {
     }
 
     /**
-     * Adds (or replaces) the filter on {@code field}. A null value removes it.
+     * Adds a condition on {@code field}, after any existing conditions. Several
+     * conditions on one field are ANDed, so two bounds make a range (LM-659).
+     * Conditions are kept in insertion order and never merged or deduped. A null
+     * value removes every condition on {@code field}.
      *
      * <p>{@code STRATEGY} and {@code TRADE_NAME} accept only {@code EQUALS} and
      * {@code NOT_EQUALS}; any other operator throws {@link IllegalArgumentException}
@@ -51,7 +59,7 @@ public class PositionFilter {
         checkOperatorAllowed(field, operator);
 
         if(value == null) {
-            this.filters.remove(field);
+            this.conditions.removeIf(condition -> condition.getField().equals(field));
             return;
         }
 
@@ -60,7 +68,7 @@ public class PositionFilter {
             throw new RuntimeException(String.format("Wrong value for this type! %s for type %s",
                     value, field.getType().getName()));
 
-        this.filters.put(field, new PositionComparator(operator, value));
+        this.conditions.add(new Condition(field, new PositionComparator(operator, value)));
     }
 
     public void addPositionDateFilter(Position.PositionType positionType, LocalDate date) {
@@ -121,8 +129,57 @@ public class PositionFilter {
         return false;
     }
 
+    /**
+     * The first condition on each field, as a new map. For a filter with at most
+     * one condition per field this is the whole filter.
+     *
+     * @deprecated A field may carry several conditions (LM-659); this map shows
+     *             only the first. Use {@link #getConditions()} or
+     *             {@link #getComparators(Field)}.
+     */
+    @Deprecated
     public HashMap<Field, PositionComparator> getFilters() {
-        return this.filters;
+        HashMap<Field, PositionComparator> first = new LinkedHashMap<>();
+        for(Condition condition : this.conditions) {
+            first.putIfAbsent(condition.getField(), condition.getComparator());
+        }
+        return first;
+    }
+
+    /**
+     * @return every condition, in insertion order, as an unmodifiable view
+     */
+    public List<Condition> getConditions() {
+        return Collections.unmodifiableList(this.conditions);
+    }
+
+    /**
+     * @return the conditions on {@code field}, in insertion order; empty if none
+     */
+    public List<PositionComparator> getComparators(Field field) {
+        List<PositionComparator> comparators = new ArrayList<>();
+        for(Condition condition : this.conditions) {
+            if(condition.getField().equals(field))
+                comparators.add(condition.getComparator());
+        }
+        return comparators;
+    }
+
+    /**
+     * True when {@code row} satisfies every condition in {@code filter}.
+     * Shared by {@link #filter} and the {@code isMatch} methods on Transaction and
+     * TaxLotDelta. Stops at the first failed condition.
+     *
+     * @param filter the filter to apply
+     * @param row the row whose field values are tested
+     * @return true iff every condition matches
+     */
+    public static boolean matchesAll(PositionFilter filter, IFinancialModelObject row) {
+        for(Condition condition : filter.conditions) {
+            if(!matches(condition.getField(), condition.getComparator(), row.getField(condition.getField())))
+                return false;
+        }
+        return true;
     }
 
     /**
@@ -198,21 +255,10 @@ public class PositionFilter {
     }
 
     public static <Type extends IFinancialModelObject> List<Type> filter(List<Type> dataObjects, PositionFilter filter) {
-        final HashMap<Field, PositionComparator> filters = filter.getFilters();
         final List<Type> output = new ArrayList<>();
 
         for(Type dataObject : dataObjects) {
-            boolean include = true;
-            for(Field field : filters.keySet()) {
-                Object value = dataObject.getField(field);
-
-                PositionComparator comparator = filters.get(field);
-
-                if(!matches(field, comparator, value)) {
-                    include = false;
-                    break;
-                }
-            }
+            boolean include = matchesAll(filter, dataObject);
 
             //Check the asOf
             include = include &&
@@ -275,6 +321,27 @@ public class PositionFilter {
         return new PositionFilter() {{
             addFilter(field, operator, value);
         }};
+    }
+
+    /**
+     * One condition of a filter: a field with its operator and value (LM-659).
+     */
+    public static final class Condition {
+        private final Field field;
+        private final PositionComparator comparator;
+
+        Condition(Field field, PositionComparator comparator) {
+            this.field = field;
+            this.comparator = comparator;
+        }
+
+        public Field getField() {
+            return field;
+        }
+
+        public PositionComparator getComparator() {
+            return comparator;
+        }
     }
 
     public static class PositionComparator {
