@@ -172,6 +172,10 @@ Warnings reach consumers through the existing `QueryPositionResponseProto.errors
 
 `PROFIT_LOSS` displays as `Unrealized P&L` and `PROFIT_LOSS_PERCENT` as `P&L %`. Both are now `computed_by: ledger-service`, recording `LS-131`; their formulas and meaning are unchanged. Because `ProductInputs.measuresForInputType` lists only `computed_by: valuation-service` measures, it no longer lists them for any input type (`test-fixtures/catalog/measures-for-input-type.json`). valuation-service leaves a measure that is in no input type's list to its engine, unchanged.
 
+### Maturity and coupon income (LM-668)
+
+`MATURITY_PROFIT_LOSS = 40` (par minus clean cost on lots closed by `MATURATION`) and `COUPON_INCOME = 41` (coupons received, net of the accrued interest paid on closed lots and plus the accrued received on sales) sit beside the P&L measures here. Neither is ever folded into `PROFIT_LOSS` or `REALIZED_PROFIT_LOSS`, and nothing above changes. With them, `COUPON_INCOME + PROFIT_LOSS + REALIZED_PROFIT_LOSS + MATURITY_PROFIT_LOSS` is a position's total return, as long as `COUPON_INCOME` uses exactly `PROFIT_LOSS`'s accrued interest. See `docs/adr/maturity_and_coupon_income_measures.md`.
+
 ## Consequences
 
 - `error.proto` now imports `measure.proto`. `summary.proto` imports `error.proto`, so every response transitively pulls in `measure.proto`. That is harmless: `measure.proto` is a leaf file with one enum and no imports, so there is no cycle.

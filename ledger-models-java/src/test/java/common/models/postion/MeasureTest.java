@@ -111,7 +111,21 @@ class MeasureTest {
         assertTrue(MeasureProto.getDescriptor().isReservedNumber(31));
         // LM-590 appended WEIGHTED_AVERAGE_LIFE = 39 after these.
         assertEquals(MeasureProto.WEIGHTED_AVERAGE_LIFE, MeasureProto.forNumber(39));
-        assertNull(MeasureProto.forNumber(40));
+        // LM-668 appended MATURITY_PROFIT_LOSS = 40 and COUPON_INCOME = 41.
+        assertEquals(MeasureProto.MATURITY_PROFIT_LOSS, MeasureProto.forNumber(40));
+        assertEquals(MeasureProto.COUPON_INCOME, MeasureProto.forNumber(41));
+        assertNull(MeasureProto.forNumber(42));
+    }
+
+    @Test
+    void maturityProfitLossAndCouponIncomeResolveByName() {
+        // LM-668 metric 5: both resolve from the generated bindings and the
+        // hand-written Measure enum, which points to the proto spec.
+        assertEquals(40, MeasureProto.valueOf("MATURITY_PROFIT_LOSS").getNumber());
+        assertEquals(41, MeasureProto.valueOf("COUPON_INCOME").getNumber());
+        for (String name : new String[] {"MATURITY_PROFIT_LOSS", "COUPON_INCOME"}) {
+            assertTrue(Measure.valueOf(name).getDescription().contains("See MeasureProto." + name), name);
+        }
     }
 
     @Test

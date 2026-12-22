@@ -8,9 +8,12 @@ those 3 catalog entries change; measure.proto is unchanged. This sets them back
 to main at 01bf361d. acb_mbs_undo applies undo_catalog first, so every earlier
 undo reaches it. Only an entry that holds LM-622's text is changed, so it can
 run twice on one catalog. test_lm622_undo.py checks the undo gives back main's
-catalogs.
+catalogs. The later LM-668 entries are removed first (lm668_undo), so
+callers pass the shipped catalog.
 """
 import copy
+
+import lm668_undo
 
 PNL = ("PROFIT_LOSS", "PROFIT_LOSS_PERCENT")
 CALCULATOR_AFTER = (
@@ -39,7 +42,7 @@ def undo_catalog(catalog: dict) -> dict:
     PROFIT_LOSS_PERCENT and REALIZED_PROFIT_LOSS before LM-622. An entry
     without LM-622's text (already set back, or removed by an earlier undo)
     is left alone."""
-    undone = copy.deepcopy(catalog)
+    undone = lm668_undo.undo_catalog(catalog)
     for name in PNL:
         m = _one(undone, name)
         if m is None or CALCULATOR_AFTER not in m.get("model_assumptions", []):

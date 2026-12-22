@@ -45,4 +45,6 @@ export enum MeasureProto {
     G_SPREAD = 37,
     CS01 = 38,
     WEIGHTED_AVERAGE_LIFE = 39,
+    MATURITY_PROFIT_LOSS = 40,
+    COUPON_INCOME = 41,
 }

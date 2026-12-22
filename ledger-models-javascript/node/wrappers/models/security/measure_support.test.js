@@ -162,11 +162,11 @@ test('every pre-LM-529 product type x measure answer is unchanged', () => {
     const measures = measure_pb_1.MeasureProto;
     for (const [product, row] of Object.entries(before)) {
         // LM-540 adds TAX_PROFIT_LOSS, LM-551 YIELD_TO_WORST and YIELD_TO_NEXT_CALL, LM-585
-        // REALIZED_PROFIT_LOSS, LM-584 Z_SPREAD, G_SPREAD and CS01, and LM-590 WEIGHTED_AVERAGE_LIFE
-        // after the snapshot; tested below.
+        // REALIZED_PROFIT_LOSS, LM-584 Z_SPREAD, G_SPREAD and CS01, LM-590 WEIGHTED_AVERAGE_LIFE, and
+        // LM-668 MATURITY_PROFIT_LOSS and COUPON_INCOME after the snapshot; tested below.
         const added = [
             'TAX_PROFIT_LOSS', 'YIELD_TO_WORST', 'YIELD_TO_NEXT_CALL', 'REALIZED_PROFIT_LOSS', 'Z_SPREAD', 'G_SPREAD', 'CS01',
-            'WEIGHTED_AVERAGE_LIFE',
+            'WEIGHTED_AVERAGE_LIFE', 'MATURITY_PROFIT_LOSS', 'COUPON_INCOME',
         ];
         expect(Object.keys(row).sort()).toEqual(ALL_MEASURES.map(([n]) => n).filter((n) => !added.includes(n)).sort());
         for (const [name, expected] of Object.entries(row)) {
@@ -355,6 +355,16 @@ test('WEIGHTED_AVERAGE_LIFE (39) is NOT_IMPLEMENTED for MORTGAGE_BACKED only', (
         const expected = leaf === 'MORTGAGE_BACKED' ? MeasureSupport.NOT_IMPLEMENTED : MeasureSupport.NOT_APPLICABLE;
         expect([leaf, (0, measure_support_1.measureSupportIn)(catalog, measure_pb_1.MeasureProto.WEIGHTED_AVERAGE_LIFE, product)]).toEqual([leaf, expected]);
     }
+});
+// ---------- LM-668: MATURITY_PROFIT_LOSS (40) and COUPON_INCOME (41) ----------
+// implemented false until ledger-service computes them (LS-306): a service that
+// asks for them on a bond gets NOT_IMPLEMENTED, and NOT_APPLICABLE elsewhere.
+test.each(['MATURITY_PROFIT_LOSS', 'COUPON_INCOME'])('LM-668: %s is NOT_IMPLEMENTED on bonds', (name) => {
+    const measure = measure_pb_1.MeasureProto[name];
+    for (const bond of [product_type_pb_1.ProductTypeProto.TBILL, product_type_pb_1.ProductTypeProto.TREASURY_NOTE, product_type_pb_1.ProductTypeProto.TIPS, product_type_pb_1.ProductTypeProto.CORP_BOND]) {
+        expect([name, bond, measureSupport(measure, bond)]).toEqual([name, bond, MeasureSupport.NOT_IMPLEMENTED]);
+    }
+    expect(measureSupport(measure, product_type_pb_1.ProductTypeProto.COMMON_STOCK)).toBe(MeasureSupport.NOT_APPLICABLE);
 });
 // ---------- LM-595: WEIGHTED_AVERAGE_LIFE and the MBS risk measures ----------
 // Checked on the catalog as LM-595 left it: LM-586 switches MBS on.

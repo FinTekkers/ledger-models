@@ -193,6 +193,7 @@ fn pre_lm529_answers_are_unchanged() {
         // LM-585 adds REALIZED_PROFIT_LOSS; see realized_profit_loss_supported_where_profit_loss_applies.
         // LM-584 adds Z_SPREAD, G_SPREAD and CS01; see credit_spreads_supported_on_the_three_leaves.
         // LM-590 adds WEIGHTED_AVERAGE_LIFE; see weighted_average_life_supported_for_mbs_only.
+        // LM-668 adds MATURITY_PROFIT_LOSS and COUPON_INCOME; see lm668_measures_not_implemented_on_bonds.
         let added = [
             MeasureProto::TaxProfitLoss,
             MeasureProto::YieldToWorst,
@@ -202,6 +203,8 @@ fn pre_lm529_answers_are_unchanged() {
             MeasureProto::GSpread,
             MeasureProto::Cs01,
             MeasureProto::WeightedAverageLife,
+            MeasureProto::MaturityProfitLoss,
+            MeasureProto::CouponIncome,
         ];
         let measures = all_measures().into_iter().filter(|m| !added.contains(m)).count();
         assert_eq!(row.len(), measures, "{product}");
@@ -419,8 +422,9 @@ fn credit_spread_numbers_leave_existing_values_and_31_alone() {
         assert_eq!(measure.as_str_name(), name, "{number}");
     }
     assert_eq!(MeasureProto::from_i32(31), None);
-    // LM-590 adds WEIGHTED_AVERAGE_LIFE = 39 after them.
-    assert_eq!(all_measures().len(), PRE_LM584.len() + CREDIT_SPREADS.len() + 1);
+    // LM-590 adds WEIGHTED_AVERAGE_LIFE = 39 after them, and LM-668
+    // MATURITY_PROFIT_LOSS = 40 and COUPON_INCOME = 41.
+    assert_eq!(all_measures().len(), PRE_LM584.len() + CREDIT_SPREADS.len() + 3);
 }
 
 /// LM-584 metric 3: no catalog entry covers CONVERTIBLE_BOND or COCO through
@@ -482,6 +486,45 @@ fn weighted_average_life_supported_for_mbs_only() {
             MeasureSupport::NotApplicable
         };
         assert_eq!(measure_support(MeasureProto::WeightedAverageLife, product), Ok(expected), "{leaf}");
+    }
+}
+
+/// LM-668 metric 5: MATURITY_PROFIT_LOSS = 40 and COUPON_INCOME = 41 resolve
+/// by name from the generated bindings.
+#[test]
+fn lm668_measures_resolve_by_name() {
+    assert_eq!(MeasureProto::from_str_name("MATURITY_PROFIT_LOSS"), Some(MeasureProto::MaturityProfitLoss));
+    assert_eq!(MeasureProto::from_str_name("COUPON_INCOME"), Some(MeasureProto::CouponIncome));
+    assert_eq!(MeasureProto::MaturityProfitLoss as i32, 40);
+    assert_eq!(MeasureProto::CouponIncome as i32, 41);
+}
+
+/// LM-668: both are listed for GOV_BOND and CREDIT_BOND with implemented
+/// false until ledger-service computes them (LS-306), so a service that asks
+/// for them on a bond gets NotImplemented, and NotApplicable elsewhere.
+#[test]
+fn lm668_measures_not_implemented_on_bonds() {
+    for measure in [MeasureProto::MaturityProfitLoss, MeasureProto::CouponIncome] {
+        for bond in [
+            ProductTypeProto::Tbill,
+            ProductTypeProto::TreasuryNote,
+            ProductTypeProto::Tips,
+            ProductTypeProto::CorpBond,
+        ] {
+            assert_eq!(
+                measure_support(measure, bond),
+                Ok(MeasureSupport::NotImplemented),
+                "{} {:?}",
+                measure.as_str_name(),
+                bond
+            );
+        }
+        assert_eq!(
+            measure_support(measure, ProductTypeProto::CommonStock),
+            Ok(MeasureSupport::NotApplicable),
+            "{}",
+            measure.as_str_name()
+        );
     }
 }
 

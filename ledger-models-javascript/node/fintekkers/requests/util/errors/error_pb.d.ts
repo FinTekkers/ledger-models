@@ -80,4 +80,6 @@ export enum ErrorCode {
     UNSUPPORTED_IN_VIEW = 7,
     TIPS_NO_CPI = 8,
     FRN_NO_FIXING = 9,
+    LOT_INCOMPLETE = 10,
+    SECURITY_TERMS_INCOMPLETE = 11,
 }

@@ -12,6 +12,7 @@ import lm540_undo
 import lm551_undo
 import lm584_undo
 import lm590_undo
+import lm668_undo
 import lm585_undo
 import lm586_undo
 import pytest
@@ -127,6 +128,7 @@ LM551_ADDED = {name for _, name in lm551_undo.added_values(".fintekkers.models.p
 LM585_ADDED = {lm585_undo.NAME}
 LM584_ADDED = {name for _, name in lm584_undo.added_values(".fintekkers.models.position.MeasureProto")}
 LM590_ADDED = {name for _, name in lm590_undo.added_values(".fintekkers.models.position.MeasureProto")}
+LM668_ADDED = {name for _, name in lm668_undo.added_values(".fintekkers.models.position.MeasureProto")}
 # LM-604 narrows mbs to MARKET_VALUE and YIELD_TO_MATURITY: these 9 no longer
 # reach MORTGAGE_BACKED. Listed by name, never derived from the catalog.
 LM604_NOT_APPLICABLE_FOR_MBS = (
@@ -144,10 +146,12 @@ def test_pre_lm529_answers_are_unchanged():
     for product, row in snapshot.items():
         # LM-540 adds TAX_PROFIT_LOSS, LM-551 YIELD_TO_WORST and
         # YIELD_TO_NEXT_CALL, LM-585 REALIZED_PROFIT_LOSS, LM-584 Z_SPREAD,
-        # G_SPREAD and CS01, and LM-590 WEIGHTED_AVERAGE_LIFE after the
-        # snapshot; tested below (LM-590: test_lm590_mbs_input.py).
+        # G_SPREAD and CS01, LM-590 WEIGHTED_AVERAGE_LIFE, and LM-668
+        # MATURITY_PROFIT_LOSS and COUPON_INCOME after the snapshot; tested
+        # below (LM-590: test_lm590_mbs_input.py; LM-668:
+        # test_lm668_maturity_coupon_income.py).
         assert set(row) == (set(MeasureProto.keys()) - LM540_ADDED - LM551_ADDED - LM585_ADDED - LM584_ADDED
-                            - LM590_ADDED), product
+                            - LM590_ADDED - LM668_ADDED), product
         for name, expected in row.items():
             if name == "ADJUSTED_COST_BASIS" and product in LM536_ACB_LEAVES:
                 continue

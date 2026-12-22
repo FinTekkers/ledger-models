@@ -167,7 +167,13 @@ public enum Measure {
             "See MeasureProto.CS01 for the spec; computed by valuation-service. CORP_BOND, MUNI_BOND, AGENCY."),
 
     WEIGHTED_AVERAGE_LIFE("Principal-weighted average time, in years, until an MBS pool's principal is returned. " +
-            "See MeasureProto.WEIGHTED_AVERAGE_LIFE for the spec; computed by valuation-service. MORTGAGE_BACKED.");
+            "See MeasureProto.WEIGHTED_AVERAGE_LIFE for the spec; computed by valuation-service. MORTGAGE_BACKED."),
+
+    MATURITY_PROFIT_LOSS("Par minus clean cost on lots closed by MATURATION, positive when par exceeds cost. " +
+            "See MeasureProto.MATURITY_PROFIT_LOSS for the spec; computed by ledger-service."),
+
+    COUPON_INCOME("Cumulative coupon income, net of the accrued interest paid on closed lots. " +
+            "See MeasureProto.COUPON_INCOME for the spec; computed by ledger-service.");
 
     static {
         Set<String> measureNames = Arrays.stream(Measure.values())

@@ -14,6 +14,7 @@ import json
 from pathlib import Path
 
 import lm622_undo
+import lm668_undo
 import pytest
 
 from fintekkers.requests.util.errors import error_pb2
@@ -74,8 +75,10 @@ def test_mbs_not_in_pnl_applies_to(path):
 def test_frn_no_fixing_is_9():
     codes = dict(error_pb2.ErrorCode.items())
     assert codes["FRN_NO_FIXING"] == 9
-    # LM-585's values keep their numbers, and no other value is added.
-    assert codes == {
+    # LM-585's values keep their numbers, and no other value is added but
+    # LM-668's (lm668_undo).
+    later = {name for _, name in lm668_undo.added_values(".fintekkers.requests.util.errors.ErrorCode")}
+    assert {name: number for name, number in codes.items() if name not in later} == {
         "UNKNOWN_ERROR": 0, "WARNING": 1, "CALLABLE_WITHOUT_SCHEDULE": 2, "NO_CALL_AFTER_SETTLEMENT": 3,
         "STALE_PRICE": 4, "NO_PRICE": 5, "ZERO_COST": 6, "UNSUPPORTED_IN_VIEW": 7, "TIPS_NO_CPI": 8,
         "FRN_NO_FIXING": 9,

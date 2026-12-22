@@ -1659,6 +1659,114 @@ public enum MeasureProto
    * <code>WEIGHTED_AVERAGE_LIFE = 39;</code>
    */
   WEIGHTED_AVERAGE_LIFE(39),
+  /**
+   * <pre>
+   * Maturity P&amp;L (LM-668): the gain or loss on the lots a position held to
+   * maturity, i.e. lots closed by a TransactionTypeProto.MATURATION. Par
+   * minus clean cost. See docs/adr/maturity_and_coupon_income_measures.md.
+   * ledger-models only carries the result; ledger-service computes it.
+   * Formula: clean, lot by lot.
+   *     MaturityProfitLoss = sum over the lots j closed by MATURATION of
+   *                          (100 / 100 - lot_price_j / 100) * matured_quantity_j
+   *   100: the redemption price, par, per 100 face.
+   *   lot_price_j: the lot's clean purchase price per 100 face
+   *     (TaxLotProto.price), as in REALIZED_PROFIT_LOSS.
+   *   matured_quantity_j: the face of lot j the maturity closes.
+   * TIPS: principal is redeemed at par times the index ratio, floored at par
+   *   (the deflation floor, as in PRESENT_VALUE_CASHFLOWS), and the cost is
+   *   scaled by the index ratio at the lot's settlement date:
+   *     sum over j of (100 * max(IndexRatio(maturity), 1)
+   *                    - lot_price_j * IndexRatio(S_j)) / 100 * matured_quantity_j
+   *   S_j: the lot's settlement date, as in PROFIT_LOSS.
+   * Clean: accrued interest is on neither side. Accrued interest paid at
+   *   purchase is netted in COUPON_INCOME when the lot matures.
+   * Sign: positive when par exceeds cost (a lot bought at a discount),
+   *   negative when cost exceeds par (a lot bought at a premium).
+   * Example: a bill bought at 99, face 1,000,000, held to maturity:
+   *   (100 / 100 - 99 / 100) * 1,000,000 = +10,000. REALIZED_PROFIT_LOSS is 0:
+   *   there was no sale.
+   * No matured lots: 0, a computed value, not absent.
+   * Missing input: the measure is unset, never 0, with a WarningProto in the
+   *   position's warnings whose measure is this measure:
+   *   - a matured lot has no price or no open_date: LOT_INCOMPLETE;
+   *   - TIPS: a CPI-U month an index ratio needs is missing: TIPS_NO_CPI.
+   * TAX_LOT view: absent, with the warning UNSUPPORTED_IN_VIEW, as
+   *   REALIZED_PROFIT_LOSS. Defined in the TRANSACTION view only.
+   * Never folded into PROFIT_LOSS or REALIZED_PROFIT_LOSS: a maturity is not
+   *   a sale, and a matured lot is no longer held.
+   * Applicability: GOV_BOND and CREDIT_BOND (TBILL, STRIPS, TIPS and
+   *   TREASURY_FRN included).
+   * Units: Dollars (or settlement currency).
+   * </pre>
+   *
+   * <code>MATURITY_PROFIT_LOSS = 40;</code>
+   */
+  MATURITY_PROFIT_LOSS(40),
+  /**
+   * <pre>
+   * Coupon income (LM-668): the coupons a position has earned, cumulative
+   * from its first trade to the as-of date, including lots since closed. See
+   * docs/adr/maturity_and_coupon_income_measures.md. ledger-models only
+   * carries the result; ledger-service computes it.
+   * Formula:
+   *     CouponIncome = sum over the lots i, over the coupon dates c with
+   *                    open_date_i &lt; c &lt;= min(close_date_i, as_of), of
+   *                      face_held_i(c) * coupon_per_unit(c) * IR(c)
+   *                  - sum over the lots i closed by a sale or a maturity of
+   *                      AccruedInterest(S_i, closed_quantity_i)
+   *                  + sum over the sales k of
+   *                      AccruedInterest(S_k, sold_quantity_k)
+   *   face_held_i(c): lot i's directed face on coupon date c.
+   *   coupon_per_unit(c): the coupon rate / coupon frequency (e.g. 4% paid
+   *     semiannually: 0.02); FRN: the rate set by the actual fixing for that
+   *     period, from FrnInput.fixings.
+   *   IR(c): INDEX_RATIO on coupon date c for TIPS; 1 for every other
+   *     product.
+   *   close_date_i: the date a sale or maturity closes the lot; for a lot
+   *     still held, as_of alone bounds the window.
+   *   A coupon paid on the close date belongs to the seller or the maturing
+   *     holder. A lot opened on a coupon date does not receive that coupon.
+   *   AccruedInterest(S_i, q): the accrued interest paid at purchase for face
+   *     q settling on S_i, exactly as in PROFIT_LOSS (same day count; TIPS:
+   *     scaled by IndexRatio(S_i)). AccruedInterest(S_k, q_k): the accrued
+   *     interest received at sale k, on the same definition.
+   * Why the accrued terms: PROFIT_LOSS is full market value minus full cost,
+   *   so while a lot is held it already carries the accrued interest paid at
+   *   purchase. REALIZED_PROFIT_LOSS and MATURITY_PROFIT_LOSS are clean, so
+   *   when a sale or maturity closes the lot, that accrued paid comes off
+   *   here and any accrued received at sale goes on. Then
+   *   COUPON_INCOME + PROFIT_LOSS + REALIZED_PROFIT_LOSS + MATURITY_PROFIT_LOSS
+   *   is the position's total return, held or closed.
+   * Sign: positive for a long position, negative for a short; it follows
+   *   face_held (directed quantity).
+   * Example: a 4% semiannual note, face 1,000,000, held from one coupon date
+   *   to the next: 1,000,000 * 0.04 / 2 = 20,000. The same note bought at 100
+   *   halfway through a coupon period, paying 10,000 accrued: on the next
+   *   coupon date, held, CouponIncome = 20,000 (PROFIT_LOSS -10,000); if it
+   *   matures that day, CouponIncome = 20,000 - 10,000 = 10,000
+   *   (MATURITY_PROFIT_LOSS 0). Either way the parts add up to 10,000.
+   * Bill and STRIPS: 0, a true value, with no warning: they pay no coupon.
+   * Rounding: each coupon and each accrued term is rounded to cents, then
+   *   summed.
+   * Missing input: the measure is unset, never 0, with a WarningProto in the
+   *   position's warnings whose measure is this measure:
+   *   - the security has no coupon rate, coupon frequency, dated date or
+   *     maturity date: SECURITY_TERMS_INCOMPLETE;
+   *   - there are no lots, or a lot has no open_date: LOT_INCOMPLETE;
+   *   - FRN: a fixing for a coupon period or a purchase accrual period is
+   *     missing: FRN_NO_FIXING;
+   *   - TIPS: a CPI-U month an index ratio needs is missing: TIPS_NO_CPI.
+   * TAX_LOT view: absent, with the warning UNSUPPORTED_IN_VIEW, as
+   *   REALIZED_PROFIT_LOSS. Defined in the TRANSACTION view only.
+   * Never part of PROFIT_LOSS (LM-493 decision 5) or REALIZED_PROFIT_LOSS.
+   * Applicability: GOV_BOND and CREDIT_BOND (TBILL, STRIPS, TIPS and
+   *   TREASURY_FRN included).
+   * Units: Dollars (or settlement currency), signed by position.
+   * </pre>
+   *
+   * <code>COUPON_INCOME = 41;</code>
+   */
+  COUPON_INCOME(41),
   UNRECOGNIZED(-1),
   ;
 
@@ -3302,6 +3410,114 @@ public enum MeasureProto
    * <code>WEIGHTED_AVERAGE_LIFE = 39;</code>
    */
   public static final int WEIGHTED_AVERAGE_LIFE_VALUE = 39;
+  /**
+   * <pre>
+   * Maturity P&amp;L (LM-668): the gain or loss on the lots a position held to
+   * maturity, i.e. lots closed by a TransactionTypeProto.MATURATION. Par
+   * minus clean cost. See docs/adr/maturity_and_coupon_income_measures.md.
+   * ledger-models only carries the result; ledger-service computes it.
+   * Formula: clean, lot by lot.
+   *     MaturityProfitLoss = sum over the lots j closed by MATURATION of
+   *                          (100 / 100 - lot_price_j / 100) * matured_quantity_j
+   *   100: the redemption price, par, per 100 face.
+   *   lot_price_j: the lot's clean purchase price per 100 face
+   *     (TaxLotProto.price), as in REALIZED_PROFIT_LOSS.
+   *   matured_quantity_j: the face of lot j the maturity closes.
+   * TIPS: principal is redeemed at par times the index ratio, floored at par
+   *   (the deflation floor, as in PRESENT_VALUE_CASHFLOWS), and the cost is
+   *   scaled by the index ratio at the lot's settlement date:
+   *     sum over j of (100 * max(IndexRatio(maturity), 1)
+   *                    - lot_price_j * IndexRatio(S_j)) / 100 * matured_quantity_j
+   *   S_j: the lot's settlement date, as in PROFIT_LOSS.
+   * Clean: accrued interest is on neither side. Accrued interest paid at
+   *   purchase is netted in COUPON_INCOME when the lot matures.
+   * Sign: positive when par exceeds cost (a lot bought at a discount),
+   *   negative when cost exceeds par (a lot bought at a premium).
+   * Example: a bill bought at 99, face 1,000,000, held to maturity:
+   *   (100 / 100 - 99 / 100) * 1,000,000 = +10,000. REALIZED_PROFIT_LOSS is 0:
+   *   there was no sale.
+   * No matured lots: 0, a computed value, not absent.
+   * Missing input: the measure is unset, never 0, with a WarningProto in the
+   *   position's warnings whose measure is this measure:
+   *   - a matured lot has no price or no open_date: LOT_INCOMPLETE;
+   *   - TIPS: a CPI-U month an index ratio needs is missing: TIPS_NO_CPI.
+   * TAX_LOT view: absent, with the warning UNSUPPORTED_IN_VIEW, as
+   *   REALIZED_PROFIT_LOSS. Defined in the TRANSACTION view only.
+   * Never folded into PROFIT_LOSS or REALIZED_PROFIT_LOSS: a maturity is not
+   *   a sale, and a matured lot is no longer held.
+   * Applicability: GOV_BOND and CREDIT_BOND (TBILL, STRIPS, TIPS and
+   *   TREASURY_FRN included).
+   * Units: Dollars (or settlement currency).
+   * </pre>
+   *
+   * <code>MATURITY_PROFIT_LOSS = 40;</code>
+   */
+  public static final int MATURITY_PROFIT_LOSS_VALUE = 40;
+  /**
+   * <pre>
+   * Coupon income (LM-668): the coupons a position has earned, cumulative
+   * from its first trade to the as-of date, including lots since closed. See
+   * docs/adr/maturity_and_coupon_income_measures.md. ledger-models only
+   * carries the result; ledger-service computes it.
+   * Formula:
+   *     CouponIncome = sum over the lots i, over the coupon dates c with
+   *                    open_date_i &lt; c &lt;= min(close_date_i, as_of), of
+   *                      face_held_i(c) * coupon_per_unit(c) * IR(c)
+   *                  - sum over the lots i closed by a sale or a maturity of
+   *                      AccruedInterest(S_i, closed_quantity_i)
+   *                  + sum over the sales k of
+   *                      AccruedInterest(S_k, sold_quantity_k)
+   *   face_held_i(c): lot i's directed face on coupon date c.
+   *   coupon_per_unit(c): the coupon rate / coupon frequency (e.g. 4% paid
+   *     semiannually: 0.02); FRN: the rate set by the actual fixing for that
+   *     period, from FrnInput.fixings.
+   *   IR(c): INDEX_RATIO on coupon date c for TIPS; 1 for every other
+   *     product.
+   *   close_date_i: the date a sale or maturity closes the lot; for a lot
+   *     still held, as_of alone bounds the window.
+   *   A coupon paid on the close date belongs to the seller or the maturing
+   *     holder. A lot opened on a coupon date does not receive that coupon.
+   *   AccruedInterest(S_i, q): the accrued interest paid at purchase for face
+   *     q settling on S_i, exactly as in PROFIT_LOSS (same day count; TIPS:
+   *     scaled by IndexRatio(S_i)). AccruedInterest(S_k, q_k): the accrued
+   *     interest received at sale k, on the same definition.
+   * Why the accrued terms: PROFIT_LOSS is full market value minus full cost,
+   *   so while a lot is held it already carries the accrued interest paid at
+   *   purchase. REALIZED_PROFIT_LOSS and MATURITY_PROFIT_LOSS are clean, so
+   *   when a sale or maturity closes the lot, that accrued paid comes off
+   *   here and any accrued received at sale goes on. Then
+   *   COUPON_INCOME + PROFIT_LOSS + REALIZED_PROFIT_LOSS + MATURITY_PROFIT_LOSS
+   *   is the position's total return, held or closed.
+   * Sign: positive for a long position, negative for a short; it follows
+   *   face_held (directed quantity).
+   * Example: a 4% semiannual note, face 1,000,000, held from one coupon date
+   *   to the next: 1,000,000 * 0.04 / 2 = 20,000. The same note bought at 100
+   *   halfway through a coupon period, paying 10,000 accrued: on the next
+   *   coupon date, held, CouponIncome = 20,000 (PROFIT_LOSS -10,000); if it
+   *   matures that day, CouponIncome = 20,000 - 10,000 = 10,000
+   *   (MATURITY_PROFIT_LOSS 0). Either way the parts add up to 10,000.
+   * Bill and STRIPS: 0, a true value, with no warning: they pay no coupon.
+   * Rounding: each coupon and each accrued term is rounded to cents, then
+   *   summed.
+   * Missing input: the measure is unset, never 0, with a WarningProto in the
+   *   position's warnings whose measure is this measure:
+   *   - the security has no coupon rate, coupon frequency, dated date or
+   *     maturity date: SECURITY_TERMS_INCOMPLETE;
+   *   - there are no lots, or a lot has no open_date: LOT_INCOMPLETE;
+   *   - FRN: a fixing for a coupon period or a purchase accrual period is
+   *     missing: FRN_NO_FIXING;
+   *   - TIPS: a CPI-U month an index ratio needs is missing: TIPS_NO_CPI.
+   * TAX_LOT view: absent, with the warning UNSUPPORTED_IN_VIEW, as
+   *   REALIZED_PROFIT_LOSS. Defined in the TRANSACTION view only.
+   * Never part of PROFIT_LOSS (LM-493 decision 5) or REALIZED_PROFIT_LOSS.
+   * Applicability: GOV_BOND and CREDIT_BOND (TBILL, STRIPS, TIPS and
+   *   TREASURY_FRN included).
+   * Units: Dollars (or settlement currency), signed by position.
+   * </pre>
+   *
+   * <code>COUPON_INCOME = 41;</code>
+   */
+  public static final int COUPON_INCOME_VALUE = 41;
 
 
   public final int getNumber() {
@@ -3366,6 +3582,8 @@ public enum MeasureProto
       case 37: return G_SPREAD;
       case 38: return CS01;
       case 39: return WEIGHTED_AVERAGE_LIFE;
+      case 40: return MATURITY_PROFIT_LOSS;
+      case 41: return COUPON_INCOME;
       default: return null;
     }
   }

@@ -139,6 +139,26 @@ public final class Error {
      * <code>FRN_NO_FIXING = 9;</code>
      */
     FRN_NO_FIXING(9),
+    /**
+     * <pre>
+     * On PositionProto.warnings (LM-668): a lot a measure needs has no price
+     * or no open_date, or the position has no lots. That measure is absent,
+     * never 0, and measure is set to it.
+     * </pre>
+     *
+     * <code>LOT_INCOMPLETE = 10;</code>
+     */
+    LOT_INCOMPLETE(10),
+    /**
+     * <pre>
+     * On PositionProto.warnings (LM-668): the security lacks a coupon rate,
+     * coupon frequency, dated date or maturity date a measure needs. That
+     * measure is absent, never 0, and measure is set to it.
+     * </pre>
+     *
+     * <code>SECURITY_TERMS_INCOMPLETE = 11;</code>
+     */
+    SECURITY_TERMS_INCOMPLETE(11),
     UNRECOGNIZED(-1),
     ;
 
@@ -256,6 +276,26 @@ public final class Error {
      * <code>FRN_NO_FIXING = 9;</code>
      */
     public static final int FRN_NO_FIXING_VALUE = 9;
+    /**
+     * <pre>
+     * On PositionProto.warnings (LM-668): a lot a measure needs has no price
+     * or no open_date, or the position has no lots. That measure is absent,
+     * never 0, and measure is set to it.
+     * </pre>
+     *
+     * <code>LOT_INCOMPLETE = 10;</code>
+     */
+    public static final int LOT_INCOMPLETE_VALUE = 10;
+    /**
+     * <pre>
+     * On PositionProto.warnings (LM-668): the security lacks a coupon rate,
+     * coupon frequency, dated date or maturity date a measure needs. That
+     * measure is absent, never 0, and measure is set to it.
+     * </pre>
+     *
+     * <code>SECURITY_TERMS_INCOMPLETE = 11;</code>
+     */
+    public static final int SECURITY_TERMS_INCOMPLETE_VALUE = 11;
 
 
     public final int getNumber() {
@@ -292,6 +332,8 @@ public final class Error {
         case 7: return UNSUPPORTED_IN_VIEW;
         case 8: return TIPS_NO_CPI;
         case 9: return FRN_NO_FIXING;
+        case 10: return LOT_INCOMPLETE;
+        case 11: return SECURITY_TERMS_INCOMPLETE;
         default: return null;
       }
     }
@@ -2526,12 +2568,13 @@ public final class Error {
       ".fintekkers.requests.util.errors.Message" +
       "\0229\n\007measure\030\004 \001(\0162(.fintekkers.models.po" +
       "sition.MeasureProtoJ\004\010\003\020\004R\020position_warn" +
-      "ing*\323\001\n\tErrorCode\022\021\n\rUNKNOWN_ERROR\020\000\022\013\n\007" +
+      "ing*\206\002\n\tErrorCode\022\021\n\rUNKNOWN_ERROR\020\000\022\013\n\007" +
       "WARNING\020\001\022\035\n\031CALLABLE_WITHOUT_SCHEDULE\020\002" +
       "\022\034\n\030NO_CALL_AFTER_SETTLEMENT\020\003\022\017\n\013STALE_" +
       "PRICE\020\004\022\014\n\010NO_PRICE\020\005\022\r\n\tZERO_COST\020\006\022\027\n\023" +
       "UNSUPPORTED_IN_VIEW\020\007\022\017\n\013TIPS_NO_CPI\020\010\022\021" +
-      "\n\rFRN_NO_FIXING\020\tb\006proto3"
+      "\n\rFRN_NO_FIXING\020\t\022\022\n\016LOT_INCOMPLETE\020\n\022\035\n" +
+      "\031SECURITY_TERMS_INCOMPLETE\020\013b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,

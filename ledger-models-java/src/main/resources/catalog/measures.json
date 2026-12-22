@@ -761,6 +761,51 @@
       "implemented": true,
       "computed_by": "valuation-service",
       "depends_on": ["SECURITY_TERMS", "MBS_POOL_HISTORY", "PREPAYMENT_ASSUMPTION"]
+    },
+    {
+      "name": "MATURITY_PROFIT_LOSS",
+      "enum_value": 40,
+      "display_name": "Maturity P&L",
+      "description": "Maturity P&L (LM-668): par minus clean cost on the lots a position held to maturity, i.e. lots closed by a MATURATION transaction.",
+      "formula": "MaturityProfitLoss = sum over the lots j closed by MATURATION of (100 / 100 - lot_price_j / 100) * matured_quantity_j, where lot_price_j is the lot's clean purchase price per 100 face (TaxLotProto.price) and matured_quantity_j is the face the maturity closes; TIPS: sum over j of (100 * max(IndexRatio(maturity), 1) - lot_price_j * IndexRatio(S_j)) / 100 * matured_quantity_j. See MeasureProto.MATURITY_PROFIT_LOSS in measure.proto (the spec).",
+      "units": "Dollars (or settlement currency), positive when par exceeds cost",
+      "category": "valuation",
+      "applies_to": ["GOV_BOND", "CREDIT_BOND"],
+      "model_assumptions": [
+        "Clean, like REALIZED_PROFIT_LOSS: accrued interest is on neither side. The accrued interest paid at purchase is netted in COUPON_INCOME when the lot matures",
+        "TIPS: par is redeemed at max(IndexRatio(maturity), 1), the deflation floor as in PRESENT_VALUE_CASHFLOWS; the cost is scaled by IndexRatio at the lot's settlement date",
+        "No matured lots: 0, a computed value, not absent",
+        "Missing input: absent, never 0, with LOT_INCOMPLETE (a matured lot has no price or no open_date) or TIPS_NO_CPI (a needed CPI-U month is missing), with measure set to this measure",
+        "TAX_LOT view: absent, with the warning UNSUPPORTED_IN_VIEW. Defined in the TRANSACTION view only",
+        "Never folded into PROFIT_LOSS or REALIZED_PROFIT_LOSS"
+      ],
+      "implemented": false,
+      "computed_by": "ledger-service",
+      "depends_on": ["TAX_LOTS", "SECURITY_TERMS", "INDEX_RATIO"]
+    },
+    {
+      "name": "COUPON_INCOME",
+      "enum_value": 41,
+      "display_name": "Coupon Income",
+      "description": "Coupon income (LM-668): the coupons a position has earned, cumulative from its first trade to the as-of date, including lots since closed, net of the accrued interest paid on closed lots and plus the accrued interest received on sales.",
+      "formula": "CouponIncome = sum over the lots i and the coupon dates c with open_date_i < c <= min(close_date_i, as_of) of face_held_i(c) * coupon_per_unit(c) * IR(c) - sum over the lots i closed by a sale or a maturity of AccruedInterest(S_i, closed_quantity_i) + sum over the sales k of AccruedInterest(S_k, sold_quantity_k), where IR(c) is INDEX_RATIO for TIPS and 1 otherwise and AccruedInterest is as in PROFIT_LOSS. See MeasureProto.COUPON_INCOME in measure.proto (the spec).",
+      "units": "Dollars (or settlement currency), positive for a long position, negative for a short",
+      "category": "valuation",
+      "applies_to": ["GOV_BOND", "CREDIT_BOND"],
+      "model_assumptions": [
+        "Cumulative from the first trade to the as-of date, including lots since closed. A coupon paid on the close date belongs to the seller or the maturing holder; a lot opened on a coupon date does not receive it",
+        "Accrued: AccruedInterest is exactly PROFIT_LOSS's accrued interest paid at purchase. While a lot is held PROFIT_LOSS carries it; when a sale or maturity closes the lot it comes off here, and the accrued received at sale goes on, because REALIZED_PROFIT_LOSS and MATURITY_PROFIT_LOSS are clean",
+        "FRN: past coupons use the actual fixing from FrnInput.fixings",
+        "TIPS: each coupon is scaled by INDEX_RATIO on its coupon date",
+        "Bill and STRIPS: 0, a true value, with no warning",
+        "Rounding: each coupon and each accrued term is rounded to cents, then summed",
+        "Missing input: absent, never 0, with SECURITY_TERMS_INCOMPLETE, LOT_INCOMPLETE, FRN_NO_FIXING or TIPS_NO_CPI, with measure set to this measure",
+        "TAX_LOT view: absent, with the warning UNSUPPORTED_IN_VIEW. Defined in the TRANSACTION view only",
+        "Never part of PROFIT_LOSS (LM-493 decision 5) or REALIZED_PROFIT_LOSS"
+      ],
+      "implemented": false,
+      "computed_by": "ledger-service",
+      "depends_on": ["TAX_LOTS", "SECURITY_TERMS", "INDEX_RATIO", "ACCRUED_INTEREST", "BILL_FIXINGS"]
     }
   ]
 }
