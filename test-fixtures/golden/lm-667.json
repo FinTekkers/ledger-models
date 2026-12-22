@@ -1,0 +1,14 @@
+{
+  "item": "LM-667",
+  "note": "Golden cases for LM-667. Expected values come from the item's success metric, never from code under test. rate_cases: a bill discount rate d (decimal fraction) and days to maturity, priced as 100 × (1 − d × days / 360) and rounded to 4 dp; read by ledger-models-python/test/golden/test_lm667_golden_cases.py. zero_quantity_cases: priced lots whose directed quantities sum to zero at the scale named by sum; getAverageCostBasis returns 0; read by ledger-models-java TaxLotSummaryAverageCostBasisTest.",
+  "rate_cases": [
+    {"id": "26-week", "discount_rate": "0.05", "days": 182, "expected": "97.4722"},
+    {"id": "4-week", "discount_rate": "0.05", "days": 28, "expected": "99.6111"},
+    {"id": "52-week", "discount_rate": "0.05", "days": 364, "expected": "94.9444"}
+  ],
+  "zero_quantity_cases": [
+    {"id": "scale-0", "sum": "0", "lots": [{"quantity": "10", "price": "10"}, {"quantity": "-10", "price": "10"}], "expected": "0"},
+    {"id": "scale-2", "sum": "0.00", "lots": [{"quantity": "10.00", "price": "10"}, {"quantity": "-10.00", "price": "10"}], "expected": "0"},
+    {"id": "scale-8", "sum": "0E-8", "lots": [{"quantity": "1.00000000", "price": "10"}, {"quantity": "-1.00000000", "price": "10"}], "expected": "0"}
+  ]
+}

@@ -121,4 +121,20 @@ class PriceKindRoundTripTest {
         assertEquals(sources, readQuery.getPriceSourcesList());
         assertEquals(kinds, readQuery.getPriceKindsList());
     }
+
+    /** LM-667: PLACEHOLDER and NYFED_OPERATION are added without renumbering, and neither is a market price. */
+    @Test
+    void lm667Sources_roundTripAndAreNotMarket() throws IOException {
+        assertEquals(6, PriceSourceProto.PLACEHOLDER_VALUE);
+        assertEquals(7, PriceSourceProto.NYFED_OPERATION_VALUE);
+        for (PriceSourceProto source : List.of(PriceSourceProto.PLACEHOLDER, PriceSourceProto.NYFED_OPERATION)) {
+            PriceProto read = PriceProto.parseFrom(PriceProto.newBuilder().setPriceSource(source).build().toByteArray());
+            assertEquals(source, read.getPriceSource());
+            assertFalse(PriceRules.isMarketPrice(read), source + " is not a market price");
+        }
+
+        PriceProto unset = PriceProto.parseFrom(PriceProto.newBuilder().build().toByteArray());
+        assertEquals(PriceSourceProto.UNKNOWN_PRICE_SOURCE_VALUE, unset.getPriceSourceValue());
+        assertTrue(PriceRules.isMarketPrice(unset), "an unset source still reads as MARKET");
+    }
 }

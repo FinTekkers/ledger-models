@@ -13,4 +13,6 @@ export enum PriceSourceProto {
     QUOTE = 3,
     TRADE_REPORT = 4,
     EVALUATED = 5,
+    PLACEHOLDER = 6,
+    NYFED_OPERATION = 7,
 }

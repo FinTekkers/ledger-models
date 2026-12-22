@@ -151,7 +151,8 @@ public class TaxLotSummary implements IFinancialModelObject {
             totalCost = totalCost.add(price.getPrice().multiply(directedQuantity));
         }
 
-        if(BigDecimal.ZERO.equals(quantity))
+        // LM-667: signum, not equals. equals compares scale, so a 0.00 or 0E-8 sum would divide by zero.
+        if (quantity.signum() == 0)
             return BigDecimal.ZERO;
 
         return totalCost.divide(quantity, new MathContext(16, RoundingMode.HALF_UP));

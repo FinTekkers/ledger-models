@@ -12,9 +12,13 @@ class PriceSourceProto(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
     QUOTE: _ClassVar[PriceSourceProto]
     TRADE_REPORT: _ClassVar[PriceSourceProto]
     EVALUATED: _ClassVar[PriceSourceProto]
+    PLACEHOLDER: _ClassVar[PriceSourceProto]
+    NYFED_OPERATION: _ClassVar[PriceSourceProto]
 UNKNOWN_PRICE_SOURCE: PriceSourceProto
 MARKET: PriceSourceProto
 TRADE: PriceSourceProto
 QUOTE: PriceSourceProto
 TRADE_REPORT: PriceSourceProto
 EVALUATED: PriceSourceProto
+PLACEHOLDER: PriceSourceProto
+NYFED_OPERATION: PriceSourceProto

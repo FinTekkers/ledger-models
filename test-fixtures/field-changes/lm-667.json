@@ -1,0 +1,10 @@
+{
+  "item": "LM-667",
+  "note": "Addition only: PriceSourceProto PLACEHOLDER = 6, NYFED_OPERATION = 7. Both numbers were unused, so none is reused. Values 0 to 5 keep their number, name and meaning; unset (UNKNOWN_PRICE_SOURCE) still reads as MARKET.",
+  "added": [],
+  "added_enums": [],
+  "added_values": [
+    {"enum": ".fintekkers.models.price.PriceSourceProto", "number": 6, "name": "PLACEHOLDER"},
+    {"enum": ".fintekkers.models.price.PriceSourceProto", "number": 7, "name": "NYFED_OPERATION"}
+  ]
+}
