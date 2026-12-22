@@ -1,0 +1,13 @@
+{
+  "_doc": "LM-634: shared golden cases for the product class (Java Security.getField(PRODUCT_CLASS), JS getProductClass(), Python get_product_class(), Rust SecurityWrapper::product_class()). Read by Java ProductClassTest, JS product_class.test.ts, Python test_product_class.py and Rust product_class_test.rs; all four must return expected_product_class for every case. Expected values were taken from running Java (ledger-models-java/src/test/resources/fixtures/product_class_baseline.json), never from the catalog map under test. issue_date / maturity_date (ISO dates) are set on bond_details when present.",
+  "cases": [
+    {"name": "bond",   "product_type": "TREASURY_BOND",   "issue_date": "2024-01-15", "maturity_date": "2054-01-15", "expected_product_class": "BondSecurity"},
+    {"name": "tips",   "product_type": "TIPS",            "issue_date": "2024-01-15", "maturity_date": "2034-01-15", "expected_product_class": "TIPSBond"},
+    {"name": "frn",    "product_type": "TREASURY_FRN",    "issue_date": "2024-01-31", "maturity_date": "2026-01-31", "expected_product_class": "FloatingRateNote"},
+    {"name": "mbs",    "product_type": "MORTGAGE_BACKED", "issue_date": "2024-01-01", "maturity_date": "2054-01-01", "expected_product_class": "MortgageBackedSecurity"},
+    {"name": "equity", "product_type": "COMMON_STOCK",    "expected_product_class": "EquitySecurity"},
+    {"name": "etf",    "product_type": "ETF",             "expected_product_class": "EquitySecurity"},
+    {"name": "cash",   "product_type": "CURRENCY",        "expected_product_class": "CashSecurity"},
+    {"name": "index",  "product_type": "EQUITY_INDEX",    "expected_product_class": "IndexSecurity"}
+  ]
+}

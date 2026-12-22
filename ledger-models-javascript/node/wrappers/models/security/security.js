@@ -50,6 +50,7 @@ const object_types_1 = require("../../util/object-types");
 const security_metric_type_pb_1 = require("../../../fintekkers/models/security/security_metric_type_pb");
 const SecurityMetricService_1 = require("../../services/security-metric-service/SecurityMetricService");
 const call_schedule_1 = require("./call_schedule");
+const product_class_1 = require("./product_class");
 const errors_1 = require("../errors");
 const security_metric_1 = require("./security_metric");
 class Security {
@@ -357,9 +358,14 @@ class Security {
         this.ensureHydrated();
         return this.proto.getAssetClass();
     }
+    /**
+     * The Java model class name for this security's product type, e.g.
+     * BondSecurity, from catalog/fields.json (LM-634). Throws
+     * UnmappedProductClassError when the product type has no row.
+     */
     getProductClass() {
         this.ensureHydrated();
-        throw new Error('Not implemented yet. See Java implementation for reference');
+        return (0, product_class_1.productClassFor)(this.proto.getProductType());
     }
     getProductType() {
         this.ensureHydrated();

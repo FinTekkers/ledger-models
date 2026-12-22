@@ -135,6 +135,11 @@ declare class Security {
     isLink(): boolean;
     getAsOf(): ZonedDateTime;
     getAssetClass(): string;
+    /**
+     * The Java model class name for this security's product type, e.g.
+     * BondSecurity, from catalog/fields.json (LM-634). Throws
+     * UnmappedProductClassError when the product type has no row.
+     */
     getProductClass(): string;
     getProductType(): string;
     /**
