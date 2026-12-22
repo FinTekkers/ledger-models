@@ -133,3 +133,21 @@ fn new_query_filters_round_trip() {
         vec![PriceKindProto::Open, PriceKindProto::Close, PriceKindProto::Intraday]
     );
 }
+
+/// LM-667: PLACEHOLDER and NYFED_OPERATION are added without renumbering, and
+/// neither is a market price. An unset source still reads as MARKET.
+#[test]
+fn lm667_sources_round_trip_and_are_not_market() {
+    assert_eq!(PriceSourceProto::Placeholder as i32, 6);
+    assert_eq!(PriceSourceProto::NyfedOperation as i32, 7);
+    for source in [PriceSourceProto::Placeholder, PriceSourceProto::NyfedOperation] {
+        let original = PriceProto { price_source: source as i32, ..Default::default() };
+        let back = PriceProto::decode(original.encode_to_vec().as_slice()).expect("decode");
+        assert_eq!(PriceSourceProto::from_i32(back.price_source), Some(source));
+        assert!(!is_market_price(&back), "{source:?} is not a market price");
+    }
+
+    let unset = PriceProto::decode(PriceProto::default().encode_to_vec().as_slice()).expect("decode");
+    assert_eq!(unset.price_source, PriceSourceProto::UnknownPriceSource as i32);
+    assert!(is_market_price(&unset), "an unset source still reads as MARKET");
+}

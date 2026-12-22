@@ -31,7 +31,9 @@ proto.fintekkers.models.price.PriceSourceProto = {
   TRADE: 2,
   QUOTE: 3,
   TRADE_REPORT: 4,
-  EVALUATED: 5
+  EVALUATED: 5,
+  PLACEHOLDER: 6,
+  NYFED_OPERATION: 7
 };
 
 goog.object.extend(exports, proto.fintekkers.models.price);

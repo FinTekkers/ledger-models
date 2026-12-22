@@ -119,4 +119,22 @@ describe('round trip', () => {
         expect(back.getPriceKindsList()).toEqual(KINDS);
     });
 });
+// LM-667: PLACEHOLDER and NYFED_OPERATION are added without renumbering. JS
+// has no market-price helper, so only the raw values are checked.
+describe('LM-667 price sources', () => {
+    test('PLACEHOLDER is 6 and NYFED_OPERATION is 7', () => {
+        expect(price_source_pb_1.PriceSourceProto.PLACEHOLDER).toBe(6);
+        expect(price_source_pb_1.PriceSourceProto.NYFED_OPERATION).toBe(7);
+    });
+    test.each([price_source_pb_1.PriceSourceProto.PLACEHOLDER, price_source_pb_1.PriceSourceProto.NYFED_OPERATION])('source %s round-trips', source => {
+        const back = price_pb_1.PriceProto.deserializeBinary(new price_pb_1.PriceProto().setPriceSource(source).serializeBinary());
+        expect(back.getPriceSource()).toBe(source);
+    });
+    test('an unset source still reads as UNKNOWN_PRICE_SOURCE (0), which is MARKET', () => {
+        const back = price_pb_1.PriceProto.deserializeBinary(new price_pb_1.PriceProto().serializeBinary());
+        expect(back.getPriceSource()).toBe(price_source_pb_1.PriceSourceProto.UNKNOWN_PRICE_SOURCE);
+        expect(back.getPriceSource()).toBe(0);
+        expect((0, priceSelection_1.matchesSources)(back, [price_source_pb_1.PriceSourceProto.MARKET])).toBe(true);
+    });
+});
 //# sourceMappingURL=priceKind.roundtrip.test.js.map

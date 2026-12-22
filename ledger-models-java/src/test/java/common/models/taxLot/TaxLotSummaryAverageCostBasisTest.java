@@ -1,10 +1,16 @@
 package common.models.taxLot;
 
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import common.models.price.Price;
 import common.models.security.Security;
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
 import java.math.BigDecimal;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
@@ -20,6 +26,9 @@ import static org.junit.jupiter.api.Assertions.*;
  * {@link TaxLotSummary#getAverageCostBasisFromSummaries} return null, not an NPE,
  * when an open lot has no price. Priced results are pinned to golden values
  * captured on the release before this change.
+ *
+ * <p>LM-667: a net quantity of zero at any scale ({@code 0}, {@code 0.00}, {@code 0E-8}) returns
+ * zero instead of dividing by zero. The cases are in {@code test-fixtures/golden/lm-667.json}.
  */
 class TaxLotSummaryAverageCostBasisTest {
 
@@ -137,6 +146,57 @@ class TaxLotSummaryAverageCostBasisTest {
         assertEquals(0, new BigDecimal("10.25").compareTo(fromSummaries));
         assertEquals("10.25", single.toPlainString());
         assertEquals("10.25", fromSummaries.toPlainString());
+    }
+
+    // --- LM-667: zero quantity at any scale -------------------------------------------------------
+
+    private static final Path LM667 = Path.of("..", "test-fixtures", "golden", "lm-667.json");
+
+    @Test
+    void zeroQuantityTakesZeroBranch_anyScale() throws IOException {
+        BigDecimal scaleZeroSingle = null;
+        BigDecimal scaleZeroFromSummaries = null;
+        for (JsonElement element : JsonParser.parseString(Files.readString(LM667)).getAsJsonObject()
+                .getAsJsonArray("zero_quantity_cases")) {
+            JsonObject c = element.getAsJsonObject();
+            String id = c.get("id").getAsString();
+            BigDecimal sum = new BigDecimal(c.get("sum").getAsString());
+            BigDecimal expected = new BigDecimal(c.get("expected").getAsString());
+
+            List<TaxLotDelta> lots = new ArrayList<>();
+            BigDecimal directedSum = BigDecimal.ZERO;
+            for (JsonElement l : c.getAsJsonArray("lots")) {
+                JsonObject lot = l.getAsJsonObject();
+                lots.add(lot(UUID.randomUUID(), lot.get("quantity").getAsString(), lot.get("price").getAsString()));
+                directedSum = directedSum.add(new BigDecimal(lot.get("quantity").getAsString()));
+            }
+            // The fixture's lots sum to zero at the stated scale, so each scale is really tested.
+            assertEquals(sum, directedSum, id);
+            assertEquals(sum.scale(), directedSum.scale(), id);
+
+            BigDecimal single = assertDoesNotThrow(() -> new TaxLotSummary(new ArrayList<>(lots)).getAverageCostBasis(), id);
+            BigDecimal fromSummaries = assertDoesNotThrow(() -> TaxLotSummary.getAverageCostBasisFromSummaries(
+                    List.of(summary(lots.get(0)), summary(lots.get(1)))), id);
+            assertEquals(0, expected.compareTo(single), id);
+            assertEquals(0, expected.compareTo(fromSummaries), id);
+
+            if (sum.scale() == 0) {
+                scaleZeroSingle = single;
+                scaleZeroFromSummaries = fromSummaries;
+            } else {
+                // Same result as a plain 0 quantity.
+                assertEquals(scaleZeroSingle, single, id);
+                assertEquals(scaleZeroFromSummaries, fromSummaries, id);
+            }
+        }
+        assertNotNull(scaleZeroSingle, "the fixture has a scale-0 case first");
+    }
+
+    @Test
+    void nonZeroQuantityUnchanged() {
+        UUID x = UUID.randomUUID();
+        UUID y = UUID.randomUUID();
+        assertGolden("10.5", 1, List.of(lot(x, "50", "10")), List.of(lot(y, "50", "11")));
     }
 
     // --- helpers ----------------------------------------------------------------------------------

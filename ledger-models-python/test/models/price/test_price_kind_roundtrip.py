@@ -96,3 +96,26 @@ def test_query_sources_and_kinds_round_trip():
     parsed = QueryPriceRequestProto.FromString(proto.SerializeToString())
     assert list(parsed.price_sources) == sources
     assert list(parsed.price_kinds) == kinds
+
+
+# LM-667: PLACEHOLDER and NYFED_OPERATION are added without renumbering, and
+# neither is a market price. An unset source still reads as MARKET.
+LM667_SOURCES = [PriceSourceProto.PLACEHOLDER, PriceSourceProto.NYFED_OPERATION]
+
+
+def test_lm667_source_numbers():
+    assert PriceSourceProto.PLACEHOLDER == 6
+    assert PriceSourceProto.NYFED_OPERATION == 7
+
+
+@pytest.mark.parametrize("source", LM667_SOURCES, ids=PriceSourceProto.Name)
+def test_lm667_source_round_trips_and_is_not_market(source):
+    parsed = PriceProto.FromString(PriceProto(price_source=source).SerializeToString())
+    assert parsed.price_source == source
+    assert not price_rules.is_market_price(parsed)
+
+
+def test_lm667_unset_source_still_reads_as_market():
+    parsed = PriceProto.FromString(PriceProto().SerializeToString())
+    assert parsed.price_source == PriceSourceProto.UNKNOWN_PRICE_SOURCE == 0
+    assert price_rules.is_market_price(parsed)

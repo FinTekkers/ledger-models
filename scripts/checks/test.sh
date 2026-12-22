@@ -245,6 +245,15 @@ echo "== strategy role comments (LM-652)"
 scripts/checks/lm652-proto-comments.sh
 scripts/checks/lm652-proto-comments.test.sh
 
+echo "== price source PLACEHOLDER and NYFED_OPERATION comments (LM-667)"
+# PriceSourceProto keeps values 0 to 5 and adds PLACEHOLDER = 6 and
+# NYFED_OPERATION = 7; unset still reads as MARKET; both new comments say
+# is_market_price is false in every language and NYFED_OPERATION states
+# 100 × (1 − d × days / 360); the ADR has the LM-667 section; and Java, Rust
+# and JS have no copy of the Python bill rate helper.
+scripts/checks/lm667-proto-comments.sh
+scripts/checks/lm667-proto-comments.test.sh
+
 echo "== rust"
 (
   cd ledger-models-rust

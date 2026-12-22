@@ -84,6 +84,17 @@ pub enum PriceSourceProto {
     /// LM-532: an administrator's or vendor's end-of-day valuation, e.g.
     /// FedInvest.
     Evaluated = 5,
+    /// LM-667: a stand-in price, entered so a position can be valued when no
+    /// observed price exists (e.g. par or issue price for a new bill). Never an
+    /// observed market price: is_market_price is false in every language.
+    /// Replace it with an observed price when one exists.
+    Placeholder = 6,
+    /// LM-667: a price from a Federal Reserve Bank of New York open-market
+    /// operation result (a purchase or sale). When the Fed publishes a bill
+    /// discount rate d, the price is 100 × (1 − d × days / 360), days being the
+    /// actual days to maturity. Not MARKET: is_market_price is false in every
+    /// language.
+    NyfedOperation = 7,
 }
 impl PriceSourceProto {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -98,6 +109,8 @@ impl PriceSourceProto {
             PriceSourceProto::Quote => "QUOTE",
             PriceSourceProto::TradeReport => "TRADE_REPORT",
             PriceSourceProto::Evaluated => "EVALUATED",
+            PriceSourceProto::Placeholder => "PLACEHOLDER",
+            PriceSourceProto::NyfedOperation => "NYFED_OPERATION",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -109,6 +122,8 @@ impl PriceSourceProto {
             "QUOTE" => Some(Self::Quote),
             "TRADE_REPORT" => Some(Self::TradeReport),
             "EVALUATED" => Some(Self::Evaluated),
+            "PLACEHOLDER" => Some(Self::Placeholder),
+            "NYFED_OPERATION" => Some(Self::NyfedOperation),
             _ => None,
         }
     }

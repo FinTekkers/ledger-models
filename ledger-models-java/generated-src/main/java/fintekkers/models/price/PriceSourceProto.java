@@ -75,6 +75,29 @@ public enum PriceSourceProto
    * <code>EVALUATED = 5;</code>
    */
   EVALUATED(5),
+  /**
+   * <pre>
+   * LM-667: a stand-in price, entered so a position can be valued when no
+   * observed price exists (e.g. par or issue price for a new bill). Never an
+   * observed market price: is_market_price is false in every language.
+   * Replace it with an observed price when one exists.
+   * </pre>
+   *
+   * <code>PLACEHOLDER = 6;</code>
+   */
+  PLACEHOLDER(6),
+  /**
+   * <pre>
+   * LM-667: a price from a Federal Reserve Bank of New York open-market
+   * operation result (a purchase or sale). When the Fed publishes a bill
+   * discount rate d, the price is 100 × (1 − d × days / 360), days being the
+   * actual days to maturity. Not MARKET: is_market_price is false in every
+   * language.
+   * </pre>
+   *
+   * <code>NYFED_OPERATION = 7;</code>
+   */
+  NYFED_OPERATION(7),
   UNRECOGNIZED(-1),
   ;
 
@@ -136,6 +159,29 @@ public enum PriceSourceProto
    * <code>EVALUATED = 5;</code>
    */
   public static final int EVALUATED_VALUE = 5;
+  /**
+   * <pre>
+   * LM-667: a stand-in price, entered so a position can be valued when no
+   * observed price exists (e.g. par or issue price for a new bill). Never an
+   * observed market price: is_market_price is false in every language.
+   * Replace it with an observed price when one exists.
+   * </pre>
+   *
+   * <code>PLACEHOLDER = 6;</code>
+   */
+  public static final int PLACEHOLDER_VALUE = 6;
+  /**
+   * <pre>
+   * LM-667: a price from a Federal Reserve Bank of New York open-market
+   * operation result (a purchase or sale). When the Fed publishes a bill
+   * discount rate d, the price is 100 × (1 − d × days / 360), days being the
+   * actual days to maturity. Not MARKET: is_market_price is false in every
+   * language.
+   * </pre>
+   *
+   * <code>NYFED_OPERATION = 7;</code>
+   */
+  public static final int NYFED_OPERATION_VALUE = 7;
 
 
   public final int getNumber() {
@@ -168,6 +214,8 @@ public enum PriceSourceProto
       case 3: return QUOTE;
       case 4: return TRADE_REPORT;
       case 5: return EVALUATED;
+      case 6: return PLACEHOLDER;
+      case 7: return NYFED_OPERATION;
       default: return null;
     }
   }

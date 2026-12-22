@@ -110,3 +110,24 @@ describe('round trip', () => {
         expect(back.getPriceKindsList()).toEqual(KINDS);
     });
 });
+
+// LM-667: PLACEHOLDER and NYFED_OPERATION are added without renumbering. JS
+// has no market-price helper, so only the raw values are checked.
+describe('LM-667 price sources', () => {
+    test('PLACEHOLDER is 6 and NYFED_OPERATION is 7', () => {
+        expect(PriceSourceProto.PLACEHOLDER).toBe(6);
+        expect(PriceSourceProto.NYFED_OPERATION).toBe(7);
+    });
+
+    test.each([PriceSourceProto.PLACEHOLDER, PriceSourceProto.NYFED_OPERATION])('source %s round-trips', source => {
+        const back = PriceProto.deserializeBinary(new PriceProto().setPriceSource(source).serializeBinary());
+        expect(back.getPriceSource()).toBe(source);
+    });
+
+    test('an unset source still reads as UNKNOWN_PRICE_SOURCE (0), which is MARKET', () => {
+        const back = PriceProto.deserializeBinary(new PriceProto().serializeBinary());
+        expect(back.getPriceSource()).toBe(PriceSourceProto.UNKNOWN_PRICE_SOURCE);
+        expect(back.getPriceSource()).toBe(0);
+        expect(matchesSources(back, [PriceSourceProto.MARKET])).toBe(true);
+    });
+});
