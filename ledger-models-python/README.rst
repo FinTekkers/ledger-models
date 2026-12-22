@@ -51,6 +51,35 @@ Install the python extension and set pytest as your test runner.
     ]
 }
 
+API key
+=======
+
+The broker needs an API key for the calls the /free pages make (LM-637). Export it as
+``FINTEKKERS_API_KEY``; every service wrapper then sends it as ``x-api-key`` metadata on each call.
+With it unset (or empty) no key header is sent, as before. Never hard-code the key. It is read once
+per process, when the first service is built: after changing it, restart the process.
+
+.. code-block:: python
+
+    # export FINTEKKERS_API_KEY=...  and BROKER_HOST=<broker host:port>
+    from datetime import datetime
+
+    from google.protobuf.wrappers_pb2 import StringValue
+
+    from fintekkers.models.position.field_pb2 import FieldProto
+    from fintekkers.models.position.position_pb2 import PositionViewProto
+    from fintekkers.wrappers.requests.portfolio import QueryPortfolioRequest
+    from fintekkers.wrappers.services.portfolio import PortfolioService
+    from fintekkers.wrappers.services.position import PositionService
+
+    query = QueryPortfolioRequest.create_query_request(
+        {FieldProto.PORTFOLIO_NAME: StringValue(value="Federal Reserve SOMA Holdings")})
+    portfolio = next(PortfolioService().search(query))
+
+    positions = list(PositionService().search(portfolio, PositionViewProto.DEFAULT_VIEW, datetime.now()))
+    for position in positions:
+        print(position)
+
 Security metrics
 ================
 

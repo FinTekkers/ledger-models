@@ -50,6 +50,7 @@ from fintekkers.wrappers.models.security.security_metric import (
     validate_record,
 )
 from fintekkers.wrappers.models.util.serialization import ProtoSerializationUtil
+from fintekkers.wrappers.services.util.Environment import EnvConfig
 from fintekkers.wrappers.services.util.service_address import Endpoint, Service, resolve
 
 # Deadline for each call, in seconds.
@@ -85,11 +86,7 @@ class GrpcSecurityMetricFetcher:
     def __init__(self, endpoint: Endpoint, timeout: Optional[float] = None):
         self.endpoint = endpoint
         self.timeout = timeout
-        if endpoint.plaintext:
-            channel = grpc.insecure_channel(endpoint.target)
-        else:
-            channel = grpc.secure_channel(endpoint.target, grpc.ssl_channel_credentials())
-        self._stub = SecurityMetricStub(channel)
+        self._stub = SecurityMetricStub(EnvConfig.channel_for(endpoint))
 
     def _timeout(self) -> float:
         return self.timeout if self.timeout is not None else DEFAULT_TIMEOUT_SECONDS

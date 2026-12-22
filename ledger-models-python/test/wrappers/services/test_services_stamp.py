@@ -37,8 +37,9 @@ from fintekkers.models.portfolio.portfolio_pb2 import PortfolioProto
 from fintekkers.models.position.field_pb2 import FieldProto
 from fintekkers.models.position.measure_pb2 import MeasureProto
 from fintekkers.models.position.position_filter_pb2 import PositionFilterProto
-from fintekkers.models.position.position_pb2 import PositionProto
+from fintekkers.models.position.position_pb2 import PositionProto, PositionViewProto
 from fintekkers.models.price.price_pb2 import PriceProto
+from fintekkers.models.price.price_series_pb2 import PriceSeriesBasisProto
 from fintekkers.models.price.price_source_pb2 import PriceSourceProto
 from fintekkers.models.security.identifier.identifier_pb2 import IdentifierProto
 from fintekkers.models.security.identifier.identifier_type_pb2 import IdentifierTypeProto
@@ -65,6 +66,7 @@ from fintekkers.requests.price.query_price_request_pb2 import (
     QueryPriceRequestProto,
 )
 from fintekkers.requests.price.query_price_response_pb2 import QueryPriceResponseProto
+from fintekkers.requests.price.price_series_response_pb2 import PriceSeriesResponseProto
 from fintekkers.requests.security.create_security_request_pb2 import CreateSecurityRequestProto
 from fintekkers.requests.security.create_security_response_pb2 import CreateSecurityResponseProto
 from fintekkers.requests.security.get_field_values_response_pb2 import GetFieldValuesResponseProto
@@ -86,6 +88,7 @@ from fintekkers.requests.transaction.query_transaction_request_pb2 import QueryT
 from fintekkers.requests.transaction.query_transaction_response_pb2 import QueryTransactionResponseProto
 from fintekkers.requests.valuation.valuation_response_pb2 import ValuationResponseProto
 
+from fintekkers.wrappers.models.portfolio import Portfolio
 from fintekkers.wrappers.models.position import Position
 from fintekkers.wrappers.models.util.decimal import encode_decimal
 from fintekkers.wrappers.models.price import Price
@@ -98,6 +101,7 @@ from fintekkers.wrappers.requests.security import CreateSecurityRequest, QuerySe
 from fintekkers.wrappers.requests.transaction import CreateTransactionRequest, QueryTransactionRequest
 from fintekkers.wrappers.services.index_composition import IndexCompositionService
 from fintekkers.wrappers.services.portfolio import PortfolioService
+from fintekkers.wrappers.services.position import PositionService
 from fintekkers.wrappers.services.price import PriceService
 from fintekkers.wrappers.services.security import SecurityService
 from fintekkers.wrappers.services import security_metric
@@ -117,7 +121,8 @@ EXCLUDED_PACKAGES = {
     "fintekkers.wrappers.services.util": "service address and channel config; builds no proto",
 }
 
-SERVICES = (IndexCompositionService, PortfolioService, PriceService, SecurityService, TransactionService, ValuationService)
+SERVICES = (IndexCompositionService, PortfolioService, PositionService, PriceService, SecurityService, TransactionService,
+            ValuationService)
 
 
 # --- Discovery --------------------------------------------------------------
@@ -235,6 +240,7 @@ _DEFAULT_RESPONSES = {
     ("PortfolioService", "Search"): _empty_stream,
     ("PortfolioService", "GetByIds"): QueryPortfolioResponseProto,
     ("PortfolioService", "CreateOrUpdate"): CreatePortfolioResponseProto,
+    ("PositionService", "Search"): _empty_stream,
     ("PriceService", "Search"): _empty_stream,
     ("PriceService", "GetByIds"): QueryPriceResponseProto,
     ("PriceService", "ListIds"): QueryPriceResponseProto,
@@ -245,6 +251,7 @@ _DEFAULT_RESPONSES = {
     ("SecurityService", "GetFieldValues"): GetFieldValuesResponseProto,
     ("SecurityService", "CreateOrUpdate"): CreateSecurityResponseProto,
     ("SecurityService", "ValidateCreateOrUpdate"): CreateSecurityResponseProto,
+    ("SecurityService", "GetPriceSeries"): PriceSeriesResponseProto,
     ("TransactionService", "Search"): _empty_stream,
     ("TransactionService", "GetByIds"): QueryTransactionResponseProto,
     ("TransactionService", "CreateOrUpdate"): CreateTransactionResponseProto,
@@ -432,6 +439,7 @@ def _method(case_name: str) -> str:
 
 _IC = f"{ROOT}.index_composition.IndexCompositionService"
 _P = f"{ROOT}.portfolio.PortfolioService"
+_PO = f"{ROOT}.position.PositionService"
 _PR = f"{ROOT}.price.PriceService"
 _S = f"{ROOT}.security.SecurityService"
 _T = f"{ROOT}.transaction.TransactionService"
@@ -510,6 +518,16 @@ DRIVEN = {
             measures=[MeasureProto.MARKET_VALUE],
             asOf=datetime(2026, 10, 14)),
         [("ValuationService", "RunValuation")]),
+    # LM-637
+    f"{_PO}.search": Case(
+        lambda: list(PositionService().search(Portfolio(_portfolio_proto()), PositionViewProto.DEFAULT_VIEW,
+                                              datetime(2026, 12, 1, 17))),
+        [("PositionService", "Search")]),
+    f"{_S}.get_price_series": Case(
+        lambda: SecurityService().get_price_series(
+            UUID(int=15), [PriceSeriesBasisProto.TOTAL_RETURN], date(2026, 1, 2), date(2026, 3, 31),
+            as_of=datetime(2026, 12, 1, 17)),
+        [("SecurityService", "GetPriceSeries")]),
     # LM-638
     f"{_IC}.get": Case(
         lambda: IndexCompositionService().get(UUID(int=14), date(2026, 12, 1)),
