@@ -47,11 +47,9 @@ Object.defineProperty(exports, "__esModule", { value: true });
 const grpc = __importStar(require("@grpc/grpc-js"));
 const measure_pb_1 = require("../../fintekkers/models/position/measure_pb");
 const position_pb_1 = require("../../fintekkers/models/position/position_pb");
-const price_series_pb_1 = require("../../fintekkers/models/price/price_series_pb");
 const local_timestamp_pb_1 = require("../../fintekkers/models/util/local_timestamp_pb");
 const object_type_pb_1 = require("../../fintekkers/models/util/object_type_pb");
 const curve_request_pb_1 = require("../../fintekkers/requests/valuation/curve_request_pb");
-const price_series_input_pb_1 = require("../../fintekkers/requests/valuation/price_series_input_pb");
 const product_inputs_pb_1 = require("../../fintekkers/requests/valuation/product_inputs_pb");
 const valuation_request_pb_1 = require("../../fintekkers/requests/valuation/valuation_request_pb");
 const ValuationRequests_1 = require("../requests/valuation/ValuationRequests");
@@ -114,16 +112,6 @@ describe('ValuationService', () => {
         yield new ValuationService_1.ValuationService(KEY).runValuation(goldenRequest());
         expect(fake.calls).toHaveLength(1);
         expect(hexOf(fake.calls[0].bytes)).toBe(GOLDEN_HEX);
-    }));
-    test('runPriceSeries reaches RunPriceSeries with x-api-key', () => __awaiter(void 0, void 0, void 0, function* () {
-        const input = (0, object_types_1.stampOwn)(new price_series_input_pb_1.PriceSeriesInputProto())
-            .setSecurityId(new uuid_1.UUID(uuid_1.UUID.fromString(SECURITY_UUID)).toUUIDProto())
-            .setBasesList([price_series_pb_1.PriceSeriesBasisProto.RAW]);
-        const response = yield new ValuationService_1.ValuationService(KEY).runPriceSeries(input);
-        expect(response.getObjectType()).toBe(object_type_pb_1.ObjectTypeProto.OBJECT_TYPE_PRICE_SERIES_RESPONSE);
-        expect(fake.calls.map(c => c.rpc)).toEqual(['RunPriceSeries']);
-        expect(hexOf(fake.calls[0].bytes)).toBe(hexOf(input.serializeBinary()));
-        expect(fake.calls[0].metadata.get('x-api-key')).toEqual([KEY]);
     }));
     test('runCurve reaches RunCurve with x-api-key', () => __awaiter(void 0, void 0, void 0, function* () {
         const request = (0, object_types_1.stampOwn)(new curve_request_pb_1.CurveRequestProto())

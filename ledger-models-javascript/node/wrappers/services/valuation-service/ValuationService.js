@@ -20,7 +20,8 @@ const valuation_service_grpc_pb_1 = require("../../../fintekkers/services/valuat
 const requestcontext_1 = __importDefault(require("../../models/utils/requestcontext"));
 const serviceaddress_1 = require("../../util/serviceaddress");
 /**
- * The Valuation service (LM-636): RunValuation, RunPriceSeries and RunCurve.
+ * The Valuation service (LM-636): RunValuation and RunCurve. Price series
+ * come only from SecurityService.getPriceSeries (LM-592 guard).
  * Build requests with ValuationRequests (e.g. `ValuationRequests.typed`);
  * they are sent as given. With an `apiKey`, every call carries `x-api-key`.
  * A failed call rejects with the gRPC ServiceError.
@@ -39,12 +40,6 @@ class ValuationService {
         return __awaiter(this, void 0, void 0, function* () {
             const runValuationAsync = (0, util_1.promisify)(this.client.runValuation.bind(this.client));
             return yield runValuationAsync(request);
-        });
-    }
-    runPriceSeries(input) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const runPriceSeriesAsync = (0, util_1.promisify)(this.client.runPriceSeries.bind(this.client));
-            return yield runPriceSeriesAsync(input);
         });
     }
     runCurve(request) {

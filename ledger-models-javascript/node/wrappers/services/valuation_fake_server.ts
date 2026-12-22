@@ -3,7 +3,7 @@
  * gRPC server on 127.0.0.1 for the ValuationService tests. Each test starts
  * its own instance; nothing is shared.
  *
- * - RunValuation, RunCurve, RunPriceSeries: each records the RPC name, the
+ * - RunValuation, RunCurve: each records the RPC name, the
  *   request bytes as received and the metadata, then answers with an empty
  *   response, or with `failWith` when it is set.
  */
@@ -14,11 +14,9 @@ import type { ValuationRequestProto } from '../../fintekkers/requests/valuation/
 import { ValuationResponseProto } from '../../fintekkers/requests/valuation/valuation_response_pb';
 import type { CurveRequestProto } from '../../fintekkers/requests/valuation/curve_request_pb';
 import { CurveResponseProto } from '../../fintekkers/requests/valuation/curve_response_pb';
-import type { PriceSeriesInputProto } from '../../fintekkers/requests/valuation/price_series_input_pb';
-import { PriceSeriesResponseProto } from '../../fintekkers/requests/price/price_series_response_pb';
 import { stampOwn } from '../util/object-types';
 
-export type ValuationRpc = 'RunValuation' | 'RunCurve' | 'RunPriceSeries';
+export type ValuationRpc = 'RunValuation' | 'RunCurve';
 
 export interface ReceivedCall {
   rpc: ValuationRpc;
@@ -54,9 +52,6 @@ export class FakeValuationServer {
       runCurve: (call: grpc.ServerUnaryCall<CurveRequestProto, CurveResponseProto>,
         callback: grpc.sendUnaryData<CurveResponseProto>) =>
         fake.answer('RunCurve', call, callback, () => stampOwn(new CurveResponseProto())),
-      runPriceSeries: (call: grpc.ServerUnaryCall<PriceSeriesInputProto, PriceSeriesResponseProto>,
-        callback: grpc.sendUnaryData<PriceSeriesResponseProto>) =>
-        fake.answer('RunPriceSeries', call, callback, () => stampOwn(new PriceSeriesResponseProto())),
     });
     // grpc-js 1.8 (this package's lockfile) serves only after start().
     server.start();

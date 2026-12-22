@@ -278,6 +278,48 @@ RPC_MENTION = re.compile(r"Valuation\.RunPriceSeries|Security\.GetPriceSeries")
 NAMES = re.compile(r"PriceSeries|TOTAL_RETURN|PRICE_RETURN")
 
 
+# LM-636 (owner ruling, 22 Dec): the one allowed exception is the TS
+# SecurityService.getPriceSeries pass-through. It builds the request, calls
+# Security.GetPriceSeries and returns the response unchanged. Only that method
+# (and the imports of the proto types it names) in that file and its build
+# output may name price series.
+PASS_THROUGH_FILES = {f"ledger-models-javascript/node/wrappers/services/security-service/SecurityService.{ext}"
+                      for ext in ("ts", "js", "d.ts")}
+PASS_THROUGH_METHOD = re.compile(r"^\s*(async\s+)?getPriceSeries\(")
+PASS_THROUGH_IMPORT = re.compile(
+    r"^import (type )?\{ PriceSeries(Request|Response|Basis)Proto \} from '(\.\./)+fintekkers/[\w/]+_pb';$")
+PASS_THROUGH_RETURN = "return await getPriceSeriesAsync(request) as PriceSeriesResponseProto;"
+
+
+def _method_lines(path: str) -> list:
+    """1-based line numbers of the getPriceSeries method in `path`: from its
+    signature to its closing brace, or to the `;` of a .d.ts declaration."""
+    lines = (REPO_ROOT / path).read_text().splitlines()
+    starts = [i for i, line in enumerate(lines) if PASS_THROUGH_METHOD.match(line)]
+    assert len(starts) == 1, (path, starts)
+    depth, opened = 0, False
+    for i in range(starts[0], len(lines)):
+        depth += lines[i].count("{") - lines[i].count("}")
+        opened = opened or "{" in lines[i]
+        if (opened and depth == 0) or (not opened and lines[i].rstrip().endswith(";")):
+            return list(range(starts[0] + 1, i + 2))
+    raise AssertionError(f"unterminated getPriceSeries in {path}")
+
+
+def _is_pass_through(hit: str) -> bool:
+    path, number, text = hit.split(":", 2)
+    if path not in PASS_THROUGH_FILES:
+        return False
+    return int(number) in _method_lines(path) or bool(PASS_THROUGH_IMPORT.match(text.strip()))
+
+
+def _price_series_code(grep_output: str) -> list:
+    # A comment or a mention of the RPC is not maths; code is.
+    return [line for line in grep_output.splitlines()
+            if not COMMENT.match(line.split(":", 2)[2]) and NAMES.search(RPC_MENTION.sub("", line.split(":", 2)[2]))
+            and not _is_pass_through(line)]
+
+
 def test_no_wrapper_code_names_price_series():
     hits = subprocess.run(
         ["git", "grep", "--untracked", "-n", "-E", "PriceSeries|TOTAL_RETURN|PRICE_RETURN", "--", *WRAPPER_SOURCES,
@@ -285,7 +327,33 @@ def test_no_wrapper_code_names_price_series():
          *[f":(exclude){p}" for p in STAMP_TABLES]],
         cwd=REPO_ROOT, capture_output=True, text=True, check=False)
     assert hits.returncode in (0, 1), hits.stderr
-    # A comment or a mention of the RPC is not maths; code is.
-    code = [line for line in hits.stdout.splitlines()
-            if not COMMENT.match(line.split(":", 2)[2]) and NAMES.search(RPC_MENTION.sub("", line.split(":", 2)[2]))]
-    assert code == []
+    assert _price_series_code(hits.stdout) == []
+
+
+def test_price_series_guard_allows_only_the_get_price_series_pass_through():
+    ts = "ledger-models-javascript/node/wrappers/services/security-service/SecurityService.ts"
+    inside = _method_lines(ts)[0]
+    outside = next(n for n in range(1, inside) if n not in _method_lines(ts))
+    allowed = [f"{ts}:{inside}:  async getPriceSeries(",
+               f"{ts}:3:import {{ PriceSeriesRequestProto }} from '../../../fintekkers/requests/price/price_series_request_pb';"]
+    still_failing = [
+        f"{ts}:{outside}:  const s: PriceSeriesProto = toTotalReturn(x);",
+        f"{ts}:{outside}:import {{ PriceSeriesProto }} from '../../../fintekkers/models/price/price_series_pb';",
+        "ledger-models-javascript/node/wrappers/services/valuation-service/ValuationService.ts:40:"
+        "  async runPriceSeries(input: PriceSeriesInputProto) {",
+        "ledger-models-javascript/node/wrappers/services/security-service/SecurityHelpers.ts:1:  getPriceSeries(",
+        "ledger-models-python/fintekkers/wrappers/services/security.py:10:    def get_price_series(self, b=TOTAL_RETURN):",
+    ]
+    assert _price_series_code("\n".join(allowed)) == []
+    assert _price_series_code("\n".join(still_failing)) == still_failing
+
+
+def test_get_price_series_returns_the_rpc_response_unchanged():
+    # The pass-through's only return is the GetPriceSeries response as sent.
+    # Its runtime proof is security_price_series.test.ts ("returns the
+    # GetPriceSeries response unchanged").
+    ts = "ledger-models-javascript/node/wrappers/services/security-service/SecurityService.ts"
+    lines = (REPO_ROOT / ts).read_text().splitlines()
+    body = [lines[n - 1].strip() for n in _method_lines(ts)]
+    assert [line for line in body if line.startswith("return")] == [PASS_THROUGH_RETURN]
+    assert sum("this.client.getPriceSeries" in line for line in body) == 1

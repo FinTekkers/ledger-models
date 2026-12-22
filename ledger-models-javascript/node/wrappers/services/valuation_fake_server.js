@@ -38,7 +38,7 @@ exports.FakeValuationServer = void 0;
  * gRPC server on 127.0.0.1 for the ValuationService tests. Each test starts
  * its own instance; nothing is shared.
  *
- * - RunValuation, RunCurve, RunPriceSeries: each records the RPC name, the
+ * - RunValuation, RunCurve: each records the RPC name, the
  *   request bytes as received and the metadata, then answers with an empty
  *   response, or with `failWith` when it is set.
  */
@@ -46,7 +46,6 @@ const grpc = __importStar(require("@grpc/grpc-js"));
 const valuation_service_grpc_pb_1 = require("../../fintekkers/services/valuation-service/valuation_service_grpc_pb");
 const valuation_response_pb_1 = require("../../fintekkers/requests/valuation/valuation_response_pb");
 const curve_response_pb_1 = require("../../fintekkers/requests/valuation/curve_response_pb");
-const price_series_response_pb_1 = require("../../fintekkers/requests/price/price_series_response_pb");
 const object_types_1 = require("../util/object-types");
 class FakeValuationServer {
     constructor(server, port) {
@@ -66,7 +65,6 @@ class FakeValuationServer {
             server.addService(valuation_service_grpc_pb_1.ValuationService, {
                 runValuation: (call, callback) => fake.answer('RunValuation', call, callback, () => (0, object_types_1.stampOwn)(new valuation_response_pb_1.ValuationResponseProto())),
                 runCurve: (call, callback) => fake.answer('RunCurve', call, callback, () => (0, object_types_1.stampOwn)(new curve_response_pb_1.CurveResponseProto())),
-                runPriceSeries: (call, callback) => fake.answer('RunPriceSeries', call, callback, () => (0, object_types_1.stampOwn)(new price_series_response_pb_1.PriceSeriesResponseProto())),
             });
             // grpc-js 1.8 (this package's lockfile) serves only after start().
             server.start();

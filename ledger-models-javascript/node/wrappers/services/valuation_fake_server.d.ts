@@ -3,12 +3,12 @@
  * gRPC server on 127.0.0.1 for the ValuationService tests. Each test starts
  * its own instance; nothing is shared.
  *
- * - RunValuation, RunCurve, RunPriceSeries: each records the RPC name, the
+ * - RunValuation, RunCurve: each records the RPC name, the
  *   request bytes as received and the metadata, then answers with an empty
  *   response, or with `failWith` when it is set.
  */
 import * as grpc from '@grpc/grpc-js';
-export type ValuationRpc = 'RunValuation' | 'RunCurve' | 'RunPriceSeries';
+export type ValuationRpc = 'RunValuation' | 'RunCurve';
 export interface ReceivedCall {
     rpc: ValuationRpc;
     /** The request as received, re-serialized. */

@@ -13,11 +13,9 @@
 import * as grpc from '@grpc/grpc-js';
 import { MeasureProto } from '../../fintekkers/models/position/measure_pb';
 import { PositionProto } from '../../fintekkers/models/position/position_pb';
-import { PriceSeriesBasisProto } from '../../fintekkers/models/price/price_series_pb';
 import { LocalTimestampProto } from '../../fintekkers/models/util/local_timestamp_pb';
 import { ObjectTypeProto } from '../../fintekkers/models/util/object_type_pb';
 import { CurveRequestProto } from '../../fintekkers/requests/valuation/curve_request_pb';
-import { PriceSeriesInputProto } from '../../fintekkers/requests/valuation/price_series_input_pb';
 import { ProductInput } from '../../fintekkers/requests/valuation/product_inputs_pb';
 import { ValuationRequestProto } from '../../fintekkers/requests/valuation/valuation_request_pb';
 import { ValuationRequests } from '../requests/valuation/ValuationRequests';
@@ -93,19 +91,6 @@ describe('ValuationService', () => {
 
     expect(fake.calls).toHaveLength(1);
     expect(hexOf(fake.calls[0].bytes)).toBe(GOLDEN_HEX);
-  });
-
-  test('runPriceSeries reaches RunPriceSeries with x-api-key', async () => {
-    const input = stampOwn(new PriceSeriesInputProto())
-      .setSecurityId(new UUID(UUID.fromString(SECURITY_UUID)).toUUIDProto())
-      .setBasesList([PriceSeriesBasisProto.RAW]);
-
-    const response = await new ValuationService(KEY).runPriceSeries(input);
-
-    expect(response.getObjectType()).toBe(ObjectTypeProto.OBJECT_TYPE_PRICE_SERIES_RESPONSE);
-    expect(fake.calls.map(c => c.rpc)).toEqual(['RunPriceSeries']);
-    expect(hexOf(fake.calls[0].bytes)).toBe(hexOf(input.serializeBinary()));
-    expect(fake.calls[0].metadata.get('x-api-key')).toEqual([KEY]);
   });
 
   test('runCurve reaches RunCurve with x-api-key', async () => {

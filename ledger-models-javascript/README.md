@@ -80,7 +80,7 @@ const series = await new SecurityService(apiKey).getPriceSeries(
 
 // Valuation: build the request with ValuationRequests.typed(asof, productInput, position, measures).
 const valuation = await new ValuationService(apiKey).runValuation(request);
-// Also runPriceSeries(input) and runCurve(curveRequest).
+// Also runCurve(curveRequest).
 
 // Security metrics: the default gRPC fetcher sends the key
 // (or new GrpcSecurityMetricFetcher(endpoint, { apiKey })).

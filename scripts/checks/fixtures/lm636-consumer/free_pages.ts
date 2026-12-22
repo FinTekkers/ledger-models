@@ -12,7 +12,6 @@ import { PriceSeriesBasisProto } from '@fintekkers/ledger-models/node/fintekkers
 import type { PriceSeriesResponseProto } from '@fintekkers/ledger-models/node/fintekkers/requests/price/price_series_response_pb';
 import type { CurveRequestProto } from '@fintekkers/ledger-models/node/fintekkers/requests/valuation/curve_request_pb';
 import type { CurveResponseProto } from '@fintekkers/ledger-models/node/fintekkers/requests/valuation/curve_response_pb';
-import type { PriceSeriesInputProto } from '@fintekkers/ledger-models/node/fintekkers/requests/valuation/price_series_input_pb';
 import type { ValuationRequestProto } from '@fintekkers/ledger-models/node/fintekkers/requests/valuation/valuation_request_pb';
 import type { ValuationResponseProto } from '@fintekkers/ledger-models/node/fintekkers/requests/valuation/valuation_response_pb';
 
@@ -23,10 +22,10 @@ export async function priceSeries(securityId: string): Promise<PriceSeriesRespon
     securityId, [PriceSeriesBasisProto.RAW, PriceSeriesBasisProto.TOTAL_RETURN], '2026-01-02', new Date());
 }
 
-export async function valuation(request: ValuationRequestProto, input: PriceSeriesInputProto,
-  curve: CurveRequestProto): Promise<[ValuationResponseProto, PriceSeriesResponseProto, CurveResponseProto]> {
+export async function valuation(request: ValuationRequestProto,
+  curve: CurveRequestProto): Promise<[ValuationResponseProto, CurveResponseProto]> {
   const service = new ValuationService(apiKey);
-  return Promise.all([service.runValuation(request), service.runPriceSeries(input), service.runCurve(curve)]);
+  return Promise.all([service.runValuation(request), service.runCurve(curve)]);
 }
 
 export function metrics(): [GrpcSecurityMetricFetcher, SecurityMetricService] {
