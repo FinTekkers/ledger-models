@@ -619,6 +619,8 @@ NOT_BUILDERS = {
     "models.transaction_type.transaction_direction": "returns an int",
     "models.transaction_rules.validate": "validator; its FieldViolationProtos come from errors.violation (a builder) or copy security_rules'",
     "models.transaction_rules.require_valid": "validator; raises or returns None",
+    "models.transaction_rules.validate_transition": "validator; its FieldViolationProtos come from errors.violation (a builder)",
+    "models.transaction_rules.require_valid_transition": "validator; raises or returns None",
     "models.security.security_identifier.validate_identifier_proto": "validator; raises or returns None",
     "models.security.security_identifier.validate_identifiers_for_create": "validator; raises or returns None",
     "models.security.security_identifier.IdentifierValidationError": "exception type",
