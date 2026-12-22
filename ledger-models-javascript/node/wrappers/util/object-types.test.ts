@@ -13,6 +13,7 @@ import { PriceProto } from '../../fintekkers/models/price/price_pb';
 import { PriceTypeProto } from '../../fintekkers/models/price/price_type_pb';
 import { TransactionProto } from '../../fintekkers/models/transaction/transaction_pb';
 import { PortfolioProto } from '../../fintekkers/models/portfolio/portfolio_pb';
+import { StrategyProto } from '../../fintekkers/models/strategy/strategy_pb';
 import { TransactionTypeProto } from '../../fintekkers/models/transaction/transaction_type_pb';
 import { PositionProto, PositionTypeProto, PositionViewProto } from '../../fintekkers/models/position/position_pb';
 import { MeasureProto } from '../../fintekkers/models/position/measure_pb';
@@ -43,6 +44,7 @@ import FloatingRateNote from '../models/security/FloatingRateNote';
 import MortgageBackedSecurity from '../models/security/MortgageBackedSecurity';
 import { Identifier } from '../models/security/identifier';
 import Portfolio from '../models/portfolio/portfolio';
+import Strategy from '../models/strategy/strategy';
 import Transaction from '../models/transaction/transaction';
 import { TransactionType } from '../models/transaction/transaction_type';
 import { PositionFilter } from '../models/position/positionfilter';
@@ -252,6 +254,10 @@ const BUILDERS: Builder[] = [
   B('Price.createQuote', T.OBJECT_TYPE_PRICE, (c) =>
     Price.createQuote({ bid: new Decimal(99), ask: new Decimal(101) }, security(c), ZonedDateTime.now())),
   B('Price.getCashPrice', T.OBJECT_TYPE_PRICE, (c) => Price.getCashPrice(security(c), ZonedDateTime.now())),
+  // LM-652: a new strategy; its parent is the caller's, passed in stamped.
+  B('Strategy.create', T.OBJECT_TYPE_STRATEGY, (c) => Strategy.create({
+    id: UUID.random(), strategyName: 'S', asOf: ZonedDateTime.now(),
+    parent: new Strategy(c(new StrategyProto().setUuid(UUID.random().toUUIDProto()).setStrategyName('P').setAsOf(asOf))) })),
   B('PositionFilter.toProto', T.OBJECT_TYPE_POSITION_FILTER, () => filter().toProto()),
   B('QueryPositionRequest.toProto', T.OBJECT_TYPE_QUERY_POSITION_REQUEST, () => new QueryPositionRequest(
     filter(), PositionTypeProto.TRANSACTION, PositionViewProto.DEFAULT_VIEW, [], [], ZonedDateTime.now()).toProto()),
@@ -650,6 +656,8 @@ const EXCLUSIONS: Record<string, string> = {
   'object-types.stampOwn': 'the stamping helper itself (tested above)',
   'price_rules.validate': 'local stand-in for null input; never returned or sent',
   'price_rules.requireValid': 'local stand-in for null input; never returned or sent',
+  'strategy_rules.validate': 'local stand-in for null input; never returned or sent',
+  'strategy_rules.requireValid': 'local stand-in for null input; never returned or sent',
   'product_inputs.checkProductInput': 'local stand-in SecurityProto for an input type with no security; never returned or sent',
   'product_inputs.forSecurity': "builds a ProductInput, which has no object_type, around the caller's security; flagged only for calling checkProductInput",
   'Security.create': "picks the wrapper class for the caller's proto (pass-through ruling)",
@@ -686,7 +694,7 @@ const EXCLUSIONS: Record<string, string> = {
     'BondSecurity.constructor', 'FloatingRateNote.constructor', 'Identifier.constructor', 'IndexSecurity.constructor',
     'Issuance.constructor', 'MortgageBackedSecurity.constructor', 'Portfolio.constructor', 'Position.constructor',
     'Price.constructor', 'Security.constructor', 'TIPSBond.constructor',
-    'Dividend.constructor', 'Split.constructor',
+    'Dividend.constructor', 'Split.constructor', 'Strategy.constructor',
   ].map((key) => [key, WRAPS_CALLER])),
   ...Object.fromEntries([
     'BondSecurity.getIssuances', 'Price.getSecurity',
@@ -695,7 +703,7 @@ const EXCLUSIONS: Record<string, string> = {
     'Transaction.getCashTransaction', 'Transaction.getChildrenTransactions', 'Transaction.getField', 'Transaction.getIssuerName',
     'Transaction.getPortfolio', 'Transaction.getPrice', 'Transaction.getSecurity', 'Transaction.getStrategyAllocation',
     'Transaction.isCashSecurity', 'Transaction.toString',
-    'Dividend.getSettlementCurrency',
+    'Dividend.getSettlementCurrency', 'Strategy.getParent',
   ].map((key) => [key, RETURNS_STORED])),
 };
 

@@ -11,6 +11,22 @@ option java_multiple_files = true;
 
 option java_outer_classname = "StrategyProtos";
 
+// LM-652: what a strategy's money is for. This comment is the only definition
+// of each value: wrappers, validators and docs must not redefine them.
+// See docs/adr/strategy_role.md.
+enum StrategyRoleProto {
+  // Unset. The strategy has no declared role. Not a third role: readers must
+  // not treat it as either role below. Every strategy saved before LM-652
+  // decodes to this value.
+  UNKNOWN_STRATEGY_ROLE = 0;
+  // Positions here belong to customers. The business holds them on the
+  // customers' behalf and owes them back. They are never business income.
+  CUSTOMER_PRINCIPAL = 1;
+  // Positions here belong to the business: fees, margin and other earned
+  // income. No customer has a claim on them.
+  BUSINESS_INCOME = 2;
+}
+
 message StrategyProto {
   fintekkers.models.util.ObjectTypeProto object_type = 1;
   fintekkers.models.util.VersionProto version = 2;
@@ -29,4 +45,9 @@ message StrategyProto {
   //Transaction details
   string strategy_name = 10;
   fintekkers.models.strategy.StrategyProto parent = 11;
+
+  // Optional. Unset (UNKNOWN_STRATEGY_ROLE) means no role was declared; it is
+  // never read as CUSTOMER_PRINCIPAL or BUSINESS_INCOME. Not inherited from
+  // parent. See StrategyRoleProto.
+  StrategyRoleProto role = 12;
 }

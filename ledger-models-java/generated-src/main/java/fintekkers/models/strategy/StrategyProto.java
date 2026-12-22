@@ -18,6 +18,7 @@ private static final long serialVersionUID = 0L;
   private StrategyProto() {
     objectType_ = 0;
     strategyName_ = "";
+    role_ = 0;
   }
 
   @java.lang.Override
@@ -294,6 +295,36 @@ private static final long serialVersionUID = 0L;
     return parent_ == null ? fintekkers.models.strategy.StrategyProto.getDefaultInstance() : parent_;
   }
 
+  public static final int ROLE_FIELD_NUMBER = 12;
+  private int role_ = 0;
+  /**
+   * <pre>
+   * Optional. Unset (UNKNOWN_STRATEGY_ROLE) means no role was declared; it is
+   * never read as CUSTOMER_PRINCIPAL or BUSINESS_INCOME. Not inherited from
+   * parent. See StrategyRoleProto.
+   * </pre>
+   *
+   * <code>.fintekkers.models.strategy.StrategyRoleProto role = 12;</code>
+   * @return The enum numeric value on the wire for role.
+   */
+  @java.lang.Override public int getRoleValue() {
+    return role_;
+  }
+  /**
+   * <pre>
+   * Optional. Unset (UNKNOWN_STRATEGY_ROLE) means no role was declared; it is
+   * never read as CUSTOMER_PRINCIPAL or BUSINESS_INCOME. Not inherited from
+   * parent. See StrategyRoleProto.
+   * </pre>
+   *
+   * <code>.fintekkers.models.strategy.StrategyRoleProto role = 12;</code>
+   * @return The role.
+   */
+  @java.lang.Override public fintekkers.models.strategy.StrategyRoleProto getRole() {
+    fintekkers.models.strategy.StrategyRoleProto result = fintekkers.models.strategy.StrategyRoleProto.forNumber(role_);
+    return result == null ? fintekkers.models.strategy.StrategyRoleProto.UNRECOGNIZED : result;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -334,6 +365,9 @@ private static final long serialVersionUID = 0L;
     }
     if (parent_ != null) {
       output.writeMessage(11, getParent());
+    }
+    if (role_ != fintekkers.models.strategy.StrategyRoleProto.UNKNOWN_STRATEGY_ROLE.getNumber()) {
+      output.writeEnum(12, role_);
     }
     getUnknownFields().writeTo(output);
   }
@@ -378,6 +412,10 @@ private static final long serialVersionUID = 0L;
     if (parent_ != null) {
       size += com.google.protobuf.CodedOutputStream
         .computeMessageSize(11, getParent());
+    }
+    if (role_ != fintekkers.models.strategy.StrategyRoleProto.UNKNOWN_STRATEGY_ROLE.getNumber()) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeEnumSize(12, role_);
     }
     size += getUnknownFields().getSerializedSize();
     memoizedSize = size;
@@ -429,6 +467,7 @@ private static final long serialVersionUID = 0L;
       if (!getParent()
           .equals(other.getParent())) return false;
     }
+    if (role_ != other.role_) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -471,6 +510,8 @@ private static final long serialVersionUID = 0L;
       hash = (37 * hash) + PARENT_FIELD_NUMBER;
       hash = (53 * hash) + getParent().hashCode();
     }
+    hash = (37 * hash) + ROLE_FIELD_NUMBER;
+    hash = (53 * hash) + role_;
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -633,6 +674,7 @@ private static final long serialVersionUID = 0L;
         parentBuilder_.dispose();
         parentBuilder_ = null;
       }
+      role_ = 0;
       return this;
     }
 
@@ -704,6 +746,9 @@ private static final long serialVersionUID = 0L;
         result.parent_ = parentBuilder_ == null
             ? parent_
             : parentBuilder_.build();
+      }
+      if (((from_bitField0_ & 0x00000200) != 0)) {
+        result.role_ = role_;
       }
     }
 
@@ -779,6 +824,9 @@ private static final long serialVersionUID = 0L;
       }
       if (other.hasParent()) {
         mergeParent(other.getParent());
+      }
+      if (other.role_ != 0) {
+        setRoleValue(other.getRoleValue());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -863,6 +911,11 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000100;
               break;
             } // case 90
+            case 96: {
+              role_ = input.readEnum();
+              bitField0_ |= 0x00000200;
+              break;
+            } // case 96
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -1820,6 +1873,89 @@ private static final long serialVersionUID = 0L;
         parent_ = null;
       }
       return parentBuilder_;
+    }
+
+    private int role_ = 0;
+    /**
+     * <pre>
+     * Optional. Unset (UNKNOWN_STRATEGY_ROLE) means no role was declared; it is
+     * never read as CUSTOMER_PRINCIPAL or BUSINESS_INCOME. Not inherited from
+     * parent. See StrategyRoleProto.
+     * </pre>
+     *
+     * <code>.fintekkers.models.strategy.StrategyRoleProto role = 12;</code>
+     * @return The enum numeric value on the wire for role.
+     */
+    @java.lang.Override public int getRoleValue() {
+      return role_;
+    }
+    /**
+     * <pre>
+     * Optional. Unset (UNKNOWN_STRATEGY_ROLE) means no role was declared; it is
+     * never read as CUSTOMER_PRINCIPAL or BUSINESS_INCOME. Not inherited from
+     * parent. See StrategyRoleProto.
+     * </pre>
+     *
+     * <code>.fintekkers.models.strategy.StrategyRoleProto role = 12;</code>
+     * @param value The enum numeric value on the wire for role to set.
+     * @return This builder for chaining.
+     */
+    public Builder setRoleValue(int value) {
+      role_ = value;
+      bitField0_ |= 0x00000200;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * Optional. Unset (UNKNOWN_STRATEGY_ROLE) means no role was declared; it is
+     * never read as CUSTOMER_PRINCIPAL or BUSINESS_INCOME. Not inherited from
+     * parent. See StrategyRoleProto.
+     * </pre>
+     *
+     * <code>.fintekkers.models.strategy.StrategyRoleProto role = 12;</code>
+     * @return The role.
+     */
+    @java.lang.Override
+    public fintekkers.models.strategy.StrategyRoleProto getRole() {
+      fintekkers.models.strategy.StrategyRoleProto result = fintekkers.models.strategy.StrategyRoleProto.forNumber(role_);
+      return result == null ? fintekkers.models.strategy.StrategyRoleProto.UNRECOGNIZED : result;
+    }
+    /**
+     * <pre>
+     * Optional. Unset (UNKNOWN_STRATEGY_ROLE) means no role was declared; it is
+     * never read as CUSTOMER_PRINCIPAL or BUSINESS_INCOME. Not inherited from
+     * parent. See StrategyRoleProto.
+     * </pre>
+     *
+     * <code>.fintekkers.models.strategy.StrategyRoleProto role = 12;</code>
+     * @param value The role to set.
+     * @return This builder for chaining.
+     */
+    public Builder setRole(fintekkers.models.strategy.StrategyRoleProto value) {
+      if (value == null) {
+        throw new NullPointerException();
+      }
+      bitField0_ |= 0x00000200;
+      role_ = value.getNumber();
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * Optional. Unset (UNKNOWN_STRATEGY_ROLE) means no role was declared; it is
+     * never read as CUSTOMER_PRINCIPAL or BUSINESS_INCOME. Not inherited from
+     * parent. See StrategyRoleProto.
+     * </pre>
+     *
+     * <code>.fintekkers.models.strategy.StrategyRoleProto role = 12;</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearRole() {
+      bitField0_ = (bitField0_ & ~0x00000200);
+      role_ = 0;
+      onChanged();
+      return this;
     }
     @java.lang.Override
     public final Builder setUnknownFields(

@@ -33,7 +33,7 @@ public final class StrategyProtos {
       "ers/models/util/local_timestamp.proto\032!f" +
       "intekkers/models/util/uuid.proto\032(fintek" +
       "kers/models/util/object_type.proto\032$fint" +
-      "ekkers/models/util/version.proto\"\324\003\n\rStr" +
+      "ekkers/models/util/version.proto\"\221\004\n\rStr" +
       "ategyProto\022<\n\013object_type\030\001 \001(\0162\'.fintek" +
       "kers.models.util.ObjectTypeProto\0225\n\007vers" +
       "ion\030\002 \001(\0132$.fintekkers.models.util.Versi" +
@@ -45,8 +45,12 @@ public final class StrategyProtos {
       "\n\010valid_to\030\t \001(\0132+.fintekkers.models.uti" +
       "l.LocalTimestampProto\022\025\n\rstrategy_name\030\n" +
       " \001(\t\0229\n\006parent\030\013 \001(\0132).fintekkers.models" +
-      ".strategy.StrategyProtoB\022B\016StrategyProto" +
-      "sP\001b\006proto3"
+      ".strategy.StrategyProto\022;\n\004role\030\014 \001(\0162-." +
+      "fintekkers.models.strategy.StrategyRoleP" +
+      "roto*[\n\021StrategyRoleProto\022\031\n\025UNKNOWN_STR" +
+      "ATEGY_ROLE\020\000\022\026\n\022CUSTOMER_PRINCIPAL\020\001\022\023\n\017" +
+      "BUSINESS_INCOME\020\002B\022B\016StrategyProtosP\001b\006p" +
+      "roto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -61,7 +65,7 @@ public final class StrategyProtos {
     internal_static_fintekkers_models_strategy_StrategyProto_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_fintekkers_models_strategy_StrategyProto_descriptor,
-        new java.lang.String[] { "ObjectType", "Version", "Uuid", "AsOf", "IsLink", "ValidFrom", "ValidTo", "StrategyName", "Parent", });
+        new java.lang.String[] { "ObjectType", "Version", "Uuid", "AsOf", "IsLink", "ValidFrom", "ValidTo", "StrategyName", "Parent", "Role", });
     fintekkers.models.util.LocalTimestamp.getDescriptor();
     fintekkers.models.util.Uuid.getDescriptor();
     fintekkers.models.util.ObjectTypeProtos.getDescriptor();

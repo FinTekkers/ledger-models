@@ -97,6 +97,7 @@ from fintekkers.wrappers.models.issues.issuance import Issuance, IssuanceHistory
 from fintekkers.wrappers.models.portfolio import Portfolio
 from fintekkers.wrappers.models.position import Position
 from fintekkers.wrappers.models.price import Price
+from fintekkers.wrappers.models.strategy import Strategy
 from fintekkers.wrappers.models.security.bond_security import BondSecurity
 from fintekkers.wrappers.models.security.floating_rate_note import FloatingRateNote
 from fintekkers.wrappers.models.security.index_security import IndexSecurity
@@ -419,6 +420,7 @@ BUILDERS = {
     "models.portfolio.Portfolio": lambda: Portfolio(_portfolio()).proto,
     "models.position.Position": lambda: Position(stamp_own(PositionProto())).positionProto,
     "models.price.Price": lambda: Price(_price()).proto,
+    "models.strategy.Strategy": lambda: Strategy(Strategy.create(UUID(int=112), "Test strategy", datetime(2026, 10, 14, 9, 30)).proto).proto,
     "models.security.bond_security.BondSecurity": lambda: BondSecurity(_security()).proto,
     "models.security.floating_rate_note.FloatingRateNote": lambda: FloatingRateNote(_security()).proto,
     "models.security.index_security.IndexSecurity": lambda: IndexSecurity(_security()).proto,
@@ -434,6 +436,9 @@ BUILDERS = {
     "models.price.Price.create_quote": lambda: Price.create_quote(
         Security(_security()), Timestamp(seconds=1_792_000_000), bid=Decimal("99"), ask=Decimal("101"),
         price_type=PriceTypeProto.PERCENTAGE).proto,
+    "models.strategy.Strategy.create": lambda: Strategy.create(
+        UUID(int=113), "Test strategy", datetime(2026, 10, 14, 9, 30),
+        parent=Strategy.create(UUID(int=114), "Test parent", datetime(2026, 10, 14, 9, 30))).proto,
     "models.transaction.Transaction.create_from": lambda: Transaction.create_from(
         security=_security(), portfolio=_portfolio(), trade_date=date(2026, 10, 14),
         settlement_date=date(2026, 10, 15), position_status=PositionStatusProto.INTENDED,
@@ -622,6 +627,8 @@ NOT_BUILDERS = {
     "models.transaction_rules.require_valid": "validator; raises or returns None",
     "models.transaction_rules.validate_transition": "validator; its FieldViolationProtos come from errors.violation (a builder)",
     "models.transaction_rules.require_valid_transition": "validator; raises or returns None",
+    "models.strategy_rules.validate": "validator; its FieldViolationProtos come from errors.violation (a builder)",
+    "models.strategy_rules.require_valid": "validator; raises or returns None",
     "models.security.security_identifier.validate_identifier_proto": "validator; raises or returns None",
     "models.security.security_identifier.validate_identifiers_for_create": "validator; raises or returns None",
     "models.security.security_identifier.IdentifierValidationError": "exception type",

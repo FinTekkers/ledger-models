@@ -43,6 +43,7 @@ import fintekkers.models.security.IdentifierTypeProto;
 import fintekkers.models.security.index.IndexTypeProto;
 import fintekkers.models.security.ProductTypeProto;
 import fintekkers.models.security.SecurityProto;
+import fintekkers.models.strategy.StrategyRoleProto;
 import fintekkers.models.transaction.TransactionProto;
 import fintekkers.models.transaction.TransactionTypeProto;
 import fintekkers.models.util.ObjectTypeProto;
@@ -227,6 +228,10 @@ class BuilderStampCoverageTest {
                 () -> new Portfolio(UUID.randomUUID(), "Fund", AS_OF).getProto());
         fixture("common.models.strategy.Strategy#Strategy(UUID,String,Strategy,ZonedDateTime)",
                 () -> new Strategy(UUID.randomUUID(), "Child", new Strategy(UUID.randomUUID(), "Parent", null, AS_OF), AS_OF).getProto());
+        // LM-652: with a role.
+        fixture("common.models.strategy.Strategy#Strategy(UUID,String,Strategy,ZonedDateTime,StrategyRoleProto)",
+                () -> new Strategy(UUID.randomUUID(), "Child", new Strategy(UUID.randomUUID(), "Parent", null, AS_OF), AS_OF,
+                        StrategyRoleProto.CUSTOMER_PRINCIPAL).getProto());
         fixture("common.models.strategy.StrategyAllocation#StrategyAllocation(UUID,ZonedDateTime)",
                 () -> new StrategyAllocation(UUID.randomUUID(), AS_OF).getProto());
 

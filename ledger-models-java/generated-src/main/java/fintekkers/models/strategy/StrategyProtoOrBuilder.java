@@ -150,4 +150,27 @@ public interface StrategyProtoOrBuilder extends
    * <code>.fintekkers.models.strategy.StrategyProto parent = 11;</code>
    */
   fintekkers.models.strategy.StrategyProtoOrBuilder getParentOrBuilder();
+
+  /**
+   * <pre>
+   * Optional. Unset (UNKNOWN_STRATEGY_ROLE) means no role was declared; it is
+   * never read as CUSTOMER_PRINCIPAL or BUSINESS_INCOME. Not inherited from
+   * parent. See StrategyRoleProto.
+   * </pre>
+   *
+   * <code>.fintekkers.models.strategy.StrategyRoleProto role = 12;</code>
+   * @return The enum numeric value on the wire for role.
+   */
+  int getRoleValue();
+  /**
+   * <pre>
+   * Optional. Unset (UNKNOWN_STRATEGY_ROLE) means no role was declared; it is
+   * never read as CUSTOMER_PRINCIPAL or BUSINESS_INCOME. Not inherited from
+   * parent. See StrategyRoleProto.
+   * </pre>
+   *
+   * <code>.fintekkers.models.strategy.StrategyRoleProto role = 12;</code>
+   * @return The role.
+   */
+  fintekkers.models.strategy.StrategyRoleProto getRole();
 }

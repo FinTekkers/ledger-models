@@ -1,0 +1,9 @@
+{
+  "item": "LM-652",
+  "description": "A StrategyProto saved before LM-652 added role = 12: serialized on main (ff5f6d45) with the Python bindings, whose StrategyProto had no field 12. Fields set: object_type (OBJECT_TYPE_STRATEGY), version, uuid, as_of (seconds 1797000000, America/New_York), strategy_name and parent (stamped, with its own uuid, the same as_of and strategy_name). No role on either message. Every language decodes these bytes, reads role as UNKNOWN_STRATEGY_ROLE and re-serializes them unchanged.",
+  "uuid": "8e3f1a7b-6c2d-4e9f-a0b1-c2d3e4f5a6b7",
+  "strategy_name": "Gift Grove customer funds",
+  "parent_uuid": "5b0c9d2e-1f3a-4c6b-8d7e-2a9f0b1c3d4e",
+  "parent_strategy_name": "Gift Grove",
+  "strategy_proto_hex": "080d120218012a120a108e3f1a7b6c2d4e9fa0b1c2d3e4f5a6b7321a0a0608c096f0d8061210416d65726963612f4e65775f596f726b5219476966742047726f766520637573746f6d65722066756e64735a42080d120218012a120a105b0c9d2e1f3a4c6b8d7e2a9f0b1c3d4e321a0a0608c096f0d8061210416d65726963612f4e65775f596f726b520a476966742047726f7665"
+}

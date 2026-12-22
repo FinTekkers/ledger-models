@@ -47,6 +47,8 @@ export class StrategyProto extends jspb.Message {
     clearParent(): void;
     getParent(): StrategyProto | undefined;
     setParent(value?: StrategyProto): StrategyProto;
+    getRole(): StrategyRoleProto;
+    setRole(value: StrategyRoleProto): StrategyProto;
 
     serializeBinary(): Uint8Array;
     toObject(includeInstance?: boolean): StrategyProto.AsObject;
@@ -69,5 +71,12 @@ export namespace StrategyProto {
         validTo?: fintekkers_models_util_local_timestamp_pb.LocalTimestampProto.AsObject,
         strategyName: string,
         parent?: StrategyProto.AsObject,
+        role: StrategyRoleProto,
     }
+}
+
+export enum StrategyRoleProto {
+    UNKNOWN_STRATEGY_ROLE = 0,
+    CUSTOMER_PRINCIPAL = 1,
+    BUSINESS_INCOME = 2,
 }

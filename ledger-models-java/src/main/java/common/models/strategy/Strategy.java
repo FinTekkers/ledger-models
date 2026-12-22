@@ -4,6 +4,7 @@ import fintekkers.models.util.ObjectTypeProto;
 import common.util.ObjectTypes;
 import common.models.RawDataModelObject;
 import fintekkers.models.strategy.StrategyProto;
+import fintekkers.models.strategy.StrategyRoleProto;
 import protos.serializers.util.proto.ProtoSerializationUtil;
 
 import java.time.ZonedDateTime;
@@ -22,6 +23,10 @@ import java.util.UUID;
  *
  * <p>No {@code is_link} support: Strategy has no service to resolve from,
  * so link semantics are out of scope.
+ *
+ * <p>{@code role} (LM-652) is optional and never defaulted: unset reads as
+ * {@code UNKNOWN_STRATEGY_ROLE}. The StrategyRoleProto comment defines each
+ * role; see docs/adr/strategy_role.md.
  */
 public class Strategy extends RawDataModelObject {
 
@@ -33,6 +38,9 @@ public class Strategy extends RawDataModelObject {
      */
     public Strategy(StrategyProto proto) {
         super(extractId(proto), extractAsOf(proto));
+        // Same required fields as StrategyRules.validate (keep the two in
+        // step). These messages are callers' contract (StrategyTest), so the
+        // constructor does not throw StrategyRules' ModelValidationException.
         if (!proto.hasUuid()) {
             throw new IllegalArgumentException("StrategyProto.uuid is required");
         }
@@ -48,13 +56,23 @@ public class Strategy extends RawDataModelObject {
     /**
      * POJO-args constructor. Validates non-null inputs; {@code parent} is
      * optional. Builds the underlying proto and delegates to the proto
-     * constructor for invariant enforcement.
+     * constructor for invariant enforcement. Sets no role: it reads as
+     * {@code UNKNOWN_STRATEGY_ROLE}.
      */
     public Strategy(UUID id, String strategyName, Strategy parent, ZonedDateTime asOf) {
-        this(buildProto(id, strategyName, parent, asOf));
+        this(id, strategyName, parent, asOf, null);
     }
 
-    private static StrategyProto buildProto(UUID id, String strategyName, Strategy parent, ZonedDateTime asOf) {
+    /**
+     * As the 4-arg constructor, with a role (LM-652). A {@code null} role
+     * leaves {@code role} unset, so it reads as {@code UNKNOWN_STRATEGY_ROLE}.
+     */
+    public Strategy(UUID id, String strategyName, Strategy parent, ZonedDateTime asOf, StrategyRoleProto role) {
+        this(buildProto(id, strategyName, parent, asOf, role));
+    }
+
+    private static StrategyProto buildProto(UUID id, String strategyName, Strategy parent, ZonedDateTime asOf,
+                                            StrategyRoleProto role) {
         if (id == null) {
             throw new IllegalArgumentException("Strategy.id is required");
         }
@@ -70,6 +88,9 @@ public class Strategy extends RawDataModelObject {
                 .setStrategyName(strategyName);
         if (parent != null) {
             b.setParent(parent.getProto());
+        }
+        if (role != null) {
+            b.setRole(role);
         }
         return b.build();
     }
@@ -88,6 +109,15 @@ public class Strategy extends RawDataModelObject {
 
     public String getStrategyName() {
         return proto.getStrategyName();
+    }
+
+    /**
+     * The declared role, or {@code UNKNOWN_STRATEGY_ROLE} when none was set.
+     * A number this version does not know reads as {@code UNRECOGNIZED}.
+     * Not inherited from the parent.
+     */
+    public StrategyRoleProto getRole() {
+        return proto.getRole();
     }
 
     public Strategy getParent() {
