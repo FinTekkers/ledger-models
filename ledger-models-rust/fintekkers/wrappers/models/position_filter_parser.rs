@@ -186,7 +186,9 @@ fn kind_of(field: FieldProto) -> Option<FieldKind> {
         | FieldProto::ProductType
         | FieldProto::SecurityDescription
         | FieldProto::SecurityIssuerName
-        | FieldProto::PortfolioName => Some(FieldKind::String),
+        | FieldProto::PortfolioName
+        // LM-654: the transaction's trade_name.
+        | FieldProto::TradeName => Some(FieldKind::String),
         FieldProto::Strategy
         | FieldProto::Security
         | FieldProto::CashImpactSecurity

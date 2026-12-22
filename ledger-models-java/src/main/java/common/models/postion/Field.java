@@ -91,6 +91,8 @@ public enum Field {
             "that the buyer of a security is officially registered as the owner"),
     TRANSACTION_TYPE(TransactionType.class, "The type of transaction, such as Buy, Sell, Deposit, Withdrawal, " +
             "and so on"),
+    TRADE_NAME(String.class, "The free-text name given to a transaction. An unnamed transaction has an " +
+            "empty string. Filters allow EQUALS and NOT_EQUALS only (LM-654)"),
 
     //Tax Lot only
     TAX_LOT_OPEN_DATE(LocalDate.class, "The date a tax lot is established for a given portfolio and security"),

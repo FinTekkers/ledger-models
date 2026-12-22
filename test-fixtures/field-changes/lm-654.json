@@ -1,0 +1,9 @@
+{
+  "item": "LM-654",
+  "note": "Addition only: FieldProto TRADE_NAME = 34. The value was unused, so no number is reused. STRATEGY = 11 keeps its number, name and meaning; only its comment gains the filter rule.",
+  "added": [],
+  "added_enums": [],
+  "added_values": [
+    {"enum": ".fintekkers.models.position.FieldProto", "number": 34, "name": "TRADE_NAME"}
+  ]
+}

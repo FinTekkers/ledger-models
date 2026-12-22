@@ -939,11 +939,21 @@ def lm644(key: str, old, new, head: dict) -> bool:
     return old is None and key in LM644 and new == LM644[key]
 
 
+LM654_SPEC = json.loads((REPO / "test-fixtures/field-changes/lm-654.json").read_text())
+LM654 = {f"value {v['enum']} = {v['number']}": v["name"] for v in LM654_SPEC["added_values"]}
+
+
+def lm654(key: str, old, new, head: dict) -> bool:
+    """LM-654: FieldProto TRADE_NAME = 34 added. An addition of exactly this
+    value only; STRATEGY and every existing value keep their number and name."""
+    return old is None and key in LM654 and new == LM654[key]
+
+
 ALLOWED = [lm318, lm332, lm343, lm348, lm349, lm344, lm365, lm367, lm364, lm382, lm389, lm395, lm408, lm412, lm411,
            lm433, lm465, lm477, lm484, lm491, lm498, lm508, lm509, lm514,
            lm522, lm529, lm531, lm532, lm536, lm540, lm520, lm551, lm574, lm585, lm584,
            lm588, lm591, lm587, lm590, lm571, lm592, lm597, price_used_removal,
-           position_warnings_on_position, lm621, lm633, lm644]
+           position_warnings_on_position, lm621, lm633, lm644, lm654]
 
 
 def main() -> int:

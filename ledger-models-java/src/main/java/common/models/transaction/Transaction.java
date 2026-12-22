@@ -552,6 +552,7 @@ public class Transaction extends RawDataModelObject implements ITransaction {
             case TRANSACTION_TYPE -> getTransactionType();
             case TRADE_DATE -> getTradeDate();
             case SETTLEMENT_DATE -> getSettlementDate();
+            case TRADE_NAME -> getTradeName();
             case POSITION_STATUS -> getPositionStatus();
             case PRICE -> getPrice();
             case IS_CANCELLED -> isCancelled();

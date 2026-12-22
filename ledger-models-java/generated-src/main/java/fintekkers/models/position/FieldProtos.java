@@ -24,7 +24,7 @@ public final class FieldProtos {
   static {
     java.lang.String[] descriptorData = {
       "\n&fintekkers/models/position/field.proto" +
-      "\022\032fintekkers.models.position*\277\004\n\nFieldPr" +
+      "\022\032fintekkers.models.position*\317\004\n\nFieldPr" +
       "oto\022\021\n\rUNKNOWN_FIELD\020\000\022\006\n\002ID\020\001\022\t\n\005AS_OF\020" +
       "\002\022\022\n\016EFFECTIVE_DATE\020\n\022\014\n\010STRATEGY\020\013\022\014\n\010S" +
       "ECURITY\020\014\022\030\n\024SECURITY_DESCRIPTION\020=\022\030\n\024S" +
@@ -38,8 +38,9 @@ public final class FieldProtos {
       "\n\014IS_CANCELLED\020\022\022\023\n\017POSITION_STATUS\020\023\022\016\n" +
       "\nTRADE_DATE\020\036\022\023\n\017SETTLEMENT_DATE\020\037\022\024\n\020TR" +
       "ANSACTION_TYPE\020 \022\025\n\021SETTLEMENT_STATUS\020!\022" +
-      "\025\n\021TAX_LOT_OPEN_DATE\020(\022\026\n\022TAX_LOT_CLOSE_" +
-      "DATE\020)B\017B\013FieldProtosP\001b\006proto3"
+      "\016\n\nTRADE_NAME\020\"\022\025\n\021TAX_LOT_OPEN_DATE\020(\022\026" +
+      "\n\022TAX_LOT_CLOSE_DATE\020)B\017B\013FieldProtosP\001b" +
+      "\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,

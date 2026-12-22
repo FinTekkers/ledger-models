@@ -2,18 +2,34 @@ package common.models.postion;
 
 import common.models.IFinancialModelObject;
 import common.models.portfolio.Portfolio;
+import common.models.price.Price;
 import common.models.security.BondSecurity;
 import common.models.security.Security;
+import common.models.strategy.Strategy;
+import common.models.strategy.StrategyAllocation;
+import common.models.transaction.Transaction;
+import common.models.transaction.TransactionType;
 import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.protobuf.Any;
+import com.google.protobuf.StringValue;
+import fintekkers.models.position.FieldMapEntry;
+import fintekkers.models.position.FieldProto;
+import fintekkers.models.position.PositionFilterOperator;
+import fintekkers.models.position.PositionFilterProto;
+import fintekkers.models.position.PositionStatusProto;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import protos.serializers.position.PositionFilterSerializer;
 import testutil.DummyBondObjects;
 import testutil.DummyEquityObjects;
 
 import java.io.IOException;
 import java.io.Reader;
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -23,6 +39,7 @@ import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -246,5 +263,195 @@ class PositionFilterTest {
                     PositionFilter.matches(field, new PositionFilter.PositionComparator(operator, filterValue), null),
                     field + " " + operator + " " + filterValue + " on null");
         }
+    }
+
+    // ---------- LM-654: TRADE_NAME and the STRATEGY filter by UUID or name ----------
+
+    private static final ZonedDateTime LM654_AS_OF = ZonedDateTime.parse("2026-01-15T10:00:00-05:00[America/New_York]");
+    private static final Strategy STRATEGY_A = new Strategy(
+            UUID.fromString("65400000-0000-4000-8000-00000000000a"), "Alpha", null, LM654_AS_OF);
+    private static final Strategy STRATEGY_B = new Strategy(
+            UUID.fromString("65400000-0000-4000-8000-00000000000b"), "Beta", null, LM654_AS_OF);
+    private static final Strategy STRATEGY_C = new Strategy(
+            UUID.fromString("65400000-0000-4000-8000-00000000000c"), "Gamma", null, LM654_AS_OF);
+
+    private static StrategyAllocation allocationOf(Strategy... strategies) {
+        StrategyAllocation allocation = new StrategyAllocation(UUID.randomUUID(), LM654_AS_OF);
+        BigDecimal weight = BigDecimal.ONE.divide(BigDecimal.valueOf(strategies.length), 10, java.math.RoundingMode.HALF_UP);
+        for (Strategy strategy : strategies) {
+            allocation.addAllocation(strategy, weight);
+        }
+        return allocation;
+    }
+
+    @SuppressWarnings("deprecation")
+    private static Transaction transaction(String tradeName, StrategyAllocation allocation) {
+        Security security = DummyEquityObjects.getDummySecurity();
+        Price price = new Price(UUID.randomUUID(), BigDecimal.TEN, security, LM654_AS_OF);
+        return new Transaction(UUID.randomUUID(), DummyEquityObjects.getDummyPortfolio(), price,
+                LocalDate.of(2026, 1, 15), LocalDate.of(2026, 1, 16), BigDecimal.ONE, security,
+                TransactionType.BUY, allocation, LM654_AS_OF, null, tradeName, PositionStatusProto.EXECUTED);
+    }
+
+    /** T1 = {A}, T2 = {A, B}, T3 = {C}. */
+    private static List<Transaction> strategyRows() {
+        return Arrays.asList(
+                transaction("T1", allocationOf(STRATEGY_A)),
+                transaction("T2", allocationOf(STRATEGY_A, STRATEGY_B)),
+                transaction("T3", allocationOf(STRATEGY_C)));
+    }
+
+    private static List<String> tradeNames(List<Transaction> rows) {
+        List<String> names = new ArrayList<>();
+        for (Transaction row : rows) {
+            names.add(row.getTradeName());
+        }
+        return names;
+    }
+
+    private static List<String> filterNames(List<Transaction> rows, Field field, PositionFilter.Operator operator, Object value) {
+        return tradeNames(PositionFilter.filter(rows, PositionFilter.from(field, operator, value)));
+    }
+
+    @Test
+    public void tradeNameFieldProtoExists() {
+        assertEquals(34, FieldProto.TRADE_NAME.getNumber());
+        assertEquals(11, FieldProto.STRATEGY.getNumber());
+        assertEquals(Field.TRADE_NAME, Field.valueOf(FieldProto.TRADE_NAME.name()));
+        assertEquals(String.class, Field.TRADE_NAME.getType());
+    }
+
+    @Test
+    public void strategyFilterByUuidMatchesAllocation() {
+        List<Transaction> rows = strategyRows();
+        assertEquals(Arrays.asList("T1", "T2"),
+                filterNames(rows, Field.STRATEGY, PositionFilter.Operator.EQUALS, STRATEGY_A.getID()));
+        assertEquals(Arrays.asList("T2"),
+                filterNames(rows, Field.STRATEGY, PositionFilter.Operator.EQUALS, STRATEGY_B.getID()));
+    }
+
+    @Test
+    public void strategyFilterByNameMatchesSameRows() {
+        List<Transaction> rows = strategyRows();
+        List<String> byUuid = filterNames(rows, Field.STRATEGY, PositionFilter.Operator.EQUALS, STRATEGY_A.getID());
+        List<String> byName = filterNames(rows, Field.STRATEGY, PositionFilter.Operator.EQUALS, "Alpha");
+        assertEquals(Arrays.asList("T1", "T2"), byName);
+        assertEquals(byUuid, byName);
+    }
+
+    @Test
+    public void strategyNameFilterMatchesAllStrategiesWithSharedName() {
+        Strategy otherAlpha = new Strategy(UUID.fromString("65400000-0000-4000-8000-0000000000aa"), "Alpha", null, LM654_AS_OF);
+        List<Transaction> rows = Arrays.asList(
+                transaction("first alpha", allocationOf(STRATEGY_A)),
+                transaction("second alpha", allocationOf(otherAlpha)),
+                transaction("gamma", allocationOf(STRATEGY_C)));
+
+        assertEquals(Arrays.asList("first alpha", "second alpha"),
+                filterNames(rows, Field.STRATEGY, PositionFilter.Operator.EQUALS, "Alpha"));
+        // Each UUID still picks out exactly its own strategy.
+        assertEquals(Arrays.asList("second alpha"),
+                filterNames(rows, Field.STRATEGY, PositionFilter.Operator.EQUALS, otherAlpha.getID()));
+    }
+
+    @Test
+    public void strategyNotEqualsAndNullAllocation() {
+        List<Transaction> rows = strategyRows();
+        // T2 holds A and B: one matching strategy is enough to drop it.
+        assertEquals(Arrays.asList("T3"),
+                filterNames(rows, Field.STRATEGY, PositionFilter.Operator.NOT_EQUALS, STRATEGY_A.getID()));
+        assertEquals(Arrays.asList("T3"),
+                filterNames(rows, Field.STRATEGY, PositionFilter.Operator.NOT_EQUALS, "Alpha"));
+
+        Transaction source = transaction("no allocation", allocationOf(STRATEGY_C));
+        Transaction noAllocation = new Transaction(source.getRawProto().toBuilder()
+                .clearChildTransactions().clearStrategyAllocation().build());
+        assertNull(noAllocation.getStrategyAllocation());
+        List<Transaction> nullRows = Arrays.asList(noAllocation);
+        assertTrue(filterNames(nullRows, Field.STRATEGY, PositionFilter.Operator.EQUALS, "Alpha").isEmpty());
+        assertTrue(filterNames(nullRows, Field.STRATEGY, PositionFilter.Operator.NOT_EQUALS, "Alpha").isEmpty());
+    }
+
+    @Test
+    public void tradeNameEqualsAndNotEquals() {
+        List<Transaction> rows = Arrays.asList(
+                transaction("Alpha trade", allocationOf(STRATEGY_A)),
+                transaction("Alpha trade 2", allocationOf(STRATEGY_A)),
+                transaction("alpha trade", allocationOf(STRATEGY_A)),
+                transaction("", allocationOf(STRATEGY_A)));
+
+        assertEquals(Arrays.asList("Alpha trade"),
+                filterNames(rows, Field.TRADE_NAME, PositionFilter.Operator.EQUALS, "Alpha trade"));
+        assertEquals(Arrays.asList("Alpha trade 2", "alpha trade", ""),
+                filterNames(rows, Field.TRADE_NAME, PositionFilter.Operator.NOT_EQUALS, "Alpha trade"));
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = PositionFilter.Operator.class,
+            names = {"LESS_THAN", "LESS_THAN_OR_EQUALS", "MORE_THAN", "MORE_THAN_OR_EQUALS"})
+    public void strategyAndTradeNameRejectOtherOperators(PositionFilter.Operator operator) {
+        assertThrows(IllegalArgumentException.class,
+                () -> new PositionFilter().addFilter(Field.STRATEGY, operator, "Alpha"));
+        assertThrows(IllegalArgumentException.class,
+                () -> new PositionFilter().addFilter(Field.STRATEGY, operator, STRATEGY_A.getID()));
+        assertThrows(IllegalArgumentException.class,
+                () -> new PositionFilter().addFilter(Field.TRADE_NAME, operator, "Alpha trade"));
+
+        // Control: other fields still take range operators.
+        PositionFilter control = new PositionFilter();
+        assertDoesNotThrow(() -> control.addFilter(Field.TRADE_DATE, operator, LocalDate.of(2026, 12, 22)));
+        assertEquals(operator, control.getFilters().get(Field.TRADE_DATE).getOperator());
+    }
+
+    @Test
+    public void strategyAllocationFilterValueUnchanged() {
+        StrategyAllocation allocation = allocationOf(STRATEGY_A);
+        Transaction row = transaction("T1", allocation);
+
+        // getField keeps STRATEGY's role (grouping, STRATEGY_VIEW) and exposes TRADE_NAME.
+        assertTrue(row.getField(Field.STRATEGY) instanceof StrategyAllocation);
+        assertEquals("T1", row.getField(Field.TRADE_NAME));
+
+        // A StrategyAllocation filter value is still accepted and stored as given;
+        // only String and UUID values take the LM-654 rule.
+        PositionFilter filter = new PositionFilter();
+        filter.addFilter(Field.STRATEGY, PositionFilter.Operator.EQUALS, allocation);
+        assertSame(allocation, filter.getFilters().get(Field.STRATEGY).getValue());
+        assertThrows(RuntimeException.class, () -> new PositionFilter().addFilter(Field.STRATEGY, 42));
+    }
+
+    private static PositionFilter roundTrip(PositionFilter filter) {
+        PositionFilterSerializer serializer = PositionFilterSerializer.getInstance();
+        return serializer.deserialize(serializer.serialize(filter));
+    }
+
+    @Test
+    public void strategyFilterSerializerRoundTrip() {
+        List<Transaction> rows = strategyRows();
+        Object[] values = {"Alpha", STRATEGY_A.getID(), STRATEGY_A.getID().toString()};
+        for (Object value : values) {
+            PositionFilter wire = roundTrip(PositionFilter.from(Field.STRATEGY, PositionFilter.Operator.EQUALS, value));
+            assertEquals(value, wire.getFilters().get(Field.STRATEGY).getValue());
+            assertEquals(Arrays.asList("T1", "T2"), tradeNames(PositionFilter.filter(rows, wire)), String.valueOf(value));
+
+            PositionFilter notEquals = roundTrip(PositionFilter.from(Field.STRATEGY, PositionFilter.Operator.NOT_EQUALS, value));
+            assertEquals(Arrays.asList("T3"), tradeNames(PositionFilter.filter(rows, notEquals)), String.valueOf(value));
+        }
+
+        PositionFilter tradeName = roundTrip(PositionFilter.from(Field.TRADE_NAME, PositionFilter.Operator.EQUALS, "T2"));
+        assertEquals(Arrays.asList("T2"), tradeNames(PositionFilter.filter(rows, tradeName)));
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = FieldProto.class, names = {"STRATEGY", "TRADE_NAME"})
+    public void wireFilterWithRangeOperatorThrows(FieldProto field) {
+        PositionFilterProto proto = PositionFilterProto.newBuilder()
+                .addFilters(FieldMapEntry.newBuilder()
+                        .setField(field)
+                        .setOperator(PositionFilterOperator.LESS_THAN)
+                        .setFieldValuePacked(Any.pack(StringValue.of("Alpha"))))
+                .build();
+        assertThrows(IllegalArgumentException.class,
+                () -> PositionFilterSerializer.getInstance().deserialize(proto));
     }
 }
