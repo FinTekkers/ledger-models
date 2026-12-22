@@ -177,14 +177,15 @@ public final class SecurityProtos {
       "roto\022D\n\nindex_type\030\001 \001(\01620.fintekkers.mo" +
       "dels.security.index.IndexTypeProto\022?\n\014co" +
       "nstituents\030\002 \003(\0132).fintekkers.models.sec" +
-      "urity.SecurityProto\"\024\n\022EquityDetailsProt" +
-      "o\"#\n\020CashDetailsProto\022\017\n\007cash_id\030\001 \001(\t\"\255" +
-      "\001\n\022FxSpotDetailsProto\022@\n\rbase_currency\030\001" +
-      " \001(\0132).fintekkers.models.security.Securi" +
-      "tyProto\022A\n\016quote_currency\030\002 \001(\0132).fintek" +
-      "kers.models.security.SecurityProto\022\022\n\nco" +
-      "nvention\030\003 \001(\tB\022B\016SecurityProtosP\001b\006prot" +
-      "o3"
+      "urity.SecurityProto\"V\n\022EquityDetailsProt" +
+      "o\022@\n\020first_trade_date\030\001 \001(\0132&.fintekkers" +
+      ".models.util.LocalDateProto\"#\n\020CashDetai" +
+      "lsProto\022\017\n\007cash_id\030\001 \001(\t\"\255\001\n\022FxSpotDetai" +
+      "lsProto\022@\n\rbase_currency\030\001 \001(\0132).fintekk" +
+      "ers.models.security.SecurityProto\022A\n\016quo" +
+      "te_currency\030\002 \001(\0132).fintekkers.models.se" +
+      "curity.SecurityProto\022\022\n\nconvention\030\003 \001(\t" +
+      "B\022B\016SecurityProtosP\001b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -249,7 +250,7 @@ public final class SecurityProtos {
     internal_static_fintekkers_models_security_EquityDetailsProto_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_fintekkers_models_security_EquityDetailsProto_descriptor,
-        new java.lang.String[] { });
+        new java.lang.String[] { "FirstTradeDate", });
     internal_static_fintekkers_models_security_CashDetailsProto_descriptor =
       getDescriptor().getMessageTypes().get(7);
     internal_static_fintekkers_models_security_CashDetailsProto_fieldAccessorTable = new

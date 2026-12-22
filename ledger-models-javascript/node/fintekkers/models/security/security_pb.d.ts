@@ -401,6 +401,11 @@ export namespace IndexDetailsProto {
 
 export class EquityDetailsProto extends jspb.Message { 
 
+    hasFirstTradeDate(): boolean;
+    clearFirstTradeDate(): void;
+    getFirstTradeDate(): fintekkers_models_util_local_date_pb.LocalDateProto | undefined;
+    setFirstTradeDate(value?: fintekkers_models_util_local_date_pb.LocalDateProto): EquityDetailsProto;
+
     serializeBinary(): Uint8Array;
     toObject(includeInstance?: boolean): EquityDetailsProto.AsObject;
     static toObject(includeInstance: boolean, msg: EquityDetailsProto): EquityDetailsProto.AsObject;
@@ -413,6 +418,7 @@ export class EquityDetailsProto extends jspb.Message {
 
 export namespace EquityDetailsProto {
     export type AsObject = {
+        firstTradeDate?: fintekkers_models_util_local_date_pb.LocalDateProto.AsObject,
     }
 }
 

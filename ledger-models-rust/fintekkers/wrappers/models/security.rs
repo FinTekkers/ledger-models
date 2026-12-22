@@ -1,6 +1,7 @@
 use crate::fintekkers::models::security::{
     DayCountConventionProto, IdentifierProto, IdentifierTypeProto, SecurityProto, ProductTypeProto,
 };
+use crate::fintekkers::models::security::security_proto::NonBondDetails;
 use crate::fintekkers::wrappers::models::call_schedule::CallScheduleEntry;
 use crate::fintekkers::wrappers::models::day_count::resolve_day_count;
 use crate::fintekkers::wrappers::models::product_class::{product_class_for, ProductClassError};
@@ -343,10 +344,17 @@ impl SecurityWrapper {
     /// `bond_details.issue_date`, the Rust equivalent of Java's
     /// `Security.getField(ISSUE_DATE)`. Any security type may carry it.
     /// `None` when unset or invalid: never a placeholder such as 1900-01-01
-    /// (LM-441). Panics only as `ensure_hydrated` does, on an unresolved link.
+    /// (LM-441). An equity (`equity_details` set) returns
+    /// `equity_details.first_trade_date`, the IPO or first trade date, `None`
+    /// when unset, and never reads `bond_details.issue_date` (LM-633).
+    /// Panics only as `ensure_hydrated` does, on an unresolved link.
     pub fn issue_date(&self) -> Option<NaiveDate> {
         self.ensure_hydrated();
-        bond_dates(self.active()).0.and_then(|p| local_date_proto_to_naive(p).ok())
+        let proto = self.active();
+        if let Some(NonBondDetails::EquityDetails(equity)) = &proto.non_bond_details {
+            return equity.first_trade_date.clone().and_then(|p| local_date_proto_to_naive(p).ok());
+        }
+        bond_dates(proto).0.and_then(|p| local_date_proto_to_naive(p).ok())
     }
 
     /// `bond_details.maturity_date`, the Rust equivalent of Java's
@@ -1173,7 +1181,7 @@ mod test {
     fn test_non_bond_details_equity_round_trip() {
         let proto = SecurityProto {
             product_type: ProductTypeProto::CommonStock as i32,
-            non_bond_details: Some(NonBondDetails::EquityDetails(EquityDetailsProto {})),
+            non_bond_details: Some(NonBondDetails::EquityDetails(EquityDetailsProto::default())),
             ..Default::default()
         };
 

@@ -1,0 +1,9 @@
+{
+  "item": "LM-633",
+  "note": "Equity issue date. Every case is a COMMON_STOCK with equity_details set; first_trade_date and bond_issue_date are YYYY-MM-DD or null (unset). expected_issue_date is what getIssueDate() / get_issue_date() / issue_date() returns: the date, or null / undefined / None. Never 1970-01-01. Java, JS, Python and Rust read this file.",
+  "cases": [
+    {"name": "aapl_ipo", "ticker": "AAPL", "first_trade_date": "1980-12-12", "bond_issue_date": null, "expected_issue_date": "1980-12-12"},
+    {"name": "equity_unset", "ticker": "XYZ", "first_trade_date": null, "bond_issue_date": null, "expected_issue_date": null},
+    {"name": "equity_ignores_bond_issue_date", "ticker": "XYZ", "first_trade_date": null, "bond_issue_date": "2000-01-03", "expected_issue_date": null}
+  ]
+}

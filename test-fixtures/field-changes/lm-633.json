@@ -1,0 +1,7 @@
+{
+  "item": "LM-633",
+  "note": "One addition only: EquityDetailsProto first_trade_date = 1 (LocalDateProto), the IPO or first trade date. EquityDetailsProto had no fields, so no number is reused. BondDetailsProto.issue_date changes its comment only.",
+  "added": [
+    {"message": ".fintekkers.models.security.EquityDetailsProto", "number": 1, "name": "first_trade_date", "type": ".fintekkers.models.util.LocalDateProto"}
+  ]
+}

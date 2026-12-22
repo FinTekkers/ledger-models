@@ -154,16 +154,19 @@ declare class Security {
     getIdentifierByType(type: IdentifierTypeProto): Identifier | undefined;
     /**
      * Returns the issue date if set, else null. Per-type semantic:
-     *   - Bond / TIPS / FRN: auction date.
-     *   - Equity: IPO listing date (when present in source data).
+     *   - Bond / TIPS / FRN: auction date (bond_details.issue_date).
+     *   - Equity (equity_details set): equity_details.first_trade_date, the IPO
+     *     or first trade date; null when unset. Never reads
+     *     bond_details.issue_date (LM-633).
      *   - CPI series: first observation date.
      *   - Cash / FX: typically null.
      *
-     * Returns null on equities/cash/etc. that don't have an issue date set,
-     * rather than throwing — issue date is optional on the base Security.
-     * For bond-specific code paths, prefer narrowing first via isBond() and
-     * calling BondSecurity.getIssueDate() (which is non-nullable on a
-     * properly-formed bond).
+     * Returns null, rather than throwing, when the date is unset: an equity
+     * with no first_trade_date, or cash/etc. with no bond_details.issue_date.
+     * Never a placeholder such as 1970-01-01. Issue date is optional on the
+     * base Security. For bond-specific code paths, prefer narrowing first via
+     * isBond() and calling BondSecurity.getIssueDate() (which is non-nullable
+     * on a properly-formed bond).
      */
     getIssueDate(): Date | null;
     /**

@@ -48,6 +48,65 @@ private static final long serialVersionUID = 0L;
             fintekkers.models.security.EquityDetailsProto.class, fintekkers.models.security.EquityDetailsProto.Builder.class);
   }
 
+  public static final int FIRST_TRADE_DATE_FIELD_NUMBER = 1;
+  private fintekkers.models.util.LocalDate.LocalDateProto firstTradeDate_;
+  /**
+   * <pre>
+   * first_trade_date: the IPO date. If the stock never had an IPO (direct
+   * listing, spin-off), it is the first date it traded on an exchange.
+   * Example: AAPL 1980-12-12. Unset means unknown: there is no placeholder
+   * date (no 1970-01-01). A security is an equity when equity_details is set
+   * (not merely product_type COMMON_STOCK); its issue-date readers (Java
+   * getIssueDate / getField(ISSUE_DATE), JS getIssueDate, Python
+   * get_issue_date, Rust issue_date) return this field and never
+   * bond_details.issue_date (LM-633).
+   * </pre>
+   *
+   * <code>.fintekkers.models.util.LocalDateProto first_trade_date = 1;</code>
+   * @return Whether the firstTradeDate field is set.
+   */
+  @java.lang.Override
+  public boolean hasFirstTradeDate() {
+    return firstTradeDate_ != null;
+  }
+  /**
+   * <pre>
+   * first_trade_date: the IPO date. If the stock never had an IPO (direct
+   * listing, spin-off), it is the first date it traded on an exchange.
+   * Example: AAPL 1980-12-12. Unset means unknown: there is no placeholder
+   * date (no 1970-01-01). A security is an equity when equity_details is set
+   * (not merely product_type COMMON_STOCK); its issue-date readers (Java
+   * getIssueDate / getField(ISSUE_DATE), JS getIssueDate, Python
+   * get_issue_date, Rust issue_date) return this field and never
+   * bond_details.issue_date (LM-633).
+   * </pre>
+   *
+   * <code>.fintekkers.models.util.LocalDateProto first_trade_date = 1;</code>
+   * @return The firstTradeDate.
+   */
+  @java.lang.Override
+  public fintekkers.models.util.LocalDate.LocalDateProto getFirstTradeDate() {
+    return firstTradeDate_ == null ? fintekkers.models.util.LocalDate.LocalDateProto.getDefaultInstance() : firstTradeDate_;
+  }
+  /**
+   * <pre>
+   * first_trade_date: the IPO date. If the stock never had an IPO (direct
+   * listing, spin-off), it is the first date it traded on an exchange.
+   * Example: AAPL 1980-12-12. Unset means unknown: there is no placeholder
+   * date (no 1970-01-01). A security is an equity when equity_details is set
+   * (not merely product_type COMMON_STOCK); its issue-date readers (Java
+   * getIssueDate / getField(ISSUE_DATE), JS getIssueDate, Python
+   * get_issue_date, Rust issue_date) return this field and never
+   * bond_details.issue_date (LM-633).
+   * </pre>
+   *
+   * <code>.fintekkers.models.util.LocalDateProto first_trade_date = 1;</code>
+   */
+  @java.lang.Override
+  public fintekkers.models.util.LocalDate.LocalDateProtoOrBuilder getFirstTradeDateOrBuilder() {
+    return firstTradeDate_ == null ? fintekkers.models.util.LocalDate.LocalDateProto.getDefaultInstance() : firstTradeDate_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -62,6 +121,9 @@ private static final long serialVersionUID = 0L;
   @java.lang.Override
   public void writeTo(com.google.protobuf.CodedOutputStream output)
                       throws java.io.IOException {
+    if (firstTradeDate_ != null) {
+      output.writeMessage(1, getFirstTradeDate());
+    }
     getUnknownFields().writeTo(output);
   }
 
@@ -71,6 +133,10 @@ private static final long serialVersionUID = 0L;
     if (size != -1) return size;
 
     size = 0;
+    if (firstTradeDate_ != null) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeMessageSize(1, getFirstTradeDate());
+    }
     size += getUnknownFields().getSerializedSize();
     memoizedSize = size;
     return size;
@@ -86,6 +152,11 @@ private static final long serialVersionUID = 0L;
     }
     fintekkers.models.security.EquityDetailsProto other = (fintekkers.models.security.EquityDetailsProto) obj;
 
+    if (hasFirstTradeDate() != other.hasFirstTradeDate()) return false;
+    if (hasFirstTradeDate()) {
+      if (!getFirstTradeDate()
+          .equals(other.getFirstTradeDate())) return false;
+    }
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -97,6 +168,10 @@ private static final long serialVersionUID = 0L;
     }
     int hash = 41;
     hash = (19 * hash) + getDescriptor().hashCode();
+    if (hasFirstTradeDate()) {
+      hash = (37 * hash) + FIRST_TRADE_DATE_FIELD_NUMBER;
+      hash = (53 * hash) + getFirstTradeDate().hashCode();
+    }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -230,6 +305,12 @@ private static final long serialVersionUID = 0L;
     @java.lang.Override
     public Builder clear() {
       super.clear();
+      bitField0_ = 0;
+      firstTradeDate_ = null;
+      if (firstTradeDateBuilder_ != null) {
+        firstTradeDateBuilder_.dispose();
+        firstTradeDateBuilder_ = null;
+      }
       return this;
     }
 
@@ -256,8 +337,18 @@ private static final long serialVersionUID = 0L;
     @java.lang.Override
     public fintekkers.models.security.EquityDetailsProto buildPartial() {
       fintekkers.models.security.EquityDetailsProto result = new fintekkers.models.security.EquityDetailsProto(this);
+      if (bitField0_ != 0) { buildPartial0(result); }
       onBuilt();
       return result;
+    }
+
+    private void buildPartial0(fintekkers.models.security.EquityDetailsProto result) {
+      int from_bitField0_ = bitField0_;
+      if (((from_bitField0_ & 0x00000001) != 0)) {
+        result.firstTradeDate_ = firstTradeDateBuilder_ == null
+            ? firstTradeDate_
+            : firstTradeDateBuilder_.build();
+      }
     }
 
     @java.lang.Override
@@ -304,6 +395,9 @@ private static final long serialVersionUID = 0L;
 
     public Builder mergeFrom(fintekkers.models.security.EquityDetailsProto other) {
       if (other == fintekkers.models.security.EquityDetailsProto.getDefaultInstance()) return this;
+      if (other.hasFirstTradeDate()) {
+        mergeFirstTradeDate(other.getFirstTradeDate());
+      }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
       return this;
@@ -330,6 +424,13 @@ private static final long serialVersionUID = 0L;
             case 0:
               done = true;
               break;
+            case 10: {
+              input.readMessage(
+                  getFirstTradeDateFieldBuilder().getBuilder(),
+                  extensionRegistry);
+              bitField0_ |= 0x00000001;
+              break;
+            } // case 10
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -344,6 +445,225 @@ private static final long serialVersionUID = 0L;
         onChanged();
       } // finally
       return this;
+    }
+    private int bitField0_;
+
+    private fintekkers.models.util.LocalDate.LocalDateProto firstTradeDate_;
+    private com.google.protobuf.SingleFieldBuilderV3<
+        fintekkers.models.util.LocalDate.LocalDateProto, fintekkers.models.util.LocalDate.LocalDateProto.Builder, fintekkers.models.util.LocalDate.LocalDateProtoOrBuilder> firstTradeDateBuilder_;
+    /**
+     * <pre>
+     * first_trade_date: the IPO date. If the stock never had an IPO (direct
+     * listing, spin-off), it is the first date it traded on an exchange.
+     * Example: AAPL 1980-12-12. Unset means unknown: there is no placeholder
+     * date (no 1970-01-01). A security is an equity when equity_details is set
+     * (not merely product_type COMMON_STOCK); its issue-date readers (Java
+     * getIssueDate / getField(ISSUE_DATE), JS getIssueDate, Python
+     * get_issue_date, Rust issue_date) return this field and never
+     * bond_details.issue_date (LM-633).
+     * </pre>
+     *
+     * <code>.fintekkers.models.util.LocalDateProto first_trade_date = 1;</code>
+     * @return Whether the firstTradeDate field is set.
+     */
+    public boolean hasFirstTradeDate() {
+      return ((bitField0_ & 0x00000001) != 0);
+    }
+    /**
+     * <pre>
+     * first_trade_date: the IPO date. If the stock never had an IPO (direct
+     * listing, spin-off), it is the first date it traded on an exchange.
+     * Example: AAPL 1980-12-12. Unset means unknown: there is no placeholder
+     * date (no 1970-01-01). A security is an equity when equity_details is set
+     * (not merely product_type COMMON_STOCK); its issue-date readers (Java
+     * getIssueDate / getField(ISSUE_DATE), JS getIssueDate, Python
+     * get_issue_date, Rust issue_date) return this field and never
+     * bond_details.issue_date (LM-633).
+     * </pre>
+     *
+     * <code>.fintekkers.models.util.LocalDateProto first_trade_date = 1;</code>
+     * @return The firstTradeDate.
+     */
+    public fintekkers.models.util.LocalDate.LocalDateProto getFirstTradeDate() {
+      if (firstTradeDateBuilder_ == null) {
+        return firstTradeDate_ == null ? fintekkers.models.util.LocalDate.LocalDateProto.getDefaultInstance() : firstTradeDate_;
+      } else {
+        return firstTradeDateBuilder_.getMessage();
+      }
+    }
+    /**
+     * <pre>
+     * first_trade_date: the IPO date. If the stock never had an IPO (direct
+     * listing, spin-off), it is the first date it traded on an exchange.
+     * Example: AAPL 1980-12-12. Unset means unknown: there is no placeholder
+     * date (no 1970-01-01). A security is an equity when equity_details is set
+     * (not merely product_type COMMON_STOCK); its issue-date readers (Java
+     * getIssueDate / getField(ISSUE_DATE), JS getIssueDate, Python
+     * get_issue_date, Rust issue_date) return this field and never
+     * bond_details.issue_date (LM-633).
+     * </pre>
+     *
+     * <code>.fintekkers.models.util.LocalDateProto first_trade_date = 1;</code>
+     */
+    public Builder setFirstTradeDate(fintekkers.models.util.LocalDate.LocalDateProto value) {
+      if (firstTradeDateBuilder_ == null) {
+        if (value == null) {
+          throw new NullPointerException();
+        }
+        firstTradeDate_ = value;
+      } else {
+        firstTradeDateBuilder_.setMessage(value);
+      }
+      bitField0_ |= 0x00000001;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * first_trade_date: the IPO date. If the stock never had an IPO (direct
+     * listing, spin-off), it is the first date it traded on an exchange.
+     * Example: AAPL 1980-12-12. Unset means unknown: there is no placeholder
+     * date (no 1970-01-01). A security is an equity when equity_details is set
+     * (not merely product_type COMMON_STOCK); its issue-date readers (Java
+     * getIssueDate / getField(ISSUE_DATE), JS getIssueDate, Python
+     * get_issue_date, Rust issue_date) return this field and never
+     * bond_details.issue_date (LM-633).
+     * </pre>
+     *
+     * <code>.fintekkers.models.util.LocalDateProto first_trade_date = 1;</code>
+     */
+    public Builder setFirstTradeDate(
+        fintekkers.models.util.LocalDate.LocalDateProto.Builder builderForValue) {
+      if (firstTradeDateBuilder_ == null) {
+        firstTradeDate_ = builderForValue.build();
+      } else {
+        firstTradeDateBuilder_.setMessage(builderForValue.build());
+      }
+      bitField0_ |= 0x00000001;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * first_trade_date: the IPO date. If the stock never had an IPO (direct
+     * listing, spin-off), it is the first date it traded on an exchange.
+     * Example: AAPL 1980-12-12. Unset means unknown: there is no placeholder
+     * date (no 1970-01-01). A security is an equity when equity_details is set
+     * (not merely product_type COMMON_STOCK); its issue-date readers (Java
+     * getIssueDate / getField(ISSUE_DATE), JS getIssueDate, Python
+     * get_issue_date, Rust issue_date) return this field and never
+     * bond_details.issue_date (LM-633).
+     * </pre>
+     *
+     * <code>.fintekkers.models.util.LocalDateProto first_trade_date = 1;</code>
+     */
+    public Builder mergeFirstTradeDate(fintekkers.models.util.LocalDate.LocalDateProto value) {
+      if (firstTradeDateBuilder_ == null) {
+        if (((bitField0_ & 0x00000001) != 0) &&
+          firstTradeDate_ != null &&
+          firstTradeDate_ != fintekkers.models.util.LocalDate.LocalDateProto.getDefaultInstance()) {
+          getFirstTradeDateBuilder().mergeFrom(value);
+        } else {
+          firstTradeDate_ = value;
+        }
+      } else {
+        firstTradeDateBuilder_.mergeFrom(value);
+      }
+      bitField0_ |= 0x00000001;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * first_trade_date: the IPO date. If the stock never had an IPO (direct
+     * listing, spin-off), it is the first date it traded on an exchange.
+     * Example: AAPL 1980-12-12. Unset means unknown: there is no placeholder
+     * date (no 1970-01-01). A security is an equity when equity_details is set
+     * (not merely product_type COMMON_STOCK); its issue-date readers (Java
+     * getIssueDate / getField(ISSUE_DATE), JS getIssueDate, Python
+     * get_issue_date, Rust issue_date) return this field and never
+     * bond_details.issue_date (LM-633).
+     * </pre>
+     *
+     * <code>.fintekkers.models.util.LocalDateProto first_trade_date = 1;</code>
+     */
+    public Builder clearFirstTradeDate() {
+      bitField0_ = (bitField0_ & ~0x00000001);
+      firstTradeDate_ = null;
+      if (firstTradeDateBuilder_ != null) {
+        firstTradeDateBuilder_.dispose();
+        firstTradeDateBuilder_ = null;
+      }
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * first_trade_date: the IPO date. If the stock never had an IPO (direct
+     * listing, spin-off), it is the first date it traded on an exchange.
+     * Example: AAPL 1980-12-12. Unset means unknown: there is no placeholder
+     * date (no 1970-01-01). A security is an equity when equity_details is set
+     * (not merely product_type COMMON_STOCK); its issue-date readers (Java
+     * getIssueDate / getField(ISSUE_DATE), JS getIssueDate, Python
+     * get_issue_date, Rust issue_date) return this field and never
+     * bond_details.issue_date (LM-633).
+     * </pre>
+     *
+     * <code>.fintekkers.models.util.LocalDateProto first_trade_date = 1;</code>
+     */
+    public fintekkers.models.util.LocalDate.LocalDateProto.Builder getFirstTradeDateBuilder() {
+      bitField0_ |= 0x00000001;
+      onChanged();
+      return getFirstTradeDateFieldBuilder().getBuilder();
+    }
+    /**
+     * <pre>
+     * first_trade_date: the IPO date. If the stock never had an IPO (direct
+     * listing, spin-off), it is the first date it traded on an exchange.
+     * Example: AAPL 1980-12-12. Unset means unknown: there is no placeholder
+     * date (no 1970-01-01). A security is an equity when equity_details is set
+     * (not merely product_type COMMON_STOCK); its issue-date readers (Java
+     * getIssueDate / getField(ISSUE_DATE), JS getIssueDate, Python
+     * get_issue_date, Rust issue_date) return this field and never
+     * bond_details.issue_date (LM-633).
+     * </pre>
+     *
+     * <code>.fintekkers.models.util.LocalDateProto first_trade_date = 1;</code>
+     */
+    public fintekkers.models.util.LocalDate.LocalDateProtoOrBuilder getFirstTradeDateOrBuilder() {
+      if (firstTradeDateBuilder_ != null) {
+        return firstTradeDateBuilder_.getMessageOrBuilder();
+      } else {
+        return firstTradeDate_ == null ?
+            fintekkers.models.util.LocalDate.LocalDateProto.getDefaultInstance() : firstTradeDate_;
+      }
+    }
+    /**
+     * <pre>
+     * first_trade_date: the IPO date. If the stock never had an IPO (direct
+     * listing, spin-off), it is the first date it traded on an exchange.
+     * Example: AAPL 1980-12-12. Unset means unknown: there is no placeholder
+     * date (no 1970-01-01). A security is an equity when equity_details is set
+     * (not merely product_type COMMON_STOCK); its issue-date readers (Java
+     * getIssueDate / getField(ISSUE_DATE), JS getIssueDate, Python
+     * get_issue_date, Rust issue_date) return this field and never
+     * bond_details.issue_date (LM-633).
+     * </pre>
+     *
+     * <code>.fintekkers.models.util.LocalDateProto first_trade_date = 1;</code>
+     */
+    private com.google.protobuf.SingleFieldBuilderV3<
+        fintekkers.models.util.LocalDate.LocalDateProto, fintekkers.models.util.LocalDate.LocalDateProto.Builder, fintekkers.models.util.LocalDate.LocalDateProtoOrBuilder> 
+        getFirstTradeDateFieldBuilder() {
+      if (firstTradeDateBuilder_ == null) {
+        firstTradeDateBuilder_ = new com.google.protobuf.SingleFieldBuilderV3<
+            fintekkers.models.util.LocalDate.LocalDateProto, fintekkers.models.util.LocalDate.LocalDateProto.Builder, fintekkers.models.util.LocalDate.LocalDateProtoOrBuilder>(
+                getFirstTradeDate(),
+                getParentForChildren(),
+                isClean());
+        firstTradeDate_ = null;
+      }
+      return firstTradeDateBuilder_;
     }
     @java.lang.Override
     public final Builder setUnknownFields(

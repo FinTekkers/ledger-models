@@ -642,6 +642,8 @@ pub struct BondDetailsProto {
     /// date (no 1900-01-01 or 2999-12-31). Readers report an unset date as
     /// absent (LM-441). maturity_date anchors the coupon schedule (see the
     /// coupon schedule rule above BondDetailsProto).
+    /// For an equity (equity_details set), issue-date readers use
+    /// equity_details.first_trade_date instead and never read this field (LM-633).
     #[prost(message, optional, tag = "6")]
     pub issue_date: ::core::option::Option<super::util::LocalDateProto>,
     #[prost(message, optional, tag = "7")]
@@ -780,12 +782,20 @@ pub struct IndexDetailsProto {
 }
 /// Equity security details. Minimal for now — placeholder for future fields
 /// (e.g. shares_outstanding, dividend_yield, sector).
-///
-/// No equity-specific fields exist yet. This message serves as a type marker
-/// in the oneof and a home for future equity-specific fields.
 #[allow(clippy::derive_partial_eq_without_eq)]
 #[derive(Clone, PartialEq, ::prost::Message)]
-pub struct EquityDetailsProto {}
+pub struct EquityDetailsProto {
+    /// first_trade_date: the IPO date. If the stock never had an IPO (direct
+    /// listing, spin-off), it is the first date it traded on an exchange.
+    /// Example: AAPL 1980-12-12. Unset means unknown: there is no placeholder
+    /// date (no 1970-01-01). A security is an equity when equity_details is set
+    /// (not merely product_type COMMON_STOCK); its issue-date readers (Java
+    /// getIssueDate / getField(ISSUE_DATE), JS getIssueDate, Python
+    /// get_issue_date, Rust issue_date) return this field and never
+    /// bond_details.issue_date (LM-633).
+    #[prost(message, optional, tag = "1")]
+    pub first_trade_date: ::core::option::Option<super::util::LocalDateProto>,
+}
 /// Cash security details.
 #[allow(clippy::derive_partial_eq_without_eq)]
 #[derive(Clone, PartialEq, ::prost::Message)]
