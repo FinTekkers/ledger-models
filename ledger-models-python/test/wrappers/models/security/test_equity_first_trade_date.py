@@ -19,6 +19,8 @@ from fintekkers.models.security.security_pb2 import EquityDetailsProto, Security
 from fintekkers.models.util.local_date_pb2 import LocalDateProto
 from fintekkers.wrappers.models.security.security import Security
 
+import lm633_undo
+
 
 def _repo_root() -> Path:
     for parent in Path(__file__).resolve().parents:
@@ -75,3 +77,13 @@ def test_equity_issue_date(case):
         assert actual != date(1970, 1, 1)
         if expected is None:
             assert actual is None
+
+
+def test_undo_swaps_back_exactly_lm633_text():
+    # Earlier items' security.proto freeze tests apply lm633_undo first.
+    text = (_repo_root() / "ledger-models-protos" / "fintekkers" / "models" / "security" / "security.proto").read_text()
+    for swap in lm633_undo.SECURITY_PROTO_SWAPS:
+        assert text.count(swap["after"]) == 1
+    undone = lm633_undo.undo_security_proto(text)
+    assert "first_trade_date" not in undone and "LM-633" not in undone
+    assert lm633_undo.undo_security_proto(undone) == undone
