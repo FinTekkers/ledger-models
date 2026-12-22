@@ -3,6 +3,7 @@ import { PriceTypeProto } from "../../../fintekkers/models/price/price_type_pb";
 import { TransactionType } from "./transaction_type";
 import { StrategyAllocationProto } from "../../../fintekkers/models/strategy/strategy_allocation_pb";
 import { TransactionProto } from "../../../fintekkers/models/transaction/transaction_pb";
+import { SettlementStatusProto } from "../../../fintekkers/models/transaction/settlement_status_pb";
 import { FieldProto } from "../../../fintekkers/models/position/field_pb";
 import { PositionStatusProto } from "../../../fintekkers/models/position/position_status_pb";
 import Security from "../security/security";
@@ -11,6 +12,8 @@ import { ZonedDateTime } from "../utils/datetime";
 import { UUID } from "../utils/uuid";
 import { Decimal } from "decimal.js";
 import LinkResolver from "../../util/link-resolver";
+/** LM-646: the settlement status setter refuses a link transaction, the same in Python, JS and Rust. */
+export declare const SETTLEMENT_STATUS_ON_LINK = "settlement_status cannot be set on a link transaction";
 interface TransactionConstructorParams {
     tradeDate: Date;
     settlementDate: Date;
@@ -30,6 +33,8 @@ interface TransactionConstructorParams {
 }
 declare class Transaction {
     proto: TransactionProto;
+    /** A link keeps refusing writes after it hydrates: `proto` is then the LinkCache's shared copy. */
+    private readonly fromLink;
     constructor(protoOrParams: TransactionProto | TransactionConstructorParams);
     /**
      * Nested Price defaults, filled once at construction (parity with Java
@@ -90,6 +95,15 @@ declare class Transaction {
     getDirectedQuantity(): Decimal;
     getTradeDate(): Date | null;
     getSettlementDate(): Date | null;
+    /** LM-646: the settlement status; UNSPECIFIED when it is unset. */
+    getSettlementStatus(): SettlementStatusProto;
+    /**
+     * LM-646: sets the settlement status here and on each cash child, as Java
+     * Transaction.setSettlementStatus does. A link transaction, hydrated or
+     * not, throws ModelValidationError on settlement_status: writing would
+     * change the LinkCache copy every other wrapper of that UUID reads.
+     */
+    setSettlementStatus(status: SettlementStatusProto): void;
     getTransactionType(): TransactionType;
     getTradeName(): string;
     getPositionStatus(): PositionStatusProto;

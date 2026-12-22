@@ -1,8 +1,9 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.requireValid = exports.validate = exports.PAYDOWN_OFFSET_HAS_NO_CASH_CHILD = exports.PAYDOWN_OFFSET_QUANTITY = exports.PAYDOWN_OFFSET_NOT_CASH = exports.PAYDOWN_OFFSET_EXTRA = exports.PAYDOWN_OFFSET_MISSING = exports.SECURITY = exports.QUANTITY = exports.TRANSACTION_TYPE = exports.UNKNOWN_TRADE_PRICE_TYPE = exports.PRICE_PREFIX = exports.DUPLICATE_CHILD_ID = exports.SECOND_CASH_CHILD = exports.CHILD_TRANSACTIONS = exports.SECURITY_PREFIX = void 0;
+exports.isCash = exports.requireValid = exports.requireValidTransition = exports.validateTransition = exports.validate = exports.SETTLEMENT_STATUS_MOVE_NOT_ALLOWED = exports.CANCELLED_FROZEN = exports.SETTLED_TO_PENDING = exports.FEE_NOT_CASH = exports.SETTLEMENT_DATE_REQUIRED = exports.IS_CANCELLED = exports.SETTLEMENT_STATUS = exports.SETTLEMENT_DATE = exports.PAYDOWN_OFFSET_HAS_NO_CASH_CHILD = exports.PAYDOWN_OFFSET_QUANTITY = exports.PAYDOWN_OFFSET_NOT_CASH = exports.PAYDOWN_OFFSET_EXTRA = exports.PAYDOWN_OFFSET_MISSING = exports.SECURITY = exports.QUANTITY = exports.TRANSACTION_TYPE = exports.UNKNOWN_TRADE_PRICE_TYPE = exports.PRICE_PREFIX = exports.DUPLICATE_CHILD_ID = exports.SECOND_CASH_CHILD = exports.CHILD_TRANSACTIONS = exports.SECURITY_PREFIX = void 0;
 const price_type_pb_1 = require("../../../fintekkers/models/price/price_type_pb");
 const product_type_pb_1 = require("../../../fintekkers/models/security/product_type_pb");
+const settlement_status_pb_1 = require("../../../fintekkers/models/transaction/settlement_status_pb");
 const transaction_type_pb_1 = require("../../../fintekkers/models/transaction/transaction_type_pb");
 const errors_1 = require("../errors");
 const price_rules_1 = require("../price/price_rules");
@@ -42,6 +43,16 @@ const uuid_1 = require("../utils/uuid");
  * validator cannot fetch it. A second inline-cash offset also gets the
  * second-cash-child violation on the same field, reported first.
  *
+ * Settlement lifecycle (LM-645 in Java, ported in LM-646; see
+ * docs/adr/cash_settlement_lifecycle.md): a top-level settlement_status of
+ * PENDING or SETTLED with no settlement_date gives one violation on
+ * `settlement_date`; UNSPECIFIED, unset and unrecognised numbers pass as
+ * before. A FEE on an inline non-cash security gives one violation on
+ * `security`; a link security is not checked. `validateTransition` checks a
+ * move from a stored transaction to its update. object_id is the
+ * transaction's UUID. The field names and messages are Java's, character for
+ * character.
+ *
  * The Transaction wrapper does not call
  * these rules, so stored rows that break them still load; writers call
  * `validate` / `requireValid` before sending.
@@ -61,6 +72,16 @@ exports.PAYDOWN_OFFSET_NOT_CASH = 'principal paydown offset not on cash';
 exports.PAYDOWN_OFFSET_QUANTITY = 'principal paydown offset quantity differs from the paydown';
 /** Message when a cash child is asked for on an offset, the same in Java and JS. */
 exports.PAYDOWN_OFFSET_HAS_NO_CASH_CHILD = 'a principal paydown offset is the cash child of a paydown; it has no cash child';
+/** Field names and messages of the settlement lifecycle violations (LM-645), the same in every language. */
+exports.SETTLEMENT_DATE = 'settlement_date';
+exports.SETTLEMENT_STATUS = 'settlement_status';
+exports.IS_CANCELLED = 'is_cancelled';
+exports.SETTLEMENT_DATE_REQUIRED = 'settlement_date is required when settlement_status is PENDING or SETTLED';
+exports.FEE_NOT_CASH = 'FEE is only allowed on a cash security';
+exports.SETTLED_TO_PENDING = 'a SETTLED transaction cannot move back to PENDING';
+exports.CANCELLED_FROZEN = 'a cancelled transaction cannot change its settlement_status or is_cancelled';
+/** Message prefix for any other status move the proto comments do not allow, e.g. back to UNSPECIFIED. */
+exports.SETTLEMENT_STATUS_MOVE_NOT_ALLOWED = 'settlement_status move not allowed';
 /** Returns every field-level violation on this transaction, or an empty array when it is valid. */
 function validate(proto) {
     const out = [];
@@ -74,9 +95,83 @@ function validate(proto) {
     }
     addChildViolations(proto, '', out);
     addPriceViolation(proto, out);
+    addSettlementDateViolation(proto, out);
+    addFeeViolation(proto, out);
     return out;
 }
 exports.validate = validate;
+/**
+ * Field-level violations for moving a stored transaction from `prior` to
+ * `next`; empty when the move is allowed. Same rules and order as Java
+ * TransactionRules.validateTransition: nothing leaves cancelled (checked
+ * first), SETTLED never moves back to PENDING, and the only other status
+ * changes allowed are UNSPECIFIED to PENDING or SETTLED, and PENDING to
+ * SETTLED. Keeping the status and changing settlement_date is allowed. It
+ * does not call `validate`; callers run both. object_id is `next`'s UUID, or
+ * `prior`'s when `next` has none.
+ */
+function validateTransition(prior, next) {
+    var _a;
+    const id = (_a = idOf(next.getUuid())) !== null && _a !== void 0 ? _a : idOf(prior.getUuid());
+    const out = [];
+    // Raw numbers, so an unrecognised value is compared as Java compares it.
+    const from = prior.getSettlementStatus();
+    const to = next.getSettlementStatus();
+    if (prior.getIsCancelled()) {
+        if (!next.getIsCancelled())
+            out.push((0, errors_1.violation)(exports.IS_CANCELLED, id, exports.CANCELLED_FROZEN));
+        if (from !== to)
+            out.push((0, errors_1.violation)(exports.SETTLEMENT_STATUS, id, exports.CANCELLED_FROZEN));
+        return out;
+    }
+    if (from === to)
+        return out;
+    if (from === settlement_status_pb_1.SettlementStatusProto.SETTLED && to === settlement_status_pb_1.SettlementStatusProto.PENDING) {
+        out.push((0, errors_1.violation)(exports.SETTLEMENT_STATUS, id, exports.SETTLED_TO_PENDING));
+    }
+    else if (!isAllowedStatusMove(from, to)) {
+        out.push((0, errors_1.violation)(exports.SETTLEMENT_STATUS, id, `${exports.SETTLEMENT_STATUS_MOVE_NOT_ALLOWED}: ${statusName(from)} -> ${statusName(to)}`));
+    }
+    return out;
+}
+exports.validateTransition = validateTransition;
+/** Throws ModelValidationError carrying every violation if `validateTransition` finds any. */
+function requireValidTransition(prior, next) {
+    const violations = validateTransition(prior, next);
+    if (violations.length > 0)
+        throw new errors_1.ModelValidationError(violations);
+}
+exports.requireValidTransition = requireValidTransition;
+/** A status change the proto comments allow: UNSPECIFIED to PENDING or SETTLED, and PENDING to SETTLED. */
+function isAllowedStatusMove(from, to) {
+    if (from === settlement_status_pb_1.SettlementStatusProto.UNSPECIFIED) {
+        return to === settlement_status_pb_1.SettlementStatusProto.PENDING || to === settlement_status_pb_1.SettlementStatusProto.SETTLED;
+    }
+    return from === settlement_status_pb_1.SettlementStatusProto.PENDING && to === settlement_status_pb_1.SettlementStatusProto.SETTLED;
+}
+/** The enum name, or the number when this build does not know it (as Java). */
+function statusName(value) {
+    const name = Object.keys(settlement_status_pb_1.SettlementStatusProto).find(k => settlement_status_pb_1.SettlementStatusProto[k] === value);
+    return name !== null && name !== void 0 ? name : String(value);
+}
+/** LM-645: PENDING and SETTLED need a settlement_date. Top level only: cash children copy the parent's. */
+function addSettlementDateViolation(proto, out) {
+    const status = proto.getSettlementStatus();
+    if (status !== settlement_status_pb_1.SettlementStatusProto.PENDING && status !== settlement_status_pb_1.SettlementStatusProto.SETTLED)
+        return;
+    if (proto.hasSettlementDate())
+        return;
+    out.push((0, errors_1.violation)(exports.SETTLEMENT_DATE, idOf(proto.getUuid()), exports.SETTLEMENT_DATE_REQUIRED));
+}
+/** LM-645: a FEE is booked on cash. A link security is not checked, as it cannot be fetched here. */
+function addFeeViolation(proto, out) {
+    if (proto.getTransactionType() !== transaction_type_pb_1.TransactionTypeProto.FEE)
+        return;
+    const security = proto.getSecurity();
+    if (!security || security.getIsLink() || isCash(proto))
+        return;
+    out.push((0, errors_1.violation)(exports.SECURITY, idOf(proto.getUuid()), exports.FEE_NOT_CASH));
+}
 /** Throws ModelValidationError carrying every violation if `validate` finds any. */
 function requireValid(proto) {
     const violations = validate(proto);
@@ -182,6 +277,7 @@ function isCash(child) {
         return false;
     return security.getProductType() === product_type_pb_1.ProductTypeProto.CURRENCY || security.hasCashDetails();
 }
+exports.isCash = isCash;
 /** The UUID, or undefined when it is unset or not 16 bytes. */
 function idOf(uuid) {
     const raw = uuid === null || uuid === void 0 ? void 0 : uuid.getRawUuid_asU8();

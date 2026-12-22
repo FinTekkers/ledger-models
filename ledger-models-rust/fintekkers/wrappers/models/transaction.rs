@@ -3,7 +3,7 @@ use crate::fintekkers::models::position::PositionStatusProto;
 use crate::fintekkers::models::price::{PriceProto, PriceTypeProto};
 use crate::fintekkers::models::security::security_proto::NonBondDetails;
 use crate::fintekkers::models::security::{ProductTypeProto, SecurityProto};
-use crate::fintekkers::models::transaction::{TransactionProto, TransactionTypeProto};
+use crate::fintekkers::models::transaction::{SettlementStatusProto, TransactionProto, TransactionTypeProto};
 use crate::fintekkers::models::util::{LocalDateProto, LocalTimestampProto, ObjectTypeProto, UuidProto};
 use crate::fintekkers::requests::transaction::CreateTransactionRequestProto;
 use crate::fintekkers::requests::util::errors::FieldViolationProto;
@@ -28,6 +28,11 @@ use crate::fintekkers::wrappers::util::service_address::{
 use std::collections::HashSet;
 use std::sync::{Arc, OnceLock, RwLock};
 use uuid::Uuid;
+
+/// LM-646: the typed settlement status `TransactionWrapper::settlement_status`
+/// returns. An alias of the generated enum, so there is no second copy of
+/// its values.
+pub use crate::fintekkers::models::transaction::SettlementStatusProto as SettlementStatus;
 
 // ---------- Fetcher hook (parity with Security/Portfolio wrappers) ----------
 
@@ -345,6 +350,41 @@ impl TransactionWrapper {
         self.active().is_cancelled
     }
 
+    /// LM-646: the settlement status; `Unspecified` when it is unset. An
+    /// unrecognised wire number also reads as `Unspecified` (Java reads
+    /// `UNRECOGNIZED`, Python and JS the raw number); `as_ref()` still
+    /// carries the number.
+    pub fn settlement_status(&self) -> SettlementStatus {
+        self.ensure_hydrated();
+        SettlementStatus::from_i32(self.active().settlement_status).unwrap_or(SettlementStatus::Unspecified)
+    }
+
+    /// LM-646: sets the settlement status here and on each cash child, as Java
+    /// `Transaction.setSettlementStatus` does. A link transaction, hydrated or
+    /// not, is `Error::Validation` on `settlement_status`, the same in
+    /// Python and JS: a link stub carries no status of its own.
+    pub fn set_settlement_status(&mut self, status: SettlementStatus) -> Result<(), Error> {
+        if self.proto.is_link {
+            return Err(Error::Validation(vec![FieldViolationProto {
+                field: SETTLEMENT_STATUS.to_string(),
+                object_id: object_id_of(self.proto.uuid.as_ref()),
+                message: SETTLEMENT_STATUS_ON_LINK.to_string(),
+            }]));
+        }
+        self.proto.settlement_status = status as i32;
+        for child in self.proto.child_transactions.iter_mut().filter(|c| is_cash_child(c)) {
+            child.settlement_status = status as i32;
+        }
+        Ok(())
+    }
+
+    /// LM-646: the settlement date, or `Ok(None)` when it is unset. A date that
+    /// does not exist (e.g. month 13) is `Err(Error::DateConversion)`.
+    pub fn try_settlement_date(&self) -> Result<Option<NaiveDate>, Error> {
+        self.ensure_hydrated();
+        self.active().settlement_date.as_ref().map(ProtoSerializationUtil::deserialize_date).transpose()
+    }
+
     /// Returns the position status enum value as i32.
     pub fn position_status_i32(&self) -> i32 {
         self.ensure_hydrated();
@@ -388,6 +428,18 @@ pub const PAYDOWN_OFFSET_MISSING: &str = "missing principal paydown offset";
 pub const PAYDOWN_OFFSET_EXTRA: &str = "second principal paydown offset";
 pub const PAYDOWN_OFFSET_NOT_CASH: &str = "principal paydown offset not on cash";
 pub const PAYDOWN_OFFSET_QUANTITY: &str = "principal paydown offset quantity differs from the paydown";
+/// Field names and messages of the settlement lifecycle violations (LM-645), the same in every language.
+pub const SETTLEMENT_DATE: &str = "settlement_date";
+pub const SETTLEMENT_STATUS: &str = "settlement_status";
+pub const IS_CANCELLED: &str = "is_cancelled";
+pub const SETTLEMENT_DATE_REQUIRED: &str = "settlement_date is required when settlement_status is PENDING or SETTLED";
+pub const FEE_NOT_CASH: &str = "FEE is only allowed on a cash security";
+pub const SETTLED_TO_PENDING: &str = "a SETTLED transaction cannot move back to PENDING";
+pub const CANCELLED_FROZEN: &str = "a cancelled transaction cannot change its settlement_status or is_cancelled";
+/// Message prefix for any other status move the proto comments do not allow, e.g. back to UNSPECIFIED.
+pub const SETTLEMENT_STATUS_MOVE_NOT_ALLOWED: &str = "settlement_status move not allowed";
+/// LM-646: the settlement status setter refuses a link transaction, the same in Python, JS and Rust.
+pub const SETTLEMENT_STATUS_ON_LINK: &str = "settlement_status cannot be set on a link transaction";
 
 /// Transaction input rules: Rust counterpart of Java's
 /// `TransactionRules.validate` (docs/adr/typed-input-errors.md). Pure: proto
@@ -417,6 +469,14 @@ pub const PAYDOWN_OFFSET_QUANTITY: &str = "principal paydown offset quantity dif
 /// exemption from `is_cash_child`, which counts a link as not cash, because a
 /// pure validator cannot fetch it. A second inline-cash offset also gets the
 /// second-cash-child violation on the same field, reported first.
+/// Settlement lifecycle (LM-645 in Java, ported in LM-646; see
+/// docs/adr/cash_settlement_lifecycle.md): a top-level `settlement_status` of
+/// PENDING or SETTLED with no `settlement_date` gives one violation on
+/// `settlement_date`; UNSPECIFIED, unset and unrecognised numbers pass as
+/// before. A FEE on an inline non-cash security gives one violation on
+/// `security`; a link security is not checked. [`validate_transition`] checks
+/// a move from a stored transaction to its update. `object_id` is the
+/// transaction's UUID. The field names and messages are Java's.
 /// `TransactionWrapper::new` does not call this, so stored rows that break a
 /// rule still load; writers call it before sending.
 pub fn validate_transaction(proto: &TransactionProto) -> Vec<FieldViolationProto> {
@@ -433,7 +493,106 @@ pub fn validate_transaction(proto: &TransactionProto) -> Vec<FieldViolationProto
         .collect();
     add_child_violations(proto, "", &mut out);
     add_price_violation(proto, &mut out);
+    add_settlement_date_violation(proto, &mut out);
+    add_fee_violation(proto, &mut out);
     out
+}
+
+/// Field-level violations for moving a stored transaction from `prior` to
+/// `next`; empty when the move is allowed. Same rules and order as Java
+/// `TransactionRules.validateTransition`: nothing leaves cancelled (checked
+/// first), SETTLED never moves back to PENDING, and the only other status
+/// changes allowed are UNSPECIFIED to PENDING or SETTLED, and PENDING to
+/// SETTLED. Keeping the status and changing `settlement_date` is allowed. It
+/// does not call [`validate_transaction`]; callers run both. `object_id` is
+/// `next`'s UUID, or `prior`'s when `next` has none.
+pub fn validate_transition(prior: &TransactionProto, next: &TransactionProto) -> Vec<FieldViolationProto> {
+    let id = object_id_of(next.uuid.as_ref()).or_else(|| object_id_of(prior.uuid.as_ref()));
+    let violation = |field: &str, message: String| FieldViolationProto {
+        field: field.to_string(),
+        object_id: id.clone(),
+        message,
+    };
+    let mut out = Vec::new();
+    // Raw numbers, so an unrecognised value is compared as Java compares it.
+    let (from, to) = (prior.settlement_status, next.settlement_status);
+    if prior.is_cancelled {
+        if !next.is_cancelled {
+            out.push(violation(IS_CANCELLED, CANCELLED_FROZEN.to_string()));
+        }
+        if from != to {
+            out.push(violation(SETTLEMENT_STATUS, CANCELLED_FROZEN.to_string()));
+        }
+        return out;
+    }
+    if from == to {
+        return out;
+    }
+    if from == SettlementStatusProto::Settled as i32 && to == SettlementStatusProto::Pending as i32 {
+        out.push(violation(SETTLEMENT_STATUS, SETTLED_TO_PENDING.to_string()));
+    } else if !is_allowed_status_move(from, to) {
+        out.push(violation(
+            SETTLEMENT_STATUS,
+            format!("{SETTLEMENT_STATUS_MOVE_NOT_ALLOWED}: {} -> {}", status_name(from), status_name(to)),
+        ));
+    }
+    out
+}
+
+/// `Err(Error::Validation(..))` carrying every violation if
+/// [`validate_transition`] finds any.
+pub fn require_valid_transition(prior: &TransactionProto, next: &TransactionProto) -> Result<(), Error> {
+    let violations = validate_transition(prior, next);
+    if violations.is_empty() {
+        Ok(())
+    } else {
+        Err(Error::Validation(violations))
+    }
+}
+
+/// A status change the proto comments allow: UNSPECIFIED to PENDING or SETTLED, and PENDING to SETTLED.
+fn is_allowed_status_move(from: i32, to: i32) -> bool {
+    let (pending, settled) = (SettlementStatusProto::Pending as i32, SettlementStatusProto::Settled as i32);
+    if from == SettlementStatusProto::Unspecified as i32 {
+        return to == pending || to == settled;
+    }
+    from == pending && to == settled
+}
+
+/// The enum name, or the number when this build does not know it (as Java).
+fn status_name(value: i32) -> String {
+    SettlementStatusProto::from_i32(value).map_or_else(|| value.to_string(), |s| s.as_str_name().to_string())
+}
+
+/// LM-645: PENDING and SETTLED need a settlement_date. Top level only: cash children copy the parent's.
+fn add_settlement_date_violation(proto: &TransactionProto, out: &mut Vec<FieldViolationProto>) {
+    let status = proto.settlement_status;
+    if status != SettlementStatusProto::Pending as i32 && status != SettlementStatusProto::Settled as i32 {
+        return;
+    }
+    if proto.settlement_date.is_some() {
+        return;
+    }
+    out.push(FieldViolationProto {
+        field: SETTLEMENT_DATE.to_string(),
+        object_id: object_id_of(proto.uuid.as_ref()),
+        message: SETTLEMENT_DATE_REQUIRED.to_string(),
+    });
+}
+
+/// LM-645: a FEE is booked on cash. A link security is not checked, as it cannot be fetched here.
+fn add_fee_violation(proto: &TransactionProto, out: &mut Vec<FieldViolationProto>) {
+    if proto.transaction_type != TransactionTypeProto::Fee as i32 {
+        return;
+    }
+    match &proto.security {
+        Some(s) if !s.is_link && !is_cash_child(proto) => out.push(FieldViolationProto {
+            field: SECURITY.to_string(),
+            object_id: object_id_of(proto.uuid.as_ref()),
+            message: FEE_NOT_CASH.to_string(),
+        }),
+        _ => {}
+    }
 }
 
 /// `Err(Error::Validation(..))` carrying every violation if

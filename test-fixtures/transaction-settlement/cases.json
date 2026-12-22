@@ -1,0 +1,233 @@
+{
+  "description": "LM-646: settlement lifecycle rules (LM-645) for the transaction validators (Java TransactionRules, Python transaction_rules, Rust validate_transaction / validate_transition, JS transaction_rules). Java runs every case first, so the wrappers are checked against the reference. A status is a SettlementStatusProto name, or a number to set the raw wire value; an absent status leaves the field unset. A name the enum does not have must fail the test, never read as UNSPECIFIED. Dates are YYYY-MM-DD; an absent settlement_date leaves it unset. 'validate' cases: a transaction with a uuid, an optional transaction_type name (absent: unset), settlement_status, settlement_date, security ({uuid, product_type} or {uuid, link: true}) and price ({uuid, price_type}). 'transitions' cases: validateTransition(prior, next), where each state has an optional uuid (absent: unset), transaction_type BUY, settlement_status, settlement_date and is_cancelled (absent: false). Expected violations name the field, the object_id (null when unset) and the exact message, in order.",
+  "validate": [
+    {
+      "name": "pending_without_settlement_date",
+      "transaction": {"uuid": "11000000-0000-4000-8000-000000000001", "transaction_type": "BUY", "settlement_status": "PENDING"},
+      "violations": [
+        {"field": "settlement_date", "object_id": "11000000-0000-4000-8000-000000000001",
+         "message": "settlement_date is required when settlement_status is PENDING or SETTLED"}
+      ]
+    },
+    {
+      "name": "settled_without_settlement_date",
+      "transaction": {"uuid": "11000000-0000-4000-8000-000000000002", "transaction_type": "BUY", "settlement_status": "SETTLED"},
+      "violations": [
+        {"field": "settlement_date", "object_id": "11000000-0000-4000-8000-000000000002",
+         "message": "settlement_date is required when settlement_status is PENDING or SETTLED"}
+      ]
+    },
+    {
+      "name": "pending_with_settlement_date",
+      "transaction": {"uuid": "11000000-0000-4000-8000-000000000003", "transaction_type": "BUY", "settlement_status": "PENDING",
+                      "settlement_date": "2026-12-24"},
+      "violations": []
+    },
+    {
+      "name": "settled_with_settlement_date",
+      "transaction": {"uuid": "11000000-0000-4000-8000-000000000004", "transaction_type": "BUY", "settlement_status": "SETTLED",
+                      "settlement_date": "2026-12-24"},
+      "violations": []
+    },
+    {
+      "name": "unset_status_without_settlement_date",
+      "transaction": {"uuid": "11000000-0000-4000-8000-000000000005", "transaction_type": "BUY"},
+      "violations": []
+    },
+    {
+      "name": "unspecified_without_settlement_date",
+      "transaction": {"uuid": "11000000-0000-4000-8000-000000000006", "transaction_type": "BUY", "settlement_status": "UNSPECIFIED"},
+      "violations": []
+    },
+    {
+      "name": "unrecognised_status_without_settlement_date",
+      "transaction": {"uuid": "11000000-0000-4000-8000-000000000007", "transaction_type": "BUY", "settlement_status": 99},
+      "violations": []
+    },
+    {
+      "name": "fee_on_non_cash",
+      "transaction": {"uuid": "11000000-0000-4000-8000-000000000008", "transaction_type": "FEE",
+                      "security": {"uuid": "51000000-0000-4000-8000-000000000001", "product_type": "COMMON_STOCK"}},
+      "violations": [
+        {"field": "security", "object_id": "11000000-0000-4000-8000-000000000008",
+         "message": "FEE is only allowed on a cash security"}
+      ]
+    },
+    {
+      "name": "fee_on_cash",
+      "transaction": {"uuid": "11000000-0000-4000-8000-000000000009", "transaction_type": "FEE",
+                      "security": {"uuid": "51000000-0000-4000-8000-000000000002", "product_type": "CURRENCY"}},
+      "violations": []
+    },
+    {
+      "name": "fee_on_link_security",
+      "transaction": {"uuid": "11000000-0000-4000-8000-000000000010", "transaction_type": "FEE",
+                      "security": {"uuid": "51000000-0000-4000-8000-000000000003", "link": true}},
+      "violations": []
+    },
+    {
+      "name": "unknown_price_and_pending_without_settlement_date",
+      "transaction": {"uuid": "11000000-0000-4000-8000-000000000011", "transaction_type": "BUY", "settlement_status": "PENDING",
+                      "price": {"uuid": "61000000-0000-4000-8000-000000000001", "price_type": "UNKNOWN_PRICE_TYPE"}},
+      "violations": [
+        {"field": "price.price_type", "object_id": "61000000-0000-4000-8000-000000000001",
+         "message": "price_type is UNKNOWN_PRICE_TYPE on an inline trade price"},
+        {"field": "settlement_date", "object_id": "11000000-0000-4000-8000-000000000011",
+         "message": "settlement_date is required when settlement_status is PENDING or SETTLED"}
+      ]
+    },
+    {
+      "name": "fee_on_non_cash_settled_without_settlement_date",
+      "transaction": {"uuid": "11000000-0000-4000-8000-000000000012", "transaction_type": "FEE", "settlement_status": "SETTLED",
+                      "security": {"uuid": "51000000-0000-4000-8000-000000000004", "product_type": "COMMON_STOCK"}},
+      "violations": [
+        {"field": "settlement_date", "object_id": "11000000-0000-4000-8000-000000000012",
+         "message": "settlement_date is required when settlement_status is PENDING or SETTLED"},
+        {"field": "security", "object_id": "11000000-0000-4000-8000-000000000012",
+         "message": "FEE is only allowed on a cash security"}
+      ]
+    }
+  ],
+  "transitions": [
+    {
+      "name": "pending_date_change",
+      "prior": {"uuid": "12000000-0000-4000-8000-000000000001", "settlement_status": "PENDING", "settlement_date": "2026-12-24"},
+      "next": {"uuid": "12000000-0000-4000-8000-000000000001", "settlement_status": "PENDING", "settlement_date": "2026-12-27"},
+      "violations": []
+    },
+    {
+      "name": "pending_to_settled",
+      "prior": {"uuid": "12000000-0000-4000-8000-000000000002", "settlement_status": "PENDING", "settlement_date": "2026-12-24"},
+      "next": {"uuid": "12000000-0000-4000-8000-000000000002", "settlement_status": "SETTLED", "settlement_date": "2026-12-25"},
+      "violations": []
+    },
+    {
+      "name": "settled_to_pending",
+      "prior": {"uuid": "12000000-0000-4000-8000-000000000003", "settlement_status": "SETTLED", "settlement_date": "2026-12-24"},
+      "next": {"uuid": "12000000-0000-4000-8000-000000000003", "settlement_status": "PENDING", "settlement_date": "2026-12-24"},
+      "violations": [
+        {"field": "settlement_status", "object_id": "12000000-0000-4000-8000-000000000003",
+         "message": "a SETTLED transaction cannot move back to PENDING"}
+      ]
+    },
+    {
+      "name": "cancelled_settled_to_pending",
+      "prior": {"uuid": "12000000-0000-4000-8000-000000000004", "settlement_status": "SETTLED", "settlement_date": "2026-12-24", "is_cancelled": true},
+      "next": {"uuid": "12000000-0000-4000-8000-000000000004", "settlement_status": "PENDING", "settlement_date": "2026-12-24", "is_cancelled": true},
+      "violations": [
+        {"field": "settlement_status", "object_id": "12000000-0000-4000-8000-000000000004",
+         "message": "a cancelled transaction cannot change its settlement_status or is_cancelled"}
+      ]
+    },
+    {
+      "name": "cancelled_pending_uncancel",
+      "prior": {"uuid": "12000000-0000-4000-8000-000000000005", "settlement_status": "PENDING", "settlement_date": "2026-12-24", "is_cancelled": true},
+      "next": {"uuid": "12000000-0000-4000-8000-000000000005", "settlement_status": "PENDING", "settlement_date": "2026-12-24"},
+      "violations": [
+        {"field": "is_cancelled", "object_id": "12000000-0000-4000-8000-000000000005",
+         "message": "a cancelled transaction cannot change its settlement_status or is_cancelled"}
+      ]
+    },
+    {
+      "name": "cancelled_pending_to_settled",
+      "prior": {"uuid": "12000000-0000-4000-8000-000000000006", "settlement_status": "PENDING", "settlement_date": "2026-12-24", "is_cancelled": true},
+      "next": {"uuid": "12000000-0000-4000-8000-000000000006", "settlement_status": "SETTLED", "settlement_date": "2026-12-24", "is_cancelled": true},
+      "violations": [
+        {"field": "settlement_status", "object_id": "12000000-0000-4000-8000-000000000006",
+         "message": "a cancelled transaction cannot change its settlement_status or is_cancelled"}
+      ]
+    },
+    {
+      "name": "cancelled_unspecified_uncancel",
+      "prior": {"uuid": "12000000-0000-4000-8000-000000000007", "settlement_status": "UNSPECIFIED", "settlement_date": "2026-12-24", "is_cancelled": true},
+      "next": {"uuid": "12000000-0000-4000-8000-000000000007", "settlement_status": "UNSPECIFIED", "settlement_date": "2026-12-24"},
+      "violations": [
+        {"field": "is_cancelled", "object_id": "12000000-0000-4000-8000-000000000007",
+         "message": "a cancelled transaction cannot change its settlement_status or is_cancelled"}
+      ]
+    },
+    {
+      "name": "cancelled_uncancel_and_status_change",
+      "prior": {"uuid": "12000000-0000-4000-8000-000000000008", "settlement_status": "SETTLED", "settlement_date": "2026-12-24", "is_cancelled": true},
+      "next": {"uuid": "12000000-0000-4000-8000-000000000008", "settlement_status": "PENDING", "settlement_date": "2026-12-24"},
+      "violations": [
+        {"field": "is_cancelled", "object_id": "12000000-0000-4000-8000-000000000008",
+         "message": "a cancelled transaction cannot change its settlement_status or is_cancelled"},
+        {"field": "settlement_status", "object_id": "12000000-0000-4000-8000-000000000008",
+         "message": "a cancelled transaction cannot change its settlement_status or is_cancelled"}
+      ]
+    },
+    {
+      "name": "pending_to_unspecified",
+      "prior": {"uuid": "12000000-0000-4000-8000-000000000009", "settlement_status": "PENDING", "settlement_date": "2026-12-24"},
+      "next": {"uuid": "12000000-0000-4000-8000-000000000009", "settlement_status": "UNSPECIFIED", "settlement_date": "2026-12-24"},
+      "violations": [
+        {"field": "settlement_status", "object_id": "12000000-0000-4000-8000-000000000009",
+         "message": "settlement_status move not allowed: PENDING -> UNSPECIFIED"}
+      ]
+    },
+    {
+      "name": "settled_to_unspecified",
+      "prior": {"uuid": "12000000-0000-4000-8000-000000000010", "settlement_status": "SETTLED", "settlement_date": "2026-12-24"},
+      "next": {"uuid": "12000000-0000-4000-8000-000000000010", "settlement_status": "UNSPECIFIED", "settlement_date": "2026-12-24"},
+      "violations": [
+        {"field": "settlement_status", "object_id": "12000000-0000-4000-8000-000000000010",
+         "message": "settlement_status move not allowed: SETTLED -> UNSPECIFIED"}
+      ]
+    },
+    {
+      "name": "pending_to_unrecognised",
+      "prior": {"uuid": "12000000-0000-4000-8000-000000000011", "settlement_status": "PENDING", "settlement_date": "2026-12-24"},
+      "next": {"uuid": "12000000-0000-4000-8000-000000000011", "settlement_status": 99, "settlement_date": "2026-12-24"},
+      "violations": [
+        {"field": "settlement_status", "object_id": "12000000-0000-4000-8000-000000000011",
+         "message": "settlement_status move not allowed: PENDING -> 99"}
+      ]
+    },
+    {
+      "name": "unrecognised_to_settled",
+      "prior": {"uuid": "12000000-0000-4000-8000-000000000012", "settlement_status": 99, "settlement_date": "2026-12-24"},
+      "next": {"uuid": "12000000-0000-4000-8000-000000000012", "settlement_status": "SETTLED", "settlement_date": "2026-12-24"},
+      "violations": [
+        {"field": "settlement_status", "object_id": "12000000-0000-4000-8000-000000000012",
+         "message": "settlement_status move not allowed: 99 -> SETTLED"}
+      ]
+    },
+    {
+      "name": "unspecified_to_pending",
+      "prior": {"uuid": "12000000-0000-4000-8000-000000000013", "settlement_status": "UNSPECIFIED", "settlement_date": "2026-12-24"},
+      "next": {"uuid": "12000000-0000-4000-8000-000000000013", "settlement_status": "PENDING", "settlement_date": "2026-12-24"},
+      "violations": []
+    },
+    {
+      "name": "unspecified_to_settled",
+      "prior": {"uuid": "12000000-0000-4000-8000-000000000014", "settlement_date": "2026-12-24"},
+      "next": {"uuid": "12000000-0000-4000-8000-000000000014", "settlement_status": "SETTLED", "settlement_date": "2026-12-24"},
+      "violations": []
+    },
+    {
+      "name": "settled_to_cancelled",
+      "prior": {"uuid": "12000000-0000-4000-8000-000000000015", "settlement_status": "SETTLED", "settlement_date": "2026-12-24"},
+      "next": {"uuid": "12000000-0000-4000-8000-000000000015", "settlement_status": "SETTLED", "settlement_date": "2026-12-24", "is_cancelled": true},
+      "violations": []
+    },
+    {
+      "name": "next_without_uuid_uses_prior_uuid",
+      "prior": {"uuid": "12000000-0000-4000-8000-000000000016", "settlement_status": "SETTLED", "settlement_date": "2026-12-24"},
+      "next": {"settlement_status": "PENDING", "settlement_date": "2026-12-24"},
+      "violations": [
+        {"field": "settlement_status", "object_id": "12000000-0000-4000-8000-000000000016",
+         "message": "a SETTLED transaction cannot move back to PENDING"}
+      ]
+    },
+    {
+      "name": "no_uuid_settled_to_pending",
+      "prior": {"settlement_status": "SETTLED", "settlement_date": "2026-12-24"},
+      "next": {"settlement_status": "PENDING", "settlement_date": "2026-12-24"},
+      "violations": [
+        {"field": "settlement_status", "object_id": null,
+         "message": "a SETTLED transaction cannot move back to PENDING"}
+      ]
+    }
+  ]
+}

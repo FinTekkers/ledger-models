@@ -33,6 +33,16 @@ import type { FieldViolationProto } from '../../../fintekkers/requests/util/erro
  * validator cannot fetch it. A second inline-cash offset also gets the
  * second-cash-child violation on the same field, reported first.
  *
+ * Settlement lifecycle (LM-645 in Java, ported in LM-646; see
+ * docs/adr/cash_settlement_lifecycle.md): a top-level settlement_status of
+ * PENDING or SETTLED with no settlement_date gives one violation on
+ * `settlement_date`; UNSPECIFIED, unset and unrecognised numbers pass as
+ * before. A FEE on an inline non-cash security gives one violation on
+ * `security`; a link security is not checked. `validateTransition` checks a
+ * move from a stored transaction to its update. object_id is the
+ * transaction's UUID. The field names and messages are Java's, character for
+ * character.
+ *
  * The Transaction wrapper does not call
  * these rules, so stored rows that break them still load; writers call
  * `validate` / `requireValid` before sending.
@@ -52,7 +62,32 @@ export declare const PAYDOWN_OFFSET_NOT_CASH = "principal paydown offset not on 
 export declare const PAYDOWN_OFFSET_QUANTITY = "principal paydown offset quantity differs from the paydown";
 /** Message when a cash child is asked for on an offset, the same in Java and JS. */
 export declare const PAYDOWN_OFFSET_HAS_NO_CASH_CHILD = "a principal paydown offset is the cash child of a paydown; it has no cash child";
+/** Field names and messages of the settlement lifecycle violations (LM-645), the same in every language. */
+export declare const SETTLEMENT_DATE = "settlement_date";
+export declare const SETTLEMENT_STATUS = "settlement_status";
+export declare const IS_CANCELLED = "is_cancelled";
+export declare const SETTLEMENT_DATE_REQUIRED = "settlement_date is required when settlement_status is PENDING or SETTLED";
+export declare const FEE_NOT_CASH = "FEE is only allowed on a cash security";
+export declare const SETTLED_TO_PENDING = "a SETTLED transaction cannot move back to PENDING";
+export declare const CANCELLED_FROZEN = "a cancelled transaction cannot change its settlement_status or is_cancelled";
+/** Message prefix for any other status move the proto comments do not allow, e.g. back to UNSPECIFIED. */
+export declare const SETTLEMENT_STATUS_MOVE_NOT_ALLOWED = "settlement_status move not allowed";
 /** Returns every field-level violation on this transaction, or an empty array when it is valid. */
 export declare function validate(proto: TransactionProto): FieldViolationProto[];
+/**
+ * Field-level violations for moving a stored transaction from `prior` to
+ * `next`; empty when the move is allowed. Same rules and order as Java
+ * TransactionRules.validateTransition: nothing leaves cancelled (checked
+ * first), SETTLED never moves back to PENDING, and the only other status
+ * changes allowed are UNSPECIFIED to PENDING or SETTLED, and PENDING to
+ * SETTLED. Keeping the status and changing settlement_date is allowed. It
+ * does not call `validate`; callers run both. object_id is `next`'s UUID, or
+ * `prior`'s when `next` has none.
+ */
+export declare function validateTransition(prior: TransactionProto, next: TransactionProto): FieldViolationProto[];
+/** Throws ModelValidationError carrying every violation if `validateTransition` finds any. */
+export declare function requireValidTransition(prior: TransactionProto, next: TransactionProto): void;
 /** Throws ModelValidationError carrying every violation if `validate` finds any. */
 export declare function requireValid(proto: TransactionProto): void;
+/** Same test as Java Security.isCash() on an inline security; a link is not cash. */
+export declare function isCash(child: TransactionProto): boolean;

@@ -7,6 +7,7 @@ const assert = require("assert");
 const transaction_1 = __importDefault(require("./transaction"));
 const transaction_type_1 = require("./transaction_type");
 const transaction_type_pb_1 = require("../../../fintekkers/models/transaction/transaction_type_pb");
+const settlement_status_pb_1 = require("../../../fintekkers/models/transaction/settlement_status_pb");
 const security_1 = __importDefault(require("../security/security"));
 const security_pb_1 = require("../../../fintekkers/models/security/security_pb");
 const product_type_pb_1 = require("../../../fintekkers/models/security/product_type_pb");
@@ -35,6 +36,14 @@ test('test Transaction addCashImpact', () => {
 });
 test('test Transaction helper methods', () => {
     testHelperMethods();
+});
+test('LM-646: the cash child copies the parent settlement status, and the setter updates it', () => {
+    const buy = createBondTransaction(transaction_type_pb_1.TransactionTypeProto.BUY);
+    buy.setSettlementStatus(settlement_status_pb_1.SettlementStatusProto.PENDING);
+    const cash = transaction_1.default.createCashTransaction(createCashSecurity(), buy);
+    expect(cash.getSettlementStatus()).toBe(settlement_status_pb_1.SettlementStatusProto.PENDING);
+    buy.setSettlementStatus(settlement_status_pb_1.SettlementStatusProto.SETTLED);
+    expect(buy.getCashTransaction().getSettlementStatus()).toBe(settlement_status_pb_1.SettlementStatusProto.SETTLED);
 });
 function testCreateCashTransaction() {
     // Test BUY transaction -> WITHDRAWAL

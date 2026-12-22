@@ -6,6 +6,7 @@ from uuid import UUID
 from fintekkers.wrappers.models.util.fintekkers_uuid import FintekkersUuid
 from google.protobuf.timestamp_pb2 import Timestamp
 
+from fintekkers.models.transaction.settlement_status_pb2 import SettlementStatusProto
 from fintekkers.models.transaction.transaction_pb2 import TransactionProto
 from fintekkers.models.transaction.transaction_type_pb2 import TransactionTypeProto
 
@@ -22,10 +23,15 @@ from fintekkers.models.util.object_type_pb2 import ObjectTypeProto
 from fintekkers.wrappers.util.object_types import stamp
 from fintekkers.wrappers.models.util.decimal import encode_decimal
 from fintekkers.wrappers.models.security.default_price_types import resolve_trade_price_type
+from fintekkers.wrappers.models.errors import ModelValidationError, violation
+from fintekkers.wrappers.models.transaction_rules import SETTLEMENT_STATUS, _id_of, _is_cash
 
 from fintekkers.wrappers.util import link_cache as _link_cache
 
 _transaction_fetcher = None
+
+# LM-646: the settlement status setter refuses a link transaction, the same in Python, JS and Rust.
+SETTLEMENT_STATUS_ON_LINK = "settlement_status cannot be set on a link transaction"
 
 
 def set_transaction_fetcher(fetcher) -> None:
@@ -162,6 +168,8 @@ class Transaction():
         if not proto.is_link:
             Transaction._as_of_of(proto)
         self.proto:TransactionProto = _fill_security_defaults(_fill_price_defaults(proto))
+        # A link keeps refusing writes after it hydrates: self.proto is then the LinkCache's shared copy.
+        self._from_link: bool = proto.is_link
 
     @staticmethod
     def _as_of_of(proto: TransactionProto) -> datetime:
@@ -172,6 +180,34 @@ class Transaction():
 
     def get_as_of(self) -> datetime:
         return Transaction._as_of_of(self.proto)
+
+    def get_settlement_status(self) -> SettlementStatusProto:
+        """LM-646: the settlement status; UNSPECIFIED when it is unset. An
+        unrecognised wire number is returned as that number."""
+        self._ensure_hydrated()
+        return self.proto.settlement_status
+
+    def set_settlement_status(self, status: SettlementStatusProto) -> None:
+        """LM-646: sets the settlement status here and on each cash child, as
+        Java Transaction.setSettlementStatus does. A link transaction, hydrated
+        or not, raises ModelValidationError on settlement_status: writing would
+        change the LinkCache copy every other wrapper of that UUID reads."""
+        if self._from_link:
+            raise ModelValidationError([violation(SETTLEMENT_STATUS, _id_of(self.proto.uuid),
+                                                  SETTLEMENT_STATUS_ON_LINK)])
+        self.proto.settlement_status = status
+        for child in self.proto.childTransactions:
+            if _is_cash(child):
+                child.settlement_status = status
+
+    def get_settlement_date(self) -> Optional[date]:
+        """LM-646: the settlement date, or None when it is unset."""
+        self._ensure_hydrated()
+        if not self.proto.HasField("settlement_date"):
+            return None
+        # Inline import: serialization.py imports TransactionType from this module, so top-level import would be circular
+        from fintekkers.wrappers.models.util.serialization import ProtoSerializationUtil
+        return ProtoSerializationUtil.deserialize(self.proto.settlement_date)
 
     def is_link(self) -> bool:
         """True iff this Transaction is a link reference. See

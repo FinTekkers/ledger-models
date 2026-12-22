@@ -3,6 +3,7 @@ import Transaction from './transaction';
 import { TransactionType } from './transaction_type';
 import { TransactionTypeProto } from '../../../fintekkers/models/transaction/transaction_type_pb';
 import { PositionStatusProto } from '../../../fintekkers/models/position/position_status_pb';
+import { SettlementStatusProto } from '../../../fintekkers/models/transaction/settlement_status_pb';
 import Security from '../security/security';
 import Portfolio from '../portfolio/portfolio';
 import { SecurityProto, BondDetailsProto } from '../../../fintekkers/models/security/security_pb';
@@ -38,6 +39,15 @@ test('test Transaction addCashImpact', () => {
 
 test('test Transaction helper methods', () => {
     testHelperMethods();
+});
+
+test('LM-646: the cash child copies the parent settlement status, and the setter updates it', () => {
+    const buy = createBondTransaction(TransactionTypeProto.BUY);
+    buy.setSettlementStatus(SettlementStatusProto.PENDING);
+    const cash = Transaction.createCashTransaction(createCashSecurity(), buy);
+    expect(cash.getSettlementStatus()).toBe(SettlementStatusProto.PENDING);
+    buy.setSettlementStatus(SettlementStatusProto.SETTLED);
+    expect(buy.getCashTransaction()!.getSettlementStatus()).toBe(SettlementStatusProto.SETTLED);
 });
 
 function testCreateCashTransaction(): void {

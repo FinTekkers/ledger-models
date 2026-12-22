@@ -94,6 +94,22 @@ The cancelled rows run first, so a cancelled `UNSPECIFIED` row cannot be un-canc
 
 `Transaction` carries the status: `getSettlementStatus()` returns `UNSPECIFIED` when it is unset, and `TransactionSerializer` reads and writes it. An unset status writes no bytes. The cash child copies the parent's status when it is built, and `setSettlementStatus` also updates an existing cash child. A bond's maturation leg, and its cash child, keep an unset status. `Transaction.createCashTransaction` refuses a `FEE` on a non-cash security, and any type with no cash child rule, with `ModelValidationException` on `security` or `transaction_type`. It no longer throws a bare `RuntimeException`.
 
-## Out of scope
+## Python, JS and Rust ports (LM-646)
 
-The Python, Rust and JS ports of these rules belong to LM-646.
+Each wrapper copies Java's `validate` settlement checks, `validateTransition` and `requireValidTransition`, with the same field names, messages and order:
+
+| | Python `transaction_rules` | JS `transaction_rules` | Rust `transaction` |
+| --- | --- | --- | --- |
+| Transition | `validate_transition(prior, next)` | `validateTransition(prior, next)` | `validate_transition(&prior, &next)` |
+| Throwing form | `require_valid_transition` raises `ModelValidationError` | `requireValidTransition` throws `ModelValidationError` | `require_valid_transition` returns `Err(Error::Validation(..))` |
+
+`test-fixtures/transaction-settlement/cases.json` holds the cases. Java's `TransactionSettlementRulesTest` runs them against `TransactionRules` first, and the Python, JS and Rust tests run the same cases, so each port returns exactly what Java returns.
+
+The `Transaction` wrappers gain a settlement status getter and setter (Python `get_settlement_status` / `set_settlement_status`, JS `getSettlementStatus` / `setSettlementStatus`, Rust `settlement_status` / `set_settlement_status`). An unset status reads `UNSPECIFIED`. Like Java, the setter also updates each cash child, and JS `createCashTransaction` copies the parent's status. Python gains `get_settlement_date() -> Optional[date]` and Rust `try_settlement_date() -> Result<Option<NaiveDate>, Error>`. JS already had `getSettlementDate`.
+
+Wrapper differences from Java:
+
+- **Setter on a link.** Python, JS and Rust refuse to set the status on a link transaction, hydrated or not, with a `settlement_status` violation: `settlement_status cannot be set on a link transaction`. A hydrated Python or JS link holds the `LinkCache`'s shared copy, so a write would change every other wrapper of that UUID. Java has no shared copy, so it sets the status.
+- **Unrecognised number.** Rust's `settlement_status()` returns the typed `SettlementStatus` enum, and an unrecognised number reads as `Unspecified`. Python and JS return the raw number. Java reads `UNRECOGNIZED`. The rules compare raw numbers in every language, so `validate` and `validateTransition` agree.
+- **Rust setter.** `set_settlement_status` takes `&mut self` and returns `Result<(), Error>`. It is the first mutating method on `TransactionWrapper`.
+- **`UNKNOWN` direction.** This is unchanged from LM-644: Java returns `null`, JS throws, Python raises `ValueError` and Rust returns `None`.
