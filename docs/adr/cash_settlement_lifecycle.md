@@ -62,6 +62,38 @@ Once a transaction is `SETTLED`, its `settlement_date` is the actual payout date
 
 The Python and Rust tables copy Java's values. `UNKNOWN` is handled differently on purpose, following each language's existing idiom: Java returns `null`, JS throws, Python raises `ValueError`, and Rust returns `None`. A later item that changes this changes all four.
 
+## Java enforcement (LM-645)
+
+`common.models.transaction.TransactionRules` enforces the lifecycle. Every result is a field-level `FieldViolationProto` on the typed input-error path (`ModelValidationException`); `object_id` is the transaction's UUID. The field names and messages are constants on `TransactionRules`, and the ports in LM-646 copy them exactly.
+
+`validate(proto)` adds two checks:
+
+| Check | Field | Message |
+| --- | --- | --- |
+| Top-level `settlement_status` is `PENDING` or `SETTLED` and `settlement_date` is unset | `settlement_date` | `settlement_date is required when settlement_status is PENDING or SETTLED` |
+| `FEE` on an inline non-cash security (a link security is not checked) | `security` | `FEE is only allowed on a cash security` |
+
+`UNSPECIFIED`, unset and unrecognised status numbers pass `validate` as before.
+
+`validateTransition(prior, next)` checks an update to a stored transaction. `requireValidTransition` throws `ModelValidationException` with the same violations. It does not run `validate`; callers run both. Rules, in order:
+
+| prior | next | Result |
+| --- | --- | --- |
+| cancelled | not cancelled | violation on `is_cancelled`: `a cancelled transaction cannot change its settlement_status or is_cancelled` |
+| cancelled | any status change | violation on `settlement_status`, same message |
+| `SETTLED` | `PENDING` | violation on `settlement_status`: `a SETTLED transaction cannot move back to PENDING` |
+| `PENDING` | `SETTLED` | allowed |
+| `UNSPECIFIED` | `PENDING` or `SETTLED` | allowed, as rows move today |
+| any | same status, `settlement_date` changed | allowed |
+| not cancelled | cancelled | allowed |
+| `PENDING` or `SETTLED` | `UNSPECIFIED` | violation on `settlement_status`: `settlement_status move not allowed: <from> -> <to>` |
+| any | a different, unrecognised number | violation on `settlement_status`, same message |
+| an unrecognised number | any other status | violation on `settlement_status`, same message |
+
+The cancelled rows run first, so a cancelled `UNSPECIFIED` row cannot be un-cancelled. The comments above do not name moves back to `UNSPECIFIED` or to or from an unrecognised number, so they are refused (owner ruling, 22 Dec 2026).
+
+`Transaction` carries the status: `getSettlementStatus()` returns `UNSPECIFIED` when it is unset, and `TransactionSerializer` reads and writes it. An unset status writes no bytes. The cash child copies the parent's status when it is built, and `setSettlementStatus` also updates an existing cash child. A bond's maturation leg, and its cash child, keep an unset status. `Transaction.createCashTransaction` refuses a `FEE` on a non-cash security, and any type with no cash child rule, with `ModelValidationException` on `security` or `transaction_type`. It no longer throws a bare `RuntimeException`.
+
 ## Out of scope
 
-Enforcing the allowed moves, and accessors for settlement status, belong to LM-645 and LM-646.
+The Python, Rust and JS ports of these rules belong to LM-646.

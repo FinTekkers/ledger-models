@@ -12,6 +12,7 @@ import fintekkers.models.price.PriceProto;
 import fintekkers.models.price.PriceProtoOrBuilder;
 import fintekkers.models.security.SecurityProto;
 import fintekkers.models.security.SecurityProtoOrBuilder;
+import fintekkers.models.transaction.SettlementStatusProto;
 import fintekkers.models.transaction.TransactionProto;
 import fintekkers.models.transaction.TransactionTypeProto;
 import fintekkers.models.util.DecimalValue.DecimalValueProto;
@@ -114,6 +115,9 @@ public final class TransactionSerializer implements IRawDataModelObjectSerialize
         else if (t.tradeDateWire != null) b.setTradeDate(t.tradeDateWire);
         if (t.settlementDate != null) b.setSettlementDate(ProtoSerializationUtil.serializeLocalDate(t.settlementDate));
         else if (t.settlementDateWire != null) b.setSettlementDate(t.settlementDateWire);
+        // LM-645: unset or UNSPECIFIED writes nothing, so pre-LM-644 bytes are unchanged.
+        if (t.settlementStatus == SettlementStatusProto.UNRECOGNIZED) b.setSettlementStatusValue(t.settlementStatusValue);
+        else if (t.settlementStatus != null) b.setSettlementStatus(t.settlementStatus);
 
         // Only reads the children: never adds, removes or rebuilds them.
         for (Transaction child : t.childrenTransactions) {
@@ -305,6 +309,8 @@ public final class TransactionSerializer implements IRawDataModelObjectSerialize
             t.settlementDateError = e;
         }
         if (t.settlementDate == null && source.hasSettlementDate()) t.settlementDateWire = source.getSettlementDate();
+        t.settlementStatus = source.getSettlementStatus();
+        t.settlementStatusValue = source.getSettlementStatusValue();
         t.positionStatus = source.getPositionStatus();
         t.positionStatusValue = source.getPositionStatusValue();
         t.tradeName = source.getTradeName();

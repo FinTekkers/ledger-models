@@ -8,6 +8,7 @@ import fintekkers.models.price.PriceProto;
 import fintekkers.models.price.PriceTypeProto;
 import fintekkers.models.security.ProductTypeProto;
 import fintekkers.models.security.SecurityProto;
+import fintekkers.models.transaction.SettlementStatusProto;
 import fintekkers.models.transaction.TransactionProto;
 import fintekkers.models.transaction.TransactionTypeProto;
 import fintekkers.models.util.Uuid.UUIDProto;
@@ -57,6 +58,15 @@ import java.util.UUID;
  * inline-cash offset also gets the {@link #SECOND_CASH_CHILD} violation on the
  * same field, reported first.
  *
+ * <p>Settlement lifecycle (LM-645; see docs/adr/cash_settlement_lifecycle.md):
+ * a top-level {@code settlement_status} of {@code PENDING} or {@code SETTLED}
+ * with no {@code settlement_date} gives one violation on
+ * {@code settlement_date}; {@code UNSPECIFIED}, unset and unrecognised numbers
+ * pass as before. A {@code FEE} on an inline non-cash security gives one
+ * violation on {@code security}. {@link #validateTransition} checks a move
+ * from a stored transaction to its update. {@code object_id} is the
+ * transaction's UUID.
+ *
  * <p>Pure: a link security is not fetched, so it yields no violations and a
  * child whose security is a link is not counted as cash. Hydrate the
  * transaction first to have its security checked.
@@ -88,6 +98,21 @@ public final class TransactionRules {
     public static final String PAYDOWN_OFFSET_HAS_NO_CASH_CHILD =
             "a principal paydown offset is the cash child of a paydown; it has no cash child";
 
+    /** Field names and messages of the settlement lifecycle violations (LM-645), the same in every language. */
+    public static final String SETTLEMENT_DATE = "settlement_date";
+    public static final String SETTLEMENT_STATUS = "settlement_status";
+    public static final String IS_CANCELLED = "is_cancelled";
+    public static final String SETTLEMENT_DATE_REQUIRED =
+            "settlement_date is required when settlement_status is PENDING or SETTLED";
+    public static final String FEE_NOT_CASH = "FEE is only allowed on a cash security";
+    public static final String SETTLED_TO_PENDING = "a SETTLED transaction cannot move back to PENDING";
+    public static final String CANCELLED_FROZEN =
+            "a cancelled transaction cannot change its settlement_status or is_cancelled";
+    /** Message prefix for any other status move the proto comments do not allow, e.g. back to UNSPECIFIED. */
+    public static final String SETTLEMENT_STATUS_MOVE_NOT_ALLOWED = "settlement_status move not allowed";
+    /** Message prefix when a transaction type has no cash child rule, the same in Java and JS. */
+    public static final String NO_CASH_CHILD_RULE = "no cash child rule for";
+
     private TransactionRules() {}
 
     /** Returns every field-level violation on this transaction, or an empty list when it is valid. */
@@ -101,7 +126,79 @@ public final class TransactionRules {
         }
         addChildViolations(proto, "", out);
         addPriceViolation(proto, out);
+        addSettlementDateViolation(proto, out);
+        addFeeViolation(proto, out);
         return out;
+    }
+
+    /**
+     * Field-level violations for moving a stored transaction from {@code prior} to {@code next}; empty when the
+     * move is allowed. It follows the lifecycle in settlement_status.proto: PENDING may move to SETTLED, PENDING
+     * or SETTLED may be cancelled, nothing moves back to PENDING and nothing leaves cancelled. UNSPECIFIED may
+     * move to PENDING or SETTLED, as rows do today. Where the comments are silent the move is refused: back to
+     * UNSPECIFIED, to or from an unrecognised number. Keeping the status and changing {@code settlement_date}
+     * is allowed. It does not call {@link #validate}; callers run both. {@code object_id} is {@code next}'s UUID,
+     * or {@code prior}'s when {@code next} has none.
+     */
+    public static List<FieldViolationProto> validateTransition(TransactionProto prior, TransactionProto next) {
+        Objects.requireNonNull(prior, "prior TransactionProto must not be null");
+        Objects.requireNonNull(next, "next TransactionProto must not be null");
+        UUID id = idOf(next.hasUuid() ? next.getUuid() : null);
+        if (id == null) id = idOf(prior.hasUuid() ? prior.getUuid() : null);
+        List<FieldViolationProto> out = new ArrayList<>();
+        int from = prior.getSettlementStatusValue();
+        int to = next.getSettlementStatusValue();
+        // Cancelled is frozen. These rules run first, so the UNSPECIFIED-may-move rule below never lets a
+        // cancelled transaction change.
+        if (prior.getIsCancelled()) {
+            if (!next.getIsCancelled()) out.add(ModelValidationException.violation(IS_CANCELLED, id, CANCELLED_FROZEN));
+            if (from != to) out.add(ModelValidationException.violation(SETTLEMENT_STATUS, id, CANCELLED_FROZEN));
+            return out;
+        }
+        if (from == to) return out;
+        if (from == SettlementStatusProto.SETTLED_VALUE && to == SettlementStatusProto.PENDING_VALUE) {
+            out.add(ModelValidationException.violation(SETTLEMENT_STATUS, id, SETTLED_TO_PENDING));
+        } else if (!isAllowedStatusMove(from, to)) {
+            out.add(ModelValidationException.violation(SETTLEMENT_STATUS, id, SETTLEMENT_STATUS_MOVE_NOT_ALLOWED
+                    + ": " + statusName(from) + " -> " + statusName(to)));
+        }
+        return out;
+    }
+
+    /** Throws {@link ModelValidationException} carrying every violation if {@link #validateTransition} finds any. */
+    public static void requireValidTransition(TransactionProto prior, TransactionProto next) {
+        List<FieldViolationProto> violations = validateTransition(prior, next);
+        if (!violations.isEmpty()) throw new ModelValidationException(violations);
+    }
+
+    /** A status change the proto comments allow: UNSPECIFIED to PENDING or SETTLED, and PENDING to SETTLED. */
+    private static boolean isAllowedStatusMove(int from, int to) {
+        if (from == SettlementStatusProto.UNSPECIFIED_VALUE) {
+            return to == SettlementStatusProto.PENDING_VALUE || to == SettlementStatusProto.SETTLED_VALUE;
+        }
+        return from == SettlementStatusProto.PENDING_VALUE && to == SettlementStatusProto.SETTLED_VALUE;
+    }
+
+    private static String statusName(int value) {
+        SettlementStatusProto status = SettlementStatusProto.forNumber(value);
+        return status != null ? status.name() : String.valueOf(value);
+    }
+
+    /** LM-645: PENDING and SETTLED need a settlement_date. Top level only: cash children copy the parent's. */
+    private static void addSettlementDateViolation(TransactionProto proto, List<FieldViolationProto> out) {
+        int status = proto.getSettlementStatusValue();
+        if (status != SettlementStatusProto.PENDING_VALUE && status != SettlementStatusProto.SETTLED_VALUE) return;
+        if (proto.hasSettlementDate()) return;
+        out.add(ModelValidationException.violation(SETTLEMENT_DATE,
+                idOf(proto.hasUuid() ? proto.getUuid() : null), SETTLEMENT_DATE_REQUIRED));
+    }
+
+    /** LM-645: a FEE is booked on cash. A link security is not checked, as it cannot be fetched here. */
+    private static void addFeeViolation(TransactionProto proto, List<FieldViolationProto> out) {
+        if (proto.getTransactionTypeValue() != TransactionTypeProto.FEE_VALUE) return;
+        if (!proto.hasSecurity() || proto.getSecurity().getIsLink() || isCash(proto)) return;
+        out.add(ModelValidationException.violation(SECURITY,
+                idOf(proto.hasUuid() ? proto.getUuid() : null), FEE_NOT_CASH));
     }
 
     /** Throws {@link ModelValidationException} carrying every violation if {@link #validate} finds any. */

@@ -24,6 +24,7 @@ import fintekkers.models.price.PriceProto;
 import fintekkers.models.price.PriceTypeProto;
 import fintekkers.models.security.SecurityProto;
 import fintekkers.models.strategy.StrategyAllocationProto;
+import fintekkers.models.transaction.SettlementStatusProto;
 import fintekkers.models.transaction.TransactionProto;
 import fintekkers.models.util.DecimalValue.DecimalValueProto;
 import fintekkers.models.util.LocalDate.LocalDateProto;
@@ -144,15 +145,17 @@ public class Transaction extends RawDataModelObject implements ITransaction {
     /** The {@link Fetcher} failure for an unresolved link: business getters rethrow it. */
     RuntimeException linkError;
     PositionStatusProto positionStatus;
+    /** LM-645: whether the cash has moved; null or UNSPECIFIED reads as today. */
+    SettlementStatusProto settlementStatus;
     /**
      * Wire values Java has no form for, written back unchanged: the numbers
      * of an {@code object_type}, {@code transaction_type} or
-     * {@code position_status} with no Java constant (e.g. a number added after this build),
+     * {@code position_status} or {@code settlement_status} with no Java constant (e.g. a number added after this build),
      * 0 otherwise; and a {@code quantity}, {@code trade_date} or
      * {@code settlement_date} that did not decode, {@code null} otherwise.
      * The matching setter clears its own.
      */
-    int objectTypeValue, transactionTypeValue, positionStatusValue;
+    int objectTypeValue, transactionTypeValue, positionStatusValue, settlementStatusValue;
     DecimalValueProto quantityWire;
     LocalDateProto tradeDateWire, settlementDateWire;
     String tradeName = "";
@@ -509,6 +512,28 @@ public class Transaction extends RawDataModelObject implements ITransaction {
         this.positionStatusValue = 0;
     }
 
+    /** LM-645: the settlement status, or {@code UNSPECIFIED} when it is unset. */
+    public SettlementStatusProto getSettlementStatus() {
+        requireResolved();
+        return settlementStatus != null ? settlementStatus : SettlementStatusProto.UNSPECIFIED;
+    }
+
+    /**
+     * LM-645: sets the settlement status here and on the cash child, if there is one, so the two never
+     * drift (the short constructor adds the cash child before a caller can set the status). Other
+     * children, such as a bond's maturation leg, are future-dated and keep their own status.
+     */
+    public void setSettlementStatus(SettlementStatusProto status) {
+        this.settlementStatus = status;
+        this.settlementStatusValue = 0;
+        for (Transaction child : childrenTransactions) {
+            if (isCashChild(child)) {
+                child.settlementStatus = status;
+                child.settlementStatusValue = 0;
+            }
+        }
+    }
+
     @Override
     public ZonedDateTime getValidFrom() {
         return validFrom != null ? validFrom : super.getValidFrom();
@@ -706,8 +731,14 @@ public class Transaction extends RawDataModelObject implements ITransaction {
             case MATURATION:
                 transactionType = TransactionType.DEPOSIT;
                 break;
+            case FEE:
+                // LM-645: a FEE on cash never gets here (addCashImpact skips cash); it has no cash child.
+                throw new ModelValidationException(List.of(ModelValidationException.violation(
+                        TransactionRules.SECURITY, parentTransaction.getID(), TransactionRules.FEE_NOT_CASH)));
             default:
-                throw new RuntimeException("SHOULDN'T GET HERE");
+                throw new ModelValidationException(List.of(ModelValidationException.violation(
+                        TransactionRules.TRANSACTION_TYPE, parentTransaction.getID(),
+                        TransactionRules.NO_CASH_CHILD_RULE + " " + parentTransaction.getTransactionType())));
         }
 
         BigDecimal bookAmount;
@@ -751,6 +782,10 @@ public class Transaction extends RawDataModelObject implements ITransaction {
                 parentTransaction.getTradeName(),
                 parentTransaction.getPositionStatus());
         cashTransaction.setPositionStatus(parentTransaction.getPositionStatus());
+        // LM-645: the cash child settles with its parent. A maturation leg's cash child copies the
+        // maturation, whose status is unset.
+        cashTransaction.settlementStatus = parentTransaction.settlementStatus;
+        cashTransaction.settlementStatusValue = parentTransaction.settlementStatusValue;
 
         parentTransaction.addChildTransaction(cashTransaction);
         return cashTransaction;
