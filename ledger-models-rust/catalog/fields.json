@@ -113,7 +113,7 @@
       "name": "POSITION_STATUS",
       "enum_value": 19,
       "display_name": "Position Status",
-      "description": "The status of the position (e.g. INTENDED, EXECUTED, SETTLED).",
+      "description": "The status of the position (e.g. HYPOTHETICAL, INTENDED, EXECUTED).",
       "data_type": "PositionStatus",
       "category": "miscellaneous",
       "applies_to": ["transaction", "position"]
@@ -140,8 +140,17 @@
       "name": "TRANSACTION_TYPE",
       "enum_value": 32,
       "display_name": "Transaction Type",
-      "description": "The type of transaction (BUY, SELL, DEPOSIT, WITHDRAWAL, MATURATION, etc.).",
+      "description": "The type of transaction (BUY, SELL, DEPOSIT, WITHDRAWAL, MATURATION, FEE, etc.).",
       "data_type": "TransactionType",
+      "category": "transaction",
+      "applies_to": ["transaction"]
+    },
+    {
+      "name": "SETTLEMENT_STATUS",
+      "enum_value": 33,
+      "display_name": "Settlement Status",
+      "description": "PENDING until cash settles, then SETTLED. UNSPECIFIED reads as today.",
+      "data_type": "SettlementStatus",
       "category": "transaction",
       "applies_to": ["transaction"]
     },

@@ -10,8 +10,8 @@ enum TransactionTypeProto {
   UNKNOWN=0;
   BUY=1;
   SELL=2;
-  DEPOSIT=3;
-  WITHDRAWAL=4;
+  DEPOSIT=3; // A cash receipt: cash comes in. Direction +1.
+  WITHDRAWAL=4; // A cash payout: cash goes out. Direction -1.
   MATURATION=5;
   MATURATION_OFFSET=6;
 
@@ -33,4 +33,9 @@ enum TransactionTypeProto {
   // See docs/adr/principal_paydown_pattern.md.
   PRINCIPAL_PAYDOWN=7;
   PRINCIPAL_PAYDOWN_OFFSET=8;
+
+  // A fee paid: a cash payout, so its direction is -1. Booked on the cash
+  // security, like DEPOSIT and WITHDRAWAL, so it has no cash child.
+  // See docs/adr/cash_settlement_lifecycle.md.
+  FEE=9;
 }

@@ -17,6 +17,7 @@ class TransactionType {
             case transaction_type_pb_1.TransactionTypeProto.WITHDRAWAL:
             case transaction_type_pb_1.TransactionTypeProto.MATURATION:
             case transaction_type_pb_1.TransactionTypeProto.PRINCIPAL_PAYDOWN:
+            case transaction_type_pb_1.TransactionTypeProto.FEE:
                 return -1;
             case transaction_type_pb_1.TransactionTypeProto.UNKNOWN:
                 throw new Error('Unknown transaction type: ' + this.toString());

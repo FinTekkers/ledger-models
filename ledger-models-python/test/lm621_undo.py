@@ -21,6 +21,7 @@ import json
 from pathlib import Path
 
 import lm623_undo
+import lm644_undo
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 # A missing file fails at import: never skipped.
@@ -52,8 +53,9 @@ def undo_position_proto(text: str) -> str:
 
 
 def undo_field_proto(text: str) -> str:
-    """field.proto text with main's FieldProto.PRICE line."""
-    return _undo_text(text, BEFORE["proto_swaps"]["field.proto"])
+    """field.proto text with main's FieldProto.PRICE line. LM-644's
+    SETTLEMENT_STATUS line is removed first (lm644_undo)."""
+    return _undo_text(lm644_undo.undo_field_proto(text), BEFORE["proto_swaps"]["field.proto"])
 
 
 def undo_catalog(catalog: dict) -> dict:

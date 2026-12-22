@@ -1,10 +1,62 @@
+/// Whether a transaction's cash has moved (LM-644). It is
+/// TransactionProto.settlement_status = 17.
+///
+/// UNSPECIFIED is what every transaction written before LM-644 decodes to. It
+/// reads and counts exactly as rows do today: nothing treats it as pending or
+/// as settled.
+///
+/// Lifecycle. The allowed moves are pending -> settled -> cancelled.
+/// PENDING may move to SETTLED; PENDING or SETTLED may be cancelled.
+/// Cancelled is TransactionProto.is_cancelled = true, not a value of this enum.
+/// Nothing moves back to PENDING, and nothing leaves cancelled.
+///
+/// settlement_date follows the status: while PENDING it holds the estimated
+/// payout date, and once SETTLED it holds the actual payout date.
+///
+/// PositionStatusProto is not reused: it says how certain a transaction is
+/// (HYPOTHETICAL, INTENDED, EXECUTED), not whether its cash has settled.
+///
+/// See docs/adr/cash_settlement_lifecycle.md.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum SettlementStatusProto {
+    Unspecified = 0,
+    /// The cash has not moved yet. settlement_date is the estimate.
+    Pending = 1,
+    /// The cash has moved. settlement_date is the actual payout date.
+    Settled = 2,
+}
+impl SettlementStatusProto {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            SettlementStatusProto::Unspecified => "UNSPECIFIED",
+            SettlementStatusProto::Pending => "PENDING",
+            SettlementStatusProto::Settled => "SETTLED",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "UNSPECIFIED" => Some(Self::Unspecified),
+            "PENDING" => Some(Self::Pending),
+            "SETTLED" => Some(Self::Settled),
+            _ => None,
+        }
+    }
+}
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
 pub enum TransactionTypeProto {
     Unknown = 0,
     Buy = 1,
     Sell = 2,
+    /// A cash receipt: cash comes in. Direction +1.
     Deposit = 3,
+    /// A cash payout: cash goes out. Direction -1.
     Withdrawal = 4,
     Maturation = 5,
     MaturationOffset = 6,
@@ -26,6 +78,10 @@ pub enum TransactionTypeProto {
     /// See docs/adr/principal_paydown_pattern.md.
     PrincipalPaydown = 7,
     PrincipalPaydownOffset = 8,
+    /// A fee paid: a cash payout, so its direction is -1. Booked on the cash
+    /// security, like DEPOSIT and WITHDRAWAL, so it has no cash child.
+    /// See docs/adr/cash_settlement_lifecycle.md.
+    Fee = 9,
 }
 impl TransactionTypeProto {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -43,6 +99,7 @@ impl TransactionTypeProto {
             TransactionTypeProto::MaturationOffset => "MATURATION_OFFSET",
             TransactionTypeProto::PrincipalPaydown => "PRINCIPAL_PAYDOWN",
             TransactionTypeProto::PrincipalPaydownOffset => "PRINCIPAL_PAYDOWN_OFFSET",
+            TransactionTypeProto::Fee => "FEE",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -57,6 +114,7 @@ impl TransactionTypeProto {
             "MATURATION_OFFSET" => Some(Self::MaturationOffset),
             "PRINCIPAL_PAYDOWN" => Some(Self::PrincipalPaydown),
             "PRINCIPAL_PAYDOWN_OFFSET" => Some(Self::PrincipalPaydownOffset),
+            "FEE" => Some(Self::Fee),
             _ => None,
         }
     }
@@ -95,8 +153,16 @@ pub struct TransactionProto {
     /// NOTE: We're using timestamps for dates. The time portion will be ignored when parsing
     #[prost(message, optional, tag = "15")]
     pub trade_date: ::core::option::Option<super::util::LocalDateProto>,
+    /// While settlement_status is PENDING, settlement_date holds the estimated
+    /// payout date. Once SETTLED, it holds the actual payout date. Reading the
+    /// original estimate after settlement needs an as_of query.
+    /// See docs/adr/cash_settlement_lifecycle.md.
     #[prost(message, optional, tag = "16")]
     pub settlement_date: ::core::option::Option<super::util::LocalDateProto>,
+    /// LM-644: PENDING until the cash moves, then SETTLED. Unset (UNSPECIFIED)
+    /// reads and counts exactly as rows did before LM-644.
+    #[prost(enumeration = "SettlementStatusProto", tag = "17")]
+    pub settlement_status: i32,
     /// Lineage
     ///   TransactionProto cashTransaction = 20;
     ///   TransactionProto parentTransaction = 21;

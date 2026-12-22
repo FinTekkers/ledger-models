@@ -28,7 +28,12 @@ public enum TransactionType {
      * of its own. {@link TransactionRules#validate} checks this shape; it accepts an offset whose security
      * is a link, which it cannot fetch.
      */
-    PRINCIPAL_PAYDOWN_OFFSET(BigDecimal.ONE, TransactionTypeProto.PRINCIPAL_PAYDOWN_OFFSET);
+    PRINCIPAL_PAYDOWN_OFFSET(BigDecimal.ONE, TransactionTypeProto.PRINCIPAL_PAYDOWN_OFFSET),
+    /**
+     * A fee paid: a cash payout, booked on the cash security like {@link #WITHDRAWAL}, so it has no cash
+     * child. See docs/adr/cash_settlement_lifecycle.md.
+     */
+    FEE(BigDecimal.ONE.multiply(BigDecimal.valueOf(-1)), TransactionTypeProto.FEE);
 
     private final BigDecimal directionMultiplier;
     private final TransactionTypeProto proto;

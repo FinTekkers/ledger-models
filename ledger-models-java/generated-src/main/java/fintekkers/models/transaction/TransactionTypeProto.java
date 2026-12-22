@@ -21,10 +21,18 @@ public enum TransactionTypeProto
    */
   SELL(2),
   /**
+   * <pre>
+   * A cash receipt: cash comes in. Direction +1.
+   * </pre>
+   *
    * <code>DEPOSIT = 3;</code>
    */
   DEPOSIT(3),
   /**
+   * <pre>
+   * A cash payout: cash goes out. Direction -1.
+   * </pre>
+   *
    * <code>WITHDRAWAL = 4;</code>
    */
   WITHDRAWAL(4),
@@ -60,6 +68,16 @@ public enum TransactionTypeProto
    * <code>PRINCIPAL_PAYDOWN_OFFSET = 8;</code>
    */
   PRINCIPAL_PAYDOWN_OFFSET(8),
+  /**
+   * <pre>
+   * A fee paid: a cash payout, so its direction is -1. Booked on the cash
+   * security, like DEPOSIT and WITHDRAWAL, so it has no cash child.
+   * See docs/adr/cash_settlement_lifecycle.md.
+   * </pre>
+   *
+   * <code>FEE = 9;</code>
+   */
+  FEE(9),
   UNRECOGNIZED(-1),
   ;
 
@@ -76,10 +94,18 @@ public enum TransactionTypeProto
    */
   public static final int SELL_VALUE = 2;
   /**
+   * <pre>
+   * A cash receipt: cash comes in. Direction +1.
+   * </pre>
+   *
    * <code>DEPOSIT = 3;</code>
    */
   public static final int DEPOSIT_VALUE = 3;
   /**
+   * <pre>
+   * A cash payout: cash goes out. Direction -1.
+   * </pre>
+   *
    * <code>WITHDRAWAL = 4;</code>
    */
   public static final int WITHDRAWAL_VALUE = 4;
@@ -115,6 +141,16 @@ public enum TransactionTypeProto
    * <code>PRINCIPAL_PAYDOWN_OFFSET = 8;</code>
    */
   public static final int PRINCIPAL_PAYDOWN_OFFSET_VALUE = 8;
+  /**
+   * <pre>
+   * A fee paid: a cash payout, so its direction is -1. Booked on the cash
+   * security, like DEPOSIT and WITHDRAWAL, so it has no cash child.
+   * See docs/adr/cash_settlement_lifecycle.md.
+   * </pre>
+   *
+   * <code>FEE = 9;</code>
+   */
+  public static final int FEE_VALUE = 9;
 
 
   public final int getNumber() {
@@ -150,6 +186,7 @@ public enum TransactionTypeProto
       case 6: return MATURATION_OFFSET;
       case 7: return PRINCIPAL_PAYDOWN;
       case 8: return PRINCIPAL_PAYDOWN_OFFSET;
+      case 9: return FEE;
       default: return null;
     }
   }

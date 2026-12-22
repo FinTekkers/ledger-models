@@ -194,7 +194,9 @@ fn kind_of(field: FieldProto) -> Option<FieldKind> {
         | FieldProto::Tenor
         | FieldProto::AdjustedTenor
         | FieldProto::Portfolio
-        | FieldProto::Price => Some(FieldKind::Unsupported),
+        | FieldProto::Price
+        // LM-644: no settlement-status filter decoder yet (LM-645, LM-646).
+        | FieldProto::SettlementStatus => Some(FieldKind::Unsupported),
     }
 }
 
