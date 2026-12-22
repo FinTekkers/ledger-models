@@ -61,4 +61,23 @@ for f in node_modules/@fintekkers/ledger-models/node/wrappers/models/utils/datet
     exit 1
   fi
 done
+
+# LM-636: a consumer importing the /free pages' calls (getPriceSeries,
+# ValuationService, the fetcher's apiKey) from the package root compiles,
+# first as ui-service resolves it (the shipped .ts)...
+fixture="$root/scripts/checks/fixtures/lm636-consumer/free_pages.ts"
+cp "$fixture" "$consumer/free_pages.ts"
+sed 's#"include": \[[^]]*\]#"include": ["free_pages.ts"]#' "$consumer/tsconfig.json" >"$consumer/tsconfig.fixture.json"
+"$tsc" -p "$consumer/tsconfig.fixture.json"
+if ! "$tsc" -p "$consumer/tsconfig.fixture.json" --listFilesOnly | grep -q "$consumer/free_pages.ts"; then
+  echo "pack-and-consume check did not compile the LM-636 consumer fixture" >&2
+  exit 1
+fi
+# ...then against the built .d.ts alone, with every shipped .ts source removed.
+find "$consumer/node_modules/@fintekkers/ledger-models" -name '*.ts' ! -name '*.d.ts' -delete
+"$tsc" -p "$consumer/tsconfig.fixture.json"
+if ! "$tsc" -p "$consumer/tsconfig.fixture.json" --listFilesOnly | grep -q 'node_modules/@fintekkers/ledger-models/index.d.ts'; then
+  echo "pack-and-consume check did not compile the LM-636 fixture against index.d.ts" >&2
+  exit 1
+fi
 echo "pack-and-consume: installed package's wrapper .ts compile with consumer settings"

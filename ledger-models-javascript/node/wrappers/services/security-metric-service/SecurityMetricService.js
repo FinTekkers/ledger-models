@@ -65,6 +65,7 @@ class GrpcSecurityMetricFetcher {
         var _a;
         this.address = (0, serviceaddress_1.target)(endpoint);
         this.deadlineMs = (_a = options.deadlineMs) !== null && _a !== void 0 ? _a : exports.DEFAULT_DEADLINE_MS;
+        this.apiKey = options.apiKey;
         const credentials = endpoint.plaintext ? grpc.credentials.createInsecure() : grpc.credentials.createSsl();
         this.client = new security_metric_service_grpc_pb_1.SecurityMetricClient(this.address, credentials);
     }
@@ -73,6 +74,13 @@ class GrpcSecurityMetricFetcher {
     }
     callOptions() {
         return { deadline: new Date(Date.now() + this.deadlineMs) };
+    }
+    /** Fresh metadata for one call: `x-api-key` when an API key is set, else empty. */
+    metadata() {
+        const metadata = new grpc.Metadata();
+        if (typeof this.apiKey === 'string' && this.apiKey !== '')
+            metadata.add('x-api-key', this.apiKey);
+        return metadata;
     }
     /** The service error for a failed call to `rpc`. */
     toServiceError(rpc, err) {
@@ -88,7 +96,7 @@ class GrpcSecurityMetricFetcher {
     }
     getLatest(request) {
         return new Promise((resolvePromise, reject) => {
-            this.client.getLatest(request, new grpc.Metadata(), this.callOptions(), (err, response) => {
+            this.client.getLatest(request, this.metadata(), this.callOptions(), (err, response) => {
                 if (err)
                     reject(this.toServiceError('GetLatest', err));
                 else
@@ -99,7 +107,7 @@ class GrpcSecurityMetricFetcher {
     search(request) {
         return new Promise((resolvePromise, reject) => {
             const chunks = [];
-            const stream = this.client.search(request, this.callOptions());
+            const stream = this.client.search(request, this.metadata(), this.callOptions());
             stream.on('data', (chunk) => chunks.push(chunk));
             stream.on('end', () => resolvePromise(chunks));
             stream.on('error', (err) => reject(this.toServiceError('Search', err)));
@@ -107,7 +115,7 @@ class GrpcSecurityMetricFetcher {
     }
     createOrUpdate(request) {
         return new Promise((resolvePromise, reject) => {
-            this.client.createOrUpdate(request, new grpc.Metadata(), this.callOptions(), (err, response) => {
+            this.client.createOrUpdate(request, this.metadata(), this.callOptions(), (err, response) => {
                 if (err)
                     reject(this.toServiceError('CreateOrUpdate', err));
                 else
@@ -124,13 +132,14 @@ class SecurityMetricService {
         this.ownFetcher = options.fetcher;
         this.env = options.env;
         this.deadlineMs = options.deadlineMs;
+        this.apiKey = options.apiKey;
     }
     /**
      * A service whose default gRPC fetcher resolves the SECURITY_METRIC address from
      * `env` instead of `process.env`.
      */
     static fromEnv(env, options = {}) {
-        return new SecurityMetricService({ env, deadlineMs: options.deadlineMs });
+        return new SecurityMetricService({ env, deadlineMs: options.deadlineMs, apiKey: options.apiKey });
     }
     /** This instance's fetcher, else the installed one, else the default gRPC fetcher (built on first use). */
     fetcher() {
@@ -140,7 +149,7 @@ class SecurityMetricService {
         if (installedFetcher)
             return installedFetcher;
         if (!this.grpcFetcher) {
-            this.grpcFetcher = new GrpcSecurityMetricFetcher((0, serviceaddress_1.resolve)(serviceaddress_1.Service.SECURITY_METRIC, (_a = this.env) !== null && _a !== void 0 ? _a : process.env), { deadlineMs: this.deadlineMs });
+            this.grpcFetcher = new GrpcSecurityMetricFetcher((0, serviceaddress_1.resolve)(serviceaddress_1.Service.SECURITY_METRIC, (_a = this.env) !== null && _a !== void 0 ? _a : process.env), { deadlineMs: this.deadlineMs, apiKey: this.apiKey });
         }
         return this.grpcFetcher;
     }

@@ -66,6 +66,8 @@ export interface SecurityMetricFetcher {
 export interface GrpcFetcherOptions {
   /** Per-call deadline in milliseconds (default 30000). */
   deadlineMs?: number;
+  /** API key sent as `x-api-key` metadata on every call (LM-636). Unset: no `x-api-key`. */
+  apiKey?: string;
 }
 
 /**
@@ -77,10 +79,12 @@ export class GrpcSecurityMetricFetcher implements SecurityMetricFetcher {
   readonly address: string;
   readonly deadlineMs: number;
   private readonly client: SecurityMetricClient;
+  private readonly apiKey?: string;
 
   constructor(endpoint: Endpoint, options: GrpcFetcherOptions = {}) {
     this.address = target(endpoint);
     this.deadlineMs = options.deadlineMs ?? DEFAULT_DEADLINE_MS;
+    this.apiKey = options.apiKey;
     const credentials = endpoint.plaintext ? grpc.credentials.createInsecure() : grpc.credentials.createSsl();
     this.client = new SecurityMetricClient(this.address, credentials);
   }
@@ -91,6 +95,13 @@ export class GrpcSecurityMetricFetcher implements SecurityMetricFetcher {
 
   private callOptions(): Partial<grpc.CallOptions> {
     return { deadline: new Date(Date.now() + this.deadlineMs) };
+  }
+
+  /** Fresh metadata for one call: `x-api-key` when an API key is set, else empty. */
+  private metadata(): grpc.Metadata {
+    const metadata = new grpc.Metadata();
+    if (typeof this.apiKey === 'string' && this.apiKey !== '') metadata.add('x-api-key', this.apiKey);
+    return metadata;
   }
 
   /** The service error for a failed call to `rpc`. */
@@ -109,7 +120,7 @@ export class GrpcSecurityMetricFetcher implements SecurityMetricFetcher {
 
   getLatest(request: GetLatestSecurityMetricRequestProto): Promise<GetLatestSecurityMetricResponseProto> {
     return new Promise((resolvePromise, reject) => {
-      this.client.getLatest(request, new grpc.Metadata(), this.callOptions(), (err, response) => {
+      this.client.getLatest(request, this.metadata(), this.callOptions(), (err, response) => {
         if (err) reject(this.toServiceError('GetLatest', err));
         else resolvePromise(response);
       });
@@ -119,7 +130,7 @@ export class GrpcSecurityMetricFetcher implements SecurityMetricFetcher {
   search(request: SearchSecurityMetricRequestProto): Promise<SearchSecurityMetricResponseProto[]> {
     return new Promise((resolvePromise, reject) => {
       const chunks: SearchSecurityMetricResponseProto[] = [];
-      const stream = this.client.search(request, this.callOptions());
+      const stream = this.client.search(request, this.metadata(), this.callOptions());
       stream.on('data', (chunk: SearchSecurityMetricResponseProto) => chunks.push(chunk));
       stream.on('end', () => resolvePromise(chunks));
       stream.on('error', (err: unknown) => reject(this.toServiceError('Search', err)));
@@ -128,7 +139,7 @@ export class GrpcSecurityMetricFetcher implements SecurityMetricFetcher {
 
   createOrUpdate(request: CreateSecurityMetricRequestProto): Promise<CreateSecurityMetricResponseProto> {
     return new Promise((resolvePromise, reject) => {
-      this.client.createOrUpdate(request, new grpc.Metadata(), this.callOptions(), (err, response) => {
+      this.client.createOrUpdate(request, this.metadata(), this.callOptions(), (err, response) => {
         if (err) reject(this.toServiceError('CreateOrUpdate', err));
         else resolvePromise(response);
       });
@@ -143,6 +154,8 @@ export interface SecurityMetricServiceOptions {
   env?: Env;
   /** Per-call deadline of the default gRPC fetcher in milliseconds (default 30000). */
   deadlineMs?: number;
+  /** API key the default gRPC fetcher sends as `x-api-key` (LM-636). */
+  apiKey?: string;
 }
 
 let installedFetcher: SecurityMetricFetcher | null = null;
@@ -152,20 +165,22 @@ class SecurityMetricService {
   private readonly ownFetcher?: SecurityMetricFetcher;
   private readonly env?: Env;
   private readonly deadlineMs?: number;
+  private readonly apiKey?: string;
   private grpcFetcher?: GrpcSecurityMetricFetcher;
 
   constructor(options: SecurityMetricServiceOptions = {}) {
     this.ownFetcher = options.fetcher;
     this.env = options.env;
     this.deadlineMs = options.deadlineMs;
+    this.apiKey = options.apiKey;
   }
 
   /**
    * A service whose default gRPC fetcher resolves the SECURITY_METRIC address from
    * `env` instead of `process.env`.
    */
-  static fromEnv(env: Env, options: { deadlineMs?: number } = {}): SecurityMetricService {
-    return new SecurityMetricService({ env, deadlineMs: options.deadlineMs });
+  static fromEnv(env: Env, options: { deadlineMs?: number; apiKey?: string } = {}): SecurityMetricService {
+    return new SecurityMetricService({ env, deadlineMs: options.deadlineMs, apiKey: options.apiKey });
   }
 
   /** This instance's fetcher, else the installed one, else the default gRPC fetcher (built on first use). */
@@ -174,7 +189,7 @@ class SecurityMetricService {
     if (installedFetcher) return installedFetcher;
     if (!this.grpcFetcher) {
       this.grpcFetcher = new GrpcSecurityMetricFetcher(
-        resolve(Service.SECURITY_METRIC, this.env ?? process.env), { deadlineMs: this.deadlineMs });
+        resolve(Service.SECURITY_METRIC, this.env ?? process.env), { deadlineMs: this.deadlineMs, apiKey: this.apiKey });
     }
     return this.grpcFetcher;
   }

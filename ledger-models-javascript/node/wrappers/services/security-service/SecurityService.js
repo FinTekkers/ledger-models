@@ -45,6 +45,7 @@ const security_rules_1 = require("../../models/security/security_rules");
 const security_service_grpc_pb_1 = require("../../../fintekkers/services/security-service/security_service_grpc_pb");
 const query_security_request_pb_1 = require("../../../fintekkers/requests/security/query_security_request_pb");
 const create_security_request_pb_1 = require("../../../fintekkers/requests/security/create_security_request_pb");
+const price_series_request_pb_1 = require("../../../fintekkers/requests/price/price_series_request_pb");
 const requestcontext_1 = __importDefault(require("../../models/utils/requestcontext"));
 const serviceaddress_1 = require("../../util/serviceaddress");
 const uuid_1 = require("../../models/utils/uuid");
@@ -52,6 +53,8 @@ const datetime_1 = require("../../models/utils/datetime");
 const LinkCacheModule = __importStar(require("../../util/link-cache"));
 const object_type_pb_1 = require("../../../fintekkers/models/util/object_type_pb");
 const object_types_1 = require("../../util/object-types");
+const errors_1 = require("../../models/errors");
+const security_metric_1 = require("../../models/security/security_metric");
 class SecurityService {
     constructor(apiKey) {
         if (apiKey) {
@@ -103,6 +106,29 @@ class SecurityService {
                 }
             }
             return response;
+        });
+    }
+    /**
+     * One security's price series from `startDate` to `endDate` (both
+     * inclusive), one series per basis, through Security.GetPriceSeries
+     * (LM-592, LM-636). `asOf` is the knowledge time; omitted means latest.
+     * Throws ModelValidationError on `bases` before any call when `bases` is
+     * empty. The response is returned as the service sent it.
+     */
+    getPriceSeries(securityId, bases, startDate, endDate, asOf) {
+        return __awaiter(this, void 0, void 0, function* () {
+            if (!bases || bases.length === 0) {
+                throw new errors_1.ModelValidationError([(0, errors_1.violation)('bases', undefined, 'bases needs at least one basis')]);
+            }
+            const request = (0, object_types_1.stampOwn)(new price_series_request_pb_1.PriceSeriesRequestProto())
+                .setSecurityId((0, security_metric_1.toSecurityId)(securityId).toUUIDProto())
+                .setStartDate((0, security_metric_1.toLocalDate)(startDate).toProto())
+                .setEndDate((0, security_metric_1.toLocalDate)(endDate).toProto())
+                .setBasesList([...bases]);
+            if (asOf)
+                request.setAsOf(asOf.toProto());
+            const getPriceSeriesAsync = (0, util_1.promisify)(this.client.getPriceSeries.bind(this.client));
+            return yield getPriceSeriesAsync(request);
         });
     }
     searchSecurityAsOfNow(positionFilter) {

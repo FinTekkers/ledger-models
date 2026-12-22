@@ -53,6 +53,8 @@ import { UUID } from '../models/utils/uuid';
 import { ZonedDateTime } from '../models/utils/datetime';
 import { PriceService } from '../services/price-service/PriceService';
 import { SecurityService } from '../services/security-service/SecurityService';
+import { PriceSeriesBasisProto } from '../../fintekkers/models/price/price_series_pb';
+import { PriceSeriesResponseProto } from '../../fintekkers/requests/price/price_series_response_pb';
 import { TransactionService } from '../services/transaction-service/TransactionService';
 import { PortfolioService } from '../services/portfolio-service/PortfolioService';
 import { PositionService } from '../services/position-service/PositionService';
@@ -121,7 +123,7 @@ function capturingService<S extends object>(cls: { prototype: S }, response: () 
   };
   const service = Object.create(cls.prototype) as S;
   (service as unknown as { client: unknown }).client = {
-    validateCreateOrUpdate: unary, createOrUpdate: unary, validateQueryRequest: unary, search: stream,
+    validateCreateOrUpdate: unary, createOrUpdate: unary, validateQueryRequest: unary, search: stream, getPriceSeries: unary,
   };
   return { service, requests };
 }
@@ -294,6 +296,10 @@ const BUILDERS: Builder[] = [
   B('SecurityService.searchSecurity', T.OBJECT_TYPE_QUERY_SECURITY_REQUEST, () => lastRequest(SecurityService, (s) => s.searchSecurity(asOf, filter()))),
   B('SecurityService.searchSecurityAsOfNow', T.OBJECT_TYPE_QUERY_SECURITY_REQUEST,
     () => lastRequest(SecurityService, (s) => s.searchSecurityAsOfNow(filter()))),
+  // LM-636: the request is the builder's; the response is the server's, returned as is.
+  B('SecurityService.getPriceSeries', T.OBJECT_TYPE_PRICE_SERIES_REQUEST,
+    () => lastRequest(SecurityService, (s) => s.getPriceSeries(linkUuid(), [PriceSeriesBasisProto.RAW], '2026-01-02', '2026-01-31', ZonedDateTime.now()),
+      () => new PriceSeriesResponseProto())),
   B('TransactionService.validateCreateTransaction', T.OBJECT_TYPE_CREATE_TRANSACTION_REQUEST,
     (c) => lastRequest(TransactionService, (s) => s.validateCreateTransaction({ proto: c(new TransactionProto()) } as Transaction))),
   B('TransactionService.createTransaction', T.OBJECT_TYPE_CREATE_TRANSACTION_REQUEST,
@@ -664,6 +670,9 @@ const EXCLUSIONS: Record<string, string> = {
   'GrpcSecurityMetricFetcher.getLatest': "sends the caller's request as is and returns the server's response (requests: security_metric.build*, tested)",
   'GrpcSecurityMetricFetcher.search': "sends the caller's request as is and returns the server's messages (requests: security_metric.build*, tested)",
   'GrpcSecurityMetricFetcher.createOrUpdate': "sends the caller's request as is and returns the server's response (requests: security_metric.build*, tested)",
+  'ValuationService.runValuation': "sends the caller's request as is and returns the server's response (request: ValuationRequests.typed, tested)",
+  'ValuationService.runCurve': "sends the caller's request as is and returns the server's response (LM-636)",
+  'FakeValuationServer.start': 'test helper (valuation_service.test.ts): answers with empty responses; builds no request',
   ...Object.fromEntries([
     'Security.getMetric', 'Security.sharesOutstanding', 'Security.navPerShare', 'Security.totalNetAssets',
   ].map((key) => [key, 'reads through SecurityMetricService.get (tested); builds nothing itself'])),
