@@ -1,4 +1,5 @@
-from typing import Generator, Optional
+from datetime import date, datetime
+from typing import Generator, Optional, Sequence
 from uuid import UUID
 
 from grpc import RpcError
@@ -16,6 +17,9 @@ from fintekkers.requests.security.query_security_request_pb2 import (
 from fintekkers.requests.security.query_security_response_pb2 import (
     QuerySecurityResponseProto,
 )
+from fintekkers.models.price.price_series_pb2 import PriceSeriesBasisProto
+from fintekkers.requests.price.price_series_request_pb2 import PriceSeriesRequestProto
+from fintekkers.requests.price.price_series_response_pb2 import PriceSeriesResponseProto
 from fintekkers.services.security_service.security_service_pb2_grpc import SecurityStub
 from fintekkers.models.position.position_pb2 import PositionProto
 
@@ -177,6 +181,34 @@ class SecurityService:
         
         # If no security found, raise an error
         raise ValueError(f"Security not found for identifier: {identifier} of type: {identifier_type}")
+
+    def get_price_series(
+        self,
+        security_id: UUID,
+        bases: Sequence[PriceSeriesBasisProto],
+        start: date,
+        end: date,
+        as_of: Optional[datetime] = None,
+    ) -> PriceSeriesResponseProto:
+        """LM-637: the price series of ``security_id`` from ``start`` to
+        ``end`` (both included) in each of ``bases``, via the unary
+        GetPriceSeries RPC (docs/adr/price_series.md). ``as_of`` is sent only
+        when given. No bases, or ``start`` after ``end``, raises ValueError
+        before any call; a gRPC error raises RpcError."""
+        bases = list(bases)
+        if not bases:
+            raise ValueError("bases must name at least one PriceSeriesBasisProto")
+        if start > end:
+            raise ValueError("start_date must be on or before end_date")
+        request = stamp_own(PriceSeriesRequestProto(
+            security_id=ProtoSerializationUtil.serialize(security_id),
+            start_date=ProtoSerializationUtil.serialize(start),
+            end_date=ProtoSerializationUtil.serialize(end),
+            bases=bases,
+        ))
+        if as_of is not None:
+            request.as_of.CopyFrom(ProtoSerializationUtil.serialize(as_of))
+        return self.stub.GetPriceSeries(request)
 
     def get_fields(self) -> list[FieldProto]:
         response:GetFieldsResponseProto = self.stub.GetFields(Empty())

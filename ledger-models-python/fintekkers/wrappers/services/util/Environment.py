@@ -1,13 +1,18 @@
 import grpc
 import os
 from enum import Enum
+from typing import Optional
 
+from fintekkers.wrappers.services.util.api_key import ApiKeyInterceptor
 from fintekkers.wrappers.services.util.service_address import Endpoint, Service, resolve
 
 # Load environment variables from .env file
 from dotenv import load_dotenv
 
 load_dotenv()
+
+# LM-637: the API key every wrapper sends as x-api-key when set.
+API_KEY_ENV_VAR = "FINTEKKERS_API_KEY"
 
 
 class ServiceType(Enum):
@@ -46,9 +51,11 @@ class EnvConfig:
         return value
 
     @staticmethod
-    def api_key():
-        raise NotImplementedError("API keys not supported currently.")
-        # return EnvConfig.get_env_var('API_KEY')
+    def api_key() -> Optional[str]:
+        """The API key from ``$FINTEKKERS_API_KEY``; None when it is unset or
+        empty (LM-637). Every channel from ``channel_for`` sends it as
+        ``x-api-key``."""
+        return os.environ.get(API_KEY_ENV_VAR) or None
 
     @staticmethod
     def endpoint(service_type: ServiceType = None) -> Endpoint:
@@ -66,9 +73,19 @@ class EnvConfig:
 
     @staticmethod
     def get_channel(service_type: ServiceType = ServiceType.BROKER) -> grpc.Channel:
-        endpoint = EnvConfig.endpoint(service_type)
+        return EnvConfig.channel_for(EnvConfig.endpoint(service_type))
 
+    @staticmethod
+    def channel_for(endpoint: Endpoint) -> grpc.Channel:
+        """A channel to ``endpoint``: plaintext or TLS as it says. When an API
+        key is set, every call on it sends ``x-api-key`` (LM-637); with no
+        key it is the plain channel."""
         if endpoint.plaintext:
-            return grpc.insecure_channel(endpoint.target)
+            channel = grpc.insecure_channel(endpoint.target)
         else:
-            return grpc.secure_channel(endpoint.target, grpc.ssl_channel_credentials())
+            channel = grpc.secure_channel(endpoint.target, grpc.ssl_channel_credentials())
+
+        key = EnvConfig.api_key()
+        if key is None:
+            return channel
+        return grpc.intercept_channel(channel, ApiKeyInterceptor(key))

@@ -52,7 +52,7 @@ from fintekkers.models.portfolio.portfolio_pb2 import PortfolioProto
 from fintekkers.models.position.field_pb2 import FieldProto
 from fintekkers.models.position.position_filter_pb2 import PositionFilterProto
 from fintekkers.models.position.measure_pb2 import MeasureProto
-from fintekkers.models.position.position_pb2 import PositionProto
+from fintekkers.models.position.position_pb2 import PositionProto, PositionViewProto
 from fintekkers.models.position.position_status_pb2 import PositionStatusProto
 from fintekkers.models.price.price_pb2 import PriceProto
 from fintekkers.models.price.price_type_pb2 import PriceTypeProto
@@ -76,6 +76,7 @@ from fintekkers.models.util.local_timestamp_pb2 import LocalTimestampProto
 from fintekkers.models.util.object_type_pb2 import ObjectTypeProto
 from fintekkers.models.util.uuid_pb2 import UUIDProto
 from fintekkers.requests.portfolio.query_portfolio_request_pb2 import QueryPortfolioRequestProto
+from fintekkers.requests.position.query_position_request_pb2 import QueryPositionRequestProto
 from fintekkers.requests.index_composition.create_index_composition_request_pb2 import (
     CreateIndexCompositionRequestProto,
 )
@@ -122,6 +123,7 @@ from fintekkers.wrappers.requests import security as security_requests
 from fintekkers.wrappers.requests import transaction as transaction_requests
 from fintekkers.wrappers.requests.index_composition import CreateIndexCompositionRequest, GetIndexCompositionRequest
 from fintekkers.wrappers.requests.portfolio import CreatePortfolioRequest, QueryPortfolioRequest
+from fintekkers.wrappers.requests.position import QueryPositionRequest
 from fintekkers.wrappers.requests.price import CreatePriceRequest, QueryPriceRequest
 from fintekkers.wrappers.requests.security import CreateSecurityRequest, QuerySecurityRequest
 from fintekkers.wrappers.requests.transaction import CreateTransactionRequest, QueryTransactionRequest
@@ -494,6 +496,8 @@ BUILDERS = {
         stamp_own(GetIndexCompositionRequestProto(index_uuid=_uuid(111)))).proto,
     "requests.portfolio.QueryPortfolioRequest": lambda: QueryPortfolioRequest(
         stamp_own(QueryPortfolioRequestProto(search_portfolio_input=_position_filter()))).proto,
+    "requests.position.QueryPositionRequest": lambda: QueryPositionRequest(
+        stamp_own(QueryPositionRequestProto(filter_fields=_position_filter()))).proto,
     "requests.security.CreateSecurityRequest": lambda: CreateSecurityRequest(
         stamp_own(CreateSecurityRequestProto(**{_CREATE_SECURITY: _security()}))).proto,
     "requests.security.QuerySecurityRequest": lambda: QuerySecurityRequest(
@@ -509,6 +513,10 @@ BUILDERS = {
         CreatePortfolioRequest.create_portfolio_request_from_proto(_portfolio())),
     "requests.portfolio.QueryPortfolioRequest.create_query_request": lambda: (
         QueryPortfolioRequest.create_query_request(_fields()).proto),
+    # LM-637
+    "requests.position.QueryPositionRequest.create_query_request": lambda: (
+        QueryPositionRequest.create_query_request(
+            Portfolio(_portfolio()), PositionViewProto.DEFAULT_VIEW, datetime(2026, 10, 14, 9, 30)).proto),
     # LM-638
     "requests.index_composition.CreateIndexCompositionRequest.create_or_update_request": lambda: (
         CreateIndexCompositionRequest.create_or_update_request(

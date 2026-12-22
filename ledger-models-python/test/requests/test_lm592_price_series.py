@@ -283,12 +283,17 @@ NAMES = re.compile(r"PriceSeries|TOTAL_RETURN|PRICE_RETURN")
 # Security.GetPriceSeries and returns the response unchanged. Only that method
 # (and the imports of the proto types it names) in that file and its build
 # output may name price series.
+# LM-637 (approved plan, Option A): the Python SecurityService.get_price_series
+# is the same pass-through, allowed on the same terms.
+PY_PASS_THROUGH = "ledger-models-python/fintekkers/wrappers/services/security.py"
 PASS_THROUGH_FILES = {f"ledger-models-javascript/node/wrappers/services/security-service/SecurityService.{ext}"
-                      for ext in ("ts", "js", "d.ts")}
-PASS_THROUGH_METHOD = re.compile(r"^\s*(async\s+)?getPriceSeries\(")
+                      for ext in ("ts", "js", "d.ts")} | {PY_PASS_THROUGH}
+PASS_THROUGH_METHOD = re.compile(r"^\s*((async\s+)?getPriceSeries|def get_price_series)\(")
 PASS_THROUGH_IMPORT = re.compile(
-    r"^import (type )?\{ PriceSeries(Request|Response|Basis)Proto \} from '(\.\./)+fintekkers/[\w/]+_pb';$")
+    r"^import (type )?\{ PriceSeries(Request|Response|Basis)Proto \} from '(\.\./)+fintekkers/[\w/]+_pb';$"
+    r"|^from fintekkers\.[\w.]+\.price_series(_request|_response)?_pb2 import PriceSeries(Request|Response|Basis)Proto$")
 PASS_THROUGH_RETURN = "return await getPriceSeriesAsync(request) as PriceSeriesResponseProto;"
+PY_PASS_THROUGH_RETURN = "return self.stub.GetPriceSeries(request)"
 
 
 def _method_lines(path: str) -> list:
@@ -297,6 +302,16 @@ def _method_lines(path: str) -> list:
     lines = (REPO_ROOT / path).read_text().splitlines()
     starts = [i for i, line in enumerate(lines) if PASS_THROUGH_METHOD.match(line)]
     assert len(starts) == 1, (path, starts)
+    if path.endswith(".py"):
+        # Python: to the last line before the next one indented no deeper
+        # than the def (the `) -> ...:` closing a wrapped signature aside).
+        indent = len(lines[starts[0]]) - len(lines[starts[0]].lstrip())
+        end = next((i for i in range(starts[0] + 1, len(lines))
+                    if lines[i].strip() and not lines[i].lstrip().startswith(")")
+                    and len(lines[i]) - len(lines[i].lstrip()) <= indent), len(lines))
+        while not lines[end - 1].strip():
+            end -= 1
+        return list(range(starts[0] + 1, end + 1))
     depth, opened = 0, False
     for i in range(starts[0], len(lines)):
         depth += lines[i].count("{") - lines[i].count("}")
@@ -336,8 +351,14 @@ def test_price_series_guard_allows_only_the_get_price_series_pass_through():
     outside = next(n for n in range(1, inside) if n not in _method_lines(ts))
     allowed = [f"{ts}:{inside}:  async getPriceSeries(",
                f"{ts}:3:import {{ PriceSeriesRequestProto }} from '../../../fintekkers/requests/price/price_series_request_pb';"]
+    py = PY_PASS_THROUGH
+    py_inside = _method_lines(py)[0]
+    allowed += [f"{py}:{py_inside}:    def get_price_series(",
+                f"{py}:20:from fintekkers.requests.price.price_series_request_pb2 import PriceSeriesRequestProto"]
     still_failing = [
         f"{ts}:{outside}:  const s: PriceSeriesProto = toTotalReturn(x);",
+        f"{py}:{_method_lines(py)[-1] + 1}:    def to_total_return(self, s: PriceSeriesProto):",
+        f"{py}:20:from fintekkers.models.price.price_series_pb2 import PriceSeriesProto",
         f"{ts}:{outside}:import {{ PriceSeriesProto }} from '../../../fintekkers/models/price/price_series_pb';",
         "ledger-models-javascript/node/wrappers/services/valuation-service/ValuationService.ts:40:"
         "  async runPriceSeries(input: PriceSeriesInputProto) {",
@@ -357,3 +378,12 @@ def test_get_price_series_returns_the_rpc_response_unchanged():
     body = [lines[n - 1].strip() for n in _method_lines(ts)]
     assert [line for line in body if line.startswith("return")] == [PASS_THROUGH_RETURN]
     assert sum("this.client.getPriceSeries" in line for line in body) == 1
+
+
+def test_python_get_price_series_returns_the_rpc_response_unchanged():
+    # LM-637: the Python pass-through's only return is the GetPriceSeries
+    # response as sent. Its runtime proof is test/services/test_price_series_request.py.
+    lines = (REPO_ROOT / PY_PASS_THROUGH).read_text().splitlines()
+    body = [lines[n - 1].strip() for n in _method_lines(PY_PASS_THROUGH)]
+    assert [line for line in body if line.startswith("return")] == [PY_PASS_THROUGH_RETURN]
+    assert sum("self.stub.GetPriceSeries" in line for line in body) == 1

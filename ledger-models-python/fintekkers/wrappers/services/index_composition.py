@@ -52,10 +52,8 @@ class IndexCompositionService:
         print("IndexCompositionService connecting to: " + instance._address())
         if endpoint is None:
             channel = EnvConfig.get_channel(ServiceType.LEDGER_SERVICE)
-        elif endpoint.plaintext:
-            channel = grpc.insecure_channel(endpoint.target)
         else:
-            channel = grpc.secure_channel(endpoint.target, grpc.ssl_channel_credentials())
+            channel = EnvConfig.channel_for(endpoint)
         instance.stub = IndexCompositionStub(channel)
         return instance
 
