@@ -9,6 +9,7 @@ import { ProtoEnum } from "../utils/protoEnum";
 import { UUID } from "../utils/uuid";
 import { ZonedDateTime } from "../utils/datetime";
 import { PriceProto } from "../../../fintekkers/models/price/price_pb";
+import { StrategyAllocationProto } from "../../../fintekkers/models/strategy/strategy_allocation_pb";
 import { Tenor } from "../security/term";
 import { Identifier } from "../security/identifier";
 export declare class Position {
@@ -24,7 +25,7 @@ export declare class Position {
      */
     static fromJSON(json: any): Position;
     getFieldValue(field: FieldProto): any;
-    getField(fieldToGet: FieldMapEntry): string | ProtoEnum | Security | Identifier | Portfolio | UUID | Date | ZonedDateTime | Decimal | PriceProto | Tenor | null;
+    getField(fieldToGet: FieldMapEntry): string | ProtoEnum | Security | Identifier | Portfolio | UUID | Date | ZonedDateTime | Decimal | PriceProto | Tenor | StrategyAllocationProto | null;
     getMeasureValue(measure: MeasureProto): Decimal;
     private getMeasure;
     getFieldDisplay(fieldToGet: FieldMapEntry): string;

@@ -17,6 +17,8 @@ import { PriceProto } from '../../../fintekkers/models/price/price_pb';
 import { TenorProto } from '../../../fintekkers/models/security/tenor_pb';
 import { TenorTypeProto } from '../../../fintekkers/models/security/tenor_type_pb';
 import { Tenor } from '../security/term';
+import { StrategyProto } from '../../../fintekkers/models/strategy/strategy_pb';
+import { MapFieldEntry, StrategyAllocationProto } from '../../../fintekkers/models/strategy/strategy_allocation_pb';
 import { decodeDecimal, encodeDecimal, parseDecimalString, toCanonicalString } from '../utils/decimal';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -289,3 +291,39 @@ function getPosition(includeUnknownEnumValue: boolean) {
     let position = new Position(positionProto);
     return { position, tradeDate, security, portfolio, productType, id, tenor };
 }
+
+// LM-663: ledger-service packs a position's STRATEGY as a StrategyAllocationProto.
+describe('STRATEGY field packed as StrategyAllocationProto', () => {
+    function allocationOf(names: string[]): StrategyAllocationProto {
+        return new StrategyAllocationProto().setAllocationsList(names.map((name) =>
+            new MapFieldEntry().setKey(new StrategyProto().setStrategyName(name))));
+    }
+
+    function positionWithPackedStrategy(names: string[]): Position {
+        const packed = new Any();
+        packed.setTypeUrl('type.googleapis.com/fintekkers.models.strategy.StrategyAllocationProto');
+        packed.setValue(allocationOf(names).serializeBinary());
+        const entry = new FieldMapEntry().setField(FieldProto.STRATEGY).setFieldValuePacked(packed);
+        return new Position(new PositionProto().setFieldsList([entry]));
+    }
+
+    const strategyEntry = () => new FieldMapEntry().setField(FieldProto.STRATEGY);
+
+    test('one allocation entry displays that strategy name', () => {
+        const position = positionWithPackedStrategy(['Growth']);
+        expect(position.getFieldValue(FieldProto.STRATEGY)).toBeInstanceOf(StrategyAllocationProto);
+        expect(position.getFieldDisplay(strategyEntry())).toBe('Growth');
+    });
+
+    test('two allocation entries display names joined with ", " in allocation order', () => {
+        const position = positionWithPackedStrategy(['Income', 'Growth']);
+        expect(() => position.getFieldDisplay(strategyEntry())).not.toThrow();
+        expect(position.getFieldDisplay(strategyEntry())).toBe('Income, Growth');
+    });
+
+    test('a STRATEGY sent as string_value displays as before', () => {
+        const entry = new FieldMapEntry().setField(FieldProto.STRATEGY).setStringValue('Growth');
+        const position = new Position(new PositionProto().setFieldsList([entry]));
+        expect(position.getFieldDisplay(strategyEntry())).toBe('Growth');
+    });
+});

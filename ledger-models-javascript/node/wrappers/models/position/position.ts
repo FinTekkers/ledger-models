@@ -18,7 +18,8 @@ import { UUIDProto } from "../../../fintekkers/models/util/uuid_pb";
 import { LocalTimestampProto } from "../../../fintekkers/models/util/local_timestamp_pb";
 import { LocalDateProto } from "../../../fintekkers/models/util/local_date_pb";
 import { IdentifierProto } from "../../../fintekkers/models/security/identifier/identifier_pb";
-import { StrategyProto } from "../../../fintekkers/models/strategy/strategy_pb";
+import type { StrategyProto } from "../../../fintekkers/models/strategy/strategy_pb";
+import { StrategyAllocationProto } from "../../../fintekkers/models/strategy/strategy_allocation_pb";
 import { TenorProto } from "../../../fintekkers/models/security/tenor_pb";
 import { TenorTypeProto } from "../../../fintekkers/models/security/tenor_type_pb";
 import { PortfolioProto } from "../../../fintekkers/models/portfolio/portfolio_pb";
@@ -64,7 +65,7 @@ export class Position {
     return this.getField(new FieldMapEntry().setField(field));
   }
 
-  public getField(fieldToGet: FieldMapEntry): string | ProtoEnum | Security | Identifier | Portfolio | UUID | Date | ZonedDateTime | Decimal | PriceProto | Tenor | null {
+  public getField(fieldToGet: FieldMapEntry): string | ProtoEnum | Security | Identifier | Portfolio | UUID | Date | ZonedDateTime | Decimal | PriceProto | Tenor | StrategyAllocationProto | null {
     for (const tmpField of this.proto.getFieldsList()) {
       if (tmpField.getField() === fieldToGet.getField()) {
 
@@ -130,7 +131,7 @@ export class Position {
           return new Portfolio(unpackedValue);
         }
 
-        return ProtoSerializationUtil.deserialize(unpackedValue) as string | Decimal | Identifier | Date | ZonedDateTime | UUID | ProtoEnum | Security | Tenor | Portfolio | PriceProto;
+        return ProtoSerializationUtil.deserialize(unpackedValue) as string | Decimal | Identifier | Date | ZonedDateTime | UUID | ProtoEnum | Security | Tenor | Portfolio | PriceProto | StrategyAllocationProto;
       }
     }
 
@@ -186,6 +187,14 @@ export class Position {
           return value.toString();
         } else if (value instanceof Identifier) {
           return value.toString();
+        } else if (value instanceof StrategyAllocationProto) {
+          // Strategy names in allocation order, joined with ", ". Entries
+          // without a key are skipped; an empty allocation displays as "".
+          return value.getAllocationsList()
+            .map(e => e.getKey())
+            .filter((k): k is StrategyProto => !!k)
+            .map(k => k.getStrategyName())
+            .join(", ");
         }
         break;
       default:
@@ -243,7 +252,8 @@ export class Position {
       case FieldProto.IDENTIFIER:
         return IdentifierProto.deserializeBinary(binaryValue);
       case FieldProto.STRATEGY:
-        return StrategyProto.deserializeBinary(binaryValue);
+        // Positions carry STRATEGY as a StrategyAllocationProto (field.proto).
+        return StrategyAllocationProto.deserializeBinary(binaryValue);
       case FieldProto.TENOR:
       case FieldProto.ADJUSTED_TENOR:
         return TenorProto.deserializeBinary(binaryValue);
