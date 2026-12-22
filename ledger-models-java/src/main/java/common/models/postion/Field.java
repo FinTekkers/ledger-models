@@ -92,10 +92,6 @@ public enum Field {
             "that the buyer of a security is officially registered as the owner"),
     TRANSACTION_TYPE(TransactionType.class, "The type of transaction, such as Buy, Sell, Deposit, Withdrawal, " +
             "and so on"),
-    TRADE_NAME(String.class, "The free-text name given to a transaction. An unnamed transaction has an " +
-            "empty string. Filters allow EQUALS and NOT_EQUALS only (LM-654)"),
-    SETTLEMENT_STATUS(SettlementStatusProto.class, "PENDING until cash settles, then SETTLED. UNSPECIFIED " +
-            "when the status is unset (LM-644, LM-654)"),
 
     //Tax Lot only
     TAX_LOT_OPEN_DATE(LocalDate.class, "The date a tax lot is established for a given portfolio and security"),
@@ -117,7 +113,14 @@ public enum Field {
             "terms (e.g. callables, American options, etc) will exhibit their initial tenor with max tenor. "),
     ADJUSTED_TENOR(Tenor.class, String.format("Same concept as %s though adjusted for the current/asOf date. " +
             "For example a 30 year bond issued 20 years ago has a remaining time to maturity of 10 years, therefore " +
-            "the adjusted tenor is 10 years.", TENOR.name()))
+            "the adjusted tenor is 10 years.", TENOR.name())),
+
+    // New values are appended so every existing value keeps its ordinal (LM-654).
+    //Transaction only
+    TRADE_NAME(String.class, "The free-text name given to a transaction. An unnamed transaction has an " +
+            "empty string. Filters allow EQUALS and NOT_EQUALS only (LM-654)"),
+    SETTLEMENT_STATUS(SettlementStatusProto.class, "PENDING until cash settles, then SETTLED. UNSPECIFIED " +
+            "when the status is unset (LM-644, LM-654)")
     ;
 
 

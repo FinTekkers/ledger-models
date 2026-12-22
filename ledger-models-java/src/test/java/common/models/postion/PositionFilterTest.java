@@ -418,8 +418,34 @@ class PositionFilterTest {
         settled.setSettlementStatus(SettlementStatusProto.SETTLED);
         assertEquals(SettlementStatusProto.SETTLED, settled.getField(Field.SETTLEMENT_STATUS));
 
-        assertEquals(Arrays.asList("T2"), filterNames(Arrays.asList(unset, settled),
+        Transaction pending = transaction("T3", allocationOf(STRATEGY_A));
+        pending.setSettlementStatus(SettlementStatusProto.PENDING);
+        assertEquals(SettlementStatusProto.PENDING, pending.getField(Field.SETTLEMENT_STATUS));
+
+        assertEquals(Arrays.asList("T2"), filterNames(Arrays.asList(unset, settled, pending),
                 Field.SETTLEMENT_STATUS, PositionFilter.Operator.EQUALS, SettlementStatusProto.SETTLED));
+        assertEquals(Arrays.asList("T3"), filterNames(Arrays.asList(unset, settled, pending),
+                Field.SETTLEMENT_STATUS, PositionFilter.Operator.EQUALS, SettlementStatusProto.PENDING));
+    }
+
+    @Test
+    public void fieldEnumKeepsExistingOrdinals() {
+        // Every value that existed before LM-654 keeps its position; new values are appended.
+        List<String> existing = Arrays.asList(
+                "ID", "AS_OF", "EFFECTIVE_DATE", "STRATEGY", "IS_CANCELLED", "POSITION_STATUS",
+                "SECURITY", "SECURITY_ID", "SECURITY_ISSUER_NAME", "IDENTIFIER", "SECURITY_DESCRIPTION",
+                "MATURITY_DATE", "ISSUE_DATE", "CASH_IMPACT_SECURITY",
+                "PORTFOLIO", "PORTFOLIO_ID", "PORTFOLIO_NAME", "PORTFOLIO_OWNER",
+                "PRICE", "PRICE_ID",
+                "TRADE_DATE", "SETTLEMENT_DATE", "TRANSACTION_TYPE",
+                "TAX_LOT_OPEN_DATE", "TAX_LOT_CLOSE_DATE",
+                "ASSET_CLASS", "PRODUCT_CLASS", "PRODUCT_TYPE",
+                "TENOR", "ADJUSTED_TENOR");
+        for (int i = 0; i < existing.size(); i++) {
+            assertEquals(i, Field.valueOf(existing.get(i)).ordinal(), existing.get(i));
+        }
+        assertEquals(existing.size(), Field.TRADE_NAME.ordinal());
+        assertEquals(existing.size() + 1, Field.SETTLEMENT_STATUS.ordinal());
     }
 
     @Test
