@@ -1,6 +1,7 @@
 import time
 from decimal import Decimal
 from datetime import date, datetime
+from typing import Optional, Sequence
 from uuid import UUID
 from fintekkers.wrappers.models.util.fintekkers_uuid import FintekkersUuid
 from google.protobuf.any_pb2 import Any
@@ -38,6 +39,7 @@ from fintekkers.requests.security.query_security_request_pb2 import (
     QuerySecurityRequestProto,
 )
 
+from fintekkers.wrappers.models.position_filter import PositionFilter
 from fintekkers.wrappers.models.security.security import Security
 from fintekkers.wrappers.models.util.date_utils import get_date_proto
 from fintekkers.wrappers.models.util.serialization import ProtoSerializationUtil
@@ -108,9 +110,68 @@ class CreatePriceRequest:
         self.proto = proto
 
 
+class PriceSearchInputError(ValueError):
+    """LM-661: bad search options (an INVALID_ARGUMENT input error): a
+    ``limit`` that is not an int in 1..2**31-1, or both ``date_range`` and
+    ``horizon``. Raised before any request is built."""
+
+
+_MAX_INT32 = 2**31 - 1
+
+
 class QueryPriceRequest:
     def __init__(self, proto: CreatePriceRequestProto):
         self.proto = proto
+
+    @staticmethod
+    def create_search_request(
+        as_of: "datetime | LocalTimestampProto",
+        position_filter: "PositionFilter | PositionFilterProto",
+        sources: Sequence[int] = (),
+        *,
+        limit: Optional[int] = None,
+        date_range: Optional[DateRangeProto] = None,
+        horizon: Optional[int] = None,
+    ) -> "QueryPriceRequest":
+        """LM-661: the Search request for ``PriceService.search``; use this
+        builder in new code. It sets ``as_of``, the filter and ``sources``
+        (PriceSourceProto values) as ``price_sources``, the same request the
+        JS, Java and Rust wrappers build, and each option that is not None:
+
+        - ``limit``: caps the total items across the Search stream; an int in
+          1..2**31-1.
+        - ``date_range``: sent as a stamped copy (the caller's is not
+          changed); leave ``start`` unset for an open-start query.
+        - ``horizon``: a PriceHorizonProto value, e.g. PRICE_HORIZON_MAX.
+
+        An option left as None is not written. ``date_range`` and ``horizon``
+        share the ``time_range`` oneof, so setting both raises
+        PriceSearchInputError, as does a bad ``limit``.
+        """
+        if limit is not None and (isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= _MAX_INT32):
+            raise PriceSearchInputError(f"limit must be an int in 1..{_MAX_INT32}, got {limit!r}")
+        if date_range is not None and horizon is not None:
+            raise PriceSearchInputError("set date_range or horizon, not both")
+
+        if isinstance(as_of, datetime):
+            as_of = ProtoSerializationUtil.serialize(as_of)
+        if isinstance(position_filter, PositionFilter):
+            position_filter = position_filter.to_proto()
+
+        request = stamp(QueryPriceRequestProto(
+            as_of=as_of,
+            search_price_input=position_filter,
+            price_sources=list(sources),
+        ), ObjectTypeProto.OBJECT_TYPE_QUERY_PRICE_REQUEST)
+        if limit is not None:
+            request.limit = limit
+        if date_range is not None:
+            copied = DateRangeProto()
+            copied.CopyFrom(date_range)
+            request.date_range.CopyFrom(stamp(copied, ObjectTypeProto.OBJECT_TYPE_DATE_RANGE))
+        if horizon is not None:
+            request.horizon = horizon
+        return QueryPriceRequest(proto=request)
 
     @staticmethod
     def create_query_request(fields: dict,

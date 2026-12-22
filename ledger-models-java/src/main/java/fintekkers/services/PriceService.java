@@ -47,7 +47,8 @@ import java.util.function.Predicate;
  * <p>Until PSR-60 the server ignores price_sources and price_kinds, so this
  * client sends them and also filters the rows itself with
  * {@link PriceSelection}: with no sources named, TRADE_REPORT prices are left
- * out. Every Search is paged to the end. A gRPC failure throws a
+ * out. Every Search is paged to the end, except a {@link #search} request
+ * that sets {@code limit} (LM-661). A gRPC failure throws a
  * {@link PriceServiceException} naming {@code host:port}; it is never read as
  * "no price".
  */
@@ -109,12 +110,17 @@ public class PriceService {
 
     /**
      * Every price the Search matches, following next_page_token to the last
-     * page. With {@code request.price_sources} empty, TRADE_REPORT prices are
-     * dropped; else only prices with a named source are kept.
+     * page. With {@code limit} set (above 0), which caps the total items
+     * across the Search stream, the request is sent once and next_page_token
+     * is not followed (LM-661), as the JS and Python wrappers read one stream.
+     * With {@code request.price_sources} empty, TRADE_REPORT prices are
+     * dropped; else only prices with a named source are kept. Build the
+     * request with {@link common.models.price.PriceSearchRequests#build}.
      */
     public List<PriceProto> search(QueryPriceRequestProto request) {
         List<Integer> sources = request.getPriceSourcesValueList();
-        return searchAllPages(request).stream()
+        List<PriceProto> rows = request.getLimit() > 0 ? searchOnePage(request) : searchAllPages(request);
+        return rows.stream()
                 .filter(p -> PriceSelection.matchesSourceValues(p, sources))
                 .toList();
     }
@@ -204,6 +210,15 @@ public class PriceService {
             }
             token = next;
         }
+    }
+
+    /** Every row of one Search call, unfiltered; next_page_token is not followed. */
+    private List<PriceProto> searchOnePage(QueryPriceRequestProto request) {
+        List<PriceProto> rows = new ArrayList<>();
+        for (QueryPriceResponseProto page : searchOnce(request)) {
+            rows.addAll(page.getPriceResponseList());
+        }
+        return rows;
     }
 
     /** One Search call, the whole stream read inside the deadline so a failure mid-stream is mapped too. */

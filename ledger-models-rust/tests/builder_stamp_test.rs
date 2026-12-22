@@ -37,7 +37,8 @@ use ledger_models::fintekkers::models::security::{
     CashDetailsProto, CouponFrequencyProto, CouponTypeProto, ProductTypeProto, SecurityProto,
 };
 use ledger_models::fintekkers::models::security::corporate_action::{DividendProto, SplitProto};
-use ledger_models::fintekkers::models::util::LocalTimestampProto;
+use ledger_models::fintekkers::models::position::PositionFilterProto;
+use ledger_models::fintekkers::models::util::{DateRangeProto, LocalTimestampProto};
 use ledger_models::fintekkers::wrappers::models::corporate_action::{Dividend, Split};
 use ledger_models::fintekkers::proto::LEDGER_MODELS_PROTO_FILE_DESCRIPTOR_SET;
 use ledger_models::fintekkers::wrappers::models::bond_security::BondSecurity;
@@ -124,6 +125,13 @@ const BUILDERS: &[Builder] = &[
         close_query,
         &["$", "$.search_price_input", "$.date_range"],
     ),
+    // LM-661: the PriceService::search request, with a stamped copy of the caller's date_range.
+    (
+        "price_selection::build_search_query",
+        QUERY_PRICE_REQUEST,
+        search_query,
+        &["$", "$.search_price_input", "$.date_range"],
+    ),
     // LM-591: a stamped copy of the wrapped dividend or split.
     ("Dividend::to_proto", DIVIDEND, || Dividend::from_proto(DividendProto::default()).to_proto().encode_to_vec(), &["$"]),
     ("Split::to_proto", SPLIT, || Split::from_proto(SplitProto::default()).to_proto().encode_to_vec(), &["$"]),
@@ -158,6 +166,7 @@ const EXCLUDED: &[(&str, &str)] = &[
     ("price_selection::select_close", "wraps one of the caller's prices"),
     ("PriceService::get_price", "returns a price fetched from the price service"),
     ("PriceService::get_close_price", "returns a price fetched from the price service"),
+    ("PriceService::search", "returns prices fetched from the price service"),
     ("Dividend::from_proto", "wraps the caller's proto"),
     ("Split::from_proto", "wraps the caller's proto"),
     ("StrategyWrapper::new", "wraps the caller's proto"),
@@ -189,6 +198,16 @@ fn price_query() -> Vec<u8> {
 
 fn close_query() -> Vec<u8> {
     price_selection::build_close_query(Uuid::new_v4(), date(2026, 12, 1), chrono::Utc::now()).encode_to_vec()
+}
+
+fn search_query() -> Vec<u8> {
+    let filter = stamp_own(PositionFilterProto::default());
+    let options = price_selection::PriceSearchOptions {
+        limit: Some(10),
+        date_range: Some(DateRangeProto::default()),
+        ..Default::default()
+    };
+    price_selection::build_search_query(chrono::Utc::now(), filter, &[], &options).unwrap().encode_to_vec()
 }
 
 fn stamped_security() -> SecurityProto {

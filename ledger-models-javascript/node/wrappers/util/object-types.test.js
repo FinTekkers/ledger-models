@@ -86,6 +86,7 @@ const product_inputs_1 = require("../models/security/product_inputs");
 const uuid_1 = require("../models/utils/uuid");
 const datetime_1 = require("../models/utils/datetime");
 const PriceService_1 = require("../services/price-service/PriceService");
+const date_range_pb_1 = require("../../fintekkers/models/util/date_range_pb");
 const SecurityService_1 = require("../services/security-service/SecurityService");
 const price_series_pb_1 = require("../../fintekkers/models/price/price_series_pb");
 const price_series_response_pb_1 = require("../../fintekkers/requests/price/price_series_response_pb");
@@ -279,6 +280,8 @@ const BUILDERS = [
     B('PriceService.validateCreateOrUpdate', T.OBJECT_TYPE_CREATE_PRICE_REQUEST, (c) => lastRequest(PriceService_1.PriceService, (s) => s.validateCreateOrUpdate(c(new price_pb_1.PriceProto())))),
     B('PriceService.createOrUpdate', T.OBJECT_TYPE_CREATE_PRICE_REQUEST, (c) => lastRequest(PriceService_1.PriceService, (s) => s.createOrUpdate(c(new price_pb_1.PriceProto())), () => new create_price_response_pb_1.CreatePriceResponseProto())),
     B('PriceService.search', T.OBJECT_TYPE_QUERY_PRICE_REQUEST, () => lastRequest(PriceService_1.PriceService, (s) => s.search(asOf, filter()))),
+    // LM-661: the date_range sent is a stamped copy of the caller's.
+    B('PriceService.buildPriceSearchRequest', T.OBJECT_TYPE_QUERY_PRICE_REQUEST, () => (0, PriceService_1.buildPriceSearchRequest)(asOf, filter(), [], { limit: 10, dateRange: new date_range_pb_1.DateRangeProto().setEnd(asOf) })),
     B('PriceService.searchPrice', T.OBJECT_TYPE_QUERY_PRICE_REQUEST, () => lastRequest(PriceService_1.PriceService, (s) => s.searchPrice(asOf, filter()))),
     B('PriceService.searchPriceAsOfNow', T.OBJECT_TYPE_QUERY_PRICE_REQUEST, () => lastRequest(PriceService_1.PriceService, (s) => s.searchPriceAsOfNow(filter()))),
     B('PriceService.searchBySecurityId', T.OBJECT_TYPE_QUERY_PRICE_REQUEST, () => lastRequest(PriceService_1.PriceService, (s) => s.searchBySecurityId(uuid_1.UUID.random().toString(), asOf))),
