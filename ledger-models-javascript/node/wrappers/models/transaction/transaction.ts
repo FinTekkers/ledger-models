@@ -512,7 +512,14 @@ class Transaction {
     cashTransaction.proto.setPositionStatus(parentTransaction.getPositionStatus());
     // LM-646: the cash child settles with its parent, as in Java.
     cashTransaction.proto.setSettlementStatus(parentTransaction.getSettlementStatus());
-    cashTransaction.proto.setStrategyAllocation(parentTransaction.getStrategyAllocation());
+    // LM-653: the cash child keeps a copy of its parent's allocation, never the shared proto,
+    // as in Java. A parent with none gives a child with none.
+    const parentAllocation = parentTransaction.proto.getStrategyAllocation();
+    if (parentAllocation) {
+      cashTransaction.proto.setStrategyAllocation(parentAllocation.clone());
+    } else {
+      cashTransaction.proto.clearStrategyAllocation();
+    }
     cashTransaction.proto.setTradeName(parentTransaction.getTradeName());
 
     // Add as child to parent

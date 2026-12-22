@@ -498,7 +498,7 @@ public final class TransactionSerializer implements IRawDataModelObjectSerialize
     }
 
     /** A stored allocation without uuid or as_of loads; its getter raises the old error. */
-    private static StrategyAllocation strategyOrNull(fintekkers.models.strategy.StrategyAllocationProto proto) {
+    static StrategyAllocation strategyOrNull(fintekkers.models.strategy.StrategyAllocationProto proto) {
         try {
             return new StrategyAllocation(proto);
         } catch (RuntimeException e) {
