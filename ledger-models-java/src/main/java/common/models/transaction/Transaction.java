@@ -786,6 +786,12 @@ public class Transaction extends RawDataModelObject implements ITransaction {
         // maturation, whose status is unset.
         cashTransaction.settlementStatus = parentTransaction.settlementStatus;
         cashTransaction.settlementStatusValue = parentTransaction.settlementStatusValue;
+        // LM-653: the cash child keeps its parent's strategy allocation, in its own wrapper. Read from
+        // the proto so a parent parsed from bytes copies too; a parent with none gives a child with none.
+        StrategyAllocationProto parentAllocation = parentTransaction.strategyAllocationProto;
+        cashTransaction.strategyAllocationProto = parentAllocation;
+        cashTransaction.strategyAllocation = parentAllocation == null ? null
+                : TransactionSerializer.strategyOrNull(parentAllocation);
 
         parentTransaction.addChildTransaction(cashTransaction);
         return cashTransaction;
