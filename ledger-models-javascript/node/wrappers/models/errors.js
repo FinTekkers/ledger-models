@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.violation = exports.NoDefaultPriceTypeError = exports.MissingMarketDataError = exports.UnmappedProductTypeError = exports.ModelValidationError = void 0;
+exports.violation = exports.NoDefaultPriceTypeError = exports.MissingMarketDataError = exports.UnmappedProductClassError = exports.UnmappedProductTypeError = exports.ModelValidationError = void 0;
 const field_violation_pb_1 = require("../../fintekkers/requests/util/errors/field_violation_pb");
 const uuid_1 = require("./utils/uuid");
 /**
@@ -47,6 +47,21 @@ class UnmappedProductTypeError extends Error {
     }
 }
 exports.UnmappedProductTypeError = UnmappedProductTypeError;
+/**
+ * Typed input error: the security's product_type has no row in catalog/fields.json
+ * PRODUCT_CLASS product_class_by_product_type, e.g. PRODUCT_TYPE_UNKNOWN or an
+ * out-of-range number. Never answered with a default label
+ * (docs/adr/product_class_mapping.md).
+ */
+class UnmappedProductClassError extends Error {
+    /** @param productType the ProductTypeProto name, or the raw value when it has no name */
+    constructor(productType) {
+        super(`No product class for product_type ${productType}`);
+        this.name = 'UnmappedProductClassError';
+        this.productType = productType;
+    }
+}
+exports.UnmappedProductClassError = UnmappedProductClassError;
 /**
  * Typed input error: the security's valuation input type requires market data
  * (hierarchy.json valuation_input_types `requires`) that the caller did not

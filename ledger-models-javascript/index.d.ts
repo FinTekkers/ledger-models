@@ -15,4 +15,6 @@ export type { DividendArgs, SplitArgs } from './node/wrappers/models/security/co
 export { CallTypeProto, CallScheduleEntryProto } from './node/fintekkers/models/security/bond/call_schedule_pb';
 export { CallScheduleEntry } from './node/wrappers/models/security/call_schedule';
 export { MeasureSupport, REASON_NOT_IMPLEMENTED, REASON_NOT_APPLICABLE, measureSupport, measureSupportReason, } from './node/wrappers/models/security/measure_support';
+export { productClassFor, productClassMap } from './node/wrappers/models/security/product_class';
+export { UnmappedProductClassError } from './node/wrappers/models/errors';
 export { matchesSources, latest, selectClose, closeWarning, type ClosePrice, } from './node/wrappers/models/price/priceSelection';

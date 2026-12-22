@@ -53,6 +53,23 @@ export class UnmappedProductTypeError extends Error {
 }
 
 /**
+ * Typed input error: the security's product_type has no row in catalog/fields.json
+ * PRODUCT_CLASS product_class_by_product_type, e.g. PRODUCT_TYPE_UNKNOWN or an
+ * out-of-range number. Never answered with a default label
+ * (docs/adr/product_class_mapping.md).
+ */
+export class UnmappedProductClassError extends Error {
+    readonly productType: string;
+
+    /** @param productType the ProductTypeProto name, or the raw value when it has no name */
+    constructor(productType: string) {
+        super(`No product class for product_type ${productType}`);
+        this.name = 'UnmappedProductClassError';
+        this.productType = productType;
+    }
+}
+
+/**
  * Typed input error: the security's valuation input type requires market data
  * (hierarchy.json valuation_input_types `requires`) that the caller did not
  * supply, e.g. input type `tips` with no `CPI_U`. Thrown by

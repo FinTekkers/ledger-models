@@ -17,6 +17,7 @@ from fintekkers.models.security.product_type_pb2 import ProductTypeProto
 from fintekkers.wrappers.models.errors import ModelValidationError, violation
 from fintekkers.wrappers.models.security import day_count
 from fintekkers.wrappers.models.security.call_schedule import CallScheduleEntry
+from fintekkers.wrappers.models.security.product_class import product_class_for
 from fintekkers.wrappers.models.security.security_identifier import Identifier
 from fintekkers.wrappers.models.security.security_metric import (
     NAV_PER_SHARE, SHARES_OUTSTANDING, TOTAL_NET_ASSETS, MetricResult, MetricSeries, MissingSecurityId,
@@ -206,8 +207,11 @@ class Security():
         return self.proto.asset_class
 
     def get_product_class(self) -> str:
+        """The Java model class name for this security's product type, e.g.
+        BondSecurity, from catalog/fields.json (LM-634). Raises
+        UnmappedProductClassError when the product type has no row."""
         self._ensure_hydrated()
-        raise ValueError("Not implemented yet. See Java implementation for reference")
+        return product_class_for(self.proto.product_type)
 
     def get_product_type(self) -> object:
         self._ensure_hydrated()

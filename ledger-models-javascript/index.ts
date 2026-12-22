@@ -73,6 +73,10 @@ export {
   measureSupportReason,
 } from './node/wrappers/models/security/measure_support';
 
+// Product class by product type, from catalog/fields.json (LM-634).
+export { productClassFor, productClassMap } from './node/wrappers/models/security/product_class';
+export { UnmappedProductClassError } from './node/wrappers/models/errors';
+
 // Price selection by source and kind (LM-532).
 export {
   matchesSources,

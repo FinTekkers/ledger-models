@@ -4,6 +4,7 @@ use crate::fintekkers::models::security::{
 use crate::fintekkers::models::security::security_proto::NonBondDetails;
 use crate::fintekkers::wrappers::models::call_schedule::CallScheduleEntry;
 use crate::fintekkers::wrappers::models::day_count::resolve_day_count;
+use crate::fintekkers::wrappers::models::product_class::{product_class_for, ProductClassError};
 use crate::fintekkers::wrappers::models::product_inputs::ProductInputError;
 use crate::fintekkers::models::security::bond::CallTypeProto;
 use crate::fintekkers::models::util::{LocalDateProto, LocalTimestampProto, ObjectTypeProto, UuidProto};
@@ -302,6 +303,14 @@ impl SecurityWrapper {
     pub fn product_type_i32(&self) -> i32 {
         self.ensure_hydrated();
         self.active().product_type
+    }
+
+    /// The Java model class name for this security's product type, e.g.
+    /// `BondSecurity`, from catalog/fields.json (LM-634). An unmapped type is
+    /// [`ProductClassError::Unmapped`] naming it; panics if this is an
+    /// unresolved link, like [`Self::product_type_i32`].
+    pub fn product_class(&self) -> Result<&'static str, ProductClassError> {
+        product_class_for(self.product_type_i32())
     }
 
     pub fn asset_class(&self) -> &str {
