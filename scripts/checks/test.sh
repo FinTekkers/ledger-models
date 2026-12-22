@@ -236,6 +236,15 @@ echo "== shares_held units comments (LM-647)"
 scripts/checks/lm647-proto-comments.sh
 scripts/checks/lm647-proto-comments.test.sh
 
+echo "== strategy role comments (LM-652)"
+# StrategyRoleProto has exactly UNKNOWN_STRATEGY_ROLE, CUSTOMER_PRINCIPAL and
+# BUSINESS_INCOME, each defined in its proto comment (the only definition);
+# role = 12 is optional and unset is never read as either role; the ADR's
+# Campaign strategies section names both roles and points to the comment; the
+# release notes name StrategyProto.role and have a "First released in:" line.
+scripts/checks/lm652-proto-comments.sh
+scripts/checks/lm652-proto-comments.test.sh
+
 echo "== rust"
 (
   cd ledger-models-rust

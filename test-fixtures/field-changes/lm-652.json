@@ -1,0 +1,14 @@
+{
+  "item": "LM-652",
+  "note": "Additions only: enum StrategyRoleProto (UNKNOWN_STRATEGY_ROLE, CUSTOMER_PRINCIPAL, BUSINESS_INCOME) and StrategyProto role = 12. Field 12 was unused, so no number is reused. StrategyProto fields 1, 2 and 5-11 keep their number, name and type.",
+  "added": [
+    {"message": ".fintekkers.models.strategy.StrategyProto", "number": 12, "name": "role", "type": ".fintekkers.models.strategy.StrategyRoleProto"}
+  ],
+  "added_enums": [
+    {"enum": ".fintekkers.models.strategy.StrategyRoleProto", "values": [
+      {"number": 0, "name": "UNKNOWN_STRATEGY_ROLE"},
+      {"number": 1, "name": "CUSTOMER_PRINCIPAL"},
+      {"number": 2, "name": "BUSINESS_INCOME"}
+    ]}
+  ]
+}
