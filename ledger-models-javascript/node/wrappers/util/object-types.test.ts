@@ -53,7 +53,8 @@ import { ValuationRequests } from '../requests/valuation/ValuationRequests';
 import { forSecurity } from '../models/security/product_inputs';
 import { UUID } from '../models/utils/uuid';
 import { ZonedDateTime } from '../models/utils/datetime';
-import { PriceService } from '../services/price-service/PriceService';
+import { PriceService, buildPriceSearchRequest } from '../services/price-service/PriceService';
+import { DateRangeProto } from '../../fintekkers/models/util/date_range_pb';
 import { SecurityService } from '../services/security-service/SecurityService';
 import { PriceSeriesBasisProto } from '../../fintekkers/models/price/price_series_pb';
 import { PriceSeriesResponseProto } from '../../fintekkers/requests/price/price_series_response_pb';
@@ -283,6 +284,9 @@ const BUILDERS: Builder[] = [
   B('PriceService.createOrUpdate', T.OBJECT_TYPE_CREATE_PRICE_REQUEST,
     (c) => lastRequest(PriceService, (s) => s.createOrUpdate(c(new PriceProto())), () => new CreatePriceResponseProto())),
   B('PriceService.search', T.OBJECT_TYPE_QUERY_PRICE_REQUEST, () => lastRequest(PriceService, (s) => s.search(asOf, filter()))),
+  // LM-661: the date_range sent is a stamped copy of the caller's.
+  B('PriceService.buildPriceSearchRequest', T.OBJECT_TYPE_QUERY_PRICE_REQUEST,
+    () => buildPriceSearchRequest(asOf, filter(), [], { limit: 10, dateRange: new DateRangeProto().setEnd(asOf) })),
   B('PriceService.searchPrice', T.OBJECT_TYPE_QUERY_PRICE_REQUEST, () => lastRequest(PriceService, (s) => s.searchPrice(asOf, filter()))),
   B('PriceService.searchPriceAsOfNow', T.OBJECT_TYPE_QUERY_PRICE_REQUEST, () => lastRequest(PriceService, (s) => s.searchPriceAsOfNow(filter()))),
   B('PriceService.searchBySecurityId', T.OBJECT_TYPE_QUERY_PRICE_REQUEST,
