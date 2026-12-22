@@ -79,11 +79,11 @@ The above philosophy is very important so that we don't end up re-using a techni
 
 ## Compiling protobufs
 
-`./compile.sh` regenerates the proto bindings for all four language targets (Java, Python, Rust, JavaScript/TypeScript) and runs the test suites. Pass `--skip-integration` to exclude tests that require a running backend service.
+`./compile.sh` regenerates the proto bindings for all four language targets (Java, Python, Rust, JavaScript/TypeScript) and runs the unit test suites. The tests that call a running backend service write to the ledger they reach (on the Horizon box, the live one), so they run only with `--integration`; point `BROKER_HOST` at a test ledger first. In Python they also need `FINTEKKERS_INTEGRATION_TESTS=1` (`compile.sh --integration` sets it).
 
 **Before opening a PR that touches `*.proto` files, run `./compile.sh` and commit the resulting changes** (under `ledger-models-java/generated-src/`, `ledger-models-python/fintekkers/`, `ledger-models-javascript/node/`, and `ledger-models-rust/src/codegen/` + `ledger_models_file_descriptor_set_v_todo.bin`) along with your edit. A partial regen — proto edit committed without the full set of generated outputs — has historically caused downstream consumers to fail at runtime against a stale published jar.
 
-Equivalently: `git status` should be empty after `./compile.sh --skip-integration` exits cleanly. If it isn't, stage and commit whatever it produced.
+Equivalently: `git status` should be empty after `./compile.sh` exits cleanly. If it isn't, stage and commit whatever it produced.
 
 ### Toolchain
 

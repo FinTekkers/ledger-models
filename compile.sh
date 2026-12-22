@@ -4,10 +4,13 @@ set -uo pipefail
 # compile.sh — Regenerate proto bindings for all languages and run tests.
 # Exits with non-zero if any language fails compilation or tests.
 #
-# Usage: ./compile.sh [--skip-integration]
-#   --skip-integration  Skip all tests that require a running backend service.
-#                       Unit tests still run. Use this in CI or when services
-#                       are not available locally.
+# Usage: ./compile.sh [--integration]
+#   --integration       Also run the tests that call a running backend service.
+#                       They write (e.g. "Test Portfolio 2", "TEST PORTFOLIO")
+#                       to whatever ledger the clients reach, which on the
+#                       Horizon box is the live one: point BROKER_HOST at a
+#                       test ledger first. Off by default; unit tests always run.
+#   --skip-integration  The default; still accepted.
 
 # Ensure Homebrew is on PATH for any non-proto tools that come from there
 # (e.g. node, python). Proto generation pins to npm grpc-tools — see the
@@ -17,9 +20,10 @@ eval "$(/opt/homebrew/bin/brew shellenv)" 2>/dev/null || true
 REPO_ROOT="$(cd "$(dirname "$0")" && pwd)"
 cd "$REPO_ROOT"
 
-SKIP_INTEGRATION=false
+SKIP_INTEGRATION=true
 for arg in "$@"; do
     case "$arg" in
+        --integration) SKIP_INTEGRATION=false ;;
         --skip-integration) SKIP_INTEGRATION=true ;;
         *) echo "Unknown argument: $arg"; exit 1 ;;
     esac
@@ -242,7 +246,7 @@ else
 fi
 
 if $SKIP_INTEGRATION; then
-    echo "  - JavaScript integration tests: skipped (--skip-integration)"
+    echo "  - JavaScript integration tests: skipped (pass --integration to run)"
 else
     echo "=== JavaScript: running service integration tests ==="
     JS_INTEG_OUTPUT=$(cd "$JS_DIR" && npm test -- --testPathPattern="wrappers/services/[a-z]+-service" 2>&1)
@@ -310,11 +314,11 @@ fi
 
 # Run integration tests separately (may fail if services aren't running)
 if $SKIP_INTEGRATION; then
-    PY_INTEG="SKIP (--skip-integration)"
-    echo "  - Python integration tests: skipped (--skip-integration)"
+    PY_INTEG="SKIP (no --integration)"
+    echo "  - Python integration tests: skipped (pass --integration to run)"
 else
     echo "=== Python: running integration tests ==="
-    INTEG_OUTPUT=$(cd ledger-models-python && python -m pytest -m "integration" --tb=line 2>&1)
+    INTEG_OUTPUT=$(cd ledger-models-python && FINTEKKERS_INTEGRATION_TESTS=1 python -m pytest -m "integration" --tb=line 2>&1)
     echo "$INTEG_OUTPUT"
     if echo "$INTEG_OUTPUT" | grep -q "passed"; then
         INTEG_PASSED=$(echo "$INTEG_OUTPUT" | grep -oE '[0-9]+ passed' | head -1)
