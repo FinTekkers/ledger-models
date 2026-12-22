@@ -153,8 +153,6 @@ pub enum ErrorCode {
     /// On PositionProto.warnings (LM-668): the security lacks a coupon rate,
     /// coupon frequency, dated date or maturity date a measure needs. That
     /// measure is absent, never 0, and measure is set to it.
-    ///
-    /// TO THINK ABOUT
     SecurityTermsIncomplete = 11,
 }
 impl ErrorCode {

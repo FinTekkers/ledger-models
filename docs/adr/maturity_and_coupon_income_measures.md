@@ -45,9 +45,12 @@ The `measure.proto` comments are the spec. In short:
 
 - **Cumulative** from the first trade to the as-of date, including lots since
   closed, in the `TRANSACTION` view.
-- **Coupon window** (owner ruling, LM-668): a lot receives coupon `c` when
-  `open_date < c <= min(close_date, as_of)`. A coupon paid on the close date
-  belongs to the seller or the maturing holder.
+- **Coupon window:** a lot receives coupon `c` when
+  `S_i < c <= min(C_i, as_of)`. `S_i` is the lot's settlement date, as in
+  `PROFIT_LOSS`; `C_i` is the settlement date of the sale or maturity that
+  closes it (a maturity settles on the maturity date). Ownership follows
+  settled face, as in `principal_paydown_pattern.md`: a purchase settling on
+  `c` does not receive it; a sale or maturity settling on `c` does.
 - Each coupon is face held × coupon per unit × index ratio (TIPS; 1
   otherwise). FRN coupons use the actual fixing from `FrnInput.fixings`.
 - **The accrued transfer.** When a sale or maturity closes a lot, the accrued
@@ -117,8 +120,8 @@ them. Nothing requests them until LS-306 ships and flips `implemented`.
 - Older readers see 40, 41, 10 and 11 as unknown enum values.
 - **Follow-up.** The `PROFIT_LOSS` comment still says `computed_by` "stays
   valuation-service until LM-622", while the catalog already says
-  `ledger-service`. This item leaves that comment unchanged; a separate item
-  fixes it.
+  `ledger-service`. This item leaves that comment unchanged; the next change
+  to that comment fixes it (owner, LM-668).
 
 ## Alternatives considered
 

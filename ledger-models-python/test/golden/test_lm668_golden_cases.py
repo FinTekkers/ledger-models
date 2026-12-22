@@ -69,8 +69,8 @@ def _closes(case: dict, index: int) -> list:
 
 
 def coupon_income(case: dict):
-    """(value, warnings). Coupons on dates c with open_date < c <=
-    min(close_date, as_of), less the accrued paid on lots closed by a sale or
+    """(value, warnings). Coupons on dates c with S_i < c <= min(C_i, as_of),
+    S_i the lot's settlement date and C_i the close's settlement date, less the accrued paid on lots closed by a sale or
     maturity, plus the accrued received on sales."""
     security = SECURITIES[case["security"]]
     if security["product_type"] in NO_COUPON:
@@ -82,10 +82,10 @@ def coupon_income(case: dict):
     total = Decimal(0)
     for i, lot in enumerate(case["lots"]):
         closes = _closes(case, i)
-        end = min([as_of] + [_d(c["date"]) for c in closes])
+        end = min([as_of] + [_d(c["settle_date"]) for c in closes])
         for c in (_d(x) for x in security["coupon_dates"]):
-            if _d(lot["open_date"]) < c <= end:
-                closed_before = sum((Decimal(x["face"]) for x in closes if _d(x["date"]) < c), Decimal(0))
+            if _d(lot["settle_date"]) < c <= end:
+                closed_before = sum((Decimal(x["face"]) for x in closes if _d(x["settle_date"]) < c), Decimal(0))
                 total += _cents((Decimal(lot["face"]) - closed_before) * per_period)
         for close in closes:
             total -= _accrued(security, _d(lot["settle_date"]), Decimal(close["face"]))

@@ -1672,22 +1672,26 @@ enum MeasureProto {
   //
   // Formula:
   //     CouponIncome = sum over the lots i, over the coupon dates c with
-  //                    open_date_i < c <= min(close_date_i, as_of), of
+  //                    S_i < c <= min(C_i, as_of), of
   //                      face_held_i(c) * coupon_per_unit(c) * IR(c)
   //                  - sum over the lots i closed by a sale or a maturity of
   //                      AccruedInterest(S_i, closed_quantity_i)
   //                  + sum over the sales k of
   //                      AccruedInterest(S_k, sold_quantity_k)
-  //   face_held_i(c): lot i's directed face on coupon date c.
+  //   face_held_i(c): lot i's directed settled face on the day before c.
   //   coupon_per_unit(c): the coupon rate / coupon frequency (e.g. 4% paid
   //     semiannually: 0.02); FRN: the rate set by the actual fixing for that
   //     period, from FrnInput.fixings.
   //   IR(c): INDEX_RATIO on coupon date c for TIPS; 1 for every other
   //     product.
-  //   close_date_i: the date a sale or maturity closes the lot; for a lot
-  //     still held, as_of alone bounds the window.
-  //   A coupon paid on the close date belongs to the seller or the maturing
-  //     holder. A lot opened on a coupon date does not receive that coupon.
+  //   S_i: lot i's settlement date, as in PROFIT_LOSS (open_date plus the
+  //     product's settlement lag).
+  //   C_i: the settlement date of the sale or maturity that closes the lot
+  //     (a maturity settles on the maturity date); for a lot still held,
+  //     as_of alone bounds the window.
+  //   Coupon ownership follows settled face: the holder at settlement on the
+  //     day before c receives coupon c. A purchase settling on c does not
+  //     receive it; a sale or maturity settling on c does.
   //   AccruedInterest(S_i, q): the accrued interest paid at purchase for face
   //     q settling on S_i, exactly as in PROFIT_LOSS (same day count; TIPS:
   //     scaled by IndexRatio(S_i)). AccruedInterest(S_k, q_k): the accrued

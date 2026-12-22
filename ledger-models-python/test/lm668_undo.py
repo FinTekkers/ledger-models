@@ -26,6 +26,7 @@ ERROR_ADDED = """  // On PositionProto.warnings (LM-668): a lot a measure needs 
   // coupon frequency, dated date or maturity date a measure needs. That
   // measure is absent, never 0, and measure is set to it.
   SECURITY_TERMS_INCOMPLETE = 11;
+
 """
 NAMES = ("MATURITY_PROFIT_LOSS", "COUPON_INCOME")
 
