@@ -13,7 +13,7 @@ from fintekkers.models.util.uuid_pb2 import UUIDProto
 from fintekkers.models.util.object_type_pb2 import ObjectTypeProto
 from fintekkers.wrappers.util.object_types import stamp
 from fintekkers.wrappers.models.errors import ModelValidationError, violation
-from fintekkers.wrappers.models.util.decimal import decode_decimal, is_decimal_set, midpoint
+from fintekkers.wrappers.models.util.decimal import decode_decimal, encode_decimal, is_decimal_set, midpoint
 from fintekkers.wrappers.models.security.security import Security
 # LM-518: the side a valuation sends, next to PriceKind (what get_price() resolved to).
 from fintekkers.wrappers.models.security.product_inputs import PriceSide  # noqa: F401
@@ -186,3 +186,23 @@ class Price:
 
 def _encode_optional(value: "Decimal | int | None") -> Optional[DecimalValueProto]:
     return None if value is None else ProtoSerializationUtil.serialize(value)
+
+
+def market_price_decimal(proto: PriceProto) -> Optional[DecimalValueProto]:
+    """LM-632: the market price, read from the proto as given (a link is not
+    hydrated): the exact bid/ask midpoint as a new decimal when both are set;
+    else the one side that is set, as is; else price, as is. None when none is
+    set, never 0 or 100. For market display such as curves, where a live
+    bid/ask beats an end-of-day price; pricer and trade inputs keep price
+    first, as Price.get_price() and product_inputs.for_security do. "Market"
+    is the market-side value, not price_source MARKET."""
+    has = {f: proto.HasField(f) and is_decimal_set(getattr(proto, f)) for f in ("price", "bid", "ask")}
+    if has["bid"] and has["ask"]:
+        return encode_decimal(midpoint(decode_decimal(proto.bid), decode_decimal(proto.ask)))
+    if has["bid"]:
+        return proto.bid
+    if has["ask"]:
+        return proto.ask
+    if has["price"]:
+        return proto.price
+    return None

@@ -250,15 +250,39 @@ class Price {
  * Price.getPrice(); for pricer inputs and other proto-level readers.
  */
 export function resolvedPriceDecimal(proto: PriceProto): DecimalValueProto | undefined {
-    const set = (p: DecimalValueProto | undefined) => (p && !isUnsetDecimal(p) ? p : undefined);
-    const price = set(proto.getPrice());
-    const bid = set(proto.getBid());
-    const ask = set(proto.getAsk());
+    const price = setDecimal(proto.getPrice());
+    const bid = setDecimal(proto.getBid());
+    const ask = setDecimal(proto.getAsk());
     if (price) return price;
-    if (bid && ask) {
-        return encodeDecimal(midpoint(withField('bid', () => decodeDecimal(bid)), withField('ask', () => decodeDecimal(ask))));
-    }
+    if (bid && ask) return exactMidpoint(bid, ask);
     return bid ?? ask;
+}
+
+/**
+ * LM-632: the market price, read from the proto as given (a link is not
+ * hydrated): the exact bid/ask midpoint as a new decimal when both are set;
+ * else the one side that is set, as is; else price, as is. Undefined when
+ * none is set, never 0 or 100. For market display such as curves, where a
+ * live bid/ask beats an end-of-day price; pricer and trade inputs use
+ * resolvedPriceDecimal. "Market" is the market-side value, not
+ * price_source MARKET.
+ */
+export function marketPriceDecimal(proto: PriceProto): DecimalValueProto | undefined {
+    const price = setDecimal(proto.getPrice());
+    const bid = setDecimal(proto.getBid());
+    const ask = setDecimal(proto.getAsk());
+    if (bid && ask) return exactMidpoint(bid, ask);
+    return bid ?? ask ?? price;
+}
+
+/** The decimal when present with a value (the LM-508 "set" rule), else undefined. */
+function setDecimal(p: DecimalValueProto | undefined): DecimalValueProto | undefined {
+    return p && !isUnsetDecimal(p) ? p : undefined;
+}
+
+/** (bid + ask) / 2 as a new decimal, exact; a malformed side throws naming it. */
+function exactMidpoint(bid: DecimalValueProto, ask: DecimalValueProto): DecimalValueProto {
+    return encodeDecimal(midpoint(withField('bid', () => decodeDecimal(bid)), withField('ask', () => decodeDecimal(ask))));
 }
 
 function optionalDecimalJs(v: CompactDecimal | undefined): Decimal | undefined {

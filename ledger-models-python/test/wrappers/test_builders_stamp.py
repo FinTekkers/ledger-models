@@ -556,6 +556,7 @@ NOT_BUILDERS = {
     "models.price.set_price_fetcher": "setter for the lazy-hydrate fetcher",
     "models.price.PriceKind": "enum; builds no proto",
     "models.price.PriceQuote": "NamedTuple of a Decimal and a PriceKind; builds no proto",
+    "models.price.market_price_decimal": "reader; returns a DecimalValueProto (no object_type) or None",
     "models.security.security.set_security_fetcher": "setter for the lazy-hydrate fetcher",
     "models.transaction.set_transaction_fetcher": "setter for the lazy-hydrate fetcher",
     "models.transaction.TransactionType": "wraps a TransactionTypeProto enum value, not a message",

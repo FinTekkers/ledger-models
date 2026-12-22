@@ -307,16 +307,39 @@ pub fn validate_price(proto: &PriceProto) -> Vec<FieldViolationProto> {
 /// [`PriceWrapper::try_price`]; for pricer inputs and other proto-level
 /// readers.
 pub fn resolved_price_decimal(proto: &PriceProto) -> Result<Option<DecimalValueProto>, Error> {
-    let set = |v: &Option<DecimalValueProto>| v.as_ref().filter(|d| !is_unset_decimal(d)).cloned();
-    Ok(match (set(&proto.price), set(&proto.bid), set(&proto.ask)) {
+    Ok(match (set_decimal(&proto.price), set_decimal(&proto.bid), set_decimal(&proto.ask)) {
         (Some(price), _, _) => Some(price),
-        (None, Some(bid), Some(ask)) => {
-            let bid = decode_decimal(&bid).map_err(|e| e.in_field(BID_FIELD))?;
-            let ask = decode_decimal(&ask).map_err(|e| e.in_field(ASK_FIELD))?;
-            Some(encode_decimal(&midpoint(&bid, &ask)))
-        }
+        (None, Some(bid), Some(ask)) => Some(exact_midpoint(&bid, &ask)?),
         (None, bid, ask) => bid.or(ask),
     })
+}
+
+/// LM-632: the market price, read from the proto as given (a link is not
+/// hydrated): the exact bid/ask midpoint as a new decimal when both are set;
+/// else the one side that is set, as is; else price, as is. `Ok(None)` when
+/// none is set, never 0 or 100; a malformed bid or ask behind a midpoint is
+/// `Error::Validation` naming it. For market display such as curves, where a
+/// live bid/ask beats an end-of-day price; pricer and trade inputs use
+/// [`resolved_price_decimal`]. "Market" is the market-side value, not
+/// `price_source` MARKET.
+pub fn market_price_decimal(proto: &PriceProto) -> Result<Option<DecimalValueProto>, Error> {
+    Ok(match (set_decimal(&proto.price), set_decimal(&proto.bid), set_decimal(&proto.ask)) {
+        (_, Some(bid), Some(ask)) => Some(exact_midpoint(&bid, &ask)?),
+        (price, bid, ask) => bid.or(ask).or(price),
+    })
+}
+
+/// The decimal when present with a value (the LM-508 "set" rule).
+fn set_decimal(v: &Option<DecimalValueProto>) -> Option<DecimalValueProto> {
+    v.as_ref().filter(|d| !is_unset_decimal(d)).cloned()
+}
+
+/// (bid + ask) / 2 as a new decimal, exact; a malformed side is
+/// `Error::Validation` naming it.
+fn exact_midpoint(bid: &DecimalValueProto, ask: &DecimalValueProto) -> Result<DecimalValueProto, Error> {
+    let bid = decode_decimal(bid).map_err(|e| e.in_field(BID_FIELD))?;
+    let ask = decode_decimal(ask).map_err(|e| e.in_field(ASK_FIELD))?;
+    Ok(encode_decimal(&midpoint(&bid, &ask)))
 }
 
 /// True when ask < bid; false when either is unreadable, so validation never
