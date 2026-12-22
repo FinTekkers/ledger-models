@@ -499,4 +499,131 @@ class PositionFilterTest {
         assertThrows(IllegalArgumentException.class,
                 () -> PositionFilterSerializer.getInstance().deserialize(proto));
     }
+
+    // ---------- LM-659: several conditions on one field (a date range) ----------
+
+    private static final LocalDate DEC_01 = LocalDate.of(2026, 12, 1);
+    private static final LocalDate DEC_31 = LocalDate.of(2026, 12, 31);
+    private static final Path LM659_RANGE_HEX = Paths.get("..", "test-fixtures", "wire", "lm-659-position-filter-range.hex");
+
+    @SuppressWarnings("deprecation")
+    private static Transaction tradedOn(LocalDate tradeDate) {
+        Security security = DummyEquityObjects.getDummySecurity();
+        Price price = new Price(UUID.randomUUID(), BigDecimal.TEN, security, LM654_AS_OF);
+        return new Transaction(UUID.randomUUID(), DummyEquityObjects.getDummyPortfolio(), price,
+                tradeDate, tradeDate.plusDays(1), BigDecimal.ONE, security,
+                TransactionType.BUY, allocationOf(STRATEGY_A), LM654_AS_OF, null, tradeDate.toString(),
+                PositionStatusProto.EXECUTED);
+    }
+
+    private static PositionFilter decemberRange() {
+        PositionFilter filter = new PositionFilter(LM654_AS_OF);
+        filter.addFilter(Field.TRADE_DATE, PositionFilter.Operator.MORE_THAN_OR_EQUALS, DEC_01);
+        filter.addFilter(Field.TRADE_DATE, PositionFilter.Operator.LESS_THAN_OR_EQUALS, DEC_31);
+        return filter;
+    }
+
+    private static void assertDecemberRangeMatches(PositionFilter filter) {
+        assertTrue(tradedOn(LocalDate.of(2026, 12, 15)).isMatch(filter));
+        assertTrue(tradedOn(DEC_01).isMatch(filter));
+        assertTrue(tradedOn(DEC_31).isMatch(filter));
+        assertFalse(tradedOn(LocalDate.of(2026, 11, 30)).isMatch(filter));
+        assertFalse(tradedOn(LocalDate.of(2027, 1, 1)).isMatch(filter));
+    }
+
+    private static void assertCondition(PositionFilter.Condition condition, Field field,
+                                        PositionFilter.Operator operator, Object value) {
+        assertEquals(field, condition.getField());
+        assertEquals(operator, condition.getComparator().getOperator());
+        assertEquals(value, condition.getComparator().getValue());
+    }
+
+    @Test
+    public void tradeDateRangeKeepsBothBounds() {
+        PositionFilter filter = decemberRange();
+        assertEquals(2, filter.getComparators(Field.TRADE_DATE).size());
+        assertDecemberRangeMatches(filter);
+    }
+
+    @Test
+    public void tradeDateRangeRoundTripsInOrder() throws IOException {
+        PositionFilterProto proto = PositionFilterSerializer.getInstance().serialize(decemberRange());
+        assertEquals(2, proto.getFiltersCount());
+        assertEquals(FieldProto.TRADE_DATE, proto.getFilters(0).getField());
+        assertEquals(PositionFilterOperator.MORE_THAN_OR_EQUALS, proto.getFilters(0).getOperator());
+        assertEquals(FieldProto.TRADE_DATE, proto.getFilters(1).getField());
+        assertEquals(PositionFilterOperator.LESS_THAN_OR_EQUALS, proto.getFilters(1).getOperator());
+
+        // These bytes are the shared fixture the Python and Rust tests evaluate.
+        assertEquals(Files.readString(LM659_RANGE_HEX).trim(), java.util.HexFormat.of().formatHex(proto.toByteArray()));
+
+        PositionFilter wire = PositionFilterSerializer.getInstance().deserialize(proto);
+        List<PositionFilter.Condition> conditions = wire.getConditions();
+        assertEquals(2, conditions.size());
+        assertCondition(conditions.get(0), Field.TRADE_DATE, PositionFilter.Operator.MORE_THAN_OR_EQUALS, DEC_01);
+        assertCondition(conditions.get(1), Field.TRADE_DATE, PositionFilter.Operator.LESS_THAN_OR_EQUALS, DEC_31);
+        assertDecemberRangeMatches(wire);
+    }
+
+    @Test
+    public void filterAndsEveryConditionOnAField() {
+        List<Transaction> rows = Arrays.asList(
+                tradedOn(LocalDate.of(2026, 11, 30)), tradedOn(LocalDate.of(2026, 12, 15)), tradedOn(LocalDate.of(2027, 1, 1)));
+        assertEquals(Arrays.asList("2026-12-15"), tradeNames(PositionFilter.filter(rows, decemberRange())));
+    }
+
+    @Test
+    public void interleavedFieldsKeepInsertionOrder() {
+        PositionFilter filter = new PositionFilter();
+        filter.addFilter(Field.TRADE_DATE, PositionFilter.Operator.MORE_THAN_OR_EQUALS, DEC_01);
+        filter.addFilter(Field.ASSET_CLASS, PositionFilter.Operator.EQUALS, "EQUITY");
+        filter.addFilter(Field.TRADE_DATE, PositionFilter.Operator.LESS_THAN_OR_EQUALS, DEC_31);
+
+        PositionFilterProto proto = PositionFilterSerializer.getInstance().serialize(filter);
+        assertEquals(Arrays.asList(FieldProto.TRADE_DATE, FieldProto.ASSET_CLASS, FieldProto.TRADE_DATE),
+                Arrays.asList(proto.getFilters(0).getField(), proto.getFilters(1).getField(), proto.getFilters(2).getField()));
+        assertEquals(Arrays.asList(PositionFilterOperator.MORE_THAN_OR_EQUALS, PositionFilterOperator.EQUALS,
+                        PositionFilterOperator.LESS_THAN_OR_EQUALS),
+                Arrays.asList(proto.getFilters(0).getOperator(), proto.getFilters(1).getOperator(), proto.getFilters(2).getOperator()));
+
+        List<PositionFilter.Condition> conditions = PositionFilterSerializer.getInstance().deserialize(proto).getConditions();
+        assertEquals(3, conditions.size());
+        assertCondition(conditions.get(0), Field.TRADE_DATE, PositionFilter.Operator.MORE_THAN_OR_EQUALS, DEC_01);
+        assertCondition(conditions.get(1), Field.ASSET_CLASS, PositionFilter.Operator.EQUALS, "EQUITY");
+        assertCondition(conditions.get(2), Field.TRADE_DATE, PositionFilter.Operator.LESS_THAN_OR_EQUALS, DEC_31);
+    }
+
+    @Test
+    public void sameConditionTwiceIsKeptTwice() {
+        PositionFilter filter = new PositionFilter();
+        filter.addFilter(Field.TRADE_DATE, PositionFilter.Operator.MORE_THAN_OR_EQUALS, DEC_01);
+        filter.addFilter(Field.TRADE_DATE, PositionFilter.Operator.MORE_THAN_OR_EQUALS, DEC_01);
+
+        PositionFilter wire = roundTrip(filter);
+        assertEquals(2, wire.getConditions().size());
+        assertEquals(2, wire.getComparators(Field.TRADE_DATE).size());
+    }
+
+    @Test
+    public void nullValueClearsEveryConditionOnTheField() {
+        PositionFilter filter = decemberRange();
+        filter.addFilter(Field.ASSET_CLASS, PositionFilter.Operator.EQUALS, "EQUITY");
+        filter.addFilter(Field.TRADE_DATE, PositionFilter.Operator.EQUALS, null);
+
+        assertTrue(filter.getComparators(Field.TRADE_DATE).isEmpty());
+        assertEquals(1, filter.getConditions().size());
+        assertEquals(1, PositionFilterSerializer.getInstance().serialize(filter).getFiltersCount());
+
+        PositionFilter empty = decemberRange();
+        empty.addFilter(Field.TRADE_DATE, PositionFilter.Operator.EQUALS, null);
+        assertEquals(0, PositionFilterSerializer.getInstance().serialize(empty).getFiltersCount());
+    }
+
+    @Test
+    @SuppressWarnings("deprecation")
+    public void deprecatedGetFiltersReturnsFirstCondition() {
+        PositionFilter.PositionComparator first = decemberRange().getFilters().get(Field.TRADE_DATE);
+        assertEquals(PositionFilter.Operator.MORE_THAN_OR_EQUALS, first.getOperator());
+        assertEquals(DEC_01, first.getValue());
+    }
 }

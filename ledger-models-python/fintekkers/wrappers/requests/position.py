@@ -3,8 +3,6 @@ for PositionService.search."""
 from datetime import datetime
 from typing import Optional, Sequence
 
-from google.protobuf.any_pb2 import Any
-
 from fintekkers.models.position.field_pb2 import FieldProto
 from fintekkers.models.position.measure_pb2 import MeasureProto
 from fintekkers.models.position.position_filter_pb2 import PositionFilterProto
@@ -16,7 +14,7 @@ from fintekkers.requests.position.query_position_request_pb2 import QueryPositio
 from fintekkers.requests.util.operation_pb2 import RequestOperationTypeProto
 
 from fintekkers.wrappers.models.portfolio import Portfolio
-from fintekkers.wrappers.models.util.serialization import ProtoSerializationUtil
+from fintekkers.wrappers.models.util.serialization import ProtoSerializationUtil, pack_any
 from fintekkers.wrappers.util.object_types import stamp
 
 # The date a position query cuts off on.
@@ -24,12 +22,6 @@ DATE_TYPES = (FieldProto.TRADE_DATE, FieldProto.SETTLEMENT_DATE)
 # What the /free positions page asks for.
 DEFAULT_FIELDS = (FieldProto.SECURITY, FieldProto.PORTFOLIO)
 DEFAULT_MEASURES = (MeasureProto.DIRECTED_QUANTITY,)
-
-
-def _packed(message) -> Any:
-    packed = Any()
-    packed.Pack(message)
-    return packed
 
 
 class QueryPositionRequest:
@@ -52,12 +44,12 @@ class QueryPositionRequest:
         filters = [
             FieldMapEntry(
                 field=FieldProto.PORTFOLIO_ID,
-                field_value_packed=_packed(UUIDProto(raw_uuid=portfolio.get_uuid().bytes)),
+                field_value_packed=pack_any(UUIDProto(raw_uuid=portfolio.get_uuid().bytes)),
                 operator=PositionFilterOperator.EQUALS,
             ),
             FieldMapEntry(
                 field=date_type,
-                field_value_packed=_packed(ProtoSerializationUtil.serialize(as_of.date())),
+                field_value_packed=pack_any(ProtoSerializationUtil.serialize(as_of.date())),
                 operator=PositionFilterOperator.LESS_THAN_OR_EQUALS,
             ),
         ]

@@ -121,3 +121,41 @@ set field values, and a position's `STRATEGY` stays a `StrategyAllocation`.
   comment is their spec until a follow-up adds it.
 - Rollback: never reuse 34. Mark it `reserved 34;` if `TRADE_NAME` is ever
   removed.
+
+## Several conditions per field (LM-659)
+
+Status: accepted (LM-659). Java, Python, JS and Rust.
+
+### Context
+
+`PositionFilterProto.filters` is a repeated `FieldMapEntry`, so the wire can
+carry two bounds on one field (`TRADE_DATE >= 2026-12-01` and
+`TRADE_DATE <= 2026-12-31`). Java's `PositionFilter` stored conditions in a
+`HashMap<Field, PositionComparator>`, so a second condition on a field
+overwrote the first and a range became one-sided.
+
+### Decision
+
+- Every language keeps a filter as an **ordered list** of conditions, in
+  insertion order. A field may appear more than once. Nothing is merged,
+  deduped or reordered, and the serializers write one entry per condition.
+- Matching **ANDs** every condition, including several on one field.
+- No proto change.
+
+| Language | Model | Evaluates |
+| --- | --- | --- |
+| Java | `PositionFilter` holds `List<Condition>`. `addFilter` appends (it used to replace); a `null` value removes every condition on the field. `getConditions()` and `getComparators(Field)` are new; `getFilters()` is deprecated and returns the first condition per field as a copy | `PositionFilter.filter`, `Transaction.isMatch` and `TaxLotDelta.isMatch` through `matchesAll`, which stops at the first failed condition |
+| Python | new `PositionFilter` over `List[FilterSpec]`, with `to_proto` / `from_proto`. Strings are written as packed `StringValue` (Java's deserializer reads only packed values); `string_value` entries are read. **Enum fields are out of scope**: `TRANSACTION_TYPE` and `POSITION_STATUS` raise `ValueError` | `PositionFilter.filter`. A row that lacks the field (`Position.get_field` raises `ValueError`) counts as `None` and is dropped, as in Java and Rust. `filter_rows` is unchanged |
+| JS | `FieldMapEntry[]`, as before. `getFilters(field?)` and `fromProto` are new | none |
+| Rust | the proto, as before. `find_filters(field)` is new | `filter_positions`: string entries, and packed `LocalDateProto` entries compared as dates. A missing or non-date stored value drops the row |
+
+### Consequences
+
+- **Behaviour change (Java):** calling `addFilter` twice on one field now
+  ANDs both conditions instead of keeping the second. `getFilters()` returns
+  a copy, so mutating it no longer changes the filter. Both are in
+  `docs/release-notes/lm-659.md`.
+- Java now serializes in insertion order, not `HashMap` order. This is
+  wire-compatible because receivers AND every entry.
+- `test-fixtures/wire/lm-659-position-filter-range.hex` holds the Java bytes
+  for the two-bound range; Python and Rust decode and evaluate them.

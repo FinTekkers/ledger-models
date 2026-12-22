@@ -27,6 +27,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class TaxLotDeltaIsMatchTest {
 
     private static TaxLotDelta taxLotWithAssetClass(String assetClass) {
+        return taxLot(assetClass, LocalDate.of(2024, 6, 15));
+    }
+
+    private static TaxLotDelta taxLot(String assetClass, LocalDate openDate) {
         SecurityProto securityProto = SecurityProto.newBuilder()
                 .setUuid(ProtoSerializationUtil.serializeUUID(UUID.randomUUID()))
                 .setAsOf(ProtoSerializationUtil.serializeTimestamp(ZonedDateTime.now()))
@@ -36,7 +40,7 @@ class TaxLotDeltaIsMatchTest {
         Security security = new Security(securityProto);
         return new TaxLotDelta(UUID.randomUUID(), DummyEquityObjects.getDummyPortfolio(),
                 TaxLotDelta.TaxLotStatus.Open, Price.getPrice(BigDecimal.TEN, security),
-                LocalDate.of(2024, 6, 15), null, BigDecimal.TEN, security,
+                openDate, null, BigDecimal.TEN, security,
                 ZonedDateTime.now(), null, EXECUTED);
     }
 
@@ -85,5 +89,17 @@ class TaxLotDeltaIsMatchTest {
                 PositionFilter.Operator.NOT_EQUALS, LocalDate.of(2030, 1, 1));
 
         assertFalse(taxLot.isMatch(filter));
+    }
+
+    @Test
+    void openDateRangeAndsBothBounds() {
+        // LM-659: two conditions on one field are both kept and ANDed.
+        PositionFilter range = new PositionFilter();
+        range.addFilter(Field.TAX_LOT_OPEN_DATE, PositionFilter.Operator.MORE_THAN_OR_EQUALS, LocalDate.of(2026, 12, 1));
+        range.addFilter(Field.TAX_LOT_OPEN_DATE, PositionFilter.Operator.LESS_THAN_OR_EQUALS, LocalDate.of(2026, 12, 31));
+
+        assertFalse(taxLot("RATES", LocalDate.of(2026, 11, 30)).isMatch(range));
+        assertTrue(taxLot("RATES", LocalDate.of(2026, 12, 15)).isMatch(range));
+        assertFalse(taxLot("RATES", LocalDate.of(2027, 1, 1)).isMatch(range));
     }
 }

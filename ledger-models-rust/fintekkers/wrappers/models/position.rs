@@ -371,6 +371,16 @@ impl PositionFilter {
             .find(|f| f.field == field as i32)
     }
 
+    /// Every filter entry on the given field, in order (LM-659). A field may
+    /// carry several entries, e.g. a `TRADE_DATE` range; all are ANDed.
+    pub fn find_filters(&self, field: FieldProto) -> Vec<&FieldMapEntry> {
+        self.filter_proto
+            .filters
+            .iter()
+            .filter(|f| f.field == field as i32)
+            .collect()
+    }
+
     /// Extract a UUID value from a filter entry for UUID-typed fields
     /// (SECURITY_ID, PORTFOLIO_ID, PRICE_ID, ID).
     ///
@@ -479,6 +489,16 @@ impl PositionFilter {
                 !equals
             };
         }
+        Self::compare_ord(operator, stored_value, filter_value)
+    }
+
+    /// The ordering comparison shared by string and date entries. A missing
+    /// stored value drops the row for every operator, as in [`Self::matches`].
+    fn compare_ord<T: PartialOrd + ?Sized>(
+        operator: PositionFilterOperator,
+        stored_value: Option<&T>,
+        filter_value: &T,
+    ) -> bool {
         match stored_value {
             None => false,
             Some(stored) => match operator {
@@ -493,6 +513,19 @@ impl PositionFilter {
         }
     }
 
+    /// A packed `LocalDateProto` value as a date; `None` for any other value.
+    fn packed_date(value: &Option<field_map_entry::FieldMapValueOneOf>) -> Option<NaiveDate> {
+        match value {
+            Some(field_map_entry::FieldMapValueOneOf::FieldValuePacked(any))
+                if any.type_url.ends_with("/fintekkers.models.util.LocalDateProto") =>
+            {
+                let date_proto = LocalDateProto::decode(any.value.as_slice()).ok()?;
+                ProtoSerializationUtil::deserialize_date(&date_proto).ok()
+            }
+            _ => None,
+        }
+    }
+
     fn entry_matches(position: &Position, entry: &FieldMapEntry) -> bool {
         let field = match FieldProto::from_i32(entry.field) {
             Some(f) => f,
@@ -502,25 +535,33 @@ impl PositionFilter {
             Some(o) => o,
             None => return false,
         };
+        let stored_entry = position
+            .position_proto
+            .fields
+            .iter()
+            .find(|f| f.field == field as i32);
+        if let Some(filter_date) = Self::packed_date(&entry.field_map_value_one_of) {
+            // LM-659: a packed LocalDateProto compares as a date; a stored value
+            // that is missing or not a date drops the row.
+            let stored = stored_entry.and_then(|f| Self::packed_date(&f.field_map_value_one_of));
+            return Self::compare_ord(operator, stored.as_ref(), &filter_date);
+        }
         let filter_value = match &entry.field_map_value_one_of {
             Some(field_map_entry::FieldMapValueOneOf::StringValue(s)) => s,
             _ => return false,
         };
-        let stored = position
-            .position_proto
-            .fields
-            .iter()
-            .find(|f| f.field == field as i32)
-            .and_then(|f| match &f.field_map_value_one_of {
-                Some(field_map_entry::FieldMapValueOneOf::StringValue(s)) => Some(s.as_str()),
-                _ => None,
-            });
+        let stored = stored_entry.and_then(|f| match &f.field_map_value_one_of {
+            Some(field_map_entry::FieldMapValueOneOf::StringValue(s)) => Some(s.as_str()),
+            _ => None,
+        });
         Self::matches(field, operator, filter_value, stored)
     }
 
     /// Keep the positions matching every entry of `filter` (AND semantics,
-    /// input order preserved). Only string-valued filter entries are
-    /// evaluated; anything else matches nothing.
+    /// input order preserved). A field may carry several entries, e.g. a
+    /// `TRADE_DATE` range, and every one must match (LM-659). String entries
+    /// and packed `LocalDateProto` entries are evaluated; anything else
+    /// matches nothing.
     pub fn filter_positions<'a>(
         positions: &'a [Position],
         filter: &PositionFilter,

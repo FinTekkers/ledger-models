@@ -75,6 +75,14 @@ class ProtoEnum:
         return self.get_enum_value_name()
 
 
+def pack_any(message) -> Any:
+    """Wraps a proto message in a ``google.protobuf.Any`` (for
+    ``FieldMapEntry.field_value_packed``)."""
+    packed = Any()
+    packed.Pack(message)
+    return packed
+
+
 class ProtoSerializationUtil:
     @staticmethod
     def serialize(obj):

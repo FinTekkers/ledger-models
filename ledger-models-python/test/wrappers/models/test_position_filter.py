@@ -6,6 +6,7 @@ LM-654: STRATEGY matches by strategy UUID or name, and STRATEGY / TRADE_NAME
 reject every operator but EQUALS and NOT_EQUALS.
 """
 
+import datetime as _dt
 import json
 import uuid as _uuid
 from pathlib import Path
@@ -15,6 +16,7 @@ from google.protobuf import wrappers_pb2
 from google.protobuf.any_pb2 import Any as _Any
 
 from fintekkers.models.position.field_pb2 import FieldProto
+from fintekkers.models.position.position_filter_pb2 import PositionFilterProto
 from fintekkers.models.position.position_pb2 import PositionProto
 from fintekkers.models.position.position_util_pb2 import FieldMapEntry, PositionFilterOperator
 from fintekkers.models.security.security_pb2 import SecurityProto
@@ -23,9 +25,15 @@ from fintekkers.models.strategy.strategy_allocation_pb2 import (
     StrategyAllocationProto,
 )
 from fintekkers.models.strategy.strategy_pb2 import StrategyProto
+from fintekkers.models.util.local_date_pb2 import LocalDateProto
 from fintekkers.models.util.uuid_pb2 import UUIDProto
 from fintekkers.wrappers.models.position import Position
-from fintekkers.wrappers.models.position_filter import filter_rows, matches, strategy_matches
+from fintekkers.wrappers.models.position_filter import (
+    PositionFilter,
+    filter_rows,
+    matches,
+    strategy_matches,
+)
 from fintekkers.wrappers.models.security.security import Security
 from fintekkers.wrappers.models.util.fintekkers_uuid import FintekkersUuid
 
@@ -269,3 +277,144 @@ def test_strategy_and_trade_name_reject_other_operators(field, operator):
     assert matches(FieldProto.PORTFOLIO_NAME, operator, "M", "M") is (
         operator in (PositionFilterOperator.LESS_THAN_OR_EQUALS, PositionFilterOperator.MORE_THAN_OR_EQUALS)
     )
+
+
+# ---------- LM-659: several conditions on one field (a date range) ----------
+
+_GE = PositionFilterOperator.MORE_THAN_OR_EQUALS
+_LE = PositionFilterOperator.LESS_THAN_OR_EQUALS
+_DEC_01 = _dt.date(2026, 12, 1)
+_DEC_31 = _dt.date(2026, 12, 31)
+_LM659_RANGE_HEX = Path(__file__).resolve().parents[4] / "test-fixtures" / "wire" / "lm-659-position-filter-range.hex"
+
+
+def _december_range():
+    return (
+        PositionFilter()
+        .add_filter(FieldProto.TRADE_DATE, _GE, _DEC_01)
+        .add_filter(FieldProto.TRADE_DATE, _LE, _DEC_31)
+    )
+
+
+def _wire(position_filter):
+    """Serialize to bytes and read back, as a receiving service does."""
+    return PositionFilter.from_proto(
+        PositionFilterProto.FromString(position_filter.to_proto().SerializeToString())
+    )
+
+
+def _traded_on(day):
+    """A Position whose TRADE_DATE is a packed LocalDateProto, as real positions store it."""
+    packed = _Any()
+    packed.Pack(LocalDateProto(year=day.year, month=day.month, day=day.day))
+    name = _Any()
+    name.Pack(wrappers_pb2.StringValue(value=day.isoformat()))
+    return Position(PositionProto(fields=[
+        FieldMapEntry(field=FieldProto.TRADE_DATE, field_value_packed=packed),
+        FieldMapEntry(field=FieldProto.TRADE_NAME, field_value_packed=name),
+    ]))
+
+
+_LM659_DAYS = [
+    _dt.date(2026, 12, 15), _DEC_01, _DEC_31, _dt.date(2026, 11, 30), _dt.date(2027, 1, 1),
+]
+
+
+def _kept_days(position_filter, rows):
+    return [row.get_field(FieldProto.TRADE_NAME) for row in position_filter.filter(rows)]
+
+
+def test_range_round_trip_in_order():
+    proto = _december_range().to_proto()
+    assert [(e.field, e.operator) for e in proto.filters] == [
+        (FieldProto.TRADE_DATE, _GE), (FieldProto.TRADE_DATE, _LE),
+    ]
+
+    specs = _wire(_december_range()).get_filters()
+    assert specs == [(FieldProto.TRADE_DATE, _GE, _DEC_01), (FieldProto.TRADE_DATE, _LE, _DEC_31)]
+    assert all(type(value) is _dt.date for _, _, value in specs)
+    assert _wire(_december_range()).get_filters_for(FieldProto.TRADE_DATE) == specs
+
+
+def test_range_matches_dates():
+    rows = [_traded_on(day) for day in _LM659_DAYS]
+    assert _kept_days(_wire(_december_range()), rows) == ["2026-12-15", "2026-12-01", "2026-12-31"]
+
+
+def test_java_written_range_evaluates():
+    proto = PositionFilterProto.FromString(bytes.fromhex(_LM659_RANGE_HEX.read_text().strip()))
+    position_filter = PositionFilter.from_proto(proto)
+
+    assert position_filter.get_filters() == [
+        (FieldProto.TRADE_DATE, _GE, _DEC_01), (FieldProto.TRADE_DATE, _LE, _DEC_31),
+    ]
+    rows = [_traded_on(day) for day in _LM659_DAYS]
+    assert _kept_days(position_filter, rows) == ["2026-12-15", "2026-12-01", "2026-12-31"]
+    # Python writes the same bytes Java does.
+    assert position_filter.to_proto().SerializeToString() == proto.SerializeToString()
+
+
+def test_row_without_trade_date_is_dropped():
+    name = _Any()
+    name.Pack(wrappers_pb2.StringValue(value="no date"))
+    undated = Position(PositionProto(fields=[FieldMapEntry(field=FieldProto.TRADE_NAME, field_value_packed=name)]))
+    rows = [undated, _traded_on(_dt.date(2026, 12, 15))]
+
+    assert _kept_days(_december_range(), rows) == ["2026-12-15"]
+
+
+def test_interleaved_fields_keep_order():
+    position_filter = (
+        PositionFilter()
+        .add_filter(FieldProto.TRADE_DATE, _GE, _DEC_01)
+        .add_filter(FieldProto.ASSET_CLASS, PositionFilterOperator.EQUALS, "EQUITY")
+        .add_filter(FieldProto.TRADE_DATE, _LE, _DEC_31)
+    )
+    assert _wire(position_filter).get_filters() == [
+        (FieldProto.TRADE_DATE, _GE, _DEC_01),
+        (FieldProto.ASSET_CLASS, PositionFilterOperator.EQUALS, "EQUITY"),
+        (FieldProto.TRADE_DATE, _LE, _DEC_31),
+    ]
+
+
+def test_same_condition_twice_is_kept_twice():
+    position_filter = (
+        PositionFilter()
+        .add_filter(FieldProto.TRADE_DATE, _GE, _DEC_01)
+        .add_filter(FieldProto.TRADE_DATE, _GE, _DEC_01)
+    )
+    assert len(position_filter.to_proto().filters) == 2
+    assert _wire(position_filter).get_filters() == [(FieldProto.TRADE_DATE, _GE, _DEC_01)] * 2
+
+
+def test_to_proto_packs_strings_and_reads_string_value():
+    position_filter = PositionFilter().add_filter(FieldProto.ASSET_CLASS, PositionFilterOperator.EQUALS, "EQUITY")
+    entry = position_filter.to_proto().filters[0]
+    # Packed StringValue, as Java writes and reads it.
+    assert entry.WhichOneof("FieldMapValueOneOf") == "field_value_packed"
+    assert entry.field_value_packed.TypeName() == "google.protobuf.StringValue"
+    assert _wire(position_filter).get_filters() == [(FieldProto.ASSET_CLASS, PositionFilterOperator.EQUALS, "EQUITY")]
+
+    # string_value, as the JS wrapper writes it, reads back as a str.
+    proto = PositionFilterProto(filters=[FieldMapEntry(
+        field=FieldProto.ASSET_CLASS, operator=PositionFilterOperator.EQUALS, string_value="EQUITY")])
+    assert PositionFilter.from_proto(proto).get_filters() == [
+        (FieldProto.ASSET_CLASS, PositionFilterOperator.EQUALS, "EQUITY"),
+    ]
+
+
+def test_to_proto_packs_dates_as_local_date():
+    entry = _december_range().to_proto().filters[0]
+    assert entry.field_value_packed.TypeName() == "fintekkers.models.util.LocalDateProto"
+    date = LocalDateProto()
+    entry.field_value_packed.Unpack(date)
+    assert (date.year, date.month, date.day) == (2026, 12, 1)
+
+
+def test_enum_fields_are_not_supported():
+    with pytest.raises(ValueError):
+        PositionFilter().add_filter(FieldProto.POSITION_STATUS, PositionFilterOperator.EQUALS, 1)
+    proto = PositionFilterProto(filters=[FieldMapEntry(
+        field=FieldProto.TRANSACTION_TYPE, operator=PositionFilterOperator.EQUALS, enum_value=1)])
+    with pytest.raises(ValueError):
+        PositionFilter.from_proto(proto)

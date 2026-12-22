@@ -35,7 +35,10 @@ public class PositionFilterSerializer {
     public PositionFilterProto serialize(PositionFilter filter) {
         PositionFilterProto.Builder builder = ObjectTypes.stamp(PositionFilterProto.newBuilder(), ObjectTypeProto.OBJECT_TYPE_POSITION_FILTER);
 
-        filter.getFilters().forEach((field, positionComparator) -> {
+        // One entry per condition, in insertion order; a field may repeat (LM-659).
+        filter.getConditions().forEach(condition -> {
+            Field field = condition.getField();
+            PositionFilter.PositionComparator positionComparator = condition.getComparator();
             PositionFilter.Operator operator = positionComparator.getOperator();
             Object value = positionComparator.getValue();
 

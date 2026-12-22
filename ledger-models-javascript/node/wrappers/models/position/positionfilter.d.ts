@@ -25,6 +25,15 @@ export declare class PositionFilter {
      */
     addFilter(field: FieldProto, operator: PositionFilterOperator, fieldValue?: any, fieldValueString?: string): PositionFilter;
     addObjectFilter(field: FieldProto, object: Identifier): PositionFilter;
-    getFilters(): Array<FieldMapEntry>;
+    /**
+     * Every entry, in insertion order; with a field, only that field's entries, in order.
+     * A field may carry several entries (e.g. a TRADE_DATE range); all are ANDed (LM-659).
+     */
+    getFilters(field?: FieldProto): Array<FieldMapEntry>;
     toProto(): PositionFilterProto;
+    /**
+     * Wraps every entry of `proto`, in order. Repeated fields are kept, never merged
+     * or deduped (LM-659).
+     */
+    static fromProto(proto: PositionFilterProto): PositionFilter;
 }
