@@ -11,6 +11,9 @@ etf_lookthrough.test.ts.
   bytes, so the checks can fail.
 - The golden cases in ledger-models-protos/fixtures/etf_lookthrough_golden_cases.json
   match the method in the lookthrough comment, computed here with Decimal.
+- LM-647: every constituent with a price_type holds the shares_held unit rule:
+  PERCENTAGE ones have shares_held = face_held ÷ 100, and shares_held × price
+  = fund_mv with no extra divisor.
 """
 import json
 from decimal import ROUND_HALF_EVEN, Decimal
@@ -198,7 +201,7 @@ def test_golden_case(case):
     qty, price, nav = Decimal(case["etf_qty"]), Decimal(case["etf_price"]), Decimal(case["nav"])
     outstanding = Decimal(case["shares_outstanding"])
     expected = case["expected"]
-    assert case["etf"] == "SPY"
+    assert case["etf"] in {"SPY", "BIL"}
 
     derived_mv = []
     assert [d["ticker"] for d in expected["derived"]] == [c["ticker"] for c in case["constituents"]]
@@ -232,3 +235,34 @@ def test_golden_cases_cover_the_rules():
     fractional = by_name["SPY fractional derived qty, rounded per line"]
     assert any(Decimal(d["qty"]) * Decimal(c["price"]) != Decimal(d["mv"])
                for d, c in zip(fractional["expected"]["derived"], fractional["constituents"]))
+
+
+# LM-647: the shares_held unit rule. The numbers come only from the fixture.
+
+def test_golden_cases_hold_the_unit_rule():
+    checked = {"PERCENTAGE": 0, "ABSOLUTE": 0}
+    for case in GOLDEN["cases"]:
+        for k in case["constituents"]:
+            label = f'{case["name"]} {k["ticker"]}'
+            price_type = k.get("price_type")
+            if price_type is None:
+                assert "face_held" not in k and "fund_mv" not in k, label
+                continue
+            assert price_type in checked, label
+            assert "fund_mv" in k, label
+            if price_type == "PERCENTAGE":
+                assert "face_held" in k, label
+                assert Decimal(k["face_held"]) / 100 == Decimal(k["shares_held"]), label
+            else:
+                assert "face_held" not in k, label
+            assert Decimal(k["shares_held"]) * Decimal(k["price"]) == Decimal(k["fund_mv"]), label
+            checked[price_type] += 1
+    assert checked["PERCENTAGE"] >= 1 and checked["ABSOLUTE"] >= 1, checked
+
+
+def test_golden_cases_cover_the_unit_rule():
+    by_name = {c["name"]: c for c in GOLDEN["cases"]}
+    [tbill] = by_name["BIL TBILL per 100 face"]["constituents"]
+    assert tbill["price_type"] == "PERCENTAGE" and "face_held" in tbill
+    [equity] = by_name["SPY equity shares_held unchanged"]["constituents"]
+    assert equity["price_type"] == "ABSOLUTE" and "face_held" not in equity

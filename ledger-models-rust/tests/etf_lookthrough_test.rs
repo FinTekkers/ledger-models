@@ -10,7 +10,10 @@
 //! composition serialize byte-identical to main before LM-587; setting it
 //! changes the bytes. The golden cases in
 //! ledger-models-protos/fixtures/etf_lookthrough_golden_cases.json match the
-//! method in the lookthrough comment, computed with rust_decimal.
+//! method in the lookthrough comment, computed with rust_decimal. LM-647:
+//! every constituent with a price_type holds the shares_held unit rule
+//! (PERCENTAGE: shares_held = face_held ÷ 100; shares_held × price = fund_mv
+//! with no extra divisor).
 
 use std::collections::BTreeMap;
 use std::str::FromStr;
@@ -329,13 +332,13 @@ fn cent(x: Decimal) -> Decimal {
 fn golden_cases_match_the_method() {
     let fixture = golden();
     let cases = fixture["cases"].as_array().expect("cases");
-    assert_eq!(cases.len(), 5);
+    assert_eq!(cases.len(), 7);
     for c in cases {
         let name = c["name"].as_str().expect("name");
         let expected = &c["expected"];
         let (qty, price, nav, outstanding) =
             (num(c, "etf_qty"), num(c, "etf_price"), num(c, "nav"), num(c, "shares_outstanding"));
-        assert_eq!(c["etf"], "SPY", "{name}");
+        assert!(c["etf"] == "SPY" || c["etf"] == "BIL", "{name}");
 
         let constituents = c["constituents"].as_array().expect("constituents");
         let derived = expected["derived"].as_array().expect("derived");
@@ -365,4 +368,50 @@ fn golden_cases_match_the_method() {
             + num(expected, "premium_discount");
         assert_eq!(total, num(expected, "etf_mv"), "{name}");
     }
+}
+
+// LM-647: the shares_held unit rule. The numbers come only from the fixture.
+
+#[test]
+fn golden_cases_hold_the_unit_rule() {
+    let fixture = golden();
+    let mut checked = BTreeMap::from([("PERCENTAGE", 0), ("ABSOLUTE", 0)]);
+    for c in fixture["cases"].as_array().expect("cases") {
+        for k in c["constituents"].as_array().expect("constituents") {
+            let label = format!("{} {}", c["name"], k["ticker"]);
+            let Some(price_type) = k.get("price_type") else {
+                assert!(k.get("face_held").is_none() && k.get("fund_mv").is_none(), "{label}");
+                continue;
+            };
+            let price_type = price_type.as_str().expect("price_type string");
+            assert!(k.get("fund_mv").is_some(), "{label}");
+            if price_type == "PERCENTAGE" {
+                assert!(k.get("face_held").is_some(), "{label}");
+                assert_eq!(num(k, "face_held") / Decimal::ONE_HUNDRED, num(k, "shares_held"), "{label}");
+            } else {
+                assert!(k.get("face_held").is_none(), "{label}");
+            }
+            assert_eq!(num(k, "shares_held") * num(k, "price"), num(k, "fund_mv"), "{label}");
+            *checked.get_mut(price_type).unwrap_or_else(|| panic!("{label}: price_type {price_type}")) += 1;
+        }
+    }
+    assert!(checked["PERCENTAGE"] >= 1 && checked["ABSOLUTE"] >= 1, "{checked:?}");
+}
+
+#[test]
+fn golden_cases_cover_the_unit_rule() {
+    let fixture = golden();
+    let cases = fixture["cases"].as_array().expect("cases");
+    let only = |name: &str| {
+        let c = cases.iter().find(|c| c["name"] == name).unwrap_or_else(|| panic!("no case {name}"));
+        let constituents = c["constituents"].as_array().expect("constituents");
+        assert_eq!(constituents.len(), 1, "{name}");
+        constituents[0].clone()
+    };
+    let tbill = only("BIL TBILL per 100 face");
+    assert_eq!(tbill["price_type"], "PERCENTAGE");
+    assert!(tbill.get("face_held").is_some());
+    let equity = only("SPY equity shares_held unchanged");
+    assert_eq!(equity["price_type"], "ABSOLUTE");
+    assert!(equity.get("face_held").is_none());
 }

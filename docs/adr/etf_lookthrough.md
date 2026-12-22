@@ -12,6 +12,8 @@ Accepted (LM-587; Plan LM-534). Additive only:
 
 No field is renumbered, renamed, retyped or removed. `scripts/checks/wire-diff.py` rule `lm587` allows exactly these additions (`test-fixtures/field-changes/lm-587.json`).
 
+LM-647 amends comments only: the `shares_held` unit for constituents priced per 100 face (see Units). No field, enum or RPC changes.
+
 ## Context
 
 A position query shows an ETF such as SPY as one row. A user cannot see what they hold through the fund: AAPL held via SPY is invisible next to AAPL held directly.
@@ -63,6 +65,17 @@ A fund's holdings reuse `IndexCompositionProto`, with an `ETF` owner in `index_s
 - The temporal model (`effective_date <= D`, bitemporal `valid_from`/`valid_to`, `is_link`) is exactly what holdings need. `IndexCompositionService` already stores and serves it.
 - `weight` and `shares_in_index` describe an index, not a fund's share count. `shares_held` is set for ETF owners only and left unset for index owners, so existing index compositions read as before.
 - A separate `FundHoldingsProto` would copy every field but one and need its own service.
+
+### Units
+
+Amended by LM-647 (Plan MDI-221). One unit rule for `shares_held`:
+
+- For a constituent priced per 100 face (`PriceTypeProto.PERCENTAGE`, e.g. a TBILL), `shares_held` = face held ÷ 100.
+- Derived qty uses the same unit, so derived qty × price is market value, with no extra divisor. Face 1,000,000 at 99.5 gives `shares_held` 10,000 and market value 995,000.
+- Equity `shares_held` is unchanged: it is the shares the fund held.
+- This derived qty is not the bond position-quantity unit (face) that `MARKET_VALUE` in `measure.proto` uses. Multiply by 100 before merging derived lines with direct ones or valuing them with `MARKET_VALUE`.
+
+The golden case `BIL TBILL per 100 face` in `ledger-models-protos/fixtures/etf_lookthrough_golden_cases.json` proves the rule in Java, Python, Rust and JS; `SPY equity shares_held unchanged` proves equity is unchanged.
 
 ### Line identity
 

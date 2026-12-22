@@ -228,6 +228,14 @@ echo "== cash settlement lifecycle comments (LM-644)"
 scripts/checks/lm644-proto-comments.sh
 scripts/checks/lm644-proto-comments.test.sh
 
+echo "== shares_held units comments (LM-647)"
+# The shares_held comment and the ADR's "Units" section: a PERCENTAGE (per
+# 100 face) constituent holds face ÷ 100, derived qty uses the same unit and
+# is not the MARKET_VALUE unit; the TBILL golden case's numbers, pinned once;
+# the five LM-587 cases unchanged; the cases live once.
+scripts/checks/lm647-proto-comments.sh
+scripts/checks/lm647-proto-comments.test.sh
+
 echo "== rust"
 (
   cd ledger-models-rust
