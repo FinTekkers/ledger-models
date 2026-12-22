@@ -1,0 +1,72 @@
+{
+  "item": "LM-668",
+  "note": "Golden cases for MATURITY_PROFIT_LOSS and COUPON_INCOME (measure.proto is the spec). Expected values are typed-in numbers from the item's success metric, never computed by code under test. Small lots with stated numbers: open_date is the trade date, settle_date is stated (T+1) rather than derived, a close's settle_date is its settlement date (a maturity settles on the maturity date), a lot receives coupon c when settle_date < c <= min(close settle_date, as_of), and coupon_dates lists the schedule. Accrued interest is ACT/ACT ICMA: coupon / frequency × days since the last coupon / days in the period × face. ledger-models-python/test/golden/test_lm668_golden_cases.py checks them against a test-only oracle written from the proto formulas; LS-306 runs the same cases against ledger-service as its acceptance test.",
+  "securities": {
+    "note-4pct-2028": {
+      "product_type": "TREASURY_NOTE",
+      "coupon_rate": "0.04",
+      "coupon_frequency": 2,
+      "maturity_date": "2028-12-31",
+      "coupon_dates": ["2026-06-30", "2026-12-31", "2027-06-30"]
+    },
+    "note-4pct-2026": {
+      "product_type": "TREASURY_NOTE",
+      "coupon_rate": "0.04",
+      "coupon_frequency": 2,
+      "maturity_date": "2026-12-31",
+      "coupon_dates": ["2026-06-30", "2026-12-31"]
+    },
+    "bill-2026": {
+      "product_type": "TBILL",
+      "coupon_rate": "0",
+      "coupon_frequency": 0,
+      "maturity_date": "2026-12-31",
+      "coupon_dates": []
+    }
+  },
+  "cases": [
+    {
+      "id": "note-full-period",
+      "description": "A 4% semiannual note, face 1,000,000, held from one coupon date (2026-06-30) to the next (2026-12-31).",
+      "security": "note-4pct-2028",
+      "lots": [{"open_date": "2026-06-30", "settle_date": "2026-07-01", "face": "1000000", "price": "100"}],
+      "closes": [],
+      "as_of": "2026-12-31",
+      "clean_price": "100",
+      "expected": {"COUPON_INCOME": "20000"}
+    },
+    {
+      "id": "note-half-held",
+      "description": "The same note bought at 100 halfway through the coupon period (92 of 184 days), paying 10,000 accrued; on the next coupon date it is still held.",
+      "security": "note-4pct-2028",
+      "lots": [{"open_date": "2026-09-29", "settle_date": "2026-09-30", "face": "1000000", "price": "100", "accrued_paid": "10000"}],
+      "closes": [],
+      "as_of": "2026-12-31",
+      "clean_price": "100",
+      "expected": {"COUPON_INCOME": "20000", "PROFIT_LOSS": "-10000", "REALIZED_PROFIT_LOSS": "0", "MATURITY_PROFIT_LOSS": "0"},
+      "expected_sum": "10000"
+    },
+    {
+      "id": "note-half-matures",
+      "description": "The same lot on a note that matures on that coupon date: the 2026-12-31 coupon goes to the maturing holder, and the 10,000 accrued paid comes off coupon income.",
+      "security": "note-4pct-2026",
+      "lots": [{"open_date": "2026-09-29", "settle_date": "2026-09-30", "face": "1000000", "price": "100", "accrued_paid": "10000"}],
+      "closes": [{"lot": 0, "type": "MATURATION", "date": "2026-12-31", "settle_date": "2026-12-31", "face": "1000000"}],
+      "as_of": "2026-12-31",
+      "clean_price": "100",
+      "expected": {"COUPON_INCOME": "10000", "PROFIT_LOSS": "0", "REALIZED_PROFIT_LOSS": "0", "MATURITY_PROFIT_LOSS": "0"},
+      "expected_sum": "10000"
+    },
+    {
+      "id": "bill-to-maturity",
+      "description": "A bill bought at 99, face 1,000,000, held to maturity.",
+      "security": "bill-2026",
+      "lots": [{"open_date": "2026-07-01", "settle_date": "2026-07-02", "face": "1000000", "price": "99"}],
+      "closes": [{"lot": 0, "type": "MATURATION", "date": "2026-12-31", "settle_date": "2026-12-31", "face": "1000000"}],
+      "as_of": "2026-12-31",
+      "clean_price": "100",
+      "expected": {"MATURITY_PROFIT_LOSS": "10000", "REALIZED_PROFIT_LOSS": "0", "COUPON_INCOME": "0", "PROFIT_LOSS": "0"},
+      "expected_sum": "10000"
+    }
+  ]
+}

@@ -24,6 +24,7 @@ from pathlib import Path
 import lm584_undo
 import lm586_undo
 import lm590_undo
+import lm668_undo
 import pytest
 from google.protobuf import descriptor_pb2
 
@@ -81,8 +82,10 @@ def test_new_values_are_36_37_38():
 def test_existing_values_keep_number_and_name():
     current = {v.number: v.name for v in MeasureProto.DESCRIPTOR.values}
     assert {n: current[n] for n in EXISTING} == EXISTING
-    # LM-590 appended WEIGHTED_AVERAGE_LIFE after these (lm590_undo).
+    # LM-590 appended WEIGHTED_AVERAGE_LIFE after these (lm590_undo), and
+    # LM-668 MATURITY_PROFIT_LOSS and COUPON_INCOME (lm668_undo).
     later = {n for n, _ in lm590_undo.added_values(".fintekkers.models.position.MeasureProto")}
+    later |= {n for n, _ in lm668_undo.added_values(".fintekkers.models.position.MeasureProto")}
     assert set(current) - later == set(EXISTING) | set(NEW.values())
 
 

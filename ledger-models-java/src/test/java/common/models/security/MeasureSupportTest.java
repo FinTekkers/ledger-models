@@ -227,10 +227,11 @@ class MeasureSupportTest {
             // LM-585 adds REALIZED_PROFIT_LOSS; see realizedProfitLossSupportedWhereProfitLossApplies.
             // LM-584 adds Z_SPREAD, G_SPREAD and CS01; see creditSpreadsNotImplementedOnTheThreeLeaves.
             // LM-590 adds WEIGHTED_AVERAGE_LIFE; see weightedAverageLifeNotImplementedForMbsOnly.
+            // LM-668 adds MATURITY_PROFIT_LOSS and COUPON_INCOME; see lm668MeasuresNotImplementedOnBonds.
             assertEquals(allMeasures().filter(m -> m != MeasureProto.TAX_PROFIT_LOSS
                             && m != MeasureProto.YIELD_TO_WORST && m != MeasureProto.YIELD_TO_NEXT_CALL
                             && m != MeasureProto.REALIZED_PROFIT_LOSS && !CREDIT_SPREADS.containsKey(m)
-                            && m != MeasureProto.WEIGHTED_AVERAGE_LIFE).count(),
+                            && m != MeasureProto.WEIGHTED_AVERAGE_LIFE && !LM668_MEASURES.contains(m)).count(),
                     row.size(), product.getKey());
             for (Map.Entry<String, JsonElement> m : row.entrySet()) {
                 if (m.getKey().equals("ADJUSTED_COST_BASIS") && LM536_ACB_LEAVES.contains(product.getKey())) continue;
@@ -243,6 +244,28 @@ class MeasureSupportTest {
                         MeasureSupport.of(MeasureProto.valueOf(m.getKey()), ProductTypeProto.valueOf(product.getKey())),
                         product.getKey() + " " + m.getKey());
             }
+        }
+    }
+
+    // ---------- LM-668: MATURITY_PROFIT_LOSS and COUPON_INCOME ----------
+
+    private static final Set<MeasureProto> LM668_MEASURES =
+            EnumSet.of(MeasureProto.MATURITY_PROFIT_LOSS, MeasureProto.COUPON_INCOME);
+
+    /**
+     * LM-668: both are implemented false (ledger-service computes them in
+     * LS-306), so a service that asks for them on a bond gets NOT_IMPLEMENTED,
+     * and NOT_APPLICABLE outside GOV_BOND and CREDIT_BOND.
+     */
+    @Test
+    void lm668MeasuresNotImplementedOnBonds() {
+        for (MeasureProto measure : LM668_MEASURES) {
+            for (ProductTypeProto bond : new ProductTypeProto[] {ProductTypeProto.TBILL, ProductTypeProto.TREASURY_NOTE,
+                    ProductTypeProto.TIPS, ProductTypeProto.CORP_BOND}) {
+                assertEquals(MeasureSupport.NOT_IMPLEMENTED, MeasureSupport.of(measure, bond), measure + " " + bond);
+            }
+            assertEquals(MeasureSupport.NOT_APPLICABLE, MeasureSupport.of(measure, ProductTypeProto.COMMON_STOCK),
+                    measure.name());
         }
     }
 

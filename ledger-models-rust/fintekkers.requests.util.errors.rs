@@ -145,9 +145,15 @@ pub enum ErrorCode {
     /// measure needs is missing (FrnInput.fixings has no fixing for a lot's
     /// purchase accrual period). That measure is absent, never 0, and measure
     /// is set to it.
-    ///
-    /// TO THINK ABOUT
     FrnNoFixing = 9,
+    /// On PositionProto.warnings (LM-668): a lot a measure needs has no price
+    /// or no open_date, or the position has no lots. That measure is absent,
+    /// never 0, and measure is set to it.
+    LotIncomplete = 10,
+    /// On PositionProto.warnings (LM-668): the security lacks a coupon rate,
+    /// coupon frequency, dated date or maturity date a measure needs. That
+    /// measure is absent, never 0, and measure is set to it.
+    SecurityTermsIncomplete = 11,
 }
 impl ErrorCode {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -166,6 +172,8 @@ impl ErrorCode {
             ErrorCode::UnsupportedInView => "UNSUPPORTED_IN_VIEW",
             ErrorCode::TipsNoCpi => "TIPS_NO_CPI",
             ErrorCode::FrnNoFixing => "FRN_NO_FIXING",
+            ErrorCode::LotIncomplete => "LOT_INCOMPLETE",
+            ErrorCode::SecurityTermsIncomplete => "SECURITY_TERMS_INCOMPLETE",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -181,6 +189,8 @@ impl ErrorCode {
             "UNSUPPORTED_IN_VIEW" => Some(Self::UnsupportedInView),
             "TIPS_NO_CPI" => Some(Self::TipsNoCpi),
             "FRN_NO_FIXING" => Some(Self::FrnNoFixing),
+            "LOT_INCOMPLETE" => Some(Self::LotIncomplete),
+            "SECURITY_TERMS_INCOMPLETE" => Some(Self::SecurityTermsIncomplete),
             _ => None,
         }
     }

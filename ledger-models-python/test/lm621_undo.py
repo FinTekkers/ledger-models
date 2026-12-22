@@ -22,6 +22,7 @@ from pathlib import Path
 
 import lm623_undo
 import lm644_undo
+import lm668_undo
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 # A missing file fails at import: never skipped.
@@ -43,8 +44,9 @@ def undo_proto(text: str) -> str:
 
 
 def undo_error_proto(text: str) -> str:
-    """error.proto text with main's STALE_PRICE comment and no FRN_NO_FIXING."""
-    return _undo_text(text, BEFORE["proto_swaps"]["error.proto"])
+    """error.proto text with main's STALE_PRICE comment and no FRN_NO_FIXING.
+    LM-668's ErrorCode values are removed first (lm668_undo)."""
+    return _undo_text(lm668_undo.undo_error_proto(text), BEFORE["proto_swaps"]["error.proto"])
 
 
 def undo_position_proto(text: str) -> str:

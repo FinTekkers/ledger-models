@@ -73,6 +73,15 @@ enum ErrorCode {
   // purchase accrual period). That measure is absent, never 0, and measure
   // is set to it.
   FRN_NO_FIXING = 9;
+  // On PositionProto.warnings (LM-668): a lot a measure needs has no price
+  // or no open_date, or the position has no lots. That measure is absent,
+  // never 0, and measure is set to it.
+  LOT_INCOMPLETE = 10;
+  // On PositionProto.warnings (LM-668): the security lacks a coupon rate,
+  // coupon frequency, dated date or maturity date a measure needs. That
+  // measure is absent, never 0, and measure is set to it.
+  SECURITY_TERMS_INCOMPLETE = 11;
+
   //TO THINK ABOUT
 }
 

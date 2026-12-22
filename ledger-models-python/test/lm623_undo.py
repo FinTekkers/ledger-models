@@ -8,8 +8,11 @@ lm621_undo applies undo_proto and undo_catalog first, so every earlier undo
 reaches them; each swap runs only when its new text is present,
 at most once, so either can run twice on one text. The later LM-586
 switch-on is undone first (lm586_undo), so callers pass the shipped catalog.
+The later LM-668 values are removed first (lm668_undo), so callers pass the
+shipped measure.proto.
 """
 import lm586_undo
+import lm668_undo
 
 PROTO_AFTER = (
     "  // Fully closed position (quantity 0 because sales relieved all its lots):\n"
@@ -30,6 +33,7 @@ CATALOG_BEFORE = (
 
 def undo_proto(text: str) -> str:
     """measure.proto text with LM-621's closed-position wording back."""
+    text = lm668_undo.undo_proto(text)
     count = text.count(PROTO_AFTER)
     assert count <= 1, PROTO_AFTER
     return text.replace(PROTO_AFTER, PROTO_BEFORE)

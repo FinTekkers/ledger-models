@@ -1,0 +1,12 @@
+{
+  "item": "LM-668",
+  "note": "Additions only: MeasureProto MATURITY_PROFIT_LOSS = 40 and COUPON_INCOME = 41; ErrorCode LOT_INCOMPLETE = 10 and SECURITY_TERMS_INCOMPLETE = 11. All four numbers were unused; the MeasureProto gap at 6 and reserved 31 are not reused. Every existing value keeps its number and name.",
+  "added": [],
+  "added_enums": [],
+  "added_values": [
+    {"enum": ".fintekkers.models.position.MeasureProto", "number": 40, "name": "MATURITY_PROFIT_LOSS"},
+    {"enum": ".fintekkers.models.position.MeasureProto", "number": 41, "name": "COUPON_INCOME"},
+    {"enum": ".fintekkers.requests.util.errors.ErrorCode", "number": 10, "name": "LOT_INCOMPLETE"},
+    {"enum": ".fintekkers.requests.util.errors.ErrorCode", "number": 11, "name": "SECURITY_TERMS_INCOMPLETE"}
+  ]
+}

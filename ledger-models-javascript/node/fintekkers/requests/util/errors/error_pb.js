@@ -537,7 +537,9 @@ proto.fintekkers.requests.util.errors.ErrorCode = {
   ZERO_COST: 6,
   UNSUPPORTED_IN_VIEW: 7,
   TIPS_NO_CPI: 8,
-  FRN_NO_FIXING: 9
+  FRN_NO_FIXING: 9,
+  LOT_INCOMPLETE: 10,
+  SECURITY_TERMS_INCOMPLETE: 11
 };
 
 goog.object.extend(exports, proto.fintekkers.requests.util.errors);
