@@ -15,6 +15,8 @@ export interface SecurityMetricFetcher {
 export interface GrpcFetcherOptions {
     /** Per-call deadline in milliseconds (default 30000). */
     deadlineMs?: number;
+    /** API key sent as `x-api-key` metadata on every call (LM-636). Unset: no `x-api-key`. */
+    apiKey?: string;
 }
 /**
  * The default fetcher: a gRPC client for one endpoint. Errors become
@@ -25,9 +27,12 @@ export declare class GrpcSecurityMetricFetcher implements SecurityMetricFetcher 
     readonly address: string;
     readonly deadlineMs: number;
     private readonly client;
+    private readonly apiKey?;
     constructor(endpoint: Endpoint, options?: GrpcFetcherOptions);
     close(): void;
     private callOptions;
+    /** Fresh metadata for one call: `x-api-key` when an API key is set, else empty. */
+    private metadata;
     /** The service error for a failed call to `rpc`. */
     toServiceError(rpc: string, err: unknown): SecurityMetricServiceError;
     getLatest(request: GetLatestSecurityMetricRequestProto): Promise<GetLatestSecurityMetricResponseProto>;
@@ -41,11 +46,14 @@ export interface SecurityMetricServiceOptions {
     env?: Env;
     /** Per-call deadline of the default gRPC fetcher in milliseconds (default 30000). */
     deadlineMs?: number;
+    /** API key the default gRPC fetcher sends as `x-api-key` (LM-636). */
+    apiKey?: string;
 }
 declare class SecurityMetricService {
     private readonly ownFetcher?;
     private readonly env?;
     private readonly deadlineMs?;
+    private readonly apiKey?;
     private grpcFetcher?;
     constructor(options?: SecurityMetricServiceOptions);
     /**
@@ -54,6 +62,7 @@ declare class SecurityMetricService {
      */
     static fromEnv(env: Env, options?: {
         deadlineMs?: number;
+        apiKey?: string;
     }): SecurityMetricService;
     /** This instance's fetcher, else the installed one, else the default gRPC fetcher (built on first use). */
     private fetcher;

@@ -1,5 +1,5 @@
-export { SecurityMetricService, setSecurityMetricFetcher, getSecurityMetricService, } from './node/wrappers/services/security-metric-service/SecurityMetricService';
-export type { SecurityMetricFetcher } from './node/wrappers/services/security-metric-service/SecurityMetricService';
+export { SecurityMetricService, GrpcSecurityMetricFetcher, setSecurityMetricFetcher, getSecurityMetricService, } from './node/wrappers/services/security-metric-service/SecurityMetricService';
+export type { SecurityMetricFetcher, GrpcFetcherOptions, SecurityMetricServiceOptions, } from './node/wrappers/services/security-metric-service/SecurityMetricService';
 export { MetricResult, MetricSeries, MetricPoint, RECORD_CHUNK_SIZE, NOT_MONTH_START, isPoolMetric, SecurityMetricInputError, MissingSecurityId, UnknownMetric, InvalidMetricPoints, SecurityMetricServiceError, ServiceUnavailable, } from './node/wrappers/models/security/security_metric';
 export type { DateInput, MetricPointViolation, RecordPointsInput, SecurityMetricInput, } from './node/wrappers/models/security/security_metric';
 export { DayCountConventionProto } from './node/fintekkers/models/security/day_count_convention_pb';
@@ -16,3 +16,5 @@ export { CallTypeProto, CallScheduleEntryProto } from './node/fintekkers/models/
 export { CallScheduleEntry } from './node/wrappers/models/security/call_schedule';
 export { MeasureSupport, REASON_NOT_IMPLEMENTED, REASON_NOT_APPLICABLE, measureSupport, measureSupportReason, } from './node/wrappers/models/security/measure_support';
 export { matchesSources, latest, selectClose, closeWarning, type ClosePrice, } from './node/wrappers/models/price/priceSelection';
+export { SecurityService } from './node/wrappers/services/security-service/SecurityService';
+export { ValuationService } from './node/wrappers/services/valuation-service/ValuationService';

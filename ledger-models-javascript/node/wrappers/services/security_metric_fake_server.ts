@@ -66,6 +66,8 @@ export class FakeSecurityMetricServer {
   readonly getLatestRequests: GetLatestSecurityMetricRequestProto[] = [];
   readonly searchRequests: SearchSecurityMetricRequestProto[] = [];
   readonly createRequests: CreateSecurityMetricRequestProto[] = [];
+  /** The RPC name and metadata of every call, in order (LM-636). */
+  readonly received: Array<{ rpc: 'GetLatest' | 'Search' | 'CreateOrUpdate'; metadata: grpc.Metadata }> = [];
   /** `${uuid}|${metric}` → ISO date → canonical decimal string. */
   private readonly store = new Map<string, Map<string, string>>();
   private readonly server: grpc.Server;
@@ -144,6 +146,7 @@ export class FakeSecurityMetricServer {
     this.calls.getLatest++;
     const request = call.request;
     this.getLatestRequests.push(request);
+    this.received.push({ rpc: 'GetLatest', metadata: call.metadata });
     const on = iso(request.getDate());
     const response = stampOwn(new GetLatestSecurityMetricResponseProto());
     for (const id of [...request.getSecurityIdsList()].reverse()) {
@@ -161,6 +164,7 @@ export class FakeSecurityMetricServer {
     this.calls.search++;
     const request = call.request;
     this.searchRequests.push(request);
+    this.received.push({ rpc: 'Search', metadata: call.metadata });
     const from = iso(request.getStartDate());
     const to = iso(request.getEndDate());
     const uuid = uuidKey(request.getSecurityId());
@@ -180,6 +184,7 @@ export class FakeSecurityMetricServer {
     this.calls.createOrUpdate++;
     const request = call.request;
     this.createRequests.push(request);
+    this.received.push({ rpc: 'CreateOrUpdate', metadata: call.metadata });
     const series = request.getSeries();
     if (!series) {
       callback({ code: grpc.status.INVALID_ARGUMENT, details: 'series is required' }, null);

@@ -2,7 +2,8 @@
 # Tests js-pack-consume.sh (LM-475): it passes on the real package, and fails
 # on broken copies of its tarball:
 # - @types/luxon back in devDependencies, as in 1.1.48 (TS7016 for 'luxon');
-# - a type name without an inline `type` in a mixed import (TS1444).
+# - a type name without an inline `type` in a mixed import (TS1444);
+# - no ValuationService export from the package root (LM-636: TS2305).
 set -euo pipefail
 root="$(git rev-parse --show-toplevel)"
 js="$root/ledger-models-javascript"
@@ -46,6 +47,9 @@ mutant "@types/luxon a devDependency" "TS7016.*'luxon'" \
 mutant "mixed import without inline type" "TS1444" \
   "sed -i 's/import { Tenor, type Period }/import { Tenor, Period }/' node/wrappers/models/security/BondSecurity.ts &&
    grep -q 'import { Tenor, Period }' node/wrappers/models/security/BondSecurity.ts"
+mutant "no ValuationService export (LM-636)" "TS2305\|TS2724" \
+  "sed -i '/ValuationService/d' index.ts index.d.ts &&
+   ! grep -q ValuationService index.ts index.d.ts"
 
 if [ "$failures" -ne 0 ]; then
   echo "$failures failure(s)" >&2

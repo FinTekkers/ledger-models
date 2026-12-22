@@ -59,3 +59,33 @@ const asOf = await service.record('NAV_PER_SHARE', spyUuid, { '2026-11-23': '513
 ```
 
 Other shortcuts: `totalNetAssets(on?)`, `sharesOutstanding(on?)`, `navPerShareHistory(from, to?)`, `totalNetAssetsHistory(from, to?)`; the general forms are `getMetric(metric, on?)` and `getMetricHistory(metric, from, to?)`. Dates are `LocalDate`s, `Date`s or ISO `yyyy-mm-dd` strings. Errors: `MissingSecurityId`, `UnknownMetric` and `InvalidMetricPoints` (its `violations` list every rejected point) extend `SecurityMetricInputError`; `ServiceUnavailable` (the service could not be reached; names `host:port`) extends `SecurityMetricServiceError`. Tests can install another transport with `setSecurityMetricFetcher(fetcher)` (`null` restores gRPC). Calls time out after 30 s by default (`new SecurityMetricService({ deadlineMs })`).
+
+# Calls with an API key (LM-636)
+
+`SecurityService`, `ValuationService` and `SecurityMetricService` take an API key and send it as `x-api-key` metadata on every call. Read the key from the environment; never write it in code. Without a key, calls send the same metadata as before.
+
+```ts
+import {
+  SecurityMetricService,
+  SecurityService,
+  ValuationService,
+} from '@fintekkers/ledger-models';
+import { PriceSeriesBasisProto } from '@fintekkers/ledger-models/node/fintekkers/models/price/price_series_pb';
+
+const apiKey = process.env.FINTEKKERS_API_KEY;
+
+// Security.GetPriceSeries: one series per basis, both dates inclusive; asOf (a ZonedDateTime) is optional.
+const series = await new SecurityService(apiKey).getPriceSeries(
+  spyUuid, [PriceSeriesBasisProto.RAW, PriceSeriesBasisProto.TOTAL_RETURN], '2026-01-02', '2026-11-30');
+
+// Valuation: build the request with ValuationRequests.typed(asof, productInput, position, measures).
+const valuation = await new ValuationService(apiKey).runValuation(request);
+// Also runPriceSeries(input) and runCurve(curveRequest).
+
+// Security metrics: the default gRPC fetcher sends the key
+// (or new GrpcSecurityMetricFetcher(endpoint, { apiKey })).
+const metrics = new SecurityMetricService({ apiKey });
+const latest = await metrics.get('SHARES_OUTSTANDING', [spyUuid]);
+```
+
+`getPriceSeries` throws `ModelValidationError` on `bases` before any call when `bases` is empty. A failed call rejects with the gRPC error; no error message contains the key.

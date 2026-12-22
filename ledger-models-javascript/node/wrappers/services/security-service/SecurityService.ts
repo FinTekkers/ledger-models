@@ -18,6 +18,9 @@ import { QuerySecurityRequestProto } from '../../../fintekkers/requests/security
 import type { QuerySecurityResponseProto } from '../../../fintekkers/requests/security/query_security_response_pb';
 import { CreateSecurityRequestProto } from '../../../fintekkers/requests/security/create_security_request_pb';
 import type { CreateSecurityResponseProto } from '../../../fintekkers/requests/security/create_security_response_pb';
+import { PriceSeriesRequestProto } from '../../../fintekkers/requests/price/price_series_request_pb';
+import type { PriceSeriesResponseProto } from '../../../fintekkers/requests/price/price_series_response_pb';
+import type { PriceSeriesBasisProto } from '../../../fintekkers/models/price/price_series_pb';
 
 import EnvConfig from '../../models/utils/requestcontext';
 import { Service } from '../../util/serviceaddress';
@@ -25,7 +28,9 @@ import { UUID } from '../../models/utils/uuid';
 import { ZonedDateTime } from '../../models/utils/datetime';
 import * as LinkCacheModule from '../../util/link-cache';
 import { ObjectTypeProto } from '../../../fintekkers/models/util/object_type_pb';
-import { stamp } from '../../util/object-types';
+import { stamp, stampOwn } from '../../util/object-types';
+import { ModelValidationError, violation } from '../../models/errors';
+import { toLocalDate, toSecurityId, type DateInput, type SecurityIdInput } from '../../models/security/security_metric';
 
 class SecurityService {
   private client: SecurityClient;
@@ -82,6 +87,34 @@ class SecurityService {
       }
     }
     return response;
+  }
+
+  /**
+   * One security's price series from `startDate` to `endDate` (both
+   * inclusive), one series per basis, through Security.GetPriceSeries
+   * (LM-592, LM-636). `asOf` is the knowledge time; omitted means latest.
+   * Throws ModelValidationError on `bases` before any call when `bases` is
+   * empty. The response is returned as the service sent it.
+   */
+  async getPriceSeries(
+    securityId: SecurityIdInput,
+    bases: PriceSeriesBasisProto[],
+    startDate: DateInput,
+    endDate: DateInput,
+    asOf?: ZonedDateTime,
+  ): Promise<PriceSeriesResponseProto> {
+    if (!bases || bases.length === 0) {
+      throw new ModelValidationError([violation('bases', undefined, 'bases needs at least one basis')]);
+    }
+    const request = stampOwn(new PriceSeriesRequestProto())
+      .setSecurityId(toSecurityId(securityId).toUUIDProto())
+      .setStartDate(toLocalDate(startDate).toProto())
+      .setEndDate(toLocalDate(endDate).toProto())
+      .setBasesList([...bases]);
+    if (asOf) request.setAsOf(asOf.toProto());
+
+    const getPriceSeriesAsync = promisify(this.client.getPriceSeries.bind(this.client));
+    return await getPriceSeriesAsync(request) as PriceSeriesResponseProto;
   }
 
   async searchSecurityAsOfNow(positionFilter: PositionFilter): Promise<Security[]> {

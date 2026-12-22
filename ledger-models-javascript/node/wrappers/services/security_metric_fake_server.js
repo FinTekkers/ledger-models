@@ -84,6 +84,8 @@ class FakeSecurityMetricServer {
         this.getLatestRequests = [];
         this.searchRequests = [];
         this.createRequests = [];
+        /** The RPC name and metadata of every call, in order (LM-636). */
+        this.received = [];
         /** `${uuid}|${metric}` → ISO date → canonical decimal string. */
         this.store = new Map();
         this.server = server;
@@ -154,6 +156,7 @@ class FakeSecurityMetricServer {
         this.calls.getLatest++;
         const request = call.request;
         this.getLatestRequests.push(request);
+        this.received.push({ rpc: 'GetLatest', metadata: call.metadata });
         const on = iso(request.getDate());
         const response = (0, object_types_1.stampOwn)(new get_latest_security_metric_request_pb_1.GetLatestSecurityMetricResponseProto());
         for (const id of [...request.getSecurityIdsList()].reverse()) {
@@ -171,6 +174,7 @@ class FakeSecurityMetricServer {
         this.calls.search++;
         const request = call.request;
         this.searchRequests.push(request);
+        this.received.push({ rpc: 'Search', metadata: call.metadata });
         const from = iso(request.getStartDate());
         const to = iso(request.getEndDate());
         const uuid = uuidKey(request.getSecurityId());
@@ -188,6 +192,7 @@ class FakeSecurityMetricServer {
         this.calls.createOrUpdate++;
         const request = call.request;
         this.createRequests.push(request);
+        this.received.push({ rpc: 'CreateOrUpdate', metadata: call.metadata });
         const series = request.getSeries();
         if (!series) {
             callback({ code: grpc.status.INVALID_ARGUMENT, details: 'series is required' }, null);

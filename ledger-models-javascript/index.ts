@@ -3,10 +3,15 @@ console.log('Done');
 // Security metrics (LM-485).
 export {
   SecurityMetricService,
+  GrpcSecurityMetricFetcher,
   setSecurityMetricFetcher,
   getSecurityMetricService,
 } from './node/wrappers/services/security-metric-service/SecurityMetricService';
-export type { SecurityMetricFetcher } from './node/wrappers/services/security-metric-service/SecurityMetricService';
+export type {
+  SecurityMetricFetcher,
+  GrpcFetcherOptions,
+  SecurityMetricServiceOptions,
+} from './node/wrappers/services/security-metric-service/SecurityMetricService';
 export {
   MetricResult,
   MetricSeries,
@@ -81,3 +86,7 @@ export {
   closeWarning,
   type ClosePrice,
 } from './node/wrappers/models/price/priceSelection';
+
+// Calls the /free pages make with an API key (LM-636).
+export { SecurityService } from './node/wrappers/services/security-service/SecurityService';
+export { ValuationService } from './node/wrappers/services/valuation-service/ValuationService';
