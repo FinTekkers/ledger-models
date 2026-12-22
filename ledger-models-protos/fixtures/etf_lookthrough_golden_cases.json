@@ -1,5 +1,5 @@
 {
-  "description": "LM-587 ETF look-through golden cases (Quant golden cases sub-step). The method is the comment on QueryPositionRequestProto.lookthrough = 34 and docs/adr/etf_lookthrough.md. Every number is a decimal string. Per case: derived qty = etf_qty × shares_held ÷ shares_outstanding at 12 dp, half-even; derived mv = derived qty × price, rounded to the cent half-even; etf_mv = etf_qty × etf_price and premium_discount = etf_qty × (etf_price − nav), each rounded to the cent half-even; cash_and_other = etf_qty × nav − Σ derived mv, taken as etf_mv − premium_discount − Σ derived mv (the residual), so it is within one cent of the unrounded formula and all lines sum to etf_mv exactly. shares_outstanding is read at effective_date, not position_date.",
+  "description": "LM-587 ETF look-through golden cases (Quant golden cases sub-step). The method is the comment on QueryPositionRequestProto.lookthrough = 34 and docs/adr/etf_lookthrough.md. Every number is a decimal string. Per case: derived qty = etf_qty × shares_held ÷ shares_outstanding at 12 dp, half-even; derived mv = derived qty × price, rounded to the cent half-even; etf_mv = etf_qty × etf_price and premium_discount = etf_qty × (etf_price − nav), each rounded to the cent half-even; cash_and_other = etf_qty × nav − Σ derived mv, taken as etf_mv − premium_discount − Σ derived mv (the residual), so it is within one cent of the unrounded formula and all lines sum to etf_mv exactly. shares_outstanding is read at effective_date, not position_date. Units (LM-647, the shares_held comment in index_composition.proto): a constituent may carry price_type (PERCENTAGE or ABSOLUTE) and fund_mv, the fund's market value of it, = shares_held × price with no extra divisor; a PERCENTAGE (per 100 face) constituent also carries face_held, and shares_held = face_held ÷ 100. Only PERCENTAGE constituents carry face_held.",
   "cases": [
     {
       "name": "SPY two constituents, premium",
@@ -81,6 +81,36 @@
           {"ticker": "MSFT", "qty": "4", "mv": "1600.00"}
         ],
         "cash_and_other": "-300.00", "premium_discount": "0.00", "etf_mv": "2500.00"
+      }
+    },
+    {
+      "name": "BIL TBILL per 100 face",
+      "etf": "BIL", "etf_qty": "50", "etf_price": "100.02", "nav": "100.00",
+      "shares_outstanding": "10000", "effective_date": "2026-06-30", "position_date": "2026-07-02",
+      "constituents": [
+        {"ticker": "TBILL", "shares_held": "10000", "price": "99.5",
+         "price_type": "PERCENTAGE", "face_held": "1000000", "fund_mv": "995000.00"}
+      ],
+      "expected": {
+        "derived": [
+          {"ticker": "TBILL", "qty": "50", "mv": "4975.00"}
+        ],
+        "cash_and_other": "25.00", "premium_discount": "1.00", "etf_mv": "5001.00"
+      }
+    },
+    {
+      "name": "SPY equity shares_held unchanged",
+      "etf": "SPY", "etf_qty": "10", "etf_price": "50.00", "nav": "50.00",
+      "shares_outstanding": "100000", "effective_date": "2026-06-30", "position_date": "2026-07-02",
+      "constituents": [
+        {"ticker": "AAPL", "shares_held": "20000", "price": "200",
+         "price_type": "ABSOLUTE", "fund_mv": "4000000.00"}
+      ],
+      "expected": {
+        "derived": [
+          {"ticker": "AAPL", "qty": "2", "mv": "400.00"}
+        ],
+        "cash_and_other": "100.00", "premium_discount": "0.00", "etf_mv": "500.00"
       }
     }
   ]

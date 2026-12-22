@@ -52,6 +52,7 @@ import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -67,7 +68,9 @@ import static org.junit.jupiter.api.Assertions.*;
  * is 0-4. With look-through unset, a request, a response and an index
  * composition serialize byte-identical to main before LM-587; setting it
  * changes the bytes. The golden cases match the method in the lookthrough
- * comment, computed with BigDecimal.
+ * comment, computed with BigDecimal. LM-647: every constituent with a
+ * price_type holds the shares_held unit rule (PERCENTAGE: shares_held =
+ * face_held ÷ 100; shares_held × price = fund_mv with no extra divisor).
  */
 class EtfLookthroughContractTest {
 
@@ -280,7 +283,7 @@ class EtfLookthroughContractTest {
     @Test
     void goldenCasesMatchTheMethod() {
         JsonArray cases = golden.getAsJsonArray("cases");
-        assertEquals(5, cases.size());
+        assertEquals(7, cases.size());
         for (JsonElement e : cases) {
             JsonObject c = e.getAsJsonObject();
             String name = c.get("name").getAsString();
@@ -289,7 +292,7 @@ class EtfLookthroughContractTest {
             BigDecimal price = num(c, "etf_price");
             BigDecimal nav = num(c, "nav");
             BigDecimal outstanding = num(c, "shares_outstanding");
-            assertEquals("SPY", c.get("etf").getAsString(), name);
+            assertTrue(Set.of("SPY", "BIL").contains(c.get("etf").getAsString()), name);
 
             JsonArray constituents = c.getAsJsonArray("constituents");
             JsonArray derived = expected.getAsJsonArray("derived");
@@ -323,5 +326,53 @@ class EtfLookthroughContractTest {
             }
             assertEquals(num(expected, "etf_mv"), total, name);
         }
+    }
+
+    // LM-647: the shares_held unit rule. The numbers come only from the fixture.
+
+    @Test
+    void goldenCasesHoldTheUnitRule() {
+        Map<String, Integer> checked = new TreeMap<>(Map.of("PERCENTAGE", 0, "ABSOLUTE", 0));
+        for (JsonElement e : golden.getAsJsonArray("cases")) {
+            JsonObject c = e.getAsJsonObject();
+            for (JsonElement ke : c.getAsJsonArray("constituents")) {
+                JsonObject k = ke.getAsJsonObject();
+                String label = c.get("name").getAsString() + " " + k.get("ticker").getAsString();
+                if (!k.has("price_type")) {
+                    assertFalse(k.has("face_held") || k.has("fund_mv"), label);
+                    continue;
+                }
+                String priceType = k.get("price_type").getAsString();
+                assertTrue(checked.containsKey(priceType), label);
+                assertTrue(k.has("fund_mv"), label);
+                if (priceType.equals("PERCENTAGE")) {
+                    assertTrue(k.has("face_held"), label);
+                    BigDecimal units = num(k, "face_held").divide(BigDecimal.valueOf(100));
+                    assertEquals(0, units.compareTo(num(k, "shares_held")), label);
+                } else {
+                    assertFalse(k.has("face_held"), label);
+                }
+                BigDecimal mv = num(k, "shares_held").multiply(num(k, "price"));
+                assertEquals(0, mv.compareTo(num(k, "fund_mv")), label + " " + mv);
+                checked.merge(priceType, 1, Integer::sum);
+            }
+        }
+        assertTrue(checked.get("PERCENTAGE") >= 1 && checked.get("ABSOLUTE") >= 1, checked.toString());
+    }
+
+    @Test
+    void goldenCasesCoverTheUnitRule() {
+        Map<String, JsonObject> byName = new TreeMap<>();
+        for (JsonElement e : golden.getAsJsonArray("cases")) {
+            byName.put(e.getAsJsonObject().get("name").getAsString(), e.getAsJsonObject());
+        }
+        JsonArray tbill = byName.get("BIL TBILL per 100 face").getAsJsonArray("constituents");
+        assertEquals(1, tbill.size());
+        assertEquals("PERCENTAGE", tbill.get(0).getAsJsonObject().get("price_type").getAsString());
+        assertTrue(tbill.get(0).getAsJsonObject().has("face_held"));
+        JsonArray equity = byName.get("SPY equity shares_held unchanged").getAsJsonArray("constituents");
+        assertEquals(1, equity.size());
+        assertEquals("ABSOLUTE", equity.get(0).getAsJsonObject().get("price_type").getAsString());
+        assertFalse(equity.get(0).getAsJsonObject().has("face_held"));
     }
 }

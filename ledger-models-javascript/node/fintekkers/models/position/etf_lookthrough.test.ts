@@ -10,7 +10,10 @@
  * wire types are checked on the wire bytes instead. With look-through unset, a
  * request, a response and an index composition serialize byte-identical to
  * main before LM-587; setting it changes the bytes. The golden cases match the
- * method in the lookthrough comment, computed with decimal.js.
+ * method in the lookthrough comment, computed with decimal.js. LM-647: every
+ * constituent with a price_type holds the shares_held unit rule (PERCENTAGE:
+ * shares_held = face_held ÷ 100; shares_held × price = fund_mv with no extra
+ * divisor).
  */
 
 import * as fs from 'fs';
@@ -212,7 +215,10 @@ describe('line kinds and the response (LM-587, metric 3)', () => {
     });
 });
 
-interface Constituent { ticker: string; shares_held: string; price: string }
+interface Constituent {
+    ticker: string; shares_held: string; price: string;
+    price_type?: string; face_held?: string; fund_mv?: string;
+}
 interface DerivedLine { ticker: string; qty: string; mv: string }
 interface GoldenCase {
     name: string; etf: string; etf_qty: string; etf_price: string; nav: string; shares_outstanding: string;
@@ -226,8 +232,8 @@ const cent = (x: Decimal) => x.toDecimalPlaces(2, Decimal.ROUND_HALF_EVEN);
 const D = Decimal.clone({ precision: 60 });
 
 describe('ETF look-through golden cases (LM-587, metric 4)', () => {
-    test('there are five cases', () => {
-        expect(CASES).toHaveLength(5);
+    test('there are seven cases', () => {
+        expect(CASES).toHaveLength(7);
     });
 
     test.each(CASES.map((c) => [c.name, c] as [string, GoldenCase]))('%s', (_name, c) => {
@@ -235,7 +241,7 @@ describe('ETF look-through golden cases (LM-587, metric 4)', () => {
         const price = new D(c.etf_price);
         const nav = new D(c.nav);
         const outstanding = new D(c.shares_outstanding);
-        expect(c.etf).toBe('SPY');
+        expect(['SPY', 'BIL']).toContain(c.etf);
         expect(c.expected.derived.map((d) => d.ticker)).toEqual(c.constituents.map((k) => k.ticker));
 
         let sumDerived = new D(0);
@@ -260,5 +266,50 @@ describe('ETF look-through golden cases (LM-587, metric 4)', () => {
         const total = c.expected.derived.reduce((s, d) => s.plus(d.mv), new D(c.expected.cash_and_other))
             .plus(c.expected.premium_discount);
         expect(total.equals(c.expected.etf_mv)).toBe(true);
+    });
+});
+
+describe('shares_held units (LM-647)', () => {
+    // The numbers come only from the fixture.
+    test('every constituent with a price_type holds the unit rule', () => {
+        const checked: Record<string, number> = { PERCENTAGE: 0, ABSOLUTE: 0 };
+        for (const c of CASES) {
+            for (const k of c.constituents) {
+                const label = `${c.name} ${k.ticker}`;
+                if (k.price_type === undefined) {
+                    expect({ label, face_held: k.face_held, fund_mv: k.fund_mv })
+                        .toEqual({ label, face_held: undefined, fund_mv: undefined });
+                    continue;
+                }
+                expect(Object.keys(checked)).toContain(k.price_type);
+                expect({ label, fund_mv: k.fund_mv !== undefined }).toEqual({ label, fund_mv: true });
+                if (k.price_type === 'PERCENTAGE') {
+                    expect({ label, face_held: k.face_held !== undefined }).toEqual({ label, face_held: true });
+                    expect({ label, ok: new D(k.face_held!).dividedBy(100).equals(k.shares_held) })
+                        .toEqual({ label, ok: true });
+                } else {
+                    expect({ label, face_held: k.face_held }).toEqual({ label, face_held: undefined });
+                }
+                expect({ label, ok: new D(k.shares_held).times(k.price).equals(k.fund_mv!) })
+                    .toEqual({ label, ok: true });
+                checked[k.price_type] += 1;
+            }
+        }
+        expect(checked.PERCENTAGE).toBeGreaterThanOrEqual(1);
+        expect(checked.ABSOLUTE).toBeGreaterThanOrEqual(1);
+    });
+
+    test('the TBILL case is PERCENTAGE with face_held and the equity case is ABSOLUTE without', () => {
+        const only = (name: string) => {
+            const c = CASES.find((x) => x.name === name);
+            expect(c?.constituents).toHaveLength(1);
+            return c!.constituents[0];
+        };
+        const tbill = only('BIL TBILL per 100 face');
+        expect(tbill.price_type).toBe('PERCENTAGE');
+        expect(tbill.face_held).toBeDefined();
+        const equity = only('SPY equity shares_held unchanged');
+        expect(equity.price_type).toBe('ABSOLUTE');
+        expect(equity.face_held).toBeUndefined();
     });
 });

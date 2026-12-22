@@ -182,6 +182,14 @@ private static final long serialVersionUID = 0L;
    * ETF qty × shares_held ÷ SHARES_OUTSTANDING, where SHARES_OUTSTANDING is
    * the ETF's metric read at the composition's effective_date, not the
    * position date. Leave unset for index owners.
+   * Units (LM-647). For a constituent priced per 100 face (PriceTypeProto
+   * PERCENTAGE, e.g. a TBILL), shares_held = face held ÷ 100. Derived qty
+   * uses the same unit, so derived qty × price is market value with no extra
+   * divisor. Example: face 1,000,000 at 99.5 gives shares_held 10,000 and
+   * market value 995,000. This derived qty is not the bond position-quantity
+   * unit (face) that MARKET_VALUE in measure.proto uses: multiply by 100
+   * before merging derived lines with direct ones or valuing them with
+   * MARKET_VALUE. Other constituents keep the meaning above.
    * </pre>
    *
    * <code>.fintekkers.models.util.DecimalValueProto shares_held = 4;</code>
@@ -198,6 +206,14 @@ private static final long serialVersionUID = 0L;
    * ETF qty × shares_held ÷ SHARES_OUTSTANDING, where SHARES_OUTSTANDING is
    * the ETF's metric read at the composition's effective_date, not the
    * position date. Leave unset for index owners.
+   * Units (LM-647). For a constituent priced per 100 face (PriceTypeProto
+   * PERCENTAGE, e.g. a TBILL), shares_held = face held ÷ 100. Derived qty
+   * uses the same unit, so derived qty × price is market value with no extra
+   * divisor. Example: face 1,000,000 at 99.5 gives shares_held 10,000 and
+   * market value 995,000. This derived qty is not the bond position-quantity
+   * unit (face) that MARKET_VALUE in measure.proto uses: multiply by 100
+   * before merging derived lines with direct ones or valuing them with
+   * MARKET_VALUE. Other constituents keep the meaning above.
    * </pre>
    *
    * <code>.fintekkers.models.util.DecimalValueProto shares_held = 4;</code>
@@ -214,6 +230,14 @@ private static final long serialVersionUID = 0L;
    * ETF qty × shares_held ÷ SHARES_OUTSTANDING, where SHARES_OUTSTANDING is
    * the ETF's metric read at the composition's effective_date, not the
    * position date. Leave unset for index owners.
+   * Units (LM-647). For a constituent priced per 100 face (PriceTypeProto
+   * PERCENTAGE, e.g. a TBILL), shares_held = face held ÷ 100. Derived qty
+   * uses the same unit, so derived qty × price is market value with no extra
+   * divisor. Example: face 1,000,000 at 99.5 gives shares_held 10,000 and
+   * market value 995,000. This derived qty is not the bond position-quantity
+   * unit (face) that MARKET_VALUE in measure.proto uses: multiply by 100
+   * before merging derived lines with direct ones or valuing them with
+   * MARKET_VALUE. Other constituents keep the meaning above.
    * </pre>
    *
    * <code>.fintekkers.models.util.DecimalValueProto shares_held = 4;</code>
@@ -1182,6 +1206,14 @@ private static final long serialVersionUID = 0L;
      * ETF qty × shares_held ÷ SHARES_OUTSTANDING, where SHARES_OUTSTANDING is
      * the ETF's metric read at the composition's effective_date, not the
      * position date. Leave unset for index owners.
+     * Units (LM-647). For a constituent priced per 100 face (PriceTypeProto
+     * PERCENTAGE, e.g. a TBILL), shares_held = face held ÷ 100. Derived qty
+     * uses the same unit, so derived qty × price is market value with no extra
+     * divisor. Example: face 1,000,000 at 99.5 gives shares_held 10,000 and
+     * market value 995,000. This derived qty is not the bond position-quantity
+     * unit (face) that MARKET_VALUE in measure.proto uses: multiply by 100
+     * before merging derived lines with direct ones or valuing them with
+     * MARKET_VALUE. Other constituents keep the meaning above.
      * </pre>
      *
      * <code>.fintekkers.models.util.DecimalValueProto shares_held = 4;</code>
@@ -1197,6 +1229,14 @@ private static final long serialVersionUID = 0L;
      * ETF qty × shares_held ÷ SHARES_OUTSTANDING, where SHARES_OUTSTANDING is
      * the ETF's metric read at the composition's effective_date, not the
      * position date. Leave unset for index owners.
+     * Units (LM-647). For a constituent priced per 100 face (PriceTypeProto
+     * PERCENTAGE, e.g. a TBILL), shares_held = face held ÷ 100. Derived qty
+     * uses the same unit, so derived qty × price is market value with no extra
+     * divisor. Example: face 1,000,000 at 99.5 gives shares_held 10,000 and
+     * market value 995,000. This derived qty is not the bond position-quantity
+     * unit (face) that MARKET_VALUE in measure.proto uses: multiply by 100
+     * before merging derived lines with direct ones or valuing them with
+     * MARKET_VALUE. Other constituents keep the meaning above.
      * </pre>
      *
      * <code>.fintekkers.models.util.DecimalValueProto shares_held = 4;</code>
@@ -1216,6 +1256,14 @@ private static final long serialVersionUID = 0L;
      * ETF qty × shares_held ÷ SHARES_OUTSTANDING, where SHARES_OUTSTANDING is
      * the ETF's metric read at the composition's effective_date, not the
      * position date. Leave unset for index owners.
+     * Units (LM-647). For a constituent priced per 100 face (PriceTypeProto
+     * PERCENTAGE, e.g. a TBILL), shares_held = face held ÷ 100. Derived qty
+     * uses the same unit, so derived qty × price is market value with no extra
+     * divisor. Example: face 1,000,000 at 99.5 gives shares_held 10,000 and
+     * market value 995,000. This derived qty is not the bond position-quantity
+     * unit (face) that MARKET_VALUE in measure.proto uses: multiply by 100
+     * before merging derived lines with direct ones or valuing them with
+     * MARKET_VALUE. Other constituents keep the meaning above.
      * </pre>
      *
      * <code>.fintekkers.models.util.DecimalValueProto shares_held = 4;</code>
@@ -1240,6 +1288,14 @@ private static final long serialVersionUID = 0L;
      * ETF qty × shares_held ÷ SHARES_OUTSTANDING, where SHARES_OUTSTANDING is
      * the ETF's metric read at the composition's effective_date, not the
      * position date. Leave unset for index owners.
+     * Units (LM-647). For a constituent priced per 100 face (PriceTypeProto
+     * PERCENTAGE, e.g. a TBILL), shares_held = face held ÷ 100. Derived qty
+     * uses the same unit, so derived qty × price is market value with no extra
+     * divisor. Example: face 1,000,000 at 99.5 gives shares_held 10,000 and
+     * market value 995,000. This derived qty is not the bond position-quantity
+     * unit (face) that MARKET_VALUE in measure.proto uses: multiply by 100
+     * before merging derived lines with direct ones or valuing them with
+     * MARKET_VALUE. Other constituents keep the meaning above.
      * </pre>
      *
      * <code>.fintekkers.models.util.DecimalValueProto shares_held = 4;</code>
@@ -1262,6 +1318,14 @@ private static final long serialVersionUID = 0L;
      * ETF qty × shares_held ÷ SHARES_OUTSTANDING, where SHARES_OUTSTANDING is
      * the ETF's metric read at the composition's effective_date, not the
      * position date. Leave unset for index owners.
+     * Units (LM-647). For a constituent priced per 100 face (PriceTypeProto
+     * PERCENTAGE, e.g. a TBILL), shares_held = face held ÷ 100. Derived qty
+     * uses the same unit, so derived qty × price is market value with no extra
+     * divisor. Example: face 1,000,000 at 99.5 gives shares_held 10,000 and
+     * market value 995,000. This derived qty is not the bond position-quantity
+     * unit (face) that MARKET_VALUE in measure.proto uses: multiply by 100
+     * before merging derived lines with direct ones or valuing them with
+     * MARKET_VALUE. Other constituents keep the meaning above.
      * </pre>
      *
      * <code>.fintekkers.models.util.DecimalValueProto shares_held = 4;</code>
@@ -1289,6 +1353,14 @@ private static final long serialVersionUID = 0L;
      * ETF qty × shares_held ÷ SHARES_OUTSTANDING, where SHARES_OUTSTANDING is
      * the ETF's metric read at the composition's effective_date, not the
      * position date. Leave unset for index owners.
+     * Units (LM-647). For a constituent priced per 100 face (PriceTypeProto
+     * PERCENTAGE, e.g. a TBILL), shares_held = face held ÷ 100. Derived qty
+     * uses the same unit, so derived qty × price is market value with no extra
+     * divisor. Example: face 1,000,000 at 99.5 gives shares_held 10,000 and
+     * market value 995,000. This derived qty is not the bond position-quantity
+     * unit (face) that MARKET_VALUE in measure.proto uses: multiply by 100
+     * before merging derived lines with direct ones or valuing them with
+     * MARKET_VALUE. Other constituents keep the meaning above.
      * </pre>
      *
      * <code>.fintekkers.models.util.DecimalValueProto shares_held = 4;</code>
@@ -1310,6 +1382,14 @@ private static final long serialVersionUID = 0L;
      * ETF qty × shares_held ÷ SHARES_OUTSTANDING, where SHARES_OUTSTANDING is
      * the ETF's metric read at the composition's effective_date, not the
      * position date. Leave unset for index owners.
+     * Units (LM-647). For a constituent priced per 100 face (PriceTypeProto
+     * PERCENTAGE, e.g. a TBILL), shares_held = face held ÷ 100. Derived qty
+     * uses the same unit, so derived qty × price is market value with no extra
+     * divisor. Example: face 1,000,000 at 99.5 gives shares_held 10,000 and
+     * market value 995,000. This derived qty is not the bond position-quantity
+     * unit (face) that MARKET_VALUE in measure.proto uses: multiply by 100
+     * before merging derived lines with direct ones or valuing them with
+     * MARKET_VALUE. Other constituents keep the meaning above.
      * </pre>
      *
      * <code>.fintekkers.models.util.DecimalValueProto shares_held = 4;</code>
@@ -1326,6 +1406,14 @@ private static final long serialVersionUID = 0L;
      * ETF qty × shares_held ÷ SHARES_OUTSTANDING, where SHARES_OUTSTANDING is
      * the ETF's metric read at the composition's effective_date, not the
      * position date. Leave unset for index owners.
+     * Units (LM-647). For a constituent priced per 100 face (PriceTypeProto
+     * PERCENTAGE, e.g. a TBILL), shares_held = face held ÷ 100. Derived qty
+     * uses the same unit, so derived qty × price is market value with no extra
+     * divisor. Example: face 1,000,000 at 99.5 gives shares_held 10,000 and
+     * market value 995,000. This derived qty is not the bond position-quantity
+     * unit (face) that MARKET_VALUE in measure.proto uses: multiply by 100
+     * before merging derived lines with direct ones or valuing them with
+     * MARKET_VALUE. Other constituents keep the meaning above.
      * </pre>
      *
      * <code>.fintekkers.models.util.DecimalValueProto shares_held = 4;</code>
@@ -1345,6 +1433,14 @@ private static final long serialVersionUID = 0L;
      * ETF qty × shares_held ÷ SHARES_OUTSTANDING, where SHARES_OUTSTANDING is
      * the ETF's metric read at the composition's effective_date, not the
      * position date. Leave unset for index owners.
+     * Units (LM-647). For a constituent priced per 100 face (PriceTypeProto
+     * PERCENTAGE, e.g. a TBILL), shares_held = face held ÷ 100. Derived qty
+     * uses the same unit, so derived qty × price is market value with no extra
+     * divisor. Example: face 1,000,000 at 99.5 gives shares_held 10,000 and
+     * market value 995,000. This derived qty is not the bond position-quantity
+     * unit (face) that MARKET_VALUE in measure.proto uses: multiply by 100
+     * before merging derived lines with direct ones or valuing them with
+     * MARKET_VALUE. Other constituents keep the meaning above.
      * </pre>
      *
      * <code>.fintekkers.models.util.DecimalValueProto shares_held = 4;</code>
