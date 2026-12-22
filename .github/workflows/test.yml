@@ -37,6 +37,9 @@ jobs:
       - name: Materialize hierarchy.json mirror (bundled package asset)
         run: ./sync-hierarchy-mirrors.sh
 
+      - name: Materialize hierarchy.json mirror (product inputs test)
+        run: ./sync-hierarchy-mirrors.sh
+
       - name: pytest (unit only)
         working-directory: ledger-models-python
         run: python -m pytest -m 'not integration' -x -q
