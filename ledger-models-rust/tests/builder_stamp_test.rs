@@ -52,6 +52,7 @@ use ledger_models::fintekkers::wrappers::models::security_metric;
 use ledger_models::fintekkers::wrappers::models::price_selection;
 use ledger_models::fintekkers::models::price::PriceSourceProto;
 use ledger_models::fintekkers::models::security::SecurityMetricTypeProto;
+use ledger_models::fintekkers::wrappers::models::strategy::StrategyWrapper;
 use ledger_models::fintekkers::wrappers::models::tips_bond::TIPSBond;
 use ledger_models::fintekkers::wrappers::models::transaction::CreateTransaction;
 use ledger_models::fintekkers::wrappers::models::utils::datetime::LocalTimestampWrapper;
@@ -75,6 +76,7 @@ const CREATE_SECURITY_METRIC_REQUEST: &str = "fintekkers.requests.security_metri
 const QUERY_PRICE_REQUEST: &str = "fintekkers.requests.price.QueryPriceRequestProto";
 const DIVIDEND: &str = "fintekkers.models.security.corporate_action.DividendProto";
 const SPLIT: &str = "fintekkers.models.security.corporate_action.SplitProto";
+const STRATEGY: &str = "fintekkers.models.strategy.StrategyProto";
 
 /// A builder: its scan name, the proto full name it returns, a call that
 /// returns the encoded message, and the nested paths the walk must check.
@@ -125,6 +127,8 @@ const BUILDERS: &[Builder] = &[
     // LM-591: a stamped copy of the wrapped dividend or split.
     ("Dividend::to_proto", DIVIDEND, || Dividend::from_proto(DividendProto::default()).to_proto().encode_to_vec(), &["$"]),
     ("Split::to_proto", SPLIT, || Split::from_proto(SplitProto::default()).to_proto().encode_to_vec(), &["$"]),
+    // LM-652: a new strategy; its parent is the caller's, passed in stamped.
+    ("StrategyWrapper::create", STRATEGY, strategy_create, &["$", "$.parent"]),
 ];
 
 /// Public functions that return a message they did not build, with why.
@@ -156,6 +160,8 @@ const EXCLUDED: &[(&str, &str)] = &[
     ("PriceService::get_close_price", "returns a price fetched from the price service"),
     ("Dividend::from_proto", "wraps the caller's proto"),
     ("Split::from_proto", "wraps the caller's proto"),
+    ("StrategyWrapper::new", "wraps the caller's proto"),
+    ("StrategyWrapper::parent", "wraps a nested proto the caller already owns"),
 ];
 
 // ---------- builder calls ----------
@@ -204,6 +210,13 @@ fn build_security() -> Vec<u8> {
 
 fn build_portfolio() -> Vec<u8> {
     PortfolioProtoBuilder::new().build().unwrap().encode_to_vec()
+}
+
+fn strategy_create() -> Vec<u8> {
+    let parent = StrategyWrapper::create(Uuid::new_v4(), "Parent", LocalTimestampProto::default(), None, None);
+    StrategyWrapper::create(Uuid::new_v4(), "Child", LocalTimestampProto::default(), Some(parent.proto), None)
+        .proto
+        .encode_to_vec()
 }
 
 fn dummy_price_wrapper() -> Vec<u8> {

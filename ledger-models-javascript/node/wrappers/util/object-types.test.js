@@ -48,6 +48,7 @@ const price_pb_1 = require("../../fintekkers/models/price/price_pb");
 const price_type_pb_1 = require("../../fintekkers/models/price/price_type_pb");
 const transaction_pb_1 = require("../../fintekkers/models/transaction/transaction_pb");
 const portfolio_pb_1 = require("../../fintekkers/models/portfolio/portfolio_pb");
+const strategy_pb_1 = require("../../fintekkers/models/strategy/strategy_pb");
 const transaction_type_pb_1 = require("../../fintekkers/models/transaction/transaction_type_pb");
 const position_pb_1 = require("../../fintekkers/models/position/position_pb");
 const measure_pb_1 = require("../../fintekkers/models/position/measure_pb");
@@ -75,6 +76,7 @@ const FloatingRateNote_1 = __importDefault(require("../models/security/FloatingR
 const MortgageBackedSecurity_1 = __importDefault(require("../models/security/MortgageBackedSecurity"));
 const identifier_1 = require("../models/security/identifier");
 const portfolio_1 = __importDefault(require("../models/portfolio/portfolio"));
+const strategy_1 = __importDefault(require("../models/strategy/strategy"));
 const transaction_1 = __importDefault(require("../models/transaction/transaction"));
 const transaction_type_1 = require("../models/transaction/transaction_type");
 const positionfilter_1 = require("../models/position/positionfilter");
@@ -250,6 +252,11 @@ const BUILDERS = [
     B('Price.create', T.OBJECT_TYPE_PRICE, (c) => Price_1.default.create(new decimal_js_1.Decimal(1), security(c), datetime_1.ZonedDateTime.now())),
     B('Price.createQuote', T.OBJECT_TYPE_PRICE, (c) => Price_1.default.createQuote({ bid: new decimal_js_1.Decimal(99), ask: new decimal_js_1.Decimal(101) }, security(c), datetime_1.ZonedDateTime.now())),
     B('Price.getCashPrice', T.OBJECT_TYPE_PRICE, (c) => Price_1.default.getCashPrice(security(c), datetime_1.ZonedDateTime.now())),
+    // LM-652: a new strategy; its parent is the caller's, passed in stamped.
+    B('Strategy.create', T.OBJECT_TYPE_STRATEGY, (c) => strategy_1.default.create({
+        id: uuid_1.UUID.random(), strategyName: 'S', asOf: datetime_1.ZonedDateTime.now(),
+        parent: new strategy_1.default(c(new strategy_pb_1.StrategyProto().setUuid(uuid_1.UUID.random().toUUIDProto()).setStrategyName('P').setAsOf(asOf)))
+    })),
     B('PositionFilter.toProto', T.OBJECT_TYPE_POSITION_FILTER, () => filter().toProto()),
     B('QueryPositionRequest.toProto', T.OBJECT_TYPE_QUERY_POSITION_REQUEST, () => new QueryPositionRequest_1.QueryPositionRequest(filter(), position_pb_1.PositionTypeProto.TRANSACTION, position_pb_1.PositionViewProto.DEFAULT_VIEW, [], [], datetime_1.ZonedDateTime.now()).toProto()),
     B('Transaction.constructor', T.OBJECT_TYPE_TRANSACTION, (c) => transaction(c)),
@@ -594,7 +601,7 @@ const WRAPS_CALLER = "wraps the caller's proto (pass-through ruling)";
 const SERIALIZES = "converts values to untyped messages (dates, UUIDs, decimals) or returns the caller's Identifier proto as is";
 const DESERIALIZES = 'decodes protos the caller or server sent into wrappers; builds no message';
 /** Public callables the scan flags that build no message to stamp, each with its reason. */
-const EXCLUSIONS = Object.assign(Object.assign(Object.assign(Object.assign(Object.assign({ 'object-types.stamp': 'the stamping helper itself (tested above)', 'object-types.stampOwn': 'the stamping helper itself (tested above)', 'price_rules.validate': 'local stand-in for null input; never returned or sent', 'price_rules.requireValid': 'local stand-in for null input; never returned or sent', 'product_inputs.checkProductInput': 'local stand-in SecurityProto for an input type with no security; never returned or sent', 'product_inputs.forSecurity': "builds a ProductInput, which has no object_type, around the caller's security; flagged only for calling checkProductInput", 'Security.create': "picks the wrapper class for the caller's proto (pass-through ruling)", 'Security.resolveLink': "returns the caller's proto, or the cached one unchanged (LM-440); builds nothing", 'Position.fromJSON': DESERIALIZES, 'ProtoSerializationUtil.deserialize': DESERIALIZES, 'serialization.util.unpack': DESERIALIZES, 'LocalDate.toDate': DESERIALIZES, 'ProtoSerializationUtil.serialize': SERIALIZES, 'serialization.util.pack': SERIALIZES, 'PositionFilter.addFilter': SERIALIZES, 'PositionFilter.addEqualsFilter': SERIALIZES, 'PositionFilter.addEqualsStringFilter': SERIALIZES, 'PositionFilter.addObjectFilter': SERIALIZES, 'Security.hydrate': 'swaps in the proto LinkResolver.getSecurity fetched (that request is tested)', 'Portfolio.hydrate': 'swaps in the proto LinkResolver.getPortfolio fetched (that request is tested)', 'Transaction.hydrate': 'swaps in the proto LinkResolver.getTransaction fetched (that request is tested)', 'GrpcSecurityMetricFetcher.getLatest': "sends the caller's request as is and returns the server's response (requests: security_metric.build*, tested)", 'GrpcSecurityMetricFetcher.search': "sends the caller's request as is and returns the server's messages (requests: security_metric.build*, tested)", 'GrpcSecurityMetricFetcher.createOrUpdate': "sends the caller's request as is and returns the server's response (requests: security_metric.build*, tested)", 'ValuationService.runValuation': "sends the caller's request as is and returns the server's response (request: ValuationRequests.typed, tested)", 'ValuationService.runCurve': "sends the caller's request as is and returns the server's response (LM-636)", 'FakeValuationServer.start': 'test helper (valuation_service.test.ts): answers with empty responses; builds no request' }, Object.fromEntries([
+const EXCLUSIONS = Object.assign(Object.assign(Object.assign(Object.assign(Object.assign({ 'object-types.stamp': 'the stamping helper itself (tested above)', 'object-types.stampOwn': 'the stamping helper itself (tested above)', 'price_rules.validate': 'local stand-in for null input; never returned or sent', 'price_rules.requireValid': 'local stand-in for null input; never returned or sent', 'strategy_rules.validate': 'local stand-in for null input; never returned or sent', 'strategy_rules.requireValid': 'local stand-in for null input; never returned or sent', 'product_inputs.checkProductInput': 'local stand-in SecurityProto for an input type with no security; never returned or sent', 'product_inputs.forSecurity': "builds a ProductInput, which has no object_type, around the caller's security; flagged only for calling checkProductInput", 'Security.create': "picks the wrapper class for the caller's proto (pass-through ruling)", 'Security.resolveLink': "returns the caller's proto, or the cached one unchanged (LM-440); builds nothing", 'Position.fromJSON': DESERIALIZES, 'ProtoSerializationUtil.deserialize': DESERIALIZES, 'serialization.util.unpack': DESERIALIZES, 'LocalDate.toDate': DESERIALIZES, 'ProtoSerializationUtil.serialize': SERIALIZES, 'serialization.util.pack': SERIALIZES, 'PositionFilter.addFilter': SERIALIZES, 'PositionFilter.addEqualsFilter': SERIALIZES, 'PositionFilter.addEqualsStringFilter': SERIALIZES, 'PositionFilter.addObjectFilter': SERIALIZES, 'Security.hydrate': 'swaps in the proto LinkResolver.getSecurity fetched (that request is tested)', 'Portfolio.hydrate': 'swaps in the proto LinkResolver.getPortfolio fetched (that request is tested)', 'Transaction.hydrate': 'swaps in the proto LinkResolver.getTransaction fetched (that request is tested)', 'GrpcSecurityMetricFetcher.getLatest': "sends the caller's request as is and returns the server's response (requests: security_metric.build*, tested)", 'GrpcSecurityMetricFetcher.search': "sends the caller's request as is and returns the server's messages (requests: security_metric.build*, tested)", 'GrpcSecurityMetricFetcher.createOrUpdate': "sends the caller's request as is and returns the server's response (requests: security_metric.build*, tested)", 'ValuationService.runValuation': "sends the caller's request as is and returns the server's response (request: ValuationRequests.typed, tested)", 'ValuationService.runCurve': "sends the caller's request as is and returns the server's response (LM-636)", 'FakeValuationServer.start': 'test helper (valuation_service.test.ts): answers with empty responses; builds no request' }, Object.fromEntries([
     'Security.getMetric', 'Security.sharesOutstanding', 'Security.navPerShare', 'Security.totalNetAssets',
 ].map((key) => [key, 'reads through SecurityMetricService.get (tested); builds nothing itself']))), Object.fromEntries([
     'Security.getMetricHistory', 'Security.sharesOutstandingHistory', 'Security.navPerShareHistory', 'Security.totalNetAssetsHistory',
@@ -602,7 +609,7 @@ const EXCLUSIONS = Object.assign(Object.assign(Object.assign(Object.assign(Objec
     'BondSecurity.constructor', 'FloatingRateNote.constructor', 'Identifier.constructor', 'IndexSecurity.constructor',
     'Issuance.constructor', 'MortgageBackedSecurity.constructor', 'Portfolio.constructor', 'Position.constructor',
     'Price.constructor', 'Security.constructor', 'TIPSBond.constructor',
-    'Dividend.constructor', 'Split.constructor',
+    'Dividend.constructor', 'Split.constructor', 'Strategy.constructor',
 ].map((key) => [key, WRAPS_CALLER]))), Object.fromEntries([
     'BondSecurity.getIssuances', 'Price.getSecurity',
     'Position.getField', 'Position.getFieldDisplay', 'Position.getFieldValue', 'Position.getMeasureValue', 'Position.toString',
@@ -610,7 +617,7 @@ const EXCLUSIONS = Object.assign(Object.assign(Object.assign(Object.assign(Objec
     'Transaction.getCashTransaction', 'Transaction.getChildrenTransactions', 'Transaction.getField', 'Transaction.getIssuerName',
     'Transaction.getPortfolio', 'Transaction.getPrice', 'Transaction.getSecurity', 'Transaction.getStrategyAllocation',
     'Transaction.isCashSecurity', 'Transaction.toString',
-    'Dividend.getSettlementCurrency',
+    'Dividend.getSettlementCurrency', 'Strategy.getParent',
 ].map((key) => [key, RETURNS_STORED])));
 describe('every public builder is tested or excluded (metric line 2)', () => {
     let scanned;
