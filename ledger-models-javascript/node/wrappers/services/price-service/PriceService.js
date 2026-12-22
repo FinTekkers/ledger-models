@@ -35,7 +35,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.PriceService = exports.PriceSearchError = exports.MAX_SEARCH_RESULTS = void 0;
+exports.PriceService = exports.buildPriceSearchRequest = exports.PriceSearchError = exports.MAX_SEARCH_RESULTS = void 0;
 const util_1 = require("util");
 const grpc = __importStar(require("@grpc/grpc-js"));
 const Price_1 = __importDefault(require("../../models/price/Price"));
@@ -62,6 +62,8 @@ exports.MAX_SEARCH_RESULTS = 10000;
 const PAGE_LIMIT = 1000;
 const WEEK_SECONDS = 7 * 24 * 60 * 60;
 const DAY_SECONDS = 24 * 60 * 60;
+/** The largest `limit` the int32 proto field holds. */
+const MAX_INT32 = 2147483647;
 class PriceSearchError extends Error {
     constructor(code, messages) {
         super(`${code}: ${messages.join('; ')}`);
@@ -112,6 +114,40 @@ function utcDayStart(date) {
     }
     return millis / 1000;
 }
+/**
+ * The Search request search() sends (LM-661): as_of, the filter, `sources`
+ * as price_sources, and each option that is set. With no options it is
+ * today's request.
+ *
+ * Throws PriceSearchError INVALID_ARGUMENT when `limit` is not an integer in
+ * 1..2^31-1, or when both `dateRange` and `horizon` are set (they share the
+ * time_range oneof).
+ */
+function buildPriceSearchRequest(asOf, positionFilter, sources = [], options = {}) {
+    const { limit, dateRange, horizon } = options;
+    if (limit != null && (!Number.isInteger(limit) || limit < 1 || limit > MAX_INT32)) {
+        throw new PriceSearchError('INVALID_ARGUMENT', [`limit must be an integer in 1..${MAX_INT32}, got ${limit}`]);
+    }
+    if (dateRange != null && horizon != null) {
+        throw new PriceSearchError('INVALID_ARGUMENT', ['set dateRange or horizon, not both']);
+    }
+    const searchRequest = new query_price_request_pb_1.QueryPriceRequestProto();
+    (0, object_types_1.stamp)(searchRequest, object_type_pb_1.ObjectTypeProto.OBJECT_TYPE_QUERY_PRICE_REQUEST);
+    searchRequest.setAsOf(asOf);
+    searchRequest.setSearchPriceInput(positionFilter.toProto());
+    searchRequest.setPriceSourcesList(sources);
+    if (limit != null) {
+        searchRequest.setLimit(limit);
+    }
+    if (dateRange != null) {
+        searchRequest.setDateRange((0, object_types_1.stamp)(dateRange.cloneMessage(), object_type_pb_1.ObjectTypeProto.OBJECT_TYPE_DATE_RANGE));
+    }
+    if (horizon != null) {
+        searchRequest.setHorizon(horizon);
+    }
+    return searchRequest;
+}
+exports.buildPriceSearchRequest = buildPriceSearchRequest;
 function messageText(detail) {
     return (detail === null || detail === void 0 ? void 0 : detail.getMessageForDeveloper()) || (detail === null || detail === void 0 ? void 0 : detail.getMessageForUser()) || 'no message';
 }
@@ -179,14 +215,15 @@ class PriceService {
      *
      * `sources` (LM-532) is sent as price_sources and applied to the rows, as
      * today's server ignores it. Default: every source except TRADE_REPORT.
+     *
+     * `options` (LM-661) sets limit, date_range or horizon; see
+     * PriceSearchOptions and buildPriceSearchRequest. One stream is read and
+     * next_page_token is not followed. Bad options reject with
+     * PriceSearchError INVALID_ARGUMENT and send nothing.
      */
-    search(asOf, positionFilter, sources = []) {
+    search(asOf, positionFilter, sources = [], options) {
         return __awaiter(this, void 0, void 0, function* () {
-            const searchRequest = new query_price_request_pb_1.QueryPriceRequestProto();
-            (0, object_types_1.stamp)(searchRequest, object_type_pb_1.ObjectTypeProto.OBJECT_TYPE_QUERY_PRICE_REQUEST);
-            searchRequest.setAsOf(asOf);
-            searchRequest.setSearchPriceInput(positionFilter.toProto());
-            searchRequest.setPriceSourcesList(sources);
+            const searchRequest = buildPriceSearchRequest(asOf, positionFilter, sources, options);
             const tmpClient = this.client;
             const results = [];
             function processStreamSynchronously() {

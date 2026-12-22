@@ -9,7 +9,8 @@
 //! has a deadline, 30 seconds unless set with [`PriceService::with_timeout`].
 //!
 //! Today's server ignores `price_sources` and `price_kinds`, so every Search
-//! is paged to the end and filtered here. Calls go through a
+//! is paged to the end (except a [`PriceService::search`] request with a
+//! `limit`, LM-661) and filtered here. Calls go through a
 //! [`PriceFetcher`]: the default one wraps the generated tonic client;
 //! in-process callers can pass their own with [`PriceService::with_fetcher`].
 
@@ -245,6 +246,28 @@ impl PriceService {
         let rows = self.search_all(build_close_query(security_id, date, Utc::now())).await?;
         let same_day: Vec<PriceProto> = rows.into_iter().filter(|p| selection::on_day(p, date)).collect();
         Ok(selection::select_close(&same_day, date))
+    }
+
+    /// The prices Search returns for `request`, sent as given (build it with
+    /// [`build_search_query`](selection::build_search_query)), LM-661. With
+    /// `limit` set (above 0), which caps the total items across the Search
+    /// stream, one request is sent and `next_page_token` is not followed, as
+    /// the JS and Python wrappers read one stream; else every page is read.
+    /// Only rows from `request.price_sources` are kept; with none named,
+    /// every source but TRADE_REPORT (the server ignores price_sources
+    /// today). A failed call is `Err`.
+    pub async fn search(&self, request: QueryPriceRequestProto) -> Result<Vec<PriceWrapper>, PriceServiceError> {
+        let sources = request.price_sources.clone();
+        let rows = if request.limit > 0 {
+            self.fetcher.search(request).await?.into_iter().flat_map(|m| m.price_response).collect()
+        } else {
+            self.search_all(request).await?
+        };
+        Ok(rows
+            .into_iter()
+            .filter(|p| selection::matches_source_values(p, &sources))
+            .map(PriceWrapper::new)
+            .collect())
     }
 
     /// Every row of every page of `request`: re-sends it with each

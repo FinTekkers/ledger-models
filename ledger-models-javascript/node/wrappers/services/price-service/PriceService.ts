@@ -52,8 +52,32 @@ export interface PriceSearchRangeOptions {
   sources?: PriceSourceProto[];
 }
 
+/** The largest `limit` the int32 proto field holds. */
+const MAX_INT32 = 2_147_483_647;
+
+/**
+ * Optional fields search() sends (LM-661). Each one, when set, is copied to
+ * the QueryPriceRequestProto field of the same name, as its proto comment
+ * defines it; when unset, the field is not written, so the request is
+ * exactly the one search() sent before these options existed.
+ */
+export interface PriceSearchOptions {
+  /**
+   * `limit`: caps the total items across the Search stream. An integer in
+   * 1..2^31-1. search() reads one stream, so it never sends a second page.
+   */
+  limit?: number;
+  /**
+   * `date_range`: sent as a stamped copy; the caller's object is not
+   * changed. Leave `start` unset for an open-start query. Not with `horizon`.
+   */
+  dateRange?: DateRangeProto;
+  /** `horizon`, e.g. PRICE_HORIZON_MAX. Not with `dateRange`. */
+  horizon?: PriceHorizonProto;
+}
+
 export type PriceSearchErrorCode =
-  | 'INVALID_ARGUMENT'  // bad limit, or start after end
+  | 'INVALID_ARGUMENT'  // bad limit, start after end, or both dateRange and horizon
   | 'SERVER_REPORTED'   // a response had an entry in errors_or_warnings
   | 'UNSPLITTABLE'      // more than `limit` prices at one timestamp
   | 'OUT_OF_RANGE';     // a price to keep lies outside its date_range
@@ -122,6 +146,46 @@ function utcDayStart(date: string): number {
     throw new Error(`date must be a calendar date as YYYY-MM-DD, got '${date}'`);
   }
   return millis / 1000;
+}
+
+/**
+ * The Search request search() sends (LM-661): as_of, the filter, `sources`
+ * as price_sources, and each option that is set. With no options it is
+ * today's request.
+ *
+ * Throws PriceSearchError INVALID_ARGUMENT when `limit` is not an integer in
+ * 1..2^31-1, or when both `dateRange` and `horizon` are set (they share the
+ * time_range oneof).
+ */
+export function buildPriceSearchRequest(
+  asOf: LocalTimestampProto,
+  positionFilter: PositionFilter,
+  sources: PriceSourceProto[] = [],
+  options: PriceSearchOptions = {},
+): QueryPriceRequestProto {
+  const { limit, dateRange, horizon } = options;
+  if (limit != null && (!Number.isInteger(limit) || limit < 1 || limit > MAX_INT32)) {
+    throw new PriceSearchError('INVALID_ARGUMENT', [`limit must be an integer in 1..${MAX_INT32}, got ${limit}`]);
+  }
+  if (dateRange != null && horizon != null) {
+    throw new PriceSearchError('INVALID_ARGUMENT', ['set dateRange or horizon, not both']);
+  }
+
+  const searchRequest = new QueryPriceRequestProto();
+  stamp(searchRequest, ObjectTypeProto.OBJECT_TYPE_QUERY_PRICE_REQUEST);
+  searchRequest.setAsOf(asOf);
+  searchRequest.setSearchPriceInput(positionFilter.toProto());
+  searchRequest.setPriceSourcesList(sources);
+  if (limit != null) {
+    searchRequest.setLimit(limit);
+  }
+  if (dateRange != null) {
+    searchRequest.setDateRange(stamp(dateRange.cloneMessage(), ObjectTypeProto.OBJECT_TYPE_DATE_RANGE));
+  }
+  if (horizon != null) {
+    searchRequest.setHorizon(horizon);
+  }
+  return searchRequest;
 }
 
 function messageText(detail: { getMessageForDeveloper(): string; getMessageForUser(): string } | undefined): string {
@@ -195,13 +259,19 @@ class PriceService {
    *
    * `sources` (LM-532) is sent as price_sources and applied to the rows, as
    * today's server ignores it. Default: every source except TRADE_REPORT.
+   *
+   * `options` (LM-661) sets limit, date_range or horizon; see
+   * PriceSearchOptions and buildPriceSearchRequest. One stream is read and
+   * next_page_token is not followed. Bad options reject with
+   * PriceSearchError INVALID_ARGUMENT and send nothing.
    */
-  async search(asOf: LocalTimestampProto, positionFilter: PositionFilter, sources: PriceSourceProto[] = []): Promise<Price[]> {
-    const searchRequest = new QueryPriceRequestProto();
-    stamp(searchRequest, ObjectTypeProto.OBJECT_TYPE_QUERY_PRICE_REQUEST);
-    searchRequest.setAsOf(asOf);
-    searchRequest.setSearchPriceInput(positionFilter.toProto());
-    searchRequest.setPriceSourcesList(sources);
+  async search(
+    asOf: LocalTimestampProto,
+    positionFilter: PositionFilter,
+    sources: PriceSourceProto[] = [],
+    options?: PriceSearchOptions,
+  ): Promise<Price[]> {
+    const searchRequest = buildPriceSearchRequest(asOf, positionFilter, sources, options);
 
     const tmpClient = this.client;
     const results: Price[] = [];

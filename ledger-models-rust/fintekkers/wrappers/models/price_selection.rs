@@ -15,6 +15,8 @@
 
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
+use std::fmt;
+
 use chrono::{DateTime, NaiveDate, NaiveTime, TimeZone, Utc};
 use prost::Message;
 use prost_types::Any;
@@ -64,6 +66,17 @@ pub fn matches_sources(p: &PriceProto, sources: &[PriceSourceProto]) -> bool {
         return source != PriceSourceProto::TradeReport as i32;
     }
     sources.iter().any(|s| canonical_source(*s as i32) == source)
+}
+
+/// [`matches_sources`] with the sources as numbers, as a request's
+/// `price_sources` holds them (LM-661); an unrecognised number matches only
+/// itself.
+pub fn matches_source_values(p: &PriceProto, sources: &[i32]) -> bool {
+    let source = canonical_source(p.price_source);
+    if sources.is_empty() {
+        return source != PriceSourceProto::TradeReport as i32;
+    }
+    sources.iter().any(|s| canonical_source(*s) == source)
 }
 
 /// `p`'s as_of as (seconds, nanos) since the epoch; `None` when unset.
@@ -213,6 +226,75 @@ pub fn build_close_query(security_id: Uuid, date: NaiveDate, now: DateTime<Utc>)
         time_range: Some(TimeRange::DateRange(range)),
         ..Default::default()
     })
+}
+
+/// LM-661: the optional fields [`build_search_query`] sends. Each one, when
+/// `Some`, is copied to the QueryPriceRequestProto field of the same name, as
+/// its proto comment defines it; when `None`, the field is not written.
+///
+/// - `limit`: caps the total items across the Search stream; at least 1.
+/// - `date_range`: sent as a stamped copy; leave `start` unset for an
+///   open-start query.
+/// - `horizon`: e.g. PRICE_HORIZON_MAX.
+///
+/// `date_range` and `horizon` share the `time_range` oneof: setting both is
+/// [`PriceSearchInputError::BothDateRangeAndHorizon`].
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct PriceSearchOptions {
+    pub limit: Option<i32>,
+    pub date_range: Option<DateRangeProto>,
+    pub horizon: Option<PriceHorizonProto>,
+}
+
+/// Bad [`PriceSearchOptions`] (an INVALID_ARGUMENT input error). Separate
+/// from `PriceServiceError`, so matches on that enum keep compiling.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PriceSearchInputError {
+    /// `limit` below 1.
+    InvalidLimit(i32),
+    /// Both `date_range` and `horizon` set.
+    BothDateRangeAndHorizon,
+}
+
+impl fmt::Display for PriceSearchInputError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            PriceSearchInputError::InvalidLimit(limit) => write!(f, "limit must be at least 1, got {}", limit),
+            PriceSearchInputError::BothDateRangeAndHorizon => f.write_str("set date_range or horizon, not both"),
+        }
+    }
+}
+
+impl std::error::Error for PriceSearchInputError {}
+
+/// The Search request for `PriceService::search` (LM-661), the same request
+/// the JS, Python and Java wrappers build: `as_of` (UTC), `filter` as given,
+/// `sources` as `price_sources`, and each option that is set. With
+/// `PriceSearchOptions::default()` no limit, date_range or horizon is
+/// written.
+pub fn build_search_query(
+    as_of: DateTime<Utc>,
+    filter: PositionFilterProto,
+    sources: &[PriceSourceProto],
+    options: &PriceSearchOptions,
+) -> Result<QueryPriceRequestProto, PriceSearchInputError> {
+    if let Some(limit) = options.limit.filter(|l| *l < 1) {
+        return Err(PriceSearchInputError::InvalidLimit(limit));
+    }
+    let time_range = match (&options.date_range, options.horizon) {
+        (Some(_), Some(_)) => return Err(PriceSearchInputError::BothDateRangeAndHorizon),
+        (Some(range), None) => Some(TimeRange::DateRange(stamp_own(range.clone()))),
+        (None, Some(horizon)) => Some(TimeRange::Horizon(horizon as i32)),
+        (None, None) => None,
+    };
+    Ok(stamp_own(QueryPriceRequestProto {
+        search_price_input: Some(filter),
+        as_of: Some(utc_timestamp(as_of.timestamp(), as_of.timestamp_subsec_nanos() as i32)),
+        limit: options.limit.unwrap_or_default(),
+        price_sources: sources.iter().map(|s| *s as i32).collect(),
+        time_range,
+        ..Default::default()
+    }))
 }
 
 #[cfg(test)]

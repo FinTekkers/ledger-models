@@ -65,6 +65,7 @@ from fintekkers.models.security.identifier.identifier_type_pb2 import CUSIP
 from fintekkers.models.security.index.index_type_pb2 import IndexTypeProto
 from fintekkers.models.security.mbs_program_pb2 import UMBS
 from fintekkers.models.security.product_type_pb2 import MORTGAGE_BACKED, TREASURY_FRN, TREASURY_NOTE
+from fintekkers.models.util.date_range_pb2 import DateRangeProto
 from fintekkers.models.util.local_date_pb2 import LocalDateProto
 from fintekkers.requests.valuation.product_inputs_pb2 import PoolMonthProto
 from fintekkers.models.security.index_composition_pb2 import IndexCompositionProto, IndexConstituentProto
@@ -549,6 +550,14 @@ BUILDERS = {
     "requests.price.QueryPriceRequest.create_query_request_with_date_range": lambda: (
         QueryPriceRequest.create_query_request_with_date_range(
             _fields(), PriceFrequencyProto.PRICE_FREQUENCY_DAILY, date(2026, 1, 1), date(2026, 6, 30)).proto),
+    # LM-661: an open-start date_range (a stamped copy) with a limit, and a
+    # horizon with a PositionFilter wrapper.
+    "requests.price.QueryPriceRequest.create_search_request": lambda: [
+        QueryPriceRequest.create_search_request(
+            _timestamp(), _position_filter(), limit=10, date_range=DateRangeProto(end=_timestamp())).proto,
+        QueryPriceRequest.create_search_request(
+            _timestamp(), _december_range(), horizon=PriceHorizonProto.PRICE_HORIZON_MAX).proto,
+    ],
     # A note with an auction (nested IssuanceProto) and an FRN.
     "requests.security.CreateSecurityRequest.create_ust_security_request": lambda: [_ust_note().proto, _ust_frn().proto],
     # The MDI-65 chain: create_ust_security_request's security, re-sent.
@@ -725,6 +734,7 @@ NOT_BUILDERS = {
     "models.util.serialization.ProtoSerializationUtil.deserialize_required_timestamp": "read path",
     "models.util.serialization.ProtoSerializationUtil.deserialize_required_uuid": "read path",
     "requests.valuation.ValuationRequests": "namespace class with no constructor of its own; ValuationRequests.typed is the builder",
+    "requests.price.PriceSearchInputError": "exception type (LM-661)",
     "requests.portfolio.CreatePortfolioRequest": "namespace class with no constructor of its own; its static methods are the builders",
     "util.link_cache.LinkCache": "cache of protos it was given; creates none",
     "util.link_resolver.LinkResolver": "resolves links through a caller's fetcher; creates none",

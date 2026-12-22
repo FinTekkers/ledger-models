@@ -1,9 +1,11 @@
 import Price from '../../models/price/Price';
 import { PositionFilter } from '../../models/position/positionfilter';
 import { LocalTimestampProto } from '../../../fintekkers/models/util/local_timestamp_pb';
+import { DateRangeProto } from '../../../fintekkers/models/util/date_range_pb';
 import type { PriceProto } from '../../../fintekkers/models/price/price_pb';
 import type { PriceSourceProto } from '../../../fintekkers/models/price/price_source_pb';
 import type { SummaryProto } from '../../../fintekkers/requests/util/errors/summary_pb';
+import { PriceHorizonProto, QueryPriceRequestProto } from '../../../fintekkers/requests/price/query_price_request_pb';
 import type { CreatePriceResponseProto } from '../../../fintekkers/requests/price/create_price_response_pb';
 import { type Endpoint } from '../../util/serviceaddress';
 import LinkResolver from '../../util/link-resolver';
@@ -25,12 +27,42 @@ export interface PriceSearchRangeOptions {
      */
     sources?: PriceSourceProto[];
 }
+/**
+ * Optional fields search() sends (LM-661). Each one, when set, is copied to
+ * the QueryPriceRequestProto field of the same name, as its proto comment
+ * defines it; when unset, the field is not written, so the request is
+ * exactly the one search() sent before these options existed.
+ */
+export interface PriceSearchOptions {
+    /**
+     * `limit`: caps the total items across the Search stream. An integer in
+     * 1..2^31-1. search() reads one stream, so it never sends a second page.
+     */
+    limit?: number;
+    /**
+     * `date_range`: sent as a stamped copy; the caller's object is not
+     * changed. Leave `start` unset for an open-start query. Not with `horizon`.
+     */
+    dateRange?: DateRangeProto;
+    /** `horizon`, e.g. PRICE_HORIZON_MAX. Not with `dateRange`. */
+    horizon?: PriceHorizonProto;
+}
 export type PriceSearchErrorCode = 'INVALID_ARGUMENT' | 'SERVER_REPORTED' | 'UNSPLITTABLE' | 'OUT_OF_RANGE';
 export declare class PriceSearchError extends Error {
     readonly code: PriceSearchErrorCode;
     readonly messages: string[];
     constructor(code: PriceSearchErrorCode, messages: string[]);
 }
+/**
+ * The Search request search() sends (LM-661): as_of, the filter, `sources`
+ * as price_sources, and each option that is set. With no options it is
+ * today's request.
+ *
+ * Throws PriceSearchError INVALID_ARGUMENT when `limit` is not an integer in
+ * 1..2^31-1, or when both `dateRange` and `horizon` are set (they share the
+ * time_range oneof).
+ */
+export declare function buildPriceSearchRequest(asOf: LocalTimestampProto, positionFilter: PositionFilter, sources?: PriceSourceProto[], options?: PriceSearchOptions): QueryPriceRequestProto;
 declare class PriceService {
     private client;
     /**
@@ -48,8 +80,13 @@ declare class PriceService {
      *
      * `sources` (LM-532) is sent as price_sources and applied to the rows, as
      * today's server ignores it. Default: every source except TRADE_REPORT.
+     *
+     * `options` (LM-661) sets limit, date_range or horizon; see
+     * PriceSearchOptions and buildPriceSearchRequest. One stream is read and
+     * next_page_token is not followed. Bad options reject with
+     * PriceSearchError INVALID_ARGUMENT and send nothing.
      */
-    search(asOf: LocalTimestampProto, positionFilter: PositionFilter, sources?: PriceSourceProto[]): Promise<Price[]>;
+    search(asOf: LocalTimestampProto, positionFilter: PositionFilter, sources?: PriceSourceProto[], options?: PriceSearchOptions): Promise<Price[]>;
     /**
      * Every price matching the filter with an as_of in [start, end], read in
      * chunks of at most `limit` rows (LM-494). search() sends no limit, so the

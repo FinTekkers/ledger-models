@@ -329,6 +329,15 @@ class BuilderStampCoverageTest {
                         fintekkers.models.security.SecurityMetricTypeProto.TOTAL_NET_ASSETS, UUID.randomUUID(),
                         List.of(new common.models.security.metric.MetricSeries.MetricPoint(ISSUE, BigDecimal.TEN))));
 
+        // ---- Price search request (LM-661): the date_range sent is a stamped copy of the caller's.
+        fixture("common.models.price.PriceSearchRequests#build(ZonedDateTime,PositionFilter,Collection,PriceSearchOptions)",
+                () -> common.models.price.PriceSearchRequests.build(AS_OF,
+                        PositionFilter.from(Field.SECURITY_ID, PositionFilter.Operator.EQUALS, UUID.randomUUID()),
+                        List.of(), common.models.price.PriceSearchOptions.builder().limit(10)
+                                .dateRange(fintekkers.models.util.DateRange.DateRangeProto.newBuilder()
+                                        .setEnd(ProtoSerializationUtil.serializeTimestamp(AS_OF)).build())
+                                .build()));
+
         // ---- Dividends and splits (LM-591): toProto stamps a copy of the wrapped proto.
         fixture("common.models.security.corporateaction.Dividend#toProto()",
                 () -> common.models.security.corporateaction.Dividend.fromProto(
