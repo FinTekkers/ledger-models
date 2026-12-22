@@ -66,6 +66,8 @@ pub enum FieldProto {
     SettlementDate = 31,
     /// BUY, SELL, MATURATION, etc (TransactionType.class)
     TransactionType = 32,
+    /// SettlementStatusProto: PENDING until cash settles, then SETTLED
+    SettlementStatus = 33,
     /// Tax Lot only
     ///
     ///   TaxLotOpenDate(LocalDate.class),
@@ -108,6 +110,7 @@ impl FieldProto {
             FieldProto::TradeDate => "TRADE_DATE",
             FieldProto::SettlementDate => "SETTLEMENT_DATE",
             FieldProto::TransactionType => "TRANSACTION_TYPE",
+            FieldProto::SettlementStatus => "SETTLEMENT_STATUS",
             FieldProto::TaxLotOpenDate => "TAX_LOT_OPEN_DATE",
             FieldProto::TaxLotCloseDate => "TAX_LOT_CLOSE_DATE",
         }
@@ -143,6 +146,7 @@ impl FieldProto {
             "TRADE_DATE" => Some(Self::TradeDate),
             "SETTLEMENT_DATE" => Some(Self::SettlementDate),
             "TRANSACTION_TYPE" => Some(Self::TransactionType),
+            "SETTLEMENT_STATUS" => Some(Self::SettlementStatus),
             "TAX_LOT_OPEN_DATE" => Some(Self::TaxLotOpenDate),
             "TAX_LOT_CLOSE_DATE" => Some(Self::TaxLotCloseDate),
             _ => None,
@@ -2064,6 +2068,7 @@ pub struct PositionFilterProto {
     #[prost(message, repeated, tag = "21")]
     pub filters: ::prost::alloc::vec::Vec<FieldMapEntry>,
 }
+/// How certain a transaction is, not whether its cash has moved: for settlement see fintekkers.models.transaction.SettlementStatusProto.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
 pub enum PositionStatusProto {

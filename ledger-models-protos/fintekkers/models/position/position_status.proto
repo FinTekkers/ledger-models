@@ -6,6 +6,7 @@ option java_multiple_files = true;
 
 option java_outer_classname = "PositionStatusProtos";
 
+// How certain a transaction is, not whether its cash has moved: for settlement see fintekkers.models.transaction.SettlementStatusProto.
 enum PositionStatusProto {
   UNKNOWN=0;
   HYPOTHETICAL=1; //Hypothetical status means a transaction, tax lot or position that may never occur. This can be used to understand how potential actions could impact a portfolio

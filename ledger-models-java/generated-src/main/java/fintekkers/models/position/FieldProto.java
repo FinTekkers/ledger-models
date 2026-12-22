@@ -209,6 +209,14 @@ public enum FieldProto
   TRANSACTION_TYPE(32),
   /**
    * <pre>
+   * SettlementStatusProto: PENDING until cash settles, then SETTLED
+   * </pre>
+   *
+   * <code>SETTLEMENT_STATUS = 33;</code>
+   */
+  SETTLEMENT_STATUS(33),
+  /**
+   * <pre>
    *Tax Lot only
    * </pre>
    *
@@ -427,6 +435,14 @@ public enum FieldProto
   public static final int TRANSACTION_TYPE_VALUE = 32;
   /**
    * <pre>
+   * SettlementStatusProto: PENDING until cash settles, then SETTLED
+   * </pre>
+   *
+   * <code>SETTLEMENT_STATUS = 33;</code>
+   */
+  public static final int SETTLEMENT_STATUS_VALUE = 33;
+  /**
+   * <pre>
    *Tax Lot only
    * </pre>
    *
@@ -495,6 +511,7 @@ public enum FieldProto
       case 30: return TRADE_DATE;
       case 31: return SETTLEMENT_DATE;
       case 32: return TRANSACTION_TYPE;
+      case 33: return SETTLEMENT_STATUS;
       case 40: return TAX_LOT_OPEN_DATE;
       case 41: return TAX_LOT_CLOSE_DATE;
       default: return null;

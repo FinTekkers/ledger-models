@@ -227,19 +227,61 @@ public interface TransactionProtoOrBuilder extends
   fintekkers.models.util.LocalDate.LocalDateProtoOrBuilder getTradeDateOrBuilder();
 
   /**
+   * <pre>
+   * While settlement_status is PENDING, settlement_date holds the estimated
+   * payout date. Once SETTLED, it holds the actual payout date. Reading the
+   * original estimate after settlement needs an as_of query.
+   * See docs/adr/cash_settlement_lifecycle.md.
+   * </pre>
+   *
    * <code>.fintekkers.models.util.LocalDateProto settlement_date = 16;</code>
    * @return Whether the settlementDate field is set.
    */
   boolean hasSettlementDate();
   /**
+   * <pre>
+   * While settlement_status is PENDING, settlement_date holds the estimated
+   * payout date. Once SETTLED, it holds the actual payout date. Reading the
+   * original estimate after settlement needs an as_of query.
+   * See docs/adr/cash_settlement_lifecycle.md.
+   * </pre>
+   *
    * <code>.fintekkers.models.util.LocalDateProto settlement_date = 16;</code>
    * @return The settlementDate.
    */
   fintekkers.models.util.LocalDate.LocalDateProto getSettlementDate();
   /**
+   * <pre>
+   * While settlement_status is PENDING, settlement_date holds the estimated
+   * payout date. Once SETTLED, it holds the actual payout date. Reading the
+   * original estimate after settlement needs an as_of query.
+   * See docs/adr/cash_settlement_lifecycle.md.
+   * </pre>
+   *
    * <code>.fintekkers.models.util.LocalDateProto settlement_date = 16;</code>
    */
   fintekkers.models.util.LocalDate.LocalDateProtoOrBuilder getSettlementDateOrBuilder();
+
+  /**
+   * <pre>
+   * LM-644: PENDING until the cash moves, then SETTLED. Unset (UNSPECIFIED)
+   * reads and counts exactly as rows did before LM-644.
+   * </pre>
+   *
+   * <code>.fintekkers.models.transaction.SettlementStatusProto settlement_status = 17;</code>
+   * @return The enum numeric value on the wire for settlementStatus.
+   */
+  int getSettlementStatusValue();
+  /**
+   * <pre>
+   * LM-644: PENDING until the cash moves, then SETTLED. Unset (UNSPECIFIED)
+   * reads and counts exactly as rows did before LM-644.
+   * </pre>
+   *
+   * <code>.fintekkers.models.transaction.SettlementStatusProto settlement_status = 17;</code>
+   * @return The settlementStatus.
+   */
+  fintekkers.models.transaction.SettlementStatusProto getSettlementStatus();
 
   /**
    * <pre>
