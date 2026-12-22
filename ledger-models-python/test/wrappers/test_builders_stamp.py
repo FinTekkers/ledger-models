@@ -603,6 +603,7 @@ NOT_BUILDERS = {
     "models.position.Position.unpack_measure": "read path: decodes a measure",
     "models.position_filter.filter_rows": "predicate over rows",
     "models.position_filter.matches": "predicate over a row",
+    "models.position_filter.strategy_matches": "predicate over a strategy allocation",
     "models.price_rules.validate": "validator; its FieldViolationProtos come from errors.violation (a builder)",
     "models.price_rules.require_valid": "validator; raises or returns None",
     "models.price_rules.is_market_price": "predicate; returns a bool, builds no proto",
