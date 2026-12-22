@@ -2,6 +2,7 @@
 wrapper sends it as x-api-key, or no key header when none is set. The key is
 never printed or put in an error. All calls go to an in-process server."""
 import json
+import os
 from datetime import date, datetime, timezone
 from pathlib import Path
 from uuid import UUID
@@ -23,6 +24,7 @@ from fintekkers.wrappers.models.security.security import Security
 from fintekkers.wrappers.models.security.security_metric import SHARES_OUTSTANDING
 from fintekkers.wrappers.requests.portfolio import QueryPortfolioRequest
 from fintekkers.wrappers.requests.security import QuerySecurityRequest
+from fintekkers.wrappers.services.index_composition import IndexCompositionService
 from fintekkers.wrappers.services.portfolio import PortfolioService
 from fintekkers.wrappers.services.position import PositionService
 from fintekkers.wrappers.services.price import PriceService
@@ -31,6 +33,7 @@ from fintekkers.wrappers.services.security_metric import SecurityMetricService
 from fintekkers.wrappers.services.transaction import TransactionService
 from fintekkers.wrappers.services.util.Environment import EnvConfig, ServiceType
 from fintekkers.wrappers.services.util.api_key import ApiKeyInterceptor
+from fintekkers.wrappers.services.util.service_address import Endpoint
 from fintekkers.wrappers.services.valuation import ValuationService
 
 KEY = "lm637-test-key-5f1c9a"
@@ -99,7 +102,15 @@ CALLS = {
     "ValuationService": _run_valuation,
     "GrpcSecurityMetricFetcher": lambda: SecurityMetricService().get(SHARES_OUTSTANDING, [UUID_1]),
     "PositionService": lambda: list(PositionService().search(_portfolio(), PositionViewProto.DEFAULT_VIEW, AS_OF)),
+    "IndexCompositionService": lambda: IndexCompositionService().get(UUID_1, date(2026, 12, 1)),
+    # An explicit endpoint builds its own channel; it must send the key too.
+    "IndexCompositionService(endpoint)": lambda: IndexCompositionService(
+        Endpoint("127.0.0.1", _server_port(), plaintext=True)).get(UUID_1, date(2026, 12, 1)),
 }
+
+
+def _server_port() -> int:
+    return int(os.environ["BROKER_HOST"].rsplit(":", 1)[1])
 
 
 def _call_with(server, monkeypatch, wrapper, key):

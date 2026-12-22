@@ -10,6 +10,9 @@ from typing import Callable, NamedTuple, Optional
 
 import grpc
 
+from fintekkers.requests.index_composition.get_index_composition_request_pb2 import (
+    GetIndexCompositionResponseProto,
+)
 from fintekkers.requests.portfolio.query_portfolio_response_pb2 import QueryPortfolioResponseProto
 from fintekkers.requests.position.query_position_response_pb2 import QueryPositionResponseProto
 from fintekkers.requests.price.price_series_response_pb2 import PriceSeriesResponseProto
@@ -75,6 +78,8 @@ class RecordingServer:
             "/fintekkers.services.valuation_service.Valuation/RunValuation": ValuationResponseProto,
             "/fintekkers.services.security_metric_service.SecurityMetric/GetLatest":
                 GetLatestSecurityMetricResponseProto,
+            "/fintekkers.services.index_composition_service.IndexComposition/GetIndexComposition":
+                GetIndexCompositionResponseProto,
         }
         self.streams: dict[str, Callable] = {
             "/fintekkers.services.security_service.Security/Search":
@@ -106,6 +111,7 @@ def reset_wrappers() -> None:
     """Drop every wrapper singleton and the installed security metric
     fetcher, so the next call builds a new channel (and reads the key again)."""
     from fintekkers.wrappers.services import security_metric
+    from fintekkers.wrappers.services.index_composition import IndexCompositionService
     from fintekkers.wrappers.services.portfolio import PortfolioService
     from fintekkers.wrappers.services.position import PositionService
     from fintekkers.wrappers.services.price import PriceService
@@ -114,6 +120,7 @@ def reset_wrappers() -> None:
     from fintekkers.wrappers.services.valuation import ValuationService
 
     for wrapper in (SecurityService, PriceService, PortfolioService, TransactionService,
-                    ValuationService, PositionService, security_metric.SecurityMetricService):
+                    ValuationService, PositionService, IndexCompositionService,
+                    security_metric.SecurityMetricService):
         wrapper._reset_for_tests()
     security_metric.set_security_metric_fetcher(None)
