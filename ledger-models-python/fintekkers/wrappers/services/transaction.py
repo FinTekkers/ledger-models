@@ -83,8 +83,8 @@ class TransactionService:
     ) -> Generator[Transaction, None, None]:
         responses = self.stub.Search(request=request.proto)
         try:
-            while not responses._is_complete():
-                response: QueryTransactionResponseProto = responses.next()
+            for response in responses:
+                response: QueryTransactionResponseProto
                 for txn_proto in response.transaction_response:
                     yield Transaction(txn_proto)
         except RpcError as e:

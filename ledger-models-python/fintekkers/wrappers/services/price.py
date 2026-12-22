@@ -241,8 +241,8 @@ class PriceService:
         responses = self.stub.Search(request=request.proto)
 
         try:
-            while not responses._is_complete():
-                response: QueryPriceResponseProto = responses.next()
+            for response in responses:
+                response: QueryPriceResponseProto
 
                 for price_proto in response.price_response:
                     if matches_sources(price_proto, sources):

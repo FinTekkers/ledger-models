@@ -1,7 +1,7 @@
 """LM-661: QueryPriceRequest.create_search_request's optional limit,
 date_range and horizon, and the request PriceService.search sends for it
 (through the recording stub of test_services_stamp.py: search's
-`_is_complete()` loop is not driven through a real gRPC stream here). With no options
+stream loop is not driven through a real gRPC stream here). With no options
 the request is the one recorded from the wrapper before LM-661 in
 test-fixtures/wire/lm-661-search-no-options.hex, which the Java, Rust and JS
 suites share."""

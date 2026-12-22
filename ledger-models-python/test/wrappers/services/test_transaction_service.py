@@ -70,18 +70,13 @@ def _link_txn(security_uuid: UUID, portfolio_uuid: UUID) -> TransactionProto:
 
 class _FakeStreamResponse:
     """Mimics the gRPC streaming response object used in services/security.py
-    et al — yields chunks via .next() until ._is_complete() is True."""
+    et al — iterating it yields the chunks, then ends."""
 
     def __init__(self, chunks: list):
         self._chunks = list(chunks)
 
-    def _is_complete(self) -> bool:
-        return len(self._chunks) == 0
-
-    def next(self):
-        if not self._chunks:
-            raise StopIteration
-        return self._chunks.pop(0)
+    def __iter__(self):
+        return iter(self._chunks)
 
     def cancel(self):
         pass

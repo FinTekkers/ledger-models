@@ -211,12 +211,6 @@ class _FakeStream:
         self._items = list(items)
         self.cancelled = False
 
-    def _is_complete(self) -> bool:
-        return not self._items
-
-    def next(self):
-        return self._items.pop(0)
-
     def cancel(self) -> None:
         self.cancelled = True
 
