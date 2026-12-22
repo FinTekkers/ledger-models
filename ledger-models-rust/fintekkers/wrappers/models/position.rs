@@ -6,7 +6,7 @@ use crate::fintekkers::models::position::{
 use crate::fintekkers::wrappers::models::product_hierarchy;
 use crate::fintekkers::models::price::PriceProto;
 use crate::fintekkers::models::security::{IdentifierProto, SecurityProto, TenorProto};
-use crate::fintekkers::models::strategy::StrategyProto;
+use crate::fintekkers::models::strategy::StrategyAllocationProto;
 use crate::fintekkers::models::util::{LocalDateProto, LocalTimestampProto, UuidProto};
 use crate::fintekkers::wrappers::models::portfolio::PortfolioWrapper;
 use crate::fintekkers::wrappers::models::security::SecurityWrapper;
@@ -157,6 +157,18 @@ impl Position {
             }
         }
 
+        // Same rule as the JS Position.getFieldDisplay: strategy names in
+        // allocation order, joined with ", "; entries without a key are skipped.
+        if let Some(allocation) = value.downcast_ref::<StrategyAllocationProto>() {
+            return Ok(allocation
+                .allocations
+                .iter()
+                .filter_map(|e| e.key.as_ref())
+                .map(|s| s.strategy_name.clone())
+                .collect::<Vec<_>>()
+                .join(", "));
+        }
+
         // Default: try to format as debug string
         Ok("Unknown field type".to_string())
     }
@@ -284,9 +296,10 @@ impl Position {
                 Ok(Box::new(identifier_proto))
             }
             FieldProto::Strategy => {
-                let strategy_proto = StrategyProto::decode(binary_value.as_slice())
-                    .map_err(|_| "Failed to decode StrategyProto")?;
-                Ok(Box::new(strategy_proto))
+                // Positions carry STRATEGY as a StrategyAllocationProto (field.proto).
+                let allocation_proto = StrategyAllocationProto::decode(binary_value.as_slice())
+                    .map_err(|_| "Failed to decode StrategyAllocationProto")?;
+                Ok(Box::new(allocation_proto))
             }
             FieldProto::Tenor | FieldProto::AdjustedTenor => {
                 let tenor_proto = TenorProto::decode(binary_value.as_slice())
@@ -1438,6 +1451,47 @@ mod test {
     fn effective_date_shared_fixture_unset_is_absent() {
         let result = effective_date_case("unset").get_field_value(FieldProto::EffectiveDate);
         assert_eq!(result.err(), Some("Could not find field in position"));
+    }
+
+    // LM-663: positions carry STRATEGY as a packed StrategyAllocationProto.
+    #[test]
+    fn test_position_strategy_allocation_field_display() {
+        use crate::fintekkers::models::strategy::{MapFieldEntry, StrategyProto};
+
+        let entry_for = |name: &str| MapFieldEntry {
+            key: Some(StrategyProto {
+                strategy_name: name.to_string(),
+                ..Default::default()
+            }),
+            value: Some(decimal_proto_str("0.5")),
+        };
+        let allocation = StrategyAllocationProto {
+            allocations: vec![entry_for("Income"), entry_for("Growth")],
+            ..Default::default()
+        };
+        let field_entry = FieldMapEntry {
+            field: FieldProto::Strategy as i32,
+            operator: 0,
+            field_map_value_one_of: Some(field_map_entry::FieldMapValueOneOf::FieldValuePacked(
+                Any {
+                    type_url: "type.googleapis.com/fintekkers.models.strategy.StrategyAllocationProto"
+                        .to_string(),
+                    value: allocation.encode_to_vec(),
+                },
+            )),
+        };
+        let position = Position::new(PositionProto {
+            fields: vec![field_entry.clone()],
+            ..Default::default()
+        });
+
+        let value = position.get_field(field_entry.clone()).unwrap();
+        let decoded = value
+            .downcast_ref::<StrategyAllocationProto>()
+            .expect("STRATEGY decodes as StrategyAllocationProto");
+        assert_eq!(decoded.allocations.len(), 2);
+
+        assert_eq!(position.get_field_display(field_entry).unwrap(), "Income, Growth");
     }
 }
 

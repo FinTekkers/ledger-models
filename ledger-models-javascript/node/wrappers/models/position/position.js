@@ -22,7 +22,7 @@ const uuid_pb_1 = require("../../../fintekkers/models/util/uuid_pb");
 const local_timestamp_pb_1 = require("../../../fintekkers/models/util/local_timestamp_pb");
 const local_date_pb_1 = require("../../../fintekkers/models/util/local_date_pb");
 const identifier_pb_1 = require("../../../fintekkers/models/security/identifier/identifier_pb");
-const strategy_pb_1 = require("../../../fintekkers/models/strategy/strategy_pb");
+const strategy_allocation_pb_1 = require("../../../fintekkers/models/strategy/strategy_allocation_pb");
 const tenor_pb_1 = require("../../../fintekkers/models/security/tenor_pb");
 const tenor_type_pb_1 = require("../../../fintekkers/models/security/tenor_type_pb");
 const portfolio_pb_1 = require("../../../fintekkers/models/portfolio/portfolio_pb");
@@ -170,6 +170,15 @@ class Position {
                 else if (value instanceof identifier_1.Identifier) {
                     return value.toString();
                 }
+                else if (value instanceof strategy_allocation_pb_1.StrategyAllocationProto) {
+                    // Strategy names in allocation order, joined with ", ". Entries
+                    // without a key are skipped; an empty allocation displays as "".
+                    return value.getAllocationsList()
+                        .map(e => e.getKey())
+                        .filter((k) => !!k)
+                        .map(k => k.getStrategyName())
+                        .join(", ");
+                }
                 break;
             default:
                 return "Can't display this field: " + fieldToGet.getField();
@@ -219,7 +228,8 @@ class Position {
             case field_pb_1.FieldProto.IDENTIFIER:
                 return identifier_pb_1.IdentifierProto.deserializeBinary(binaryValue);
             case field_pb_1.FieldProto.STRATEGY:
-                return strategy_pb_1.StrategyProto.deserializeBinary(binaryValue);
+                // Positions carry STRATEGY as a StrategyAllocationProto (field.proto).
+                return strategy_allocation_pb_1.StrategyAllocationProto.deserializeBinary(binaryValue);
             case field_pb_1.FieldProto.TENOR:
             case field_pb_1.FieldProto.ADJUSTED_TENOR:
                 return tenor_pb_1.TenorProto.deserializeBinary(binaryValue);
