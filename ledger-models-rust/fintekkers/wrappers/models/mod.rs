@@ -18,6 +18,7 @@ pub mod prepayment;
 pub mod price;
 pub mod price_selection;
 pub mod principal_paydown;
+pub mod product_class;
 pub mod product_hierarchy;
 pub mod product_inputs;
 pub mod raw_datamodel_object;

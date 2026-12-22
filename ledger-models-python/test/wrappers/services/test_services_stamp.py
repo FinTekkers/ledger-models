@@ -48,6 +48,12 @@ from fintekkers.models.transaction.transaction_pb2 import TransactionProto
 from fintekkers.models.util.local_timestamp_pb2 import LocalTimestampProto
 from fintekkers.models.util.object_type_pb2 import ObjectTypeProto
 from fintekkers.models.util.uuid_pb2 import UUIDProto
+from fintekkers.models.security.index_composition_pb2 import IndexCompositionProto, IndexConstituentProto
+from fintekkers.requests.index_composition.create_index_composition_request_pb2 import (
+    CreateIndexCompositionRequestProto,
+    CreateIndexCompositionResponseProto,
+)
+from fintekkers.requests.index_composition.get_index_composition_request_pb2 import GetIndexCompositionResponseProto
 from fintekkers.requests.portfolio.create_portfolio_request_pb2 import CreatePortfolioRequestProto
 from fintekkers.requests.portfolio.create_portfolio_response_pb2 import CreatePortfolioResponseProto
 from fintekkers.requests.portfolio.query_portfolio_request_pb2 import QueryPortfolioRequestProto
@@ -85,10 +91,12 @@ from fintekkers.wrappers.models.util.decimal import encode_decimal
 from fintekkers.wrappers.models.price import Price
 from fintekkers.wrappers.models.security.security import Security
 from fintekkers.wrappers.models.security.security_metric import NAV_PER_SHARE, SHARES_OUTSTANDING
+from fintekkers.wrappers.requests.index_composition import CreateIndexCompositionRequest
 from fintekkers.wrappers.requests.portfolio import QueryPortfolioRequest
 from fintekkers.wrappers.requests.price import CreatePriceRequest, QueryPriceRequest
 from fintekkers.wrappers.requests.security import CreateSecurityRequest, QuerySecurityRequest
 from fintekkers.wrappers.requests.transaction import CreateTransactionRequest, QueryTransactionRequest
+from fintekkers.wrappers.services.index_composition import IndexCompositionService
 from fintekkers.wrappers.services.portfolio import PortfolioService
 from fintekkers.wrappers.services.price import PriceService
 from fintekkers.wrappers.services.security import SecurityService
@@ -109,7 +117,7 @@ EXCLUDED_PACKAGES = {
     "fintekkers.wrappers.services.util": "service address and channel config; builds no proto",
 }
 
-SERVICES = (PortfolioService, PriceService, SecurityService, TransactionService, ValuationService)
+SERVICES = (IndexCompositionService, PortfolioService, PriceService, SecurityService, TransactionService, ValuationService)
 
 
 # --- Discovery --------------------------------------------------------------
@@ -222,6 +230,8 @@ def _empty_stream() -> _FakeStream:
 
 # (service, rpc) -> factory of the canned response. Minimal valid responses.
 _DEFAULT_RESPONSES = {
+    ("IndexCompositionService", "CreateOrUpdate"): CreateIndexCompositionResponseProto,
+    ("IndexCompositionService", "GetIndexComposition"): GetIndexCompositionResponseProto,
     ("PortfolioService", "Search"): _empty_stream,
     ("PortfolioService", "GetByIds"): QueryPortfolioResponseProto,
     ("PortfolioService", "CreateOrUpdate"): CreatePortfolioResponseProto,
@@ -420,6 +430,7 @@ def _method(case_name: str) -> str:
     return case_name.split("[", 1)[0]
 
 
+_IC = f"{ROOT}.index_composition.IndexCompositionService"
 _P = f"{ROOT}.portfolio.PortfolioService"
 _PR = f"{ROOT}.price.PriceService"
 _S = f"{ROOT}.security.SecurityService"
@@ -499,6 +510,13 @@ DRIVEN = {
             measures=[MeasureProto.MARKET_VALUE],
             asOf=datetime(2026, 10, 14)),
         [("ValuationService", "RunValuation")]),
+    # LM-638
+    f"{_IC}.get": Case(
+        lambda: IndexCompositionService().get(UUID(int=14), date(2026, 12, 1)),
+        [("IndexCompositionService", "GetIndexComposition")]),
+    f"{_IC}.get_response": Case(
+        lambda: IndexCompositionService().get_response(UUID(int=14), date(2026, 12, 1)),
+        [("IndexCompositionService", "GetIndexComposition")]),
     # LM-485
     f"{_SM}.get": Case(
         lambda: SecurityMetricService().get(SHARES_OUTSTANDING, [UUID(int=5), UUID(int=6)], on=date(2026, 11, 23)),
@@ -564,6 +582,15 @@ def _create_transaction():
     return (proto, proto, proto.create_transaction_input, proto.create_transaction_input.portfolio)
 
 
+def _create_index_composition():
+    proto = CreateIndexCompositionRequestProto(create_index_composition_input=IndexCompositionProto(
+        uuid=_uuid_proto(206), as_of=_timestamp(), index_security=_security_proto(),
+        constituents=[IndexConstituentProto(security=_security_proto(), shares_held=encode_decimal(Decimal(100)))],
+    ))
+    composition = proto.create_index_composition_input
+    return (proto, proto, composition, composition.index_security, composition.constituents[0].security)
+
+
 def _get_latest_metric():
     proto = GetLatestSecurityMetricRequestProto(security_ids=[_uuid_proto(9)], metrics=[SHARES_OUTSTANDING])
     return (proto, proto)
@@ -625,6 +652,10 @@ PASS_THROUGH = {
     f"{_T}.create_or_update": PassThroughCase(
         _create_transaction, lambda i: TransactionService().create_or_update(CreateTransactionRequest(i[0])),
         [("TransactionService", "CreateOrUpdate")]),
+    f"{_IC}.create_or_update": PassThroughCase(
+        _create_index_composition,
+        lambda i: IndexCompositionService().create_or_update(CreateIndexCompositionRequest(i[0])),
+        [("IndexCompositionService", "CreateOrUpdate")]),
     f"{_SMG}.get_latest": PassThroughCase(
         _get_latest_metric, lambda i: _metric_fetcher[0].get_latest(i[0]), [("SecurityMetric", "GetLatest")]),
     f"{_SMG}.search": PassThroughCase(

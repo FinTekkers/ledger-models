@@ -66,6 +66,7 @@ from fintekkers.models.security.mbs_program_pb2 import UMBS
 from fintekkers.models.security.product_type_pb2 import MORTGAGE_BACKED, TREASURY_FRN, TREASURY_NOTE
 from fintekkers.models.util.local_date_pb2 import LocalDateProto
 from fintekkers.requests.valuation.product_inputs_pb2 import PoolMonthProto
+from fintekkers.models.security.index_composition_pb2 import IndexCompositionProto, IndexConstituentProto
 from fintekkers.models.security.security_pb2 import BondDetailsProto, SecurityProto
 from fintekkers.models.security.tenor_type_pb2 import TenorTypeProto
 from fintekkers.models.transaction.transaction_pb2 import TransactionProto
@@ -75,6 +76,10 @@ from fintekkers.models.util.local_timestamp_pb2 import LocalTimestampProto
 from fintekkers.models.util.object_type_pb2 import ObjectTypeProto
 from fintekkers.models.util.uuid_pb2 import UUIDProto
 from fintekkers.requests.portfolio.query_portfolio_request_pb2 import QueryPortfolioRequestProto
+from fintekkers.requests.index_composition.create_index_composition_request_pb2 import (
+    CreateIndexCompositionRequestProto,
+)
+from fintekkers.requests.index_composition.get_index_composition_request_pb2 import GetIndexCompositionRequestProto
 from fintekkers.requests.price.create_price_request_pb2 import CreatePriceRequestProto
 from fintekkers.requests.price.query_price_request_pb2 import (
     PriceFrequencyProto,
@@ -115,6 +120,7 @@ from fintekkers.wrappers.requests import portfolio as portfolio_requests
 from fintekkers.wrappers.requests import price as price_requests
 from fintekkers.wrappers.requests import security as security_requests
 from fintekkers.wrappers.requests import transaction as transaction_requests
+from fintekkers.wrappers.requests.index_composition import CreateIndexCompositionRequest, GetIndexCompositionRequest
 from fintekkers.wrappers.requests.portfolio import CreatePortfolioRequest, QueryPortfolioRequest
 from fintekkers.wrappers.requests.price import CreatePriceRequest, QueryPriceRequest
 from fintekkers.wrappers.requests.security import CreateSecurityRequest, QuerySecurityRequest
@@ -348,6 +354,15 @@ def _price() -> PriceProto:
     ))
 
 
+def _index_composition() -> IndexCompositionProto:
+    """LM-638: an ETF's holdings, built by hand as MDI's loaders do."""
+    return stamp_own(IndexCompositionProto(
+        uuid=_uuid(110), as_of=_timestamp(), index_security=_security(),
+        effective_date=LocalDateProto(year=2026, month=10, day=14),
+        constituents=[IndexConstituentProto(security=_security(), shares_held=encode_decimal(Decimal("1234.5")))],
+    ))
+
+
 def _transaction() -> TransactionProto:
     return stamp_own(TransactionProto(
         uuid=_uuid(105), as_of=_timestamp(), portfolio=_portfolio(), security=_security(),
@@ -473,6 +488,10 @@ BUILDERS = {
         stamp_own(CreatePriceRequestProto(create_price_input=_price()))).proto,
     "requests.price.QueryPriceRequest": lambda: QueryPriceRequest(
         stamp_own(QueryPriceRequestProto(search_price_input=_position_filter()))).proto,
+    "requests.index_composition.CreateIndexCompositionRequest": lambda: CreateIndexCompositionRequest(
+        stamp_own(CreateIndexCompositionRequestProto(create_index_composition_input=_index_composition()))).proto,
+    "requests.index_composition.GetIndexCompositionRequest": lambda: GetIndexCompositionRequest(
+        stamp_own(GetIndexCompositionRequestProto(index_uuid=_uuid(111)))).proto,
     "requests.portfolio.QueryPortfolioRequest": lambda: QueryPortfolioRequest(
         stamp_own(QueryPortfolioRequestProto(search_portfolio_input=_position_filter()))).proto,
     "requests.security.CreateSecurityRequest": lambda: CreateSecurityRequest(
@@ -490,6 +509,15 @@ BUILDERS = {
         CreatePortfolioRequest.create_portfolio_request_from_proto(_portfolio())),
     "requests.portfolio.QueryPortfolioRequest.create_query_request": lambda: (
         QueryPortfolioRequest.create_query_request(_fields()).proto),
+    # LM-638
+    "requests.index_composition.CreateIndexCompositionRequest.create_or_update_request": lambda: (
+        CreateIndexCompositionRequest.create_or_update_request(
+            Security(_security()), date(2026, 10, 14), [(_security(), Decimal("1234.5")), (Security(_note()), 100)],
+            composition_uuid=UUID(int=112), as_of=datetime(2026, 10, 14, 9, 30), notes="Daily holdings").proto),
+    "requests.index_composition.CreateIndexCompositionRequest.from_composition": lambda: (
+        CreateIndexCompositionRequest.from_composition(_index_composition()).proto),
+    "requests.index_composition.GetIndexCompositionRequest.create": lambda: (
+        GetIndexCompositionRequest.create(UUID(int=111), date(2026, 10, 14)).proto),
     "requests.price.CreatePriceRequest.create_price_request": lambda: (
         CreatePriceRequest.create_price_request(_security(), Decimal("99.5")).proto),
     "requests.price.CreatePriceRequest.create_or_update_request": lambda: CreatePriceRequest.create_or_update_request(
@@ -548,6 +576,7 @@ NOT_BUILDERS = {
     "models.principal_paydown.principal_paydown_amount": "returns a Decimal",
     "models.errors.ModelValidationError": "exception type; its violations come from errors.violation (a builder)",
     "models.errors.UnmappedProductTypeError": "exception type",
+    "models.errors.UnmappedProductClassError": "exception type",
     "models.errors.InvalidRegistryError": "exception type",
     "models.errors.NoDefaultPriceTypeError": "exception type; its violation comes from errors.violation (a builder)",
     "models.errors.MissingMarketDataError": "exception type; its violation comes from errors.violation (a builder)",
@@ -596,6 +625,8 @@ NOT_BUILDERS = {
     "models.security.product_inputs.MbsInputs": "frozen holder of the caller's MBS pool protos; creates none",
     "models.security.product_inputs.check_product_input": "validator; raises or returns None",
     "models.security.measure_support.measure_support": "catalog lookup; returns a MeasureSupport value",
+    "models.security.product_class.product_class_for": "catalog lookup; returns a product class name str",
+    "models.security.product_class.parse_product_class_map": "parses catalog JSON into a read-only mapping",
     "models.security.measure_support.MeasureSupport": "str enum of catalog statuses, not a message",
     "models.security.default_price_types.DefaultPriceTypes": "parsed registry section; holds PriceTypeProto values, not messages",
     "models.security.default_price_types.parse_default_price_types": "registry parser; returns a DefaultPriceTypes",

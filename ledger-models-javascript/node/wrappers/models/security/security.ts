@@ -18,6 +18,7 @@ import { SecurityMetricTypeProto } from "../../../fintekkers/models/security/sec
 import { getSecurityMetricService } from "../../services/security-metric-service/SecurityMetricService";
 import type { CallScheduleEntryProto } from "../../../fintekkers/models/security/bond/call_schedule_pb";
 import { CallScheduleEntry } from "./call_schedule";
+import { productClassFor } from "./product_class";
 import { ModelValidationError, violation } from "../errors";
 import { MissingSecurityId, type DateInput, type MetricResult, type MetricSeries, type SecurityMetricInput } from "./security_metric";
 
@@ -342,9 +343,14 @@ class Security {
     return this.proto.getAssetClass();
   }
 
+  /**
+   * The Java model class name for this security's product type, e.g.
+   * BondSecurity, from catalog/fields.json (LM-634). Throws
+   * UnmappedProductClassError when the product type has no row.
+   */
   getProductClass(): string {
     this.ensureHydrated();
-    throw new Error('Not implemented yet. See Java implementation for reference');
+    return productClassFor(this.proto.getProductType());
   }
 
   getProductType(): string {
