@@ -42,6 +42,10 @@ message PriceProto {
   // that is set. The wrappers' getPrice / get_price / try_price follow this
   // order and say which they returned (PRICE, DERIVED_MID, BID or ASK). See
   // docs/adr/price_bid_ask_mid.md.
+  // LM-632: resolvedPriceDecimal (and getPrice) is for pricer and trade
+  // inputs. marketPriceDecimal is for market prices, such as curves: it
+  // reads (bid + ask) / 2, exact, when both are set; else the one side that
+  // is set; else price; else no value, never 0 or 100.
 
   // The price. For a quote: the mid (bid/ask midpoint) when published.
   // For a trade (our own transaction, price_source TRADE, or a reported

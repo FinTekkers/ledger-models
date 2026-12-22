@@ -1,5 +1,9 @@
 package common.models.price;
 
+import fintekkers.models.price.PriceProto;
+import fintekkers.models.util.DecimalValue.DecimalValueProto;
+import protos.serializers.util.proto.ProtoSerializationUtil;
+
 import java.math.BigDecimal;
 
 /**
@@ -31,5 +35,31 @@ public record PriceQuote(BigDecimal value, Kind kind) {
      */
     public static BigDecimal midpoint(BigDecimal bid, BigDecimal ask) {
         return bid.add(ask).divide(TWO);
+    }
+
+    /**
+     * LM-632: the market price, read from the proto as given (a link is not
+     * hydrated): the exact bid/ask midpoint as a new decimal when both are set;
+     * else the one side that is set, as is; else price, as is. Null when none
+     * is set, never 0 or 100. For market display such as curves, where a live
+     * bid/ask beats an end-of-day price; pricer and trade inputs keep
+     * {@link #resolve} order (price first), as {@code Price.getPrice()} and
+     * {@code ProductInputs.forSecurity} do. "Market" is the market-side value,
+     * not {@code price_source} MARKET ({@code PriceRules.isMarketPrice}).
+     * This is the one proto-level entry point on this class.
+     */
+    public static DecimalValueProto marketPriceDecimal(PriceProto price) {
+        boolean hasPrice = !ProtoSerializationUtil.isUnsetDecimal(price.getPrice());
+        boolean bid = !ProtoSerializationUtil.isUnsetDecimal(price.getBid());
+        boolean ask = !ProtoSerializationUtil.isUnsetDecimal(price.getAsk());
+        if (bid && ask) {
+            return ProtoSerializationUtil.serializeBigDecimal(midpoint(
+                    ProtoSerializationUtil.deserializeBigDecimal(price.getBid()),
+                    ProtoSerializationUtil.deserializeBigDecimal(price.getAsk())));
+        }
+        if (bid) return price.getBid();
+        if (ask) return price.getAsk();
+        if (hasPrice) return price.getPrice();
+        return null;
     }
 }

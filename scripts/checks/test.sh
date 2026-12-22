@@ -210,6 +210,14 @@ echo "== realised P&L closed-position comments (LM-623)"
 scripts/checks/lm623-proto-comments.sh
 scripts/checks/lm623-proto-comments.test.sh
 
+echo "== market price reader comments (LM-632)"
+# The PriceProto LM-508 comment and the ADR's "Market price vs resolved
+# price" section name marketPriceDecimal for market prices and
+# resolvedPriceDecimal for pricer and trade inputs, the ADR in all four
+# languages.
+scripts/checks/lm632-proto-comments.sh
+scripts/checks/lm632-proto-comments.test.sh
+
 echo "== rust"
 (
   cd ledger-models-rust

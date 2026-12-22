@@ -111,6 +111,34 @@ copied as is; only a derived midpoint is a new decimal. A bid-only quote is
 therefore valued at its bid; before, it had no price. Under "models first"
 this rule belongs here, not in each service.
 
+### Market price vs resolved price
+
+LM-632 adds a second proto-level reader, next to the resolved price. Both
+read the proto as given (a link is not hydrated), return a
+`DecimalValueProto`, compute any midpoint exactly as above, and return no
+value when price, bid and ask are all unset, never 0 or 100.
+
+| | Order | JS | Python | Java | Rust |
+|---|---|---|---|---|---|
+| Resolved price | price; else the bid/ask midpoint; else the one side | `resolvedPriceDecimal` | `Price.get_price` (`product_inputs.for_security`) | `Price.getPrice` (`ProductInputs.forSecurity`) | `resolved_price_decimal` |
+| Market price | the bid/ask midpoint; else the one side; else price | `marketPriceDecimal` | `market_price_decimal` | `PriceQuote.marketPriceDecimal` | `market_price_decimal` |
+
+- **Use `resolvedPriceDecimal` for pricer and trade inputs.** A trade's
+  executed price, or a close a pricer is asked to value at, is `price`; a
+  quote beside it does not replace it. This order is unchanged.
+- **Use `marketPriceDecimal` for market prices**, such as a treasury curve
+  or any display of where the market is. FedInvest publishes an end-of-day
+  `price` of 100 alongside its bid and ask; read price-first, every point of
+  the curve is a flat 100. Read market-first, the live bid/ask midpoint wins
+  and `price` is only the fallback when neither side is set.
+- "Market" here means the market-side value. It is not `price_source`
+  MARKET, which Java's `PriceRules.isMarketPrice` checks.
+- Neither reader returns a kind. A caller that needs to tell a bid-only
+  value from a midpoint reads `bid` and `ask` itself, or uses
+  `getPriceQuote` / `get_price_quote` / `try_price_quote`.
+- The shared cases are in `test-fixtures/price/lm-632-market-cases.json`,
+  including a 29-digit midpoint.
+
 ### Choosing a side: `PriceSide` (LM-518, Python only for now)
 
 `PriceKind` says what `get_price()` *resolved to*. `PriceSide` (`MID`,

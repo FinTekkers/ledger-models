@@ -1,0 +1,12 @@
+{
+  "description": "LM-632: the market-price reader (JS marketPriceDecimal, Python market_price_decimal, Java PriceQuote.marketPriceDecimal, Rust market_price_decimal) next to the resolved price, which is unchanged (JS resolvedPriceDecimal, Rust resolved_price_decimal, Java Price.getPrice, Python Price.get_price). Shared by the Java PriceMarketTest, Python test_price_market, JS Price.marketPrice.test and Rust price_market_test. Same conventions as lm-508-cases.json: decimal values are canonical plain strings, compared with Java toPlainString(), Python format(d, 'f'), JS toCanonicalString and Rust to_canonical_string(). An absent price / bid / ask key means the field is unset; an absent market or resolved key means the reader returns no value (never 0 or 100).",
+  "cases": [
+    {"name": "mid_exact", "bid": "99.995", "ask": "100.000", "market": "99.9975", "resolved": "99.9975"},
+    {"name": "beyond_float_precision", "bid": "99.1234567890123456789012345", "ask": "101", "market": "100.06172839450617283945061725", "resolved": "100.06172839450617283945061725"},
+    {"name": "bid_only", "bid": "99.5", "market": "99.5", "resolved": "99.5"},
+    {"name": "ask_only", "ask": "100.25", "market": "100.25", "resolved": "100.25"},
+    {"name": "price_only", "price": "101.5", "market": "101.5", "resolved": "101.5"},
+    {"name": "none_set"},
+    {"name": "price_and_quotes", "price": "100", "bid": "99.995", "ask": "100.000", "market": "99.9975", "resolved": "100"}
+  ]
+}

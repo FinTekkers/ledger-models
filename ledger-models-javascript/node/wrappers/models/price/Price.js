@@ -26,7 +26,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.resolvedPriceDecimal = exports.PriceKind = void 0;
+exports.marketPriceDecimal = exports.resolvedPriceDecimal = exports.PriceKind = void 0;
 const price_pb_1 = require("../../../fintekkers/models/price/price_pb");
 const price_type_pb_1 = require("../../../fintekkers/models/price/price_type_pb");
 const security_pb_1 = require("../../../fintekkers/models/security/security_pb");
@@ -252,18 +252,43 @@ class Price {
  * Price.getPrice(); for pricer inputs and other proto-level readers.
  */
 function resolvedPriceDecimal(proto) {
-    const set = (p) => (p && !(0, decimal_1.isUnsetDecimal)(p) ? p : undefined);
-    const price = set(proto.getPrice());
-    const bid = set(proto.getBid());
-    const ask = set(proto.getAsk());
+    const price = setDecimal(proto.getPrice());
+    const bid = setDecimal(proto.getBid());
+    const ask = setDecimal(proto.getAsk());
     if (price)
         return price;
-    if (bid && ask) {
-        return (0, decimal_1.encodeDecimal)((0, decimal_1.midpoint)((0, decimal_1.withField)('bid', () => (0, decimal_1.decodeDecimal)(bid)), (0, decimal_1.withField)('ask', () => (0, decimal_1.decodeDecimal)(ask))));
-    }
+    if (bid && ask)
+        return exactMidpoint(bid, ask);
     return bid !== null && bid !== void 0 ? bid : ask;
 }
 exports.resolvedPriceDecimal = resolvedPriceDecimal;
+/**
+ * LM-632: the market price, read from the proto as given (a link is not
+ * hydrated): the exact bid/ask midpoint as a new decimal when both are set;
+ * else the one side that is set, as is; else price, as is. Undefined when
+ * none is set, never 0 or 100. For market display such as curves, where a
+ * live bid/ask beats an end-of-day price; pricer and trade inputs use
+ * resolvedPriceDecimal. "Market" is the market-side value, not
+ * price_source MARKET.
+ */
+function marketPriceDecimal(proto) {
+    var _a;
+    const price = setDecimal(proto.getPrice());
+    const bid = setDecimal(proto.getBid());
+    const ask = setDecimal(proto.getAsk());
+    if (bid && ask)
+        return exactMidpoint(bid, ask);
+    return (_a = bid !== null && bid !== void 0 ? bid : ask) !== null && _a !== void 0 ? _a : price;
+}
+exports.marketPriceDecimal = marketPriceDecimal;
+/** The decimal when present with a value (the LM-508 "set" rule), else undefined. */
+function setDecimal(p) {
+    return p && !(0, decimal_1.isUnsetDecimal)(p) ? p : undefined;
+}
+/** (bid + ask) / 2 as a new decimal, exact; a malformed side throws naming it. */
+function exactMidpoint(bid, ask) {
+    return (0, decimal_1.encodeDecimal)((0, decimal_1.midpoint)((0, decimal_1.withField)('bid', () => (0, decimal_1.decodeDecimal)(bid)), (0, decimal_1.withField)('ask', () => (0, decimal_1.decodeDecimal)(ask))));
+}
 function optionalDecimalJs(v) {
     return v ? (0, decimal_1.toDecimalJs)(v) : undefined;
 }

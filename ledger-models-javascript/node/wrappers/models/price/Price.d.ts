@@ -105,4 +105,14 @@ declare class Price {
  * Price.getPrice(); for pricer inputs and other proto-level readers.
  */
 export declare function resolvedPriceDecimal(proto: PriceProto): DecimalValueProto | undefined;
+/**
+ * LM-632: the market price, read from the proto as given (a link is not
+ * hydrated): the exact bid/ask midpoint as a new decimal when both are set;
+ * else the one side that is set, as is; else price, as is. Undefined when
+ * none is set, never 0 or 100. For market display such as curves, where a
+ * live bid/ask beats an end-of-day price; pricer and trade inputs use
+ * resolvedPriceDecimal. "Market" is the market-side value, not
+ * price_source MARKET.
+ */
+export declare function marketPriceDecimal(proto: PriceProto): DecimalValueProto | undefined;
 export default Price;
