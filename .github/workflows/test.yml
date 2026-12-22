@@ -14,6 +14,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The LM-556 wire-shape test reads an older commit.
+          fetch-depth: 0
 
       - name: Set up Python 3.11
         uses: actions/setup-python@v5
@@ -32,6 +35,9 @@ jobs:
         run: ruff check .
 
       - name: Materialize hierarchy.json mirror (bundled package asset)
+        run: ./sync-hierarchy-mirrors.sh
+
+      - name: Materialize hierarchy.json mirror (product inputs test)
         run: ./sync-hierarchy-mirrors.sh
 
       - name: pytest (unit only)
