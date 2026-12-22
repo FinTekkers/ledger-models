@@ -6,6 +6,7 @@ import { TransactionType } from "./transaction_type";
 import { TransactionTypeProto } from "../../../fintekkers/models/transaction/transaction_type_pb";
 import { StrategyAllocationProto } from "../../../fintekkers/models/strategy/strategy_allocation_pb";
 import { TransactionProto } from "../../../fintekkers/models/transaction/transaction_pb";
+import type { SettlementStatusProto } from "../../../fintekkers/models/transaction/settlement_status_pb";
 import { FieldProto } from "../../../fintekkers/models/position/field_pb";
 import { PositionStatusProto } from "../../../fintekkers/models/position/position_status_pb";
 import type { DecimalValueProto } from "../../../fintekkers/models/util/decimal_value_pb";
@@ -27,7 +28,10 @@ import LinkResolver from "../../util/link-resolver";
 import { ObjectTypeProto } from '../../../fintekkers/models/util/object_type_pb';
 import { stamp } from '../../util/object-types';
 import { ModelValidationError, violation } from "../errors";
-import { PAYDOWN_OFFSET_HAS_NO_CASH_CHILD, TRANSACTION_TYPE } from "./transaction_rules";
+import { PAYDOWN_OFFSET_HAS_NO_CASH_CHILD, SETTLEMENT_STATUS, TRANSACTION_TYPE, isCash } from "./transaction_rules";
+
+/** LM-646: the settlement status setter refuses a link transaction, the same in Python, JS and Rust. */
+export const SETTLEMENT_STATUS_ON_LINK = 'settlement_status cannot be set on a link transaction';
 
 interface TransactionConstructorParams {
   tradeDate: Date;
@@ -49,8 +53,11 @@ interface TransactionConstructorParams {
 
 class Transaction {
   proto: TransactionProto;
+  /** A link keeps refusing writes after it hydrates: `proto` is then the LinkCache's shared copy. */
+  private readonly fromLink: boolean;
 
   constructor(protoOrParams: TransactionProto | TransactionConstructorParams) {
+    this.fromLink = protoOrParams instanceof TransactionProto && protoOrParams.getIsLink();
     if (protoOrParams instanceof TransactionProto) {
       // A non-link transaction must carry as_of (ModelValidationError naming
       // transaction.as_of); a link stub may omit it. Never defaulted.
@@ -331,6 +338,30 @@ class Transaction {
     return localDateProtoToDate(this.proto.getSettlementDate());
   }
 
+  /** LM-646: the settlement status; UNSPECIFIED when it is unset. */
+  getSettlementStatus(): SettlementStatusProto {
+    this.ensureHydrated();
+    return this.proto.getSettlementStatus();
+  }
+
+  /**
+   * LM-646: sets the settlement status here and on each cash child, as Java
+   * Transaction.setSettlementStatus does. A link transaction, hydrated or
+   * not, throws ModelValidationError on settlement_status: writing would
+   * change the LinkCache copy every other wrapper of that UUID reads.
+   */
+  setSettlementStatus(status: SettlementStatusProto): void {
+    if (this.fromLink) {
+      const raw = this.proto.getUuid()?.getRawUuid_asU8();
+      const id = raw && raw.length === 16 ? UUID.fromU8Array(raw) : undefined;
+      throw new ModelValidationError([violation(SETTLEMENT_STATUS, id, SETTLEMENT_STATUS_ON_LINK)]);
+    }
+    this.proto.setSettlementStatus(status);
+    for (const child of this.proto.getChildtransactionsList()) {
+      if (isCash(child)) child.setSettlementStatus(status);
+    }
+  }
+
   getTransactionType(): TransactionType {
     this.ensureHydrated();
     return new TransactionType(this.proto.getTransactionType());
@@ -479,6 +510,8 @@ class Transaction {
 
     // Set additional fields from parent
     cashTransaction.proto.setPositionStatus(parentTransaction.getPositionStatus());
+    // LM-646: the cash child settles with its parent, as in Java.
+    cashTransaction.proto.setSettlementStatus(parentTransaction.getSettlementStatus());
     cashTransaction.proto.setStrategyAllocation(parentTransaction.getStrategyAllocation());
     cashTransaction.proto.setTradeName(parentTransaction.getTradeName());
 

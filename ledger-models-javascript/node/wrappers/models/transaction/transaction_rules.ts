@@ -1,5 +1,6 @@
 import { PriceTypeProto } from '../../../fintekkers/models/price/price_type_pb';
 import { ProductTypeProto } from '../../../fintekkers/models/security/product_type_pb';
+import { SettlementStatusProto } from '../../../fintekkers/models/transaction/settlement_status_pb';
 import type { TransactionProto } from '../../../fintekkers/models/transaction/transaction_pb';
 import { TransactionTypeProto } from '../../../fintekkers/models/transaction/transaction_type_pb';
 import type { UUIDProto } from '../../../fintekkers/models/util/uuid_pb';
@@ -44,6 +45,16 @@ import type { Decimal } from 'decimal.js';
  * validator cannot fetch it. A second inline-cash offset also gets the
  * second-cash-child violation on the same field, reported first.
  *
+ * Settlement lifecycle (LM-645 in Java, ported in LM-646; see
+ * docs/adr/cash_settlement_lifecycle.md): a top-level settlement_status of
+ * PENDING or SETTLED with no settlement_date gives one violation on
+ * `settlement_date`; UNSPECIFIED, unset and unrecognised numbers pass as
+ * before. A FEE on an inline non-cash security gives one violation on
+ * `security`; a link security is not checked. `validateTransition` checks a
+ * move from a stored transaction to its update. object_id is the
+ * transaction's UUID. The field names and messages are Java's, character for
+ * character.
+ *
  * The Transaction wrapper does not call
  * these rules, so stored rows that break them still load; writers call
  * `validate` / `requireValid` before sending.
@@ -65,6 +76,16 @@ export const PAYDOWN_OFFSET_QUANTITY = 'principal paydown offset quantity differ
 /** Message when a cash child is asked for on an offset, the same in Java and JS. */
 export const PAYDOWN_OFFSET_HAS_NO_CASH_CHILD =
     'a principal paydown offset is the cash child of a paydown; it has no cash child';
+/** Field names and messages of the settlement lifecycle violations (LM-645), the same in every language. */
+export const SETTLEMENT_DATE = 'settlement_date';
+export const SETTLEMENT_STATUS = 'settlement_status';
+export const IS_CANCELLED = 'is_cancelled';
+export const SETTLEMENT_DATE_REQUIRED = 'settlement_date is required when settlement_status is PENDING or SETTLED';
+export const FEE_NOT_CASH = 'FEE is only allowed on a cash security';
+export const SETTLED_TO_PENDING = 'a SETTLED transaction cannot move back to PENDING';
+export const CANCELLED_FROZEN = 'a cancelled transaction cannot change its settlement_status or is_cancelled';
+/** Message prefix for any other status move the proto comments do not allow, e.g. back to UNSPECIFIED. */
+export const SETTLEMENT_STATUS_MOVE_NOT_ALLOWED = 'settlement_status move not allowed';
 
 /** Returns every field-level violation on this transaction, or an empty array when it is valid. */
 export function validate(proto: TransactionProto): FieldViolationProto[] {
@@ -79,7 +100,77 @@ export function validate(proto: TransactionProto): FieldViolationProto[] {
     }
     addChildViolations(proto, '', out);
     addPriceViolation(proto, out);
+    addSettlementDateViolation(proto, out);
+    addFeeViolation(proto, out);
     return out;
+}
+
+/**
+ * Field-level violations for moving a stored transaction from `prior` to
+ * `next`; empty when the move is allowed. Same rules and order as Java
+ * TransactionRules.validateTransition: nothing leaves cancelled (checked
+ * first), SETTLED never moves back to PENDING, and the only other status
+ * changes allowed are UNSPECIFIED to PENDING or SETTLED, and PENDING to
+ * SETTLED. Keeping the status and changing settlement_date is allowed. It
+ * does not call `validate`; callers run both. object_id is `next`'s UUID, or
+ * `prior`'s when `next` has none.
+ */
+export function validateTransition(prior: TransactionProto, next: TransactionProto): FieldViolationProto[] {
+    const id = idOf(next.getUuid()) ?? idOf(prior.getUuid());
+    const out: FieldViolationProto[] = [];
+    // Raw numbers, so an unrecognised value is compared as Java compares it.
+    const from = prior.getSettlementStatus();
+    const to = next.getSettlementStatus();
+    if (prior.getIsCancelled()) {
+        if (!next.getIsCancelled()) out.push(violation(IS_CANCELLED, id, CANCELLED_FROZEN));
+        if (from !== to) out.push(violation(SETTLEMENT_STATUS, id, CANCELLED_FROZEN));
+        return out;
+    }
+    if (from === to) return out;
+    if (from === SettlementStatusProto.SETTLED && to === SettlementStatusProto.PENDING) {
+        out.push(violation(SETTLEMENT_STATUS, id, SETTLED_TO_PENDING));
+    } else if (!isAllowedStatusMove(from, to)) {
+        out.push(violation(SETTLEMENT_STATUS, id,
+            `${SETTLEMENT_STATUS_MOVE_NOT_ALLOWED}: ${statusName(from)} -> ${statusName(to)}`));
+    }
+    return out;
+}
+
+/** Throws ModelValidationError carrying every violation if `validateTransition` finds any. */
+export function requireValidTransition(prior: TransactionProto, next: TransactionProto): void {
+    const violations = validateTransition(prior, next);
+    if (violations.length > 0) throw new ModelValidationError(violations);
+}
+
+/** A status change the proto comments allow: UNSPECIFIED to PENDING or SETTLED, and PENDING to SETTLED. */
+function isAllowedStatusMove(from: number, to: number): boolean {
+    if (from === SettlementStatusProto.UNSPECIFIED) {
+        return to === SettlementStatusProto.PENDING || to === SettlementStatusProto.SETTLED;
+    }
+    return from === SettlementStatusProto.PENDING && to === SettlementStatusProto.SETTLED;
+}
+
+/** The enum name, or the number when this build does not know it (as Java). */
+function statusName(value: number): string {
+    const name = Object.keys(SettlementStatusProto).find(
+        k => SettlementStatusProto[k as keyof typeof SettlementStatusProto] === value);
+    return name ?? String(value);
+}
+
+/** LM-645: PENDING and SETTLED need a settlement_date. Top level only: cash children copy the parent's. */
+function addSettlementDateViolation(proto: TransactionProto, out: FieldViolationProto[]): void {
+    const status = proto.getSettlementStatus();
+    if (status !== SettlementStatusProto.PENDING && status !== SettlementStatusProto.SETTLED) return;
+    if (proto.hasSettlementDate()) return;
+    out.push(violation(SETTLEMENT_DATE, idOf(proto.getUuid()), SETTLEMENT_DATE_REQUIRED));
+}
+
+/** LM-645: a FEE is booked on cash. A link security is not checked, as it cannot be fetched here. */
+function addFeeViolation(proto: TransactionProto, out: FieldViolationProto[]): void {
+    if (proto.getTransactionType() !== TransactionTypeProto.FEE) return;
+    const security = proto.getSecurity();
+    if (!security || security.getIsLink() || isCash(proto)) return;
+    out.push(violation(SECURITY, idOf(proto.getUuid()), FEE_NOT_CASH));
 }
 
 /** Throws ModelValidationError carrying every violation if `validate` finds any. */
@@ -183,7 +274,7 @@ function addPriceViolation(proto: TransactionProto, out: FieldViolationProto[]):
 }
 
 /** Same test as Java Security.isCash() on an inline security; a link is not cash. */
-function isCash(child: TransactionProto): boolean {
+export function isCash(child: TransactionProto): boolean {
     const security = child.getSecurity();
     if (!security || security.getIsLink()) return false;
     return security.getProductType() === ProductTypeProto.CURRENCY || security.hasCashDetails();

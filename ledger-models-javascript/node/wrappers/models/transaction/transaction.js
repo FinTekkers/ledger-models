@@ -35,6 +35,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.SETTLEMENT_STATUS_ON_LINK = void 0;
 const price_type_pb_1 = require("../../../fintekkers/models/price/price_type_pb");
 const transaction_type_1 = require("./transaction_type");
 const transaction_type_pb_1 = require("../../../fintekkers/models/transaction/transaction_type_pb");
@@ -59,8 +60,11 @@ const object_type_pb_1 = require("../../../fintekkers/models/util/object_type_pb
 const object_types_1 = require("../../util/object-types");
 const errors_1 = require("../errors");
 const transaction_rules_1 = require("./transaction_rules");
+/** LM-646: the settlement status setter refuses a link transaction, the same in Python, JS and Rust. */
+exports.SETTLEMENT_STATUS_ON_LINK = 'settlement_status cannot be set on a link transaction';
 class Transaction {
     constructor(protoOrParams) {
+        this.fromLink = protoOrParams instanceof transaction_pb_1.TransactionProto && protoOrParams.getIsLink();
         if (protoOrParams instanceof transaction_pb_1.TransactionProto) {
             // A non-link transaction must carry as_of (ModelValidationError naming
             // transaction.as_of); a link stub may omit it. Never defaulted.
@@ -325,6 +329,30 @@ class Transaction {
         this.ensureHydrated();
         return (0, date_1.localDateProtoToDate)(this.proto.getSettlementDate());
     }
+    /** LM-646: the settlement status; UNSPECIFIED when it is unset. */
+    getSettlementStatus() {
+        this.ensureHydrated();
+        return this.proto.getSettlementStatus();
+    }
+    /**
+     * LM-646: sets the settlement status here and on each cash child, as Java
+     * Transaction.setSettlementStatus does. A link transaction, hydrated or
+     * not, throws ModelValidationError on settlement_status: writing would
+     * change the LinkCache copy every other wrapper of that UUID reads.
+     */
+    setSettlementStatus(status) {
+        var _a;
+        if (this.fromLink) {
+            const raw = (_a = this.proto.getUuid()) === null || _a === void 0 ? void 0 : _a.getRawUuid_asU8();
+            const id = raw && raw.length === 16 ? uuid_1.UUID.fromU8Array(raw) : undefined;
+            throw new errors_1.ModelValidationError([(0, errors_1.violation)(transaction_rules_1.SETTLEMENT_STATUS, id, exports.SETTLEMENT_STATUS_ON_LINK)]);
+        }
+        this.proto.setSettlementStatus(status);
+        for (const child of this.proto.getChildtransactionsList()) {
+            if ((0, transaction_rules_1.isCash)(child))
+                child.setSettlementStatus(status);
+        }
+    }
     getTransactionType() {
         this.ensureHydrated();
         return new transaction_type_1.TransactionType(this.proto.getTransactionType());
@@ -464,6 +492,8 @@ class Transaction {
         });
         // Set additional fields from parent
         cashTransaction.proto.setPositionStatus(parentTransaction.getPositionStatus());
+        // LM-646: the cash child settles with its parent, as in Java.
+        cashTransaction.proto.setSettlementStatus(parentTransaction.getSettlementStatus());
         cashTransaction.proto.setStrategyAllocation(parentTransaction.getStrategyAllocation());
         cashTransaction.proto.setTradeName(parentTransaction.getTradeName());
         // Add as child to parent

@@ -29,6 +29,16 @@ accepted: a separate exemption from `_is_cash`, which counts a link as not
 cash, because a pure validator cannot fetch it. A second inline-cash offset
 also gets the second-cash-child violation on the same field, reported first.
 
+Settlement lifecycle (LM-645 in Java, ported in LM-646; see
+docs/adr/cash_settlement_lifecycle.md): a top-level settlement_status of
+PENDING or SETTLED with no settlement_date gives one violation on
+`settlement_date`; UNSPECIFIED, unset and unrecognised numbers pass as
+before. A FEE on an inline non-cash security gives one violation on
+`security`; a link security is not checked. `validate_transition` checks a
+move from a stored transaction to its update. object_id is the
+transaction's UUID. The field names and messages are Java's, character for
+character.
+
 The Transaction wrapper does not call these rules,
 so stored rows that break them still load; writers such as loaders call
 `validate` / `require_valid` before sending.
@@ -40,6 +50,7 @@ from uuid import UUID
 
 from fintekkers.models.price.price_type_pb2 import PriceTypeProto
 from fintekkers.models.security.product_type_pb2 import ProductTypeProto
+from fintekkers.models.transaction.settlement_status_pb2 import SettlementStatusProto
 from fintekkers.models.transaction.transaction_pb2 import TransactionProto
 from fintekkers.models.transaction.transaction_type_pb2 import TransactionTypeProto
 from fintekkers.models.util.uuid_pb2 import UUIDProto
@@ -61,6 +72,16 @@ PAYDOWN_OFFSET_MISSING = "missing principal paydown offset"
 PAYDOWN_OFFSET_EXTRA = "second principal paydown offset"
 PAYDOWN_OFFSET_NOT_CASH = "principal paydown offset not on cash"
 PAYDOWN_OFFSET_QUANTITY = "principal paydown offset quantity differs from the paydown"
+# Settlement lifecycle (LM-645), the same in every language.
+SETTLEMENT_DATE = "settlement_date"
+SETTLEMENT_STATUS = "settlement_status"
+IS_CANCELLED = "is_cancelled"
+SETTLEMENT_DATE_REQUIRED = "settlement_date is required when settlement_status is PENDING or SETTLED"
+FEE_NOT_CASH = "FEE is only allowed on a cash security"
+SETTLED_TO_PENDING = "a SETTLED transaction cannot move back to PENDING"
+CANCELLED_FROZEN = "a cancelled transaction cannot change its settlement_status or is_cancelled"
+# Message prefix for any other status move the proto comments do not allow, e.g. back to UNSPECIFIED.
+SETTLEMENT_STATUS_MOVE_NOT_ALLOWED = "settlement_status move not allowed"
 
 
 def validate(proto: TransactionProto) -> list[FieldViolationProto]:
@@ -75,6 +96,8 @@ def validate(proto: TransactionProto) -> list[FieldViolationProto]:
             out.append(prefixed)
     _add_child_violations(proto, "", out)
     _add_price_violation(proto, out)
+    _add_settlement_date_violation(proto, out)
+    _add_fee_violation(proto, out)
     return out
 
 
@@ -83,6 +106,79 @@ def require_valid(proto: TransactionProto) -> None:
     violations = validate(proto)
     if violations:
         raise ModelValidationError(violations)
+
+
+def validate_transition(prior: TransactionProto, next: TransactionProto) -> list[FieldViolationProto]:
+    """Field-level violations for moving a stored transaction from `prior` to
+    `next`; empty when the move is allowed. Same rules and order as Java
+    TransactionRules.validateTransition: nothing leaves cancelled (checked
+    first), SETTLED never moves back to PENDING, and the only other status
+    changes allowed are UNSPECIFIED to PENDING or SETTLED, and PENDING to
+    SETTLED. Keeping the status and changing settlement_date is allowed. It
+    does not call `validate`; callers run both. object_id is `next`'s UUID,
+    or `prior`'s when `next` has none."""
+    object_id = _id_of(next.uuid)
+    if object_id is None:
+        object_id = _id_of(prior.uuid)
+    out: list[FieldViolationProto] = []
+    # Raw numbers, so an unrecognised value is compared as Java compares it.
+    from_status = prior.settlement_status
+    to_status = next.settlement_status
+    if prior.is_cancelled:
+        if not next.is_cancelled:
+            out.append(violation(IS_CANCELLED, object_id, CANCELLED_FROZEN))
+        if from_status != to_status:
+            out.append(violation(SETTLEMENT_STATUS, object_id, CANCELLED_FROZEN))
+        return out
+    if from_status == to_status:
+        return out
+    if from_status == SettlementStatusProto.SETTLED and to_status == SettlementStatusProto.PENDING:
+        out.append(violation(SETTLEMENT_STATUS, object_id, SETTLED_TO_PENDING))
+    elif not _is_allowed_status_move(from_status, to_status):
+        out.append(violation(SETTLEMENT_STATUS, object_id,
+                             f"{SETTLEMENT_STATUS_MOVE_NOT_ALLOWED}: {_status_name(from_status)} -> "
+                             f"{_status_name(to_status)}"))
+    return out
+
+
+def require_valid_transition(prior: TransactionProto, next: TransactionProto) -> None:
+    """Raises ModelValidationError carrying every violation if `validate_transition` finds any."""
+    violations = validate_transition(prior, next)
+    if violations:
+        raise ModelValidationError(violations)
+
+
+def _is_allowed_status_move(from_status: int, to_status: int) -> bool:
+    """A status change the proto comments allow: UNSPECIFIED to PENDING or SETTLED, and PENDING to SETTLED."""
+    if from_status == SettlementStatusProto.UNSPECIFIED:
+        return to_status in (SettlementStatusProto.PENDING, SettlementStatusProto.SETTLED)
+    return from_status == SettlementStatusProto.PENDING and to_status == SettlementStatusProto.SETTLED
+
+
+def _status_name(value: int) -> str:
+    """The enum name, or the number when this build does not know it (as Java)."""
+    try:
+        return SettlementStatusProto.Name(value)
+    except ValueError:
+        return str(value)
+
+
+def _add_settlement_date_violation(proto: TransactionProto, out: list[FieldViolationProto]) -> None:
+    """LM-645: PENDING and SETTLED need a settlement_date. Top level only: cash children copy the parent's."""
+    if proto.settlement_status not in (SettlementStatusProto.PENDING, SettlementStatusProto.SETTLED):
+        return
+    if proto.HasField("settlement_date"):
+        return
+    out.append(violation(SETTLEMENT_DATE, _id_of(proto.uuid), SETTLEMENT_DATE_REQUIRED))
+
+
+def _add_fee_violation(proto: TransactionProto, out: list[FieldViolationProto]) -> None:
+    """LM-645: a FEE is booked on cash. A link security is not checked, as it cannot be fetched here."""
+    if proto.transaction_type != TransactionTypeProto.FEE:
+        return
+    if not proto.HasField("security") or proto.security.is_link or _is_cash(proto):
+        return
+    out.append(violation(SECURITY, _id_of(proto.uuid), FEE_NOT_CASH))
 
 
 def _add_child_violations(parent: TransactionProto, prefix: str, out: list[FieldViolationProto]) -> None:
