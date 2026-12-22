@@ -6,6 +6,7 @@ from fintekkers.models.position.position_util_pb2 import FieldMapEntry, MeasureM
 from fintekkers.models.portfolio.portfolio_pb2 import PortfolioProto
 from fintekkers.models.security.security_pb2 import SecurityProto
 from fintekkers.models.security.identifier.identifier_pb2 import IdentifierProto
+from fintekkers.models.strategy.strategy_allocation_pb2 import StrategyAllocationProto
 
 from fintekkers.models.util.local_date_pb2 import LocalDateProto
 from fintekkers.models.util.local_timestamp_pb2 import LocalTimestampProto
@@ -50,10 +51,15 @@ class Position:
 
     def get_field(self, field_to_get: FieldMapEntry):
         """
-        Returns the field value for the provided FieldMapEntry
+        Returns the field value for the provided FieldMapEntry, or for a
+        FieldProto value (how position_filter.filter_rows asks, LM-654).
+        STRATEGY returns the StrategyAllocationProto.
 
         """
         tmp_field: FieldMapEntry
+
+        if isinstance(field_to_get, int):
+            field_to_get = FieldMapEntry(field=field_to_get)
 
         # We'll iterate through the fields to make sure the requested field is in the proto.
         # If it's not then we'll raise a value error.
@@ -70,6 +76,8 @@ class Position:
                     return Portfolio(Position.unpack_field(tmp_field))
                 if FieldProto.SECURITY == field_to_get.field:
                     return Security(Position.unpack_field(tmp_field))
+                if FieldProto.STRATEGY == field_to_get.field:
+                    return Position.unpack_field(tmp_field)
 
                 unpacked_value = Position.unpack_field(tmp_field)
 
@@ -183,6 +191,7 @@ class Position:
             or field_to_unpack.field == FieldProto.SECURITY_DESCRIPTION
             or field_to_unpack.field == FieldProto.PRODUCT_TYPE
             or field_to_unpack.field == FieldProto.ASSET_CLASS
+            or field_to_unpack.field == FieldProto.TRADE_NAME
         ):
             return wrappers.StringValue.FromString(
                 field_to_unpack.field_value_packed.value
@@ -191,6 +200,8 @@ class Position:
             return PortfolioProto.FromString(field_to_unpack.field_value_packed.value)
         if field_to_unpack.field == FieldProto.SECURITY:
             return SecurityProto.FromString(field_to_unpack.field_value_packed.value)
+        if field_to_unpack.field == FieldProto.STRATEGY:
+            return StrategyAllocationProto.FromString(field_to_unpack.field_value_packed.value)
         if (field_to_unpack.field == FieldProto.TENOR
             or field_to_unpack.field == FieldProto.ADJUSTED_TENOR):
             return TenorProto.FromString(field_to_unpack.field_value_packed.value)

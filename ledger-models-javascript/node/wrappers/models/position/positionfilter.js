@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.PositionFilter = void 0;
 const position_util_pb_1 = require("../../../fintekkers/models/position/position_util_pb");
+const field_pb_1 = require("../../../fintekkers/models/position/field_pb");
 const serialization_util_1 = require("../utils/serialization.util");
 const position_filter_pb_1 = require("../../../fintekkers/models/position/position_filter_pb");
 const object_type_pb_1 = require("../../../fintekkers/models/util/object_type_pb");
@@ -30,10 +31,18 @@ class PositionFilter {
         }
     }
     /**
+     * STRATEGY and TRADE_NAME accept EQUALS and NOT_EQUALS only (LM-654); any other operator
+     * throws, matching Java's PositionFilter.addFilter. A STRATEGY value is a strategy UUID
+     * or name; see FieldProto.STRATEGY for the matching rule.
+     *
      * @param {*} field FieldProto.ASSET_CLASS, as an example
      * @param {*} fieldValue The appropriate value for the FieldProto, e.g. FieldProto.ASSET_CLASS would have a string fieldValue
      */
     addFilter(field, operator, fieldValue, fieldValueString) {
+        if ((field === field_pb_1.FieldProto.STRATEGY || field === field_pb_1.FieldProto.TRADE_NAME) &&
+            operator !== position_util_pb_1.PositionFilterOperator.EQUALS && operator !== position_util_pb_1.PositionFilterOperator.NOT_EQUALS) {
+            throw new Error(`Operator ${operator} is not supported for field ${field}; use EQUALS or NOT_EQUALS`);
+        }
         const fieldMapEntry = new position_util_pb_1.FieldMapEntry();
         fieldMapEntry.setField(field);
         fieldMapEntry.setOperator(operator);

@@ -35,6 +35,7 @@ class FieldProto(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
     SETTLEMENT_DATE: _ClassVar[FieldProto]
     TRANSACTION_TYPE: _ClassVar[FieldProto]
     SETTLEMENT_STATUS: _ClassVar[FieldProto]
+    TRADE_NAME: _ClassVar[FieldProto]
     TAX_LOT_OPEN_DATE: _ClassVar[FieldProto]
     TAX_LOT_CLOSE_DATE: _ClassVar[FieldProto]
 UNKNOWN_FIELD: FieldProto
@@ -66,5 +67,6 @@ TRADE_DATE: FieldProto
 SETTLEMENT_DATE: FieldProto
 TRANSACTION_TYPE: FieldProto
 SETTLEMENT_STATUS: FieldProto
+TRADE_NAME: FieldProto
 TAX_LOT_OPEN_DATE: FieldProto
 TAX_LOT_CLOSE_DATE: FieldProto

@@ -1,5 +1,5 @@
 import { FieldMapEntry, PositionFilterOperator } from '../../../fintekkers/models/position/position_util_pb';
-import type { FieldProto } from '../../../fintekkers/models/position/field_pb';
+import { FieldProto } from '../../../fintekkers/models/position/field_pb';
 import { pack } from '../utils/serialization.util';
 import { PositionFilterProto } from '../../../fintekkers/models/position/position_filter_pb';
 import type { Identifier } from '../security/identifier';
@@ -34,10 +34,19 @@ export class PositionFilter {
     }
 
     /**
+     * STRATEGY and TRADE_NAME accept EQUALS and NOT_EQUALS only (LM-654); any other operator
+     * throws, matching Java's PositionFilter.addFilter. A STRATEGY value is a strategy UUID
+     * or name; see FieldProto.STRATEGY for the matching rule.
+     *
      * @param {*} field FieldProto.ASSET_CLASS, as an example
      * @param {*} fieldValue The appropriate value for the FieldProto, e.g. FieldProto.ASSET_CLASS would have a string fieldValue
      */
     addFilter(field: FieldProto, operator: PositionFilterOperator, fieldValue?: any, fieldValueString?: string): PositionFilter {
+        if ((field === FieldProto.STRATEGY || field === FieldProto.TRADE_NAME) &&
+            operator !== PositionFilterOperator.EQUALS && operator !== PositionFilterOperator.NOT_EQUALS) {
+            throw new Error(`Operator ${operator} is not supported for field ${field}; use EQUALS or NOT_EQUALS`);
+        }
+
         const fieldMapEntry = new FieldMapEntry();
         fieldMapEntry.setField(field);
         fieldMapEntry.setOperator(operator);

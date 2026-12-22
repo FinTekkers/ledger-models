@@ -155,6 +155,15 @@
       "applies_to": ["transaction"]
     },
     {
+      "name": "TRADE_NAME",
+      "enum_value": 34,
+      "display_name": "Trade Name",
+      "description": "The transaction's free-text trade name; \"\" when unnamed. Filters allow EQUALS and NOT_EQUALS only.",
+      "data_type": "String",
+      "category": "transaction",
+      "applies_to": ["transaction"]
+    },
+    {
       "name": "TAX_LOT_OPEN_DATE",
       "enum_value": 40,
       "display_name": "Tax Lot Open Date",

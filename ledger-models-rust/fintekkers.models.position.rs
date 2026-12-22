@@ -10,6 +10,20 @@ pub enum FieldProto {
     ///
     /// LocalDate.class, packed as fintekkers.models.util.LocalDateProto
     EffectiveDate = 10,
+    /// STRATEGY: grouping, STRATEGY_VIEW and a position's fields carry the
+    /// StrategyAllocationProto. As a filter value (LM-654) it is a strategy UUID
+    /// or a strategy name (a string):
+    /// - EQUALS matches a row when ANY strategy in its allocation has that UUID,
+    ///    or exactly that strategy_name (case-sensitive; not the parent path). A
+    ///    string that parses as a UUID matches by UUID or by name.
+    /// - Strategy names are not unique: a name filter matches EVERY strategy with
+    ///    that name, never one picked arbitrarily.
+    /// - NOT_EQUALS keeps a row only when NO strategy in its allocation matches.
+    /// - A row with no allocation is dropped for both operators; an empty
+    ///    allocation fails EQUALS and passes NOT_EQUALS.
+    /// - Only EQUALS and NOT_EQUALS are allowed; any other operator is an input
+    ///    error (INVALID_ARGUMENT).
+    ///
     /// common.model.strategy.Strategy.class
     Strategy = 11,
     /// common.model.security.Security.class
@@ -68,6 +82,10 @@ pub enum FieldProto {
     TransactionType = 32,
     /// SettlementStatusProto: PENDING until cash settles, then SETTLED
     SettlementStatus = 33,
+    /// TRADE_NAME: String, the transaction's trade_name (LM-654). An unnamed
+    /// trade has "". Exact, case-sensitive match. Only EQUALS and NOT_EQUALS
+    /// are allowed; any other operator is an input error (INVALID_ARGUMENT).
+    TradeName = 34,
     /// Tax Lot only
     ///
     ///   TaxLotOpenDate(LocalDate.class),
@@ -111,6 +129,7 @@ impl FieldProto {
             FieldProto::SettlementDate => "SETTLEMENT_DATE",
             FieldProto::TransactionType => "TRANSACTION_TYPE",
             FieldProto::SettlementStatus => "SETTLEMENT_STATUS",
+            FieldProto::TradeName => "TRADE_NAME",
             FieldProto::TaxLotOpenDate => "TAX_LOT_OPEN_DATE",
             FieldProto::TaxLotCloseDate => "TAX_LOT_CLOSE_DATE",
         }
@@ -147,6 +166,7 @@ impl FieldProto {
             "SETTLEMENT_DATE" => Some(Self::SettlementDate),
             "TRANSACTION_TYPE" => Some(Self::TransactionType),
             "SETTLEMENT_STATUS" => Some(Self::SettlementStatus),
+            "TRADE_NAME" => Some(Self::TradeName),
             "TAX_LOT_OPEN_DATE" => Some(Self::TaxLotOpenDate),
             "TAX_LOT_CLOSE_DATE" => Some(Self::TaxLotCloseDate),
             _ => None,

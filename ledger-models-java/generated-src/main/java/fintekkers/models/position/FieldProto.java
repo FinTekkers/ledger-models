@@ -38,7 +38,19 @@ public enum FieldProto
   EFFECTIVE_DATE(10),
   /**
    * <pre>
-   *common.model.strategy.Strategy.class
+   * STRATEGY: grouping, STRATEGY_VIEW and a position's fields carry the
+   * StrategyAllocationProto. As a filter value (LM-654) it is a strategy UUID
+   * or a strategy name (a string):
+   * - EQUALS matches a row when ANY strategy in its allocation has that UUID,
+   *   or exactly that strategy_name (case-sensitive; not the parent path). A
+   *   string that parses as a UUID matches by UUID or by name.
+   * - Strategy names are not unique: a name filter matches EVERY strategy with
+   *   that name, never one picked arbitrarily.
+   * - NOT_EQUALS keeps a row only when NO strategy in its allocation matches.
+   * - A row with no allocation is dropped for both operators; an empty
+   *   allocation fails EQUALS and passes NOT_EQUALS.
+   * - Only EQUALS and NOT_EQUALS are allowed; any other operator is an input
+   *   error (INVALID_ARGUMENT).
    * </pre>
    *
    * <code>STRATEGY = 11;</code>
@@ -217,6 +229,16 @@ public enum FieldProto
   SETTLEMENT_STATUS(33),
   /**
    * <pre>
+   * TRADE_NAME: String, the transaction's trade_name (LM-654). An unnamed
+   * trade has "". Exact, case-sensitive match. Only EQUALS and NOT_EQUALS
+   * are allowed; any other operator is an input error (INVALID_ARGUMENT).
+   * </pre>
+   *
+   * <code>TRADE_NAME = 34;</code>
+   */
+  TRADE_NAME(34),
+  /**
+   * <pre>
    *Tax Lot only
    * </pre>
    *
@@ -264,7 +286,19 @@ public enum FieldProto
   public static final int EFFECTIVE_DATE_VALUE = 10;
   /**
    * <pre>
-   *common.model.strategy.Strategy.class
+   * STRATEGY: grouping, STRATEGY_VIEW and a position's fields carry the
+   * StrategyAllocationProto. As a filter value (LM-654) it is a strategy UUID
+   * or a strategy name (a string):
+   * - EQUALS matches a row when ANY strategy in its allocation has that UUID,
+   *   or exactly that strategy_name (case-sensitive; not the parent path). A
+   *   string that parses as a UUID matches by UUID or by name.
+   * - Strategy names are not unique: a name filter matches EVERY strategy with
+   *   that name, never one picked arbitrarily.
+   * - NOT_EQUALS keeps a row only when NO strategy in its allocation matches.
+   * - A row with no allocation is dropped for both operators; an empty
+   *   allocation fails EQUALS and passes NOT_EQUALS.
+   * - Only EQUALS and NOT_EQUALS are allowed; any other operator is an input
+   *   error (INVALID_ARGUMENT).
    * </pre>
    *
    * <code>STRATEGY = 11;</code>
@@ -443,6 +477,16 @@ public enum FieldProto
   public static final int SETTLEMENT_STATUS_VALUE = 33;
   /**
    * <pre>
+   * TRADE_NAME: String, the transaction's trade_name (LM-654). An unnamed
+   * trade has "". Exact, case-sensitive match. Only EQUALS and NOT_EQUALS
+   * are allowed; any other operator is an input error (INVALID_ARGUMENT).
+   * </pre>
+   *
+   * <code>TRADE_NAME = 34;</code>
+   */
+  public static final int TRADE_NAME_VALUE = 34;
+  /**
+   * <pre>
    *Tax Lot only
    * </pre>
    *
@@ -512,6 +556,7 @@ public enum FieldProto
       case 31: return SETTLEMENT_DATE;
       case 32: return TRANSACTION_TYPE;
       case 33: return SETTLEMENT_STATUS;
+      case 34: return TRADE_NAME;
       case 40: return TAX_LOT_OPEN_DATE;
       case 41: return TAX_LOT_CLOSE_DATE;
       default: return null;
