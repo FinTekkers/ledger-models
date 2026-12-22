@@ -6,7 +6,7 @@ import { TransactionType } from "./transaction_type";
 import { TransactionTypeProto } from "../../../fintekkers/models/transaction/transaction_type_pb";
 import { StrategyAllocationProto } from "../../../fintekkers/models/strategy/strategy_allocation_pb";
 import { TransactionProto } from "../../../fintekkers/models/transaction/transaction_pb";
-import { SettlementStatusProto } from "../../../fintekkers/models/transaction/settlement_status_pb";
+import type { SettlementStatusProto } from "../../../fintekkers/models/transaction/settlement_status_pb";
 import { FieldProto } from "../../../fintekkers/models/position/field_pb";
 import { PositionStatusProto } from "../../../fintekkers/models/position/position_status_pb";
 import type { DecimalValueProto } from "../../../fintekkers/models/util/decimal_value_pb";
