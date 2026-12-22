@@ -1,0 +1,18 @@
+{
+  "item": "LM-644",
+  "note": "Additions only: enum SettlementStatusProto (UNSPECIFIED, PENDING, SETTLED), TransactionProto settlement_status = 17, TransactionTypeProto FEE = 9 and FieldProto SETTLEMENT_STATUS = 33. Field 17 and both values were unused, so no number is reused. PositionStatusProto, DEPOSIT and WITHDRAWAL change their comments only.",
+  "added": [
+    {"message": ".fintekkers.models.transaction.TransactionProto", "number": 17, "name": "settlement_status", "type": ".fintekkers.models.transaction.SettlementStatusProto"}
+  ],
+  "added_enums": [
+    {"enum": ".fintekkers.models.transaction.SettlementStatusProto", "values": [
+      {"number": 0, "name": "UNSPECIFIED"},
+      {"number": 1, "name": "PENDING"},
+      {"number": 2, "name": "SETTLED"}
+    ]}
+  ],
+  "added_values": [
+    {"enum": ".fintekkers.models.transaction.TransactionTypeProto", "number": 9, "name": "FEE"},
+    {"enum": ".fintekkers.models.position.FieldProto", "number": 33, "name": "SETTLEMENT_STATUS"}
+  ]
+}

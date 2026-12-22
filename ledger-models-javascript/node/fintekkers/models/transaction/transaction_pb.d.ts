@@ -14,6 +14,7 @@ import * as fintekkers_models_strategy_strategy_allocation_pb from "../../../fin
 import * as fintekkers_models_security_security_pb from "../../../fintekkers/models/security/security_pb";
 import * as fintekkers_models_price_price_pb from "../../../fintekkers/models/price/price_pb";
 import * as fintekkers_models_position_position_status_pb from "../../../fintekkers/models/position/position_status_pb";
+import * as fintekkers_models_transaction_settlement_status_pb from "../../../fintekkers/models/transaction/settlement_status_pb";
 import * as fintekkers_models_transaction_transaction_type_pb from "../../../fintekkers/models/transaction/transaction_type_pb";
 import * as fintekkers_models_util_object_type_pb from "../../../fintekkers/models/util/object_type_pb";
 import * as fintekkers_models_util_version_pb from "../../../fintekkers/models/util/version_pb";
@@ -80,6 +81,8 @@ export class TransactionProto extends jspb.Message {
     clearSettlementDate(): void;
     getSettlementDate(): fintekkers_models_util_local_date_pb.LocalDateProto | undefined;
     setSettlementDate(value?: fintekkers_models_util_local_date_pb.LocalDateProto): TransactionProto;
+    getSettlementStatus(): fintekkers_models_transaction_settlement_status_pb.SettlementStatusProto;
+    setSettlementStatus(value: fintekkers_models_transaction_settlement_status_pb.SettlementStatusProto): TransactionProto;
     clearChildtransactionsList(): void;
     getChildtransactionsList(): Array<TransactionProto>;
     setChildtransactionsList(value: Array<TransactionProto>): TransactionProto;
@@ -122,6 +125,7 @@ export namespace TransactionProto {
         price?: fintekkers_models_price_price_pb.PriceProto.AsObject,
         tradeDate?: fintekkers_models_util_local_date_pb.LocalDateProto.AsObject,
         settlementDate?: fintekkers_models_util_local_date_pb.LocalDateProto.AsObject,
+        settlementStatus: fintekkers_models_transaction_settlement_status_pb.SettlementStatusProto,
         childtransactionsList: Array<TransactionProto.AsObject>,
         positionStatus: fintekkers_models_position_position_status_pb.PositionStatusProto,
         tradeName: string,

@@ -4,6 +4,10 @@
 package fintekkers.models.position;
 
 /**
+ * <pre>
+ * How certain a transaction is, not whether its cash has moved: for settlement see fintekkers.models.transaction.SettlementStatusProto.
+ * </pre>
+ *
  * Protobuf enum {@code fintekkers.models.position.PositionStatusProto}
  */
 public enum PositionStatusProto

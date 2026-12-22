@@ -16,4 +16,5 @@ export enum TransactionTypeProto {
     MATURATION_OFFSET = 6,
     PRINCIPAL_PAYDOWN = 7,
     PRINCIPAL_PAYDOWN_OFFSET = 8,
+    FEE = 9,
 }

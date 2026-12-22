@@ -218,6 +218,16 @@ echo "== market price reader comments (LM-632)"
 scripts/checks/lm632-proto-comments.sh
 scripts/checks/lm632-proto-comments.test.sh
 
+echo "== cash settlement lifecycle comments (LM-644)"
+# settlement_date is the estimate while PENDING and the actual payout date
+# once SETTLED; SettlementStatusProto and the ADR state the allowed moves
+# (pending -> settled -> cancelled, none back to pending or out of
+# cancelled); the ADR says the original estimate needs an as_of query;
+# DEPOSIT is a cash receipt, WITHDRAWAL and FEE cash payouts; and
+# PositionStatusProto keeps exactly its four values.
+scripts/checks/lm644-proto-comments.sh
+scripts/checks/lm644-proto-comments.test.sh
+
 echo "== shares_held units comments (LM-647)"
 # The shares_held comment and the ADR's "Units" section: a PERCENTAGE (per
 # 100 face) constituent holds face ÷ 100, derived qty uses the same unit and

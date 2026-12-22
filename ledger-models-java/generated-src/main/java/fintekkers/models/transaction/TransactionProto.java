@@ -18,6 +18,7 @@ private static final long serialVersionUID = 0L;
   private TransactionProto() {
     objectType_ = 0;
     transactionType_ = 0;
+    settlementStatus_ = 0;
     childTransactions_ = java.util.Collections.emptyList();
     positionStatus_ = 0;
     tradeName_ = "";
@@ -399,6 +400,13 @@ private static final long serialVersionUID = 0L;
   public static final int SETTLEMENT_DATE_FIELD_NUMBER = 16;
   private fintekkers.models.util.LocalDate.LocalDateProto settlementDate_;
   /**
+   * <pre>
+   * While settlement_status is PENDING, settlement_date holds the estimated
+   * payout date. Once SETTLED, it holds the actual payout date. Reading the
+   * original estimate after settlement needs an as_of query.
+   * See docs/adr/cash_settlement_lifecycle.md.
+   * </pre>
+   *
    * <code>.fintekkers.models.util.LocalDateProto settlement_date = 16;</code>
    * @return Whether the settlementDate field is set.
    */
@@ -407,6 +415,13 @@ private static final long serialVersionUID = 0L;
     return settlementDate_ != null;
   }
   /**
+   * <pre>
+   * While settlement_status is PENDING, settlement_date holds the estimated
+   * payout date. Once SETTLED, it holds the actual payout date. Reading the
+   * original estimate after settlement needs an as_of query.
+   * See docs/adr/cash_settlement_lifecycle.md.
+   * </pre>
+   *
    * <code>.fintekkers.models.util.LocalDateProto settlement_date = 16;</code>
    * @return The settlementDate.
    */
@@ -415,11 +430,46 @@ private static final long serialVersionUID = 0L;
     return settlementDate_ == null ? fintekkers.models.util.LocalDate.LocalDateProto.getDefaultInstance() : settlementDate_;
   }
   /**
+   * <pre>
+   * While settlement_status is PENDING, settlement_date holds the estimated
+   * payout date. Once SETTLED, it holds the actual payout date. Reading the
+   * original estimate after settlement needs an as_of query.
+   * See docs/adr/cash_settlement_lifecycle.md.
+   * </pre>
+   *
    * <code>.fintekkers.models.util.LocalDateProto settlement_date = 16;</code>
    */
   @java.lang.Override
   public fintekkers.models.util.LocalDate.LocalDateProtoOrBuilder getSettlementDateOrBuilder() {
     return settlementDate_ == null ? fintekkers.models.util.LocalDate.LocalDateProto.getDefaultInstance() : settlementDate_;
+  }
+
+  public static final int SETTLEMENT_STATUS_FIELD_NUMBER = 17;
+  private int settlementStatus_ = 0;
+  /**
+   * <pre>
+   * LM-644: PENDING until the cash moves, then SETTLED. Unset (UNSPECIFIED)
+   * reads and counts exactly as rows did before LM-644.
+   * </pre>
+   *
+   * <code>.fintekkers.models.transaction.SettlementStatusProto settlement_status = 17;</code>
+   * @return The enum numeric value on the wire for settlementStatus.
+   */
+  @java.lang.Override public int getSettlementStatusValue() {
+    return settlementStatus_;
+  }
+  /**
+   * <pre>
+   * LM-644: PENDING until the cash moves, then SETTLED. Unset (UNSPECIFIED)
+   * reads and counts exactly as rows did before LM-644.
+   * </pre>
+   *
+   * <code>.fintekkers.models.transaction.SettlementStatusProto settlement_status = 17;</code>
+   * @return The settlementStatus.
+   */
+  @java.lang.Override public fintekkers.models.transaction.SettlementStatusProto getSettlementStatus() {
+    fintekkers.models.transaction.SettlementStatusProto result = fintekkers.models.transaction.SettlementStatusProto.forNumber(settlementStatus_);
+    return result == null ? fintekkers.models.transaction.SettlementStatusProto.UNRECOGNIZED : result;
   }
 
   public static final int CHILDTRANSACTIONS_FIELD_NUMBER = 20;
@@ -655,6 +705,9 @@ private static final long serialVersionUID = 0L;
     if (settlementDate_ != null) {
       output.writeMessage(16, getSettlementDate());
     }
+    if (settlementStatus_ != fintekkers.models.transaction.SettlementStatusProto.UNSPECIFIED.getNumber()) {
+      output.writeEnum(17, settlementStatus_);
+    }
     for (int i = 0; i < childTransactions_.size(); i++) {
       output.writeMessage(20, childTransactions_.get(i));
     }
@@ -734,6 +787,10 @@ private static final long serialVersionUID = 0L;
     if (settlementDate_ != null) {
       size += com.google.protobuf.CodedOutputStream
         .computeMessageSize(16, getSettlementDate());
+    }
+    if (settlementStatus_ != fintekkers.models.transaction.SettlementStatusProto.UNSPECIFIED.getNumber()) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeEnumSize(17, settlementStatus_);
     }
     for (int i = 0; i < childTransactions_.size(); i++) {
       size += com.google.protobuf.CodedOutputStream
@@ -828,6 +885,7 @@ private static final long serialVersionUID = 0L;
       if (!getSettlementDate()
           .equals(other.getSettlementDate())) return false;
     }
+    if (settlementStatus_ != other.settlementStatus_) return false;
     if (!getChildTransactionsList()
         .equals(other.getChildTransactionsList())) return false;
     if (positionStatus_ != other.positionStatus_) return false;
@@ -902,6 +960,8 @@ private static final long serialVersionUID = 0L;
       hash = (37 * hash) + SETTLEMENT_DATE_FIELD_NUMBER;
       hash = (53 * hash) + getSettlementDate().hashCode();
     }
+    hash = (37 * hash) + SETTLEMENT_STATUS_FIELD_NUMBER;
+    hash = (53 * hash) + settlementStatus_;
     if (getChildTransactionsCount() > 0) {
       hash = (37 * hash) + CHILDTRANSACTIONS_FIELD_NUMBER;
       hash = (53 * hash) + getChildTransactionsList().hashCode();
@@ -1104,13 +1164,14 @@ private static final long serialVersionUID = 0L;
         settlementDateBuilder_.dispose();
         settlementDateBuilder_ = null;
       }
+      settlementStatus_ = 0;
       if (childTransactionsBuilder_ == null) {
         childTransactions_ = java.util.Collections.emptyList();
       } else {
         childTransactions_ = null;
         childTransactionsBuilder_.clear();
       }
-      bitField0_ = (bitField0_ & ~0x00004000);
+      bitField0_ = (bitField0_ & ~0x00008000);
       positionStatus_ = 0;
       tradeName_ = "";
       strategyAllocation_ = null;
@@ -1153,9 +1214,9 @@ private static final long serialVersionUID = 0L;
 
     private void buildPartialRepeatedFields(fintekkers.models.transaction.TransactionProto result) {
       if (childTransactionsBuilder_ == null) {
-        if (((bitField0_ & 0x00004000) != 0)) {
+        if (((bitField0_ & 0x00008000) != 0)) {
           childTransactions_ = java.util.Collections.unmodifiableList(childTransactions_);
-          bitField0_ = (bitField0_ & ~0x00004000);
+          bitField0_ = (bitField0_ & ~0x00008000);
         }
         result.childTransactions_ = childTransactions_;
       } else {
@@ -1229,18 +1290,21 @@ private static final long serialVersionUID = 0L;
             ? settlementDate_
             : settlementDateBuilder_.build();
       }
-      if (((from_bitField0_ & 0x00008000) != 0)) {
-        result.positionStatus_ = positionStatus_;
+      if (((from_bitField0_ & 0x00004000) != 0)) {
+        result.settlementStatus_ = settlementStatus_;
       }
       if (((from_bitField0_ & 0x00010000) != 0)) {
-        result.tradeName_ = tradeName_;
+        result.positionStatus_ = positionStatus_;
       }
       if (((from_bitField0_ & 0x00020000) != 0)) {
+        result.tradeName_ = tradeName_;
+      }
+      if (((from_bitField0_ & 0x00040000) != 0)) {
         result.strategyAllocation_ = strategyAllocationBuilder_ == null
             ? strategyAllocation_
             : strategyAllocationBuilder_.build();
       }
-      if (((from_bitField0_ & 0x00040000) != 0)) {
+      if (((from_bitField0_ & 0x00080000) != 0)) {
         result.isCancelled_ = isCancelled_;
       }
     }
@@ -1331,11 +1395,14 @@ private static final long serialVersionUID = 0L;
       if (other.hasSettlementDate()) {
         mergeSettlementDate(other.getSettlementDate());
       }
+      if (other.settlementStatus_ != 0) {
+        setSettlementStatusValue(other.getSettlementStatusValue());
+      }
       if (childTransactionsBuilder_ == null) {
         if (!other.childTransactions_.isEmpty()) {
           if (childTransactions_.isEmpty()) {
             childTransactions_ = other.childTransactions_;
-            bitField0_ = (bitField0_ & ~0x00004000);
+            bitField0_ = (bitField0_ & ~0x00008000);
           } else {
             ensureChildTransactionsIsMutable();
             childTransactions_.addAll(other.childTransactions_);
@@ -1348,7 +1415,7 @@ private static final long serialVersionUID = 0L;
             childTransactionsBuilder_.dispose();
             childTransactionsBuilder_ = null;
             childTransactions_ = other.childTransactions_;
-            bitField0_ = (bitField0_ & ~0x00004000);
+            bitField0_ = (bitField0_ & ~0x00008000);
             childTransactionsBuilder_ = 
               com.google.protobuf.GeneratedMessageV3.alwaysUseFieldBuilders ?
                  getChildTransactionsFieldBuilder() : null;
@@ -1362,7 +1429,7 @@ private static final long serialVersionUID = 0L;
       }
       if (!other.getTradeName().isEmpty()) {
         tradeName_ = other.tradeName_;
-        bitField0_ |= 0x00010000;
+        bitField0_ |= 0x00020000;
         onChanged();
       }
       if (other.hasStrategyAllocation()) {
@@ -1489,6 +1556,11 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00002000;
               break;
             } // case 130
+            case 136: {
+              settlementStatus_ = input.readEnum();
+              bitField0_ |= 0x00004000;
+              break;
+            } // case 136
             case 162: {
               fintekkers.models.transaction.TransactionProto m =
                   input.readMessage(
@@ -1504,24 +1576,24 @@ private static final long serialVersionUID = 0L;
             } // case 162
             case 200: {
               positionStatus_ = input.readEnum();
-              bitField0_ |= 0x00008000;
+              bitField0_ |= 0x00010000;
               break;
             } // case 200
             case 210: {
               tradeName_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00010000;
+              bitField0_ |= 0x00020000;
               break;
             } // case 210
             case 218: {
               input.readMessage(
                   getStrategyAllocationFieldBuilder().getBuilder(),
                   extensionRegistry);
-              bitField0_ |= 0x00020000;
+              bitField0_ |= 0x00040000;
               break;
             } // case 218
             case 240: {
               isCancelled_ = input.readBool();
-              bitField0_ |= 0x00040000;
+              bitField0_ |= 0x00080000;
               break;
             } // case 240
             default: {
@@ -2996,6 +3068,13 @@ private static final long serialVersionUID = 0L;
     private com.google.protobuf.SingleFieldBuilderV3<
         fintekkers.models.util.LocalDate.LocalDateProto, fintekkers.models.util.LocalDate.LocalDateProto.Builder, fintekkers.models.util.LocalDate.LocalDateProtoOrBuilder> settlementDateBuilder_;
     /**
+     * <pre>
+     * While settlement_status is PENDING, settlement_date holds the estimated
+     * payout date. Once SETTLED, it holds the actual payout date. Reading the
+     * original estimate after settlement needs an as_of query.
+     * See docs/adr/cash_settlement_lifecycle.md.
+     * </pre>
+     *
      * <code>.fintekkers.models.util.LocalDateProto settlement_date = 16;</code>
      * @return Whether the settlementDate field is set.
      */
@@ -3003,6 +3082,13 @@ private static final long serialVersionUID = 0L;
       return ((bitField0_ & 0x00002000) != 0);
     }
     /**
+     * <pre>
+     * While settlement_status is PENDING, settlement_date holds the estimated
+     * payout date. Once SETTLED, it holds the actual payout date. Reading the
+     * original estimate after settlement needs an as_of query.
+     * See docs/adr/cash_settlement_lifecycle.md.
+     * </pre>
+     *
      * <code>.fintekkers.models.util.LocalDateProto settlement_date = 16;</code>
      * @return The settlementDate.
      */
@@ -3014,6 +3100,13 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
+     * <pre>
+     * While settlement_status is PENDING, settlement_date holds the estimated
+     * payout date. Once SETTLED, it holds the actual payout date. Reading the
+     * original estimate after settlement needs an as_of query.
+     * See docs/adr/cash_settlement_lifecycle.md.
+     * </pre>
+     *
      * <code>.fintekkers.models.util.LocalDateProto settlement_date = 16;</code>
      */
     public Builder setSettlementDate(fintekkers.models.util.LocalDate.LocalDateProto value) {
@@ -3030,6 +3123,13 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
+     * <pre>
+     * While settlement_status is PENDING, settlement_date holds the estimated
+     * payout date. Once SETTLED, it holds the actual payout date. Reading the
+     * original estimate after settlement needs an as_of query.
+     * See docs/adr/cash_settlement_lifecycle.md.
+     * </pre>
+     *
      * <code>.fintekkers.models.util.LocalDateProto settlement_date = 16;</code>
      */
     public Builder setSettlementDate(
@@ -3044,6 +3144,13 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
+     * <pre>
+     * While settlement_status is PENDING, settlement_date holds the estimated
+     * payout date. Once SETTLED, it holds the actual payout date. Reading the
+     * original estimate after settlement needs an as_of query.
+     * See docs/adr/cash_settlement_lifecycle.md.
+     * </pre>
+     *
      * <code>.fintekkers.models.util.LocalDateProto settlement_date = 16;</code>
      */
     public Builder mergeSettlementDate(fintekkers.models.util.LocalDate.LocalDateProto value) {
@@ -3063,6 +3170,13 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
+     * <pre>
+     * While settlement_status is PENDING, settlement_date holds the estimated
+     * payout date. Once SETTLED, it holds the actual payout date. Reading the
+     * original estimate after settlement needs an as_of query.
+     * See docs/adr/cash_settlement_lifecycle.md.
+     * </pre>
+     *
      * <code>.fintekkers.models.util.LocalDateProto settlement_date = 16;</code>
      */
     public Builder clearSettlementDate() {
@@ -3076,6 +3190,13 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
+     * <pre>
+     * While settlement_status is PENDING, settlement_date holds the estimated
+     * payout date. Once SETTLED, it holds the actual payout date. Reading the
+     * original estimate after settlement needs an as_of query.
+     * See docs/adr/cash_settlement_lifecycle.md.
+     * </pre>
+     *
      * <code>.fintekkers.models.util.LocalDateProto settlement_date = 16;</code>
      */
     public fintekkers.models.util.LocalDate.LocalDateProto.Builder getSettlementDateBuilder() {
@@ -3084,6 +3205,13 @@ private static final long serialVersionUID = 0L;
       return getSettlementDateFieldBuilder().getBuilder();
     }
     /**
+     * <pre>
+     * While settlement_status is PENDING, settlement_date holds the estimated
+     * payout date. Once SETTLED, it holds the actual payout date. Reading the
+     * original estimate after settlement needs an as_of query.
+     * See docs/adr/cash_settlement_lifecycle.md.
+     * </pre>
+     *
      * <code>.fintekkers.models.util.LocalDateProto settlement_date = 16;</code>
      */
     public fintekkers.models.util.LocalDate.LocalDateProtoOrBuilder getSettlementDateOrBuilder() {
@@ -3095,6 +3223,13 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
+     * <pre>
+     * While settlement_status is PENDING, settlement_date holds the estimated
+     * payout date. Once SETTLED, it holds the actual payout date. Reading the
+     * original estimate after settlement needs an as_of query.
+     * See docs/adr/cash_settlement_lifecycle.md.
+     * </pre>
+     *
      * <code>.fintekkers.models.util.LocalDateProto settlement_date = 16;</code>
      */
     private com.google.protobuf.SingleFieldBuilderV3<
@@ -3111,12 +3246,90 @@ private static final long serialVersionUID = 0L;
       return settlementDateBuilder_;
     }
 
+    private int settlementStatus_ = 0;
+    /**
+     * <pre>
+     * LM-644: PENDING until the cash moves, then SETTLED. Unset (UNSPECIFIED)
+     * reads and counts exactly as rows did before LM-644.
+     * </pre>
+     *
+     * <code>.fintekkers.models.transaction.SettlementStatusProto settlement_status = 17;</code>
+     * @return The enum numeric value on the wire for settlementStatus.
+     */
+    @java.lang.Override public int getSettlementStatusValue() {
+      return settlementStatus_;
+    }
+    /**
+     * <pre>
+     * LM-644: PENDING until the cash moves, then SETTLED. Unset (UNSPECIFIED)
+     * reads and counts exactly as rows did before LM-644.
+     * </pre>
+     *
+     * <code>.fintekkers.models.transaction.SettlementStatusProto settlement_status = 17;</code>
+     * @param value The enum numeric value on the wire for settlementStatus to set.
+     * @return This builder for chaining.
+     */
+    public Builder setSettlementStatusValue(int value) {
+      settlementStatus_ = value;
+      bitField0_ |= 0x00004000;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * LM-644: PENDING until the cash moves, then SETTLED. Unset (UNSPECIFIED)
+     * reads and counts exactly as rows did before LM-644.
+     * </pre>
+     *
+     * <code>.fintekkers.models.transaction.SettlementStatusProto settlement_status = 17;</code>
+     * @return The settlementStatus.
+     */
+    @java.lang.Override
+    public fintekkers.models.transaction.SettlementStatusProto getSettlementStatus() {
+      fintekkers.models.transaction.SettlementStatusProto result = fintekkers.models.transaction.SettlementStatusProto.forNumber(settlementStatus_);
+      return result == null ? fintekkers.models.transaction.SettlementStatusProto.UNRECOGNIZED : result;
+    }
+    /**
+     * <pre>
+     * LM-644: PENDING until the cash moves, then SETTLED. Unset (UNSPECIFIED)
+     * reads and counts exactly as rows did before LM-644.
+     * </pre>
+     *
+     * <code>.fintekkers.models.transaction.SettlementStatusProto settlement_status = 17;</code>
+     * @param value The settlementStatus to set.
+     * @return This builder for chaining.
+     */
+    public Builder setSettlementStatus(fintekkers.models.transaction.SettlementStatusProto value) {
+      if (value == null) {
+        throw new NullPointerException();
+      }
+      bitField0_ |= 0x00004000;
+      settlementStatus_ = value.getNumber();
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * LM-644: PENDING until the cash moves, then SETTLED. Unset (UNSPECIFIED)
+     * reads and counts exactly as rows did before LM-644.
+     * </pre>
+     *
+     * <code>.fintekkers.models.transaction.SettlementStatusProto settlement_status = 17;</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearSettlementStatus() {
+      bitField0_ = (bitField0_ & ~0x00004000);
+      settlementStatus_ = 0;
+      onChanged();
+      return this;
+    }
+
     private java.util.List<fintekkers.models.transaction.TransactionProto> childTransactions_ =
       java.util.Collections.emptyList();
     private void ensureChildTransactionsIsMutable() {
-      if (!((bitField0_ & 0x00004000) != 0)) {
+      if (!((bitField0_ & 0x00008000) != 0)) {
         childTransactions_ = new java.util.ArrayList<fintekkers.models.transaction.TransactionProto>(childTransactions_);
-        bitField0_ |= 0x00004000;
+        bitField0_ |= 0x00008000;
        }
     }
 
@@ -3332,7 +3545,7 @@ private static final long serialVersionUID = 0L;
     public Builder clearChildTransactions() {
       if (childTransactionsBuilder_ == null) {
         childTransactions_ = java.util.Collections.emptyList();
-        bitField0_ = (bitField0_ & ~0x00004000);
+        bitField0_ = (bitField0_ & ~0x00008000);
         onChanged();
       } else {
         childTransactionsBuilder_.clear();
@@ -3451,7 +3664,7 @@ private static final long serialVersionUID = 0L;
         childTransactionsBuilder_ = new com.google.protobuf.RepeatedFieldBuilderV3<
             fintekkers.models.transaction.TransactionProto, fintekkers.models.transaction.TransactionProto.Builder, fintekkers.models.transaction.TransactionProtoOrBuilder>(
                 childTransactions_,
-                ((bitField0_ & 0x00004000) != 0),
+                ((bitField0_ & 0x00008000) != 0),
                 getParentForChildren(),
                 isClean());
         childTransactions_ = null;
@@ -3482,7 +3695,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder setPositionStatusValue(int value) {
       positionStatus_ = value;
-      bitField0_ |= 0x00008000;
+      bitField0_ |= 0x00010000;
       onChanged();
       return this;
     }
@@ -3512,7 +3725,7 @@ private static final long serialVersionUID = 0L;
       if (value == null) {
         throw new NullPointerException();
       }
-      bitField0_ |= 0x00008000;
+      bitField0_ |= 0x00010000;
       positionStatus_ = value.getNumber();
       onChanged();
       return this;
@@ -3526,7 +3739,7 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearPositionStatus() {
-      bitField0_ = (bitField0_ & ~0x00008000);
+      bitField0_ = (bitField0_ & ~0x00010000);
       positionStatus_ = 0;
       onChanged();
       return this;
@@ -3575,7 +3788,7 @@ private static final long serialVersionUID = 0L;
         java.lang.String value) {
       if (value == null) { throw new NullPointerException(); }
       tradeName_ = value;
-      bitField0_ |= 0x00010000;
+      bitField0_ |= 0x00020000;
       onChanged();
       return this;
     }
@@ -3585,7 +3798,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder clearTradeName() {
       tradeName_ = getDefaultInstance().getTradeName();
-      bitField0_ = (bitField0_ & ~0x00010000);
+      bitField0_ = (bitField0_ & ~0x00020000);
       onChanged();
       return this;
     }
@@ -3599,7 +3812,7 @@ private static final long serialVersionUID = 0L;
       if (value == null) { throw new NullPointerException(); }
       checkByteStringIsUtf8(value);
       tradeName_ = value;
-      bitField0_ |= 0x00010000;
+      bitField0_ |= 0x00020000;
       onChanged();
       return this;
     }
@@ -3612,7 +3825,7 @@ private static final long serialVersionUID = 0L;
      * @return Whether the strategyAllocation field is set.
      */
     public boolean hasStrategyAllocation() {
-      return ((bitField0_ & 0x00020000) != 0);
+      return ((bitField0_ & 0x00040000) != 0);
     }
     /**
      * <code>.fintekkers.models.strategy.StrategyAllocationProto strategy_allocation = 27;</code>
@@ -3637,7 +3850,7 @@ private static final long serialVersionUID = 0L;
       } else {
         strategyAllocationBuilder_.setMessage(value);
       }
-      bitField0_ |= 0x00020000;
+      bitField0_ |= 0x00040000;
       onChanged();
       return this;
     }
@@ -3651,7 +3864,7 @@ private static final long serialVersionUID = 0L;
       } else {
         strategyAllocationBuilder_.setMessage(builderForValue.build());
       }
-      bitField0_ |= 0x00020000;
+      bitField0_ |= 0x00040000;
       onChanged();
       return this;
     }
@@ -3660,7 +3873,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder mergeStrategyAllocation(fintekkers.models.strategy.StrategyAllocationProto value) {
       if (strategyAllocationBuilder_ == null) {
-        if (((bitField0_ & 0x00020000) != 0) &&
+        if (((bitField0_ & 0x00040000) != 0) &&
           strategyAllocation_ != null &&
           strategyAllocation_ != fintekkers.models.strategy.StrategyAllocationProto.getDefaultInstance()) {
           getStrategyAllocationBuilder().mergeFrom(value);
@@ -3670,7 +3883,7 @@ private static final long serialVersionUID = 0L;
       } else {
         strategyAllocationBuilder_.mergeFrom(value);
       }
-      bitField0_ |= 0x00020000;
+      bitField0_ |= 0x00040000;
       onChanged();
       return this;
     }
@@ -3678,7 +3891,7 @@ private static final long serialVersionUID = 0L;
      * <code>.fintekkers.models.strategy.StrategyAllocationProto strategy_allocation = 27;</code>
      */
     public Builder clearStrategyAllocation() {
-      bitField0_ = (bitField0_ & ~0x00020000);
+      bitField0_ = (bitField0_ & ~0x00040000);
       strategyAllocation_ = null;
       if (strategyAllocationBuilder_ != null) {
         strategyAllocationBuilder_.dispose();
@@ -3691,7 +3904,7 @@ private static final long serialVersionUID = 0L;
      * <code>.fintekkers.models.strategy.StrategyAllocationProto strategy_allocation = 27;</code>
      */
     public fintekkers.models.strategy.StrategyAllocationProto.Builder getStrategyAllocationBuilder() {
-      bitField0_ |= 0x00020000;
+      bitField0_ |= 0x00040000;
       onChanged();
       return getStrategyAllocationFieldBuilder().getBuilder();
     }
@@ -3748,7 +3961,7 @@ private static final long serialVersionUID = 0L;
     public Builder setIsCancelled(boolean value) {
       
       isCancelled_ = value;
-      bitField0_ |= 0x00040000;
+      bitField0_ |= 0x00080000;
       onChanged();
       return this;
     }
@@ -3761,7 +3974,7 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearIsCancelled() {
-      bitField0_ = (bitField0_ & ~0x00040000);
+      bitField0_ = (bitField0_ & ~0x00080000);
       isCancelled_ = false;
       onChanged();
       return this;

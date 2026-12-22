@@ -28,6 +28,7 @@ export class TransactionType {
             case TransactionTypeProto.WITHDRAWAL:
             case TransactionTypeProto.MATURATION:
             case TransactionTypeProto.PRINCIPAL_PAYDOWN:
+            case TransactionTypeProto.FEE:
                 return -1;
             case TransactionTypeProto.UNKNOWN:
                 throw new Error('Unknown transaction type: ' + this.toString());

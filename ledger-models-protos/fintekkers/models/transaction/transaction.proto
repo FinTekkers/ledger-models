@@ -12,6 +12,7 @@ import "fintekkers/models/strategy/strategy_allocation.proto";
 import "fintekkers/models/security/security.proto";
 import "fintekkers/models/price/price.proto";
 import "fintekkers/models/position/position_status.proto";
+import "fintekkers/models/transaction/settlement_status.proto";
 import "fintekkers/models/transaction/transaction_type.proto";
 import "fintekkers/models/util/object_type.proto";
 import "fintekkers/models/util/version.proto";
@@ -44,7 +45,14 @@ message TransactionProto {
 
   //NOTE: We're using timestamps for dates. The time portion will be ignored when parsing
   fintekkers.models.util.LocalDateProto trade_date = 15;
+  // While settlement_status is PENDING, settlement_date holds the estimated
+  // payout date. Once SETTLED, it holds the actual payout date. Reading the
+  // original estimate after settlement needs an as_of query.
+  // See docs/adr/cash_settlement_lifecycle.md.
   fintekkers.models.util.LocalDateProto settlement_date = 16;
+  // LM-644: PENDING until the cash moves, then SETTLED. Unset (UNSPECIFIED)
+  // reads and counts exactly as rows did before LM-644.
+  SettlementStatusProto settlement_status = 17;
 
   //Lineage
 //  TransactionProto cashTransaction = 20;

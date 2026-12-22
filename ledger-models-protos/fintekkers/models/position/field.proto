@@ -58,6 +58,7 @@ enum FieldProto {
   TRADE_DATE = 30; // TradeDate(LocalDate.class),
   SETTLEMENT_DATE = 31; //  SettlementDate(LocalDate.class),
   TRANSACTION_TYPE = 32; // BUY, SELL, MATURATION, etc (TransactionType.class)
+  SETTLEMENT_STATUS = 33; // SettlementStatusProto: PENDING until cash settles, then SETTLED
 
   //Tax Lot only
   TAX_LOT_OPEN_DATE = 40; //  TaxLotOpenDate(LocalDate.class),

@@ -1,0 +1,67 @@
+# ADR: Cash settlement lifecycle
+
+## Status
+
+Accepted (LM-644; Plan LM-631). This item adds the contract only: the protos, the catalog and this ADR, plus the `FEE` direction in each language. Lifecycle enforcement and settlement accessors come in LM-645 and LM-646.
+
+Additive only: no existing field or enum value changes number, and no number is reused.
+
+## Context
+
+A transaction has a `settlement_date`, but nothing records whether its cash has actually moved. Anyone reconciling cash cannot tell an expected payout from a paid one. Fees have no transaction type, and the catalog listed `SETTLED` as a position status, which `PositionStatusProto` has never had.
+
+## Additions
+
+| Addition | Why |
+| --- | --- |
+| `SettlementStatusProto` (`UNSPECIFIED = 0`, `PENDING = 1`, `SETTLED = 2`) | Records whether the cash has moved. No existing enum says this (see "Not reused" below). `UNSPECIFIED` is the proto3 default, so every existing row decodes to it. |
+| `TransactionProto.settlement_status = 17` | Carries the status on the transaction it describes. 17 is unused: the numbers jump from 16 (`settlement_date`) to 20. |
+| `TransactionTypeProto.FEE = 9` | A fee is a cash payout that is neither a trade nor a client withdrawal. Booking it as `WITHDRAWAL` would hide what it is. Its direction is -1. |
+| `FieldProto.SETTLEMENT_STATUS = 33` | Lets positions and transactions be queried and grouped by settlement status, next to `SETTLEMENT_DATE = 31` and `TRANSACTION_TYPE = 32`. The catalog entry is `SETTLEMENT_STATUS`. |
+
+## Reuses
+
+| Reused | Why |
+| --- | --- |
+| `settlement_date` (16) | Holds both dates: the estimated payout date while `PENDING`, and the actual payout date once `SETTLED`. A second date field would leave two dates to keep in step; the bitemporal store already keeps the old value. |
+| `is_cancelled` (30) | Is the cancelled state. A `CANCELLED` status value would duplicate it and could disagree with it. |
+| `DEPOSIT` (3) | Is a cash receipt: cash comes in, direction +1. |
+| `WITHDRAWAL` (4) | Is a cash payout: cash goes out, direction -1. |
+
+No other new transaction type is added: receipts and payouts other than fees use `DEPOSIT` and `WITHDRAWAL`.
+
+## Not reused: `PositionStatusProto`
+
+`PositionStatusProto` (`HYPOTHETICAL`, `INTENDED`, `EXECUTED`) says how certain a transaction is, not whether its cash has moved. An executed trade can still be waiting to settle. Its values and meaning do not change; its comment now points to `SettlementStatusProto`. The catalog's `POSITION_STATUS` description no longer lists `SETTLED`.
+
+## Allowed moves
+
+The allowed moves are pending → settled → cancelled:
+
+- `PENDING` → `SETTLED` when the cash moves.
+- `PENDING` → cancelled, or `SETTLED` → cancelled, by setting `is_cancelled = true`.
+
+There is no move back to pending, and none out of cancelled. `UNSPECIFIED` reads and counts exactly as rows do today: nothing treats it as pending or as settled.
+
+## History
+
+Once a transaction is `SETTLED`, its `settlement_date` is the actual payout date. Reading the original estimate needs an `as_of` query: ask for the transaction as of a time before it settled.
+
+## Fees and cash children
+
+`FEE` is booked on the cash security, like `DEPOSIT` and `WITHDRAWAL`, so it has no cash child. Java `Transaction.createCashTransaction` and JS `Transaction.createCashTransaction` get no `FEE` case: a `FEE` on a non-cash security fails there, as `DEPOSIT` and `WITHDRAWAL` do today.
+
+## Direction in each language
+
+`FEE` has direction -1 in every language:
+
+- Java `TransactionType.FEE.getDirectionMultiplier()`.
+- JS `TransactionType.getDirectionMultiplier()`.
+- Python `fintekkers.wrappers.models.transaction_type.transaction_direction` (new in LM-644).
+- Rust `fintekkers::wrappers::models::transaction_type::transaction_direction` (new in LM-644).
+
+The Python and Rust tables copy Java's values. `UNKNOWN` is handled differently on purpose, following each language's existing idiom: Java returns `null`, JS throws, Python raises `ValueError`, and Rust returns `None`. A later item that changes this changes all four.
+
+## Out of scope
+
+Enforcing the allowed moves, and accessors for settlement status, belong to LM-645 and LM-646.

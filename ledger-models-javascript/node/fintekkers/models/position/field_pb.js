@@ -54,6 +54,7 @@ proto.fintekkers.models.position.FieldProto = {
   TRADE_DATE: 30,
   SETTLEMENT_DATE: 31,
   TRANSACTION_TYPE: 32,
+  SETTLEMENT_STATUS: 33,
   TAX_LOT_OPEN_DATE: 40,
   TAX_LOT_CLOSE_DATE: 41
 };

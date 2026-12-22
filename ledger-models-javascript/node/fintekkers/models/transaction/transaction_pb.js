@@ -39,6 +39,8 @@ var fintekkers_models_price_price_pb = require('../../../fintekkers/models/price
 goog.object.extend(proto, fintekkers_models_price_price_pb);
 var fintekkers_models_position_position_status_pb = require('../../../fintekkers/models/position/position_status_pb.js');
 goog.object.extend(proto, fintekkers_models_position_position_status_pb);
+var fintekkers_models_transaction_settlement_status_pb = require('../../../fintekkers/models/transaction/settlement_status_pb.js');
+goog.object.extend(proto, fintekkers_models_transaction_settlement_status_pb);
 var fintekkers_models_transaction_transaction_type_pb = require('../../../fintekkers/models/transaction/transaction_type_pb.js');
 goog.object.extend(proto, fintekkers_models_transaction_transaction_type_pb);
 var fintekkers_models_util_object_type_pb = require('../../../fintekkers/models/util/object_type_pb.js');
@@ -120,6 +122,7 @@ proto.fintekkers.models.transaction.TransactionProto.toObject = function(include
     price: (f = msg.getPrice()) && fintekkers_models_price_price_pb.PriceProto.toObject(includeInstance, f),
     tradeDate: (f = msg.getTradeDate()) && fintekkers_models_util_local_date_pb.LocalDateProto.toObject(includeInstance, f),
     settlementDate: (f = msg.getSettlementDate()) && fintekkers_models_util_local_date_pb.LocalDateProto.toObject(includeInstance, f),
+    settlementStatus: jspb.Message.getFieldWithDefault(msg, 17, 0),
     childtransactionsList: jspb.Message.toObjectList(msg.getChildtransactionsList(),
     proto.fintekkers.models.transaction.TransactionProto.toObject, includeInstance),
     positionStatus: jspb.Message.getFieldWithDefault(msg, 25, 0),
@@ -228,6 +231,10 @@ proto.fintekkers.models.transaction.TransactionProto.deserializeBinaryFromReader
       var value = new fintekkers_models_util_local_date_pb.LocalDateProto;
       reader.readMessage(value,fintekkers_models_util_local_date_pb.LocalDateProto.deserializeBinaryFromReader);
       msg.setSettlementDate(value);
+      break;
+    case 17:
+      var value = /** @type {!proto.fintekkers.models.transaction.SettlementStatusProto} */ (reader.readEnum());
+      msg.setSettlementStatus(value);
       break;
     case 20:
       var value = new proto.fintekkers.models.transaction.TransactionProto;
@@ -387,6 +394,13 @@ proto.fintekkers.models.transaction.TransactionProto.serializeBinaryToWriter = f
       16,
       f,
       fintekkers_models_util_local_date_pb.LocalDateProto.serializeBinaryToWriter
+    );
+  }
+  f = message.getSettlementStatus();
+  if (f !== 0.0) {
+    writer.writeEnum(
+      17,
+      f
     );
   }
   f = message.getChildtransactionsList();
@@ -887,6 +901,24 @@ proto.fintekkers.models.transaction.TransactionProto.prototype.clearSettlementDa
  */
 proto.fintekkers.models.transaction.TransactionProto.prototype.hasSettlementDate = function() {
   return jspb.Message.getField(this, 16) != null;
+};
+
+
+/**
+ * optional SettlementStatusProto settlement_status = 17;
+ * @return {!proto.fintekkers.models.transaction.SettlementStatusProto}
+ */
+proto.fintekkers.models.transaction.TransactionProto.prototype.getSettlementStatus = function() {
+  return /** @type {!proto.fintekkers.models.transaction.SettlementStatusProto} */ (jspb.Message.getFieldWithDefault(this, 17, 0));
+};
+
+
+/**
+ * @param {!proto.fintekkers.models.transaction.SettlementStatusProto} value
+ * @return {!proto.fintekkers.models.transaction.TransactionProto} returns this
+ */
+proto.fintekkers.models.transaction.TransactionProto.prototype.setSettlementStatus = function(value) {
+  return jspb.Message.setProto3EnumField(this, 17, value);
 };
 
 
