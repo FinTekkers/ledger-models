@@ -20,6 +20,7 @@ import fintekkers.models.position.FieldProto;
 import fintekkers.models.position.PositionFilterOperator;
 import fintekkers.models.position.PositionFilterProto;
 import fintekkers.models.position.PositionStatusProto;
+import fintekkers.models.transaction.SettlementStatusProto;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -401,6 +402,24 @@ class PositionFilterTest {
         PositionFilter control = new PositionFilter();
         assertDoesNotThrow(() -> control.addFilter(Field.TRADE_DATE, operator, LocalDate.of(2026, 12, 22)));
         assertEquals(operator, control.getFilters().get(Field.TRADE_DATE).getOperator());
+    }
+
+    @Test
+    public void settlementStatusFieldReturnsTransactionStatus() {
+        // Field.SETTLEMENT_STATUS mirrors FieldProto.SETTLEMENT_STATUS = 33 (LM-644).
+        assertEquals(33, FieldProto.SETTLEMENT_STATUS.getNumber());
+        assertEquals(Field.SETTLEMENT_STATUS, Field.valueOf(FieldProto.SETTLEMENT_STATUS.name()));
+        assertEquals(SettlementStatusProto.class, Field.SETTLEMENT_STATUS.getType());
+
+        Transaction unset = transaction("T1", allocationOf(STRATEGY_A));
+        assertEquals(SettlementStatusProto.UNSPECIFIED, unset.getField(Field.SETTLEMENT_STATUS));
+
+        Transaction settled = transaction("T2", allocationOf(STRATEGY_A));
+        settled.setSettlementStatus(SettlementStatusProto.SETTLED);
+        assertEquals(SettlementStatusProto.SETTLED, settled.getField(Field.SETTLEMENT_STATUS));
+
+        assertEquals(Arrays.asList("T2"), filterNames(Arrays.asList(unset, settled),
+                Field.SETTLEMENT_STATUS, PositionFilter.Operator.EQUALS, SettlementStatusProto.SETTLED));
     }
 
     @Test

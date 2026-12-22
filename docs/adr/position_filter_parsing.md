@@ -77,6 +77,10 @@ strings, so they could not filter by strategy at all.
   `STRATEGY_VIEW`. Java adds `Field.TRADE_NAME` (a `String`) and
   `Transaction.getField(TRADE_NAME)` returns the trade name (`""` when
   unnamed). `Transaction.getFields()` is unchanged.
+- Java also adds `Field.SETTLEMENT_STATUS` (a `SettlementStatusProto`), which
+  mirrors the existing `FieldProto.SETTLEMENT_STATUS = 33` (LM-644).
+  `Transaction.getField(SETTLEMENT_STATUS)` returns `getSettlementStatus()`
+  (LM-645), so `UNSPECIFIED` when unset. No proto change.
 - A `STRATEGY` filter value may be a strategy UUID or a strategy name. A row
   matches `EQUALS` when **any** strategy in its `StrategyAllocation` has that
   id, or exactly (case-sensitive) that `strategy_name`; not the parent path. A

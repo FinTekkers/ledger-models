@@ -9,6 +9,7 @@ import common.models.strategy.Strategy;
 import common.models.strategy.StrategyAllocation;
 import common.models.transaction.TransactionType;
 import fintekkers.models.position.PositionStatusProto;
+import fintekkers.models.transaction.SettlementStatusProto;
 
 import java.time.LocalDate;
 import java.time.ZonedDateTime;
@@ -93,6 +94,8 @@ public enum Field {
             "and so on"),
     TRADE_NAME(String.class, "The free-text name given to a transaction. An unnamed transaction has an " +
             "empty string. Filters allow EQUALS and NOT_EQUALS only (LM-654)"),
+    SETTLEMENT_STATUS(SettlementStatusProto.class, "PENDING until cash settles, then SETTLED. UNSPECIFIED " +
+            "when the status is unset (LM-644, LM-654)"),
 
     //Tax Lot only
     TAX_LOT_OPEN_DATE(LocalDate.class, "The date a tax lot is established for a given portfolio and security"),
