@@ -8,11 +8,13 @@ import common.models.security.CashSecurity;
 import common.models.security.Security;
 import common.models.security.bonds.FloatingRateNote;
 import common.models.security.bonds.TIPSBond;
+import fintekkers.models.transaction.SettlementStatusProto;
 import fintekkers.models.transaction.TransactionProto;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import java.util.function.Supplier;
@@ -66,6 +68,23 @@ class TransactionRoundTripTest {
         assertEquals(securityClass, copy.getSecurity().getClass());
         assertFieldsEqual(original, copy);
         assertEquals(2, copy.getChildTransactions().size());
+    }
+
+    /** LM-645 metric 5: settlement_status survives a save and reload, on the parent and its cash child. */
+    @ParameterizedTest
+    @EnumSource(value = SettlementStatusProto.class, names = {"PENDING", "SETTLED"})
+    void settlementStatus_survivesSerializeThenDeserialize(SettlementStatusProto status) throws Exception {
+        Transaction original = TransactionGoldenFixtures.buy();
+        original.setSettlementStatus(status);
+        TransactionProto bytes = TransactionProto.parseFrom(
+                TransactionSerializer.getInstance().serialize(original).toByteArray());
+        assertEquals(status, bytes.getSettlementStatus());
+
+        Transaction copy = TransactionSerializer.getInstance().deserialize(bytes);
+
+        assertEquals(status, copy.getSettlementStatus());
+        assertEquals(status, copy.getCashTransaction().getSettlementStatus());
+        assertFieldsEqual(original, copy);
     }
 
     @ParameterizedTest(name = "{0}")
@@ -123,6 +142,7 @@ class TransactionRoundTripTest {
         assertEquals(expected.getTradeDate(), actual.getTradeDate());
         assertEquals(expected.getSettlementDate(), actual.getSettlementDate());
         assertEquals(expected.getPositionStatus(), actual.getPositionStatus());
+        assertEquals(expected.getSettlementStatus(), actual.getSettlementStatus());
         assertEquals(expected.getTradeName(), actual.getTradeName());
         assertEquals(expected.isCancelled(), actual.isCancelled());
         assertEquals(expected.getStrategyAllocation().getID(), actual.getStrategyAllocation().getID());

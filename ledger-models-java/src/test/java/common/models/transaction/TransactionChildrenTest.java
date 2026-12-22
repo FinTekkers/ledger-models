@@ -8,8 +8,12 @@ import common.models.security.CashSecurity;
 import common.models.security.Security;
 import fintekkers.models.position.PositionStatusProto;
 import fintekkers.models.price.PriceTypeProto;
+import fintekkers.models.transaction.SettlementStatusProto;
 import fintekkers.models.transaction.TransactionProto;
+import fintekkers.models.transaction.TransactionTypeProto;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import protos.serializers.util.proto.ProtoSerializationUtil;
 import testutil.DummyEquityObjects;
 
@@ -309,5 +313,118 @@ class TransactionChildrenTest {
         Transaction cashOut = offset.getCashTransaction();
         assertEquals(TransactionType.WITHDRAWAL, cashOut.getTransactionType());
         assertEquals(0, face.compareTo(cashOut.getQuantity()));
+    }
+
+    // ---- LM-645: FEE and settlement status on cash children ----
+
+    /** Writes and reads back through TransactionSerializer, as a stored row loads. */
+    private static Transaction decode(TransactionProto proto) {
+        return TransactionSerializer.getInstance().deserialize(proto);
+    }
+
+    /** LM-645 metric 4: a FEE decoded from a proto on cash is FEE, direction -1, and gets no cash child. */
+    @Test
+    void feeOnCash_decoded_noCashChild_directionMinusOne() {
+        TransactionProto proto = trade(CashSecurity.USD, TransactionType.FEE, BigDecimal.TEN, null).getProto();
+        assertEquals(TransactionTypeProto.FEE, proto.getTransactionType());
+
+        Transaction fee = decode(proto);
+        Transaction.addCashImpact(fee);
+
+        assertEquals(TransactionType.FEE, fee.getTransactionType());
+        assertEquals(0, BigDecimal.valueOf(-1).compareTo(fee.getTransactionType().getDirectionMultiplier()));
+        assertTrue(fee.getChildTransactions().isEmpty());
+        assertNull(fee.getCashTransaction());
+    }
+
+    /** LM-645 metric 4, guardrail 1: a FEE on a non-cash security is a typed error on security. */
+    @Test
+    void feeOnNonCash_throwsModelValidationExceptionOnSecurity() {
+        Transaction fee = trade(DummyEquityObjects.getDummySecurity(), TransactionType.FEE, BigDecimal.TEN, null);
+
+        ModelValidationException e = assertThrows(ModelValidationException.class, () -> Transaction.addCashImpact(fee));
+
+        assertNotEquals(RuntimeException.class, e.getClass());
+        assertFalse(e.getMessage().contains("SHOULDN'T GET HERE"));
+        assertEquals(1, e.getViolations().size());
+        assertEquals(TransactionRules.SECURITY, e.getField());
+        assertEquals(fee.getID(), e.getObjectId());
+        assertEquals(TransactionRules.FEE_NOT_CASH, e.getViolations().get(0).getMessage());
+        assertTrue(fee.getChildTransactions().isEmpty());
+    }
+
+    /** LM-645 metric 5: the cash child of a decoded non-cash trade copies its settlement_status. */
+    @ParameterizedTest
+    @EnumSource(value = SettlementStatusProto.class, names = {"PENDING", "SETTLED"})
+    void cashChild_copiesSettlementStatus_fromDecodedProto(SettlementStatusProto status) {
+        TransactionProto proto = equityBuy().getProto().toBuilder().setSettlementStatus(status).build();
+
+        Transaction buy = decode(proto);
+        Transaction.addCashImpact(buy);
+
+        assertEquals(status, buy.getSettlementStatus());
+        assertEquals(status, buy.getCashTransaction().getSettlementStatus());
+        assertEquals(status, buy.getProto().getChildTransactions(0).getSettlementStatus());
+    }
+
+    /** LM-645 metric 5: the short constructor adds the cash child first; the setter keeps it in step. */
+    @Test
+    void cashChild_copiesSettlementStatus_whenSetAfterConstruction() {
+        Transaction buy = DummyEquityObjects.getDummyTransaction();
+        Transaction cash = buy.getCashTransaction();
+        assertEquals(SettlementStatusProto.UNSPECIFIED, cash.getSettlementStatus());
+
+        buy.setSettlementStatus(SettlementStatusProto.PENDING);
+        assertEquals(SettlementStatusProto.PENDING, buy.getSettlementStatus());
+        assertEquals(SettlementStatusProto.PENDING, cash.getSettlementStatus());
+
+        buy.setSettlementStatus(SettlementStatusProto.SETTLED);
+        assertEquals(SettlementStatusProto.SETTLED, buy.getSettlementStatus());
+        assertEquals(SettlementStatusProto.SETTLED, cash.getSettlementStatus());
+    }
+
+    /** LM-645 guardrail 2: an unset status builds the same cash child as today, and writes status 0. */
+    @Test
+    void unspecifiedStatus_buildsCashChildAsToday() {
+        Transaction buy = decode(equityBuy().getProto());
+        Transaction.addCashImpact(buy);
+
+        Transaction cash = buy.getCashTransaction();
+        assertEquals(1, buy.getChildTransactions().size());
+        assertEquals(TransactionType.WITHDRAWAL, cash.getTransactionType());
+        assertEquals(0, BigDecimal.valueOf(990).compareTo(cash.getQuantity()));
+        assertEquals(SettlementStatusProto.UNSPECIFIED, buy.getSettlementStatus());
+        assertEquals(SettlementStatusProto.UNSPECIFIED, cash.getSettlementStatus());
+        assertEquals(0, buy.getProto().getSettlementStatusValue());
+        assertEquals(0, buy.getProto().getChildTransactions(0).getSettlementStatusValue());
+    }
+
+    /** LM-645 guardrail 3: BUY, SELL, DEPOSIT and WITHDRAWAL keep today's cash children and directions. */
+    @Test
+    void buySellDepositWithdrawal_childrenAndDirectionsUnchanged() {
+        assertEquals(0, BigDecimal.ONE.compareTo(TransactionType.BUY.getDirectionMultiplier()));
+        assertEquals(0, BigDecimal.valueOf(-1).compareTo(TransactionType.SELL.getDirectionMultiplier()));
+        assertEquals(0, BigDecimal.ONE.compareTo(TransactionType.DEPOSIT.getDirectionMultiplier()));
+        assertEquals(0, BigDecimal.valueOf(-1).compareTo(TransactionType.WITHDRAWAL.getDirectionMultiplier()));
+
+        // Equity at 99, quantity 10: the cash child is 990.
+        Transaction buy = trade(DummyEquityObjects.getDummySecurity(), TransactionType.BUY, BigDecimal.TEN, null);
+        Transaction.addCashImpact(buy);
+        assertEquals(1, buy.getChildTransactions().size());
+        assertEquals(TransactionType.WITHDRAWAL, buy.getCashTransaction().getTransactionType());
+        assertEquals(0, BigDecimal.valueOf(990).compareTo(buy.getCashTransaction().getQuantity()));
+        assertTrue(buy.getCashTransaction().getSecurity().isCash());
+
+        Transaction sell = trade(DummyEquityObjects.getDummySecurity(), TransactionType.SELL, BigDecimal.TEN, null);
+        Transaction.addCashImpact(sell);
+        assertEquals(1, sell.getChildTransactions().size());
+        assertEquals(TransactionType.DEPOSIT, sell.getCashTransaction().getTransactionType());
+        assertEquals(0, BigDecimal.valueOf(990).compareTo(sell.getCashTransaction().getQuantity()));
+
+        for (TransactionType type : List.of(TransactionType.DEPOSIT, TransactionType.WITHDRAWAL)) {
+            Transaction onCash = trade(CashSecurity.USD, type, BigDecimal.TEN, null);
+            Transaction.addCashImpact(onCash);
+            assertTrue(onCash.getChildTransactions().isEmpty(), type + " on cash has no cash child");
+        }
     }
 }
