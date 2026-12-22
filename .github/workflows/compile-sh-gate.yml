@@ -20,6 +20,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Some Python tests compare the protos with an older commit.
+          fetch-depth: 0
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
