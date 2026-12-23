@@ -8,7 +8,6 @@ import fintekkers.models.price.PriceSourceProto;
 import fintekkers.models.price.PriceTypeProto;
 import fintekkers.models.price.TradeSizeProto;
 import fintekkers.models.security.SecurityProto;
-import fintekkers.models.util.LocalTimestamp.LocalTimestampProto;
 import fintekkers.requests.price.PriceFrequencyProto;
 import fintekkers.requests.price.QueryPriceRequestProto;
 import org.junit.jupiter.api.Test;
@@ -18,7 +17,6 @@ import testutil.Decimals;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.ZonedDateTime;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.UUID;
@@ -34,8 +32,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class PriceKindRoundTripTest {
     private static final Path FIXTURE = Path.of("..", "test-fixtures", "price", "lm-532-cases.json");
-    private static final LocalTimestampProto TRADE_TIME =
-            ProtoSerializationUtil.serializeTimestamp(ZonedDateTime.parse("2026-12-01T15:30:12.5Z[UTC]"));
 
     private static JsonObject pre() throws IOException {
         return JsonParser.parseString(Files.readString(FIXTURE)).getAsJsonObject().getAsJsonObject("pre");
@@ -51,7 +47,6 @@ class PriceKindRoundTripTest {
         assertTrue(PriceRules.isMarketPrice(p), "an unset source reads as MARKET");
         assertEquals(PriceKindProto.UNKNOWN_PRICE_KIND, p.getPriceKind());
         assertFalse(p.hasTradeSize());
-        assertFalse(p.hasTradeTime());
 
         assertEquals(UUID.fromString(want.get("uuid").getAsString()), ProtoSerializationUtil.deserializeUUID(p.getUuid()));
         assertEquals(UUID.fromString(want.get("security_uuid").getAsString()),
@@ -100,7 +95,6 @@ class PriceKindRoundTripTest {
                         .setPriceSource(source)
                         .setPriceKind(kind)
                         .setTradeSize(TradeSizeProto.newBuilder().setQuantity(Decimals.decimal("1000000")).setIsCapped(true))
-                        .setTradeTime(TRADE_TIME)
                         .build();
                 PriceProto read = PriceProto.parseFrom(sent.toByteArray());
                 String what = source + "/" + kind;
@@ -109,7 +103,6 @@ class PriceKindRoundTripTest {
                 assertEquals(kind, read.getPriceKind(), what);
                 assertEquals("1000000", Decimals.text(read.getTradeSize().getQuantity()), what);
                 assertTrue(read.getTradeSize().getIsCapped(), what);
-                assertEquals(TRADE_TIME, read.getTradeTime(), what);
             }
         }
 

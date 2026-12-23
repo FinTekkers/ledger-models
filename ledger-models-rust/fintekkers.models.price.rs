@@ -78,7 +78,7 @@ pub enum PriceSourceProto {
     Quote = 3,
     /// LM-532: a trade reported to a market or regulator, e.g. a FINRA TRACE
     /// print or an exchange trade. Only TRADE_REPORT prices carry
-    /// PriceProto.trade_size and trade_time. Excluded by default
+    /// PriceProto.trade_size. Excluded by default
     /// from reads that name no source.
     TradeReport = 4,
     /// LM-532: an administrator's or vendor's end-of-day valuation, e.g.
@@ -195,6 +195,8 @@ pub struct PriceProto {
     /// Primary Key
     #[prost(message, optional, tag = "5")]
     pub uuid: ::core::option::Option<super::util::UuidProto>,
+    /// The time the price applies to. For a TRADE_REPORT, the full execution
+    /// timestamp, stored as given (LM-673).
     #[prost(message, optional, tag = "6")]
     pub as_of: ::core::option::Option<super::util::LocalTimestampProto>,
     /// When true, only uuid is populated — resolve full entity via PriceService.GetByIds.
@@ -232,15 +234,12 @@ pub struct PriceProto {
     /// See docs/adr/price_kind_and_trade_reports.md.
     #[prost(enumeration = "PriceKindProto", tag = "16")]
     pub price_kind: i32,
-    /// LM-532: trade fields 17-18 are set only when price_source is
-    /// TRADE_REPORT (a trade reported to a market or regulator). The models
-    /// validators report either of them set on another source.
+    /// LM-532: trade field 17 is set only when price_source is TRADE_REPORT
+    /// (a trade reported to a market or regulator). The models validators
+    /// report it set on another source.
     /// The reported size, with a flag for capped sizes such as TRACE "1MM+".
     #[prost(message, optional, tag = "17")]
     pub trade_size: ::core::option::Option<TradeSizeProto>,
-    /// The full execution timestamp. Set only when it differs from as_of.
-    #[prost(message, optional, tag = "18")]
-    pub trade_time: ::core::option::Option<super::util::LocalTimestampProto>,
 }
 /// One basis of one security's price series. Points ascend by date, at most
 /// one per date. It carries no security_id or as_of of its own: the

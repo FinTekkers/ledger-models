@@ -8,14 +8,12 @@ from pathlib import Path
 from uuid import UUID
 
 import pytest
-from google.protobuf.timestamp_pb2 import Timestamp
 
 from fintekkers.models.price.price_kind_pb2 import PriceKindProto
 from fintekkers.models.price.price_pb2 import PriceProto
 from fintekkers.models.price.price_source_pb2 import PriceSourceProto
 from fintekkers.models.price.price_type_pb2 import PriceTypeProto
 from fintekkers.models.price.trade_size_pb2 import TradeSizeProto
-from fintekkers.models.util.local_timestamp_pb2 import LocalTimestampProto
 from fintekkers.requests.price.query_price_request_pb2 import PriceFrequencyProto, QueryPriceRequestProto
 from fintekkers.wrappers.models import price_rules
 from fintekkers.wrappers.models.price import Price
@@ -23,7 +21,6 @@ from fintekkers.wrappers.models.util.decimal import decode_decimal, encode_decim
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
 PRE = json.loads((REPO_ROOT / "test-fixtures" / "price" / "lm-532-cases.json").read_text())["pre"]
-TRADE_TIME = LocalTimestampProto(timestamp=Timestamp(seconds=1796137200, nanos=123456789), time_zone="UTC")
 
 
 def test_pre_lm532_price_reads_as_market_with_new_fields_unset():
@@ -34,7 +31,6 @@ def test_pre_lm532_price_reads_as_market_with_new_fields_unset():
     assert price_rules.is_market_price(proto)
     assert proto.price_kind == PriceKindProto.UNKNOWN_PRICE_KIND
     assert not proto.HasField("trade_size")
-    assert not proto.HasField("trade_time")
 
     price = Price(proto)
     assert price.get_uuid() == UUID(expected["uuid"])
@@ -79,14 +75,12 @@ def test_trade_report_fields_round_trip():
         price_source=PriceSourceProto.TRADE_REPORT,
         price_kind=PriceKindProto.INTRADAY,
         trade_size=TradeSizeProto(quantity=encode_decimal(Decimal("1000000")), is_capped=True),
-        trade_time=TRADE_TIME,
     )
     parsed = PriceProto.FromString(proto.SerializeToString())
     assert parsed.price_source == PriceSourceProto.TRADE_REPORT
     assert parsed.price_kind == PriceKindProto.INTRADAY
     assert decode_decimal(parsed.trade_size.quantity) == Decimal("1000000")
     assert parsed.trade_size.is_capped
-    assert parsed.trade_time == TRADE_TIME
 
 
 def test_query_sources_and_kinds_round_trip():

@@ -4,8 +4,6 @@ import { PriceProto } from '../../../fintekkers/models/price/price_pb';
 import { PriceTypeProto } from '../../../fintekkers/models/price/price_type_pb';
 import { PriceSourceProto } from '../../../fintekkers/models/price/price_source_pb';
 import { TradeSizeProto } from '../../../fintekkers/models/price/trade_size_pb';
-import { LocalTimestampProto } from '../../../fintekkers/models/util/local_timestamp_pb';
-import { Timestamp } from 'google-protobuf/google/protobuf/timestamp_pb';
 import { SecurityProto } from '../../../fintekkers/models/security/security_pb';
 import { DecimalValueProto } from '../../../fintekkers/models/util/decimal_value_pb';
 import { UUIDProto } from '../../../fintekkers/models/util/uuid_pb';
@@ -105,15 +103,14 @@ describe('price_rules.validate', () => {
         expect(fields(proto)).toEqual(['trade_size']);
     });
 
-    test('trade_size and trade_time on a TRADE_REPORT price are valid (LM-532)', () => {
+    test('trade_size on a TRADE_REPORT price is valid (LM-532)', () => {
         const proto = valid()
             .setPriceSource(PriceSourceProto.TRADE_REPORT)
-            .setTradeSize(new TradeSizeProto().setQuantity(decimal('1000000')).setIsCapped(true))
-            .setTradeTime(new LocalTimestampProto().setTimestamp(new Timestamp().setSeconds(1796144400)).setTimeZone('UTC'));
+            .setTradeSize(new TradeSizeProto().setQuantity(decimal('1000000')).setIsCapped(true));
         expect(fields(proto)).toEqual([]);
-        // The same two on an unset (MARKET) source give one violation each.
+        // The same on an unset (MARKET) source gives one violation.
         expect(fields(proto.setPriceSource(PriceSourceProto.UNKNOWN_PRICE_SOURCE)))
-            .toEqual(['trade_size', 'trade_time']);
+            .toEqual(['trade_size']);
     });
 
     test('empty, null or undefined proto gives three violations without throwing', () => {

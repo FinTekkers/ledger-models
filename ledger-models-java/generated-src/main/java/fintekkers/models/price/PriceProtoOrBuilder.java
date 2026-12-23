@@ -61,16 +61,31 @@ public interface PriceProtoOrBuilder extends
   fintekkers.models.util.Uuid.UUIDProtoOrBuilder getUuidOrBuilder();
 
   /**
+   * <pre>
+   * The time the price applies to. For a TRADE_REPORT, the full execution
+   * timestamp, stored as given (LM-673).
+   * </pre>
+   *
    * <code>.fintekkers.models.util.LocalTimestampProto as_of = 6;</code>
    * @return Whether the asOf field is set.
    */
   boolean hasAsOf();
   /**
+   * <pre>
+   * The time the price applies to. For a TRADE_REPORT, the full execution
+   * timestamp, stored as given (LM-673).
+   * </pre>
+   *
    * <code>.fintekkers.models.util.LocalTimestampProto as_of = 6;</code>
    * @return The asOf.
    */
   fintekkers.models.util.LocalTimestamp.LocalTimestampProto getAsOf();
   /**
+   * <pre>
+   * The time the price applies to. For a TRADE_REPORT, the full execution
+   * timestamp, stored as given (LM-673).
+   * </pre>
+   *
    * <code>.fintekkers.models.util.LocalTimestampProto as_of = 6;</code>
    */
   fintekkers.models.util.LocalTimestamp.LocalTimestampProtoOrBuilder getAsOfOrBuilder();
@@ -284,9 +299,9 @@ public interface PriceProtoOrBuilder extends
 
   /**
    * <pre>
-   * LM-532: trade fields 17-18 are set only when price_source is
-   * TRADE_REPORT (a trade reported to a market or regulator). The models
-   * validators report either of them set on another source.
+   * LM-532: trade field 17 is set only when price_source is TRADE_REPORT
+   * (a trade reported to a market or regulator). The models validators
+   * report it set on another source.
    * The reported size, with a flag for capped sizes such as TRACE "1MM+".
    * </pre>
    *
@@ -296,9 +311,9 @@ public interface PriceProtoOrBuilder extends
   boolean hasTradeSize();
   /**
    * <pre>
-   * LM-532: trade fields 17-18 are set only when price_source is
-   * TRADE_REPORT (a trade reported to a market or regulator). The models
-   * validators report either of them set on another source.
+   * LM-532: trade field 17 is set only when price_source is TRADE_REPORT
+   * (a trade reported to a market or regulator). The models validators
+   * report it set on another source.
    * The reported size, with a flag for capped sizes such as TRACE "1MM+".
    * </pre>
    *
@@ -308,40 +323,13 @@ public interface PriceProtoOrBuilder extends
   fintekkers.models.price.TradeSizeProto getTradeSize();
   /**
    * <pre>
-   * LM-532: trade fields 17-18 are set only when price_source is
-   * TRADE_REPORT (a trade reported to a market or regulator). The models
-   * validators report either of them set on another source.
+   * LM-532: trade field 17 is set only when price_source is TRADE_REPORT
+   * (a trade reported to a market or regulator). The models validators
+   * report it set on another source.
    * The reported size, with a flag for capped sizes such as TRACE "1MM+".
    * </pre>
    *
    * <code>.fintekkers.models.price.TradeSizeProto trade_size = 17;</code>
    */
   fintekkers.models.price.TradeSizeProtoOrBuilder getTradeSizeOrBuilder();
-
-  /**
-   * <pre>
-   * The full execution timestamp. Set only when it differs from as_of.
-   * </pre>
-   *
-   * <code>.fintekkers.models.util.LocalTimestampProto trade_time = 18;</code>
-   * @return Whether the tradeTime field is set.
-   */
-  boolean hasTradeTime();
-  /**
-   * <pre>
-   * The full execution timestamp. Set only when it differs from as_of.
-   * </pre>
-   *
-   * <code>.fintekkers.models.util.LocalTimestampProto trade_time = 18;</code>
-   * @return The tradeTime.
-   */
-  fintekkers.models.util.LocalTimestamp.LocalTimestampProto getTradeTime();
-  /**
-   * <pre>
-   * The full execution timestamp. Set only when it differs from as_of.
-   * </pre>
-   *
-   * <code>.fintekkers.models.util.LocalTimestampProto trade_time = 18;</code>
-   */
-  fintekkers.models.util.LocalTimestamp.LocalTimestampProtoOrBuilder getTradeTimeOrBuilder();
 }

@@ -52,7 +52,6 @@ def test_lm532_fields_unchanged():
     expected = {
         16: ("price_kind", FieldDescriptor.TYPE_ENUM, "fintekkers.models.price.PriceKindProto"),
         17: ("trade_size", FieldDescriptor.TYPE_MESSAGE, "fintekkers.models.price.TradeSizeProto"),
-        18: ("trade_time", FieldDescriptor.TYPE_MESSAGE, "fintekkers.models.util.LocalTimestampProto"),
     }
     for number, (name, field_type, type_name) in expected.items():
         field = fields[number]

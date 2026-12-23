@@ -9,10 +9,9 @@ import type { FieldViolationProto } from '../../../fintekkers/requests/util/erro
  * the PriceProto comment), else a violation on `price`; when bid and ask are
  * both set, ask >= bid, else a violation on `ask` (LM-508); and `price_type`
  * is not UNKNOWN_PRICE_TYPE. Unless price_source is TRADE_REPORT,
- * trade_size and trade_time are unset, else a violation on each one set
- * (LM-532). Only bid and ask are parsed, for the
- * comparison; an unreadable one skips it. Never throws on bad or unset
- * input; null or undefined is checked as an empty PriceProto. Unlike
+ * trade_size is unset, else a violation on it (LM-532). Only bid and ask
+ * are parsed, for the comparison; an unreadable one skips it. Never throws
+ * on bad or unset input; null or undefined is checked as an empty PriceProto. Unlike
  * security_rules, a link price is not skipped: hydrate it first. The Price
  * wrapper does not call these rules.
  */
@@ -24,7 +23,6 @@ export declare const ASK = "ask";
 export declare const PRICE_TYPE = "price_type";
 /** LM-532: set only on a TRADE_REPORT price. */
 export declare const TRADE_SIZE = "trade_size";
-export declare const TRADE_TIME = "trade_time";
 /** Returns every field-level violation on this price, or an empty array when it is valid. */
 export declare function validate(proto: PriceProto | null | undefined): FieldViolationProto[];
 /** Throws ModelValidationError carrying every violation if `validate` finds any. */

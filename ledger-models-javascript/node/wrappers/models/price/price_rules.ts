@@ -17,10 +17,9 @@ import type { DecimalValueProto } from '../../../fintekkers/models/util/decimal_
  * the PriceProto comment), else a violation on `price`; when bid and ask are
  * both set, ask >= bid, else a violation on `ask` (LM-508); and `price_type`
  * is not UNKNOWN_PRICE_TYPE. Unless price_source is TRADE_REPORT,
- * trade_size and trade_time are unset, else a violation on each one set
- * (LM-532). Only bid and ask are parsed, for the
- * comparison; an unreadable one skips it. Never throws on bad or unset
- * input; null or undefined is checked as an empty PriceProto. Unlike
+ * trade_size is unset, else a violation on it (LM-532). Only bid and ask
+ * are parsed, for the comparison; an unreadable one skips it. Never throws
+ * on bad or unset input; null or undefined is checked as an empty PriceProto. Unlike
  * security_rules, a link price is not skipped: hydrate it first. The Price
  * wrapper does not call these rules.
  */
@@ -33,7 +32,6 @@ export const ASK = 'ask';
 export const PRICE_TYPE = 'price_type';
 /** LM-532: set only on a TRADE_REPORT price. */
 export const TRADE_SIZE = 'trade_size';
-export const TRADE_TIME = 'trade_time';
 
 /** Returns every field-level violation on this price, or an empty array when it is valid. */
 export function validate(proto: PriceProto | null | undefined): FieldViolationProto[] {
@@ -58,9 +56,6 @@ export function validate(proto: PriceProto | null | undefined): FieldViolationPr
     if (p.getPriceSource() !== PriceSourceProto.TRADE_REPORT) {
         if (p.hasTradeSize()) {
             out.push(violation(TRADE_SIZE, id, 'trade_size is set only when price_source is TRADE_REPORT'));
-        }
-        if (p.hasTradeTime()) {
-            out.push(violation(TRADE_TIME, id, 'trade_time is set only when price_source is TRADE_REPORT'));
         }
     }
     return out;

@@ -988,11 +988,33 @@ def lm668(key: str, old, new, head: dict) -> bool:
     return old is None and key in LM668 and new == LM668[key]
 
 
+
+LM673_SPEC = json.loads((REPO / "test-fixtures/removed-fields/lm-673.json").read_text())
+LM673_REMOVED = {f"field {f['message']} = {f['number']}": f for f in LM673_SPEC["removed_reserved"]}
+LM673_RESERVED = ({f"reserved {f['message']} = {f['number']}" for f in LM673_SPEC["removed_reserved"]}
+                  | {f"reserved-name {f['message']} {f['name']}" for f in LM673_SPEC["removed_reserved"]})
+
+
+def lm673(key: str, old, new, head: dict) -> bool:
+    """LM-673 (owner ruling, 23 Dec 2026): LM-532's PriceProto.trade_time =
+    18 removed only when head reserves both tag 18 and the name trade_time;
+    those two reservations are the only additions. as_of is the execution
+    time. Every other PriceProto field keeps its number, name and type."""
+    if key in LM673_REMOVED:
+        f = LM673_REMOVED[key]
+        return (old == f"{f['type']} {f['name']}" and new is None
+                and head.get(f"reserved {f['message']} = {f['number']}") == "reserved"
+                and head.get(f"reserved-name {f['message']} {f['name']}") == "reserved")
+    if key in LM673_RESERVED:
+        return old is None and new == "reserved"
+    return False
+
+
 ALLOWED = [lm318, lm332, lm343, lm348, lm349, lm344, lm365, lm367, lm364, lm382, lm389, lm395, lm408, lm412, lm411,
            lm433, lm465, lm477, lm484, lm491, lm498, lm508, lm509, lm514,
            lm522, lm529, lm531, lm532, lm536, lm540, lm520, lm551, lm574, lm585, lm584,
            lm588, lm591, lm587, lm590, lm571, lm592, lm597, price_used_removal,
-           position_warnings_on_position, lm621, lm633, lm644, lm652, lm654, lm667, lm668]
+           position_warnings_on_position, lm621, lm633, lm644, lm652, lm654, lm667, lm668, lm673]
 
 
 def main() -> int:

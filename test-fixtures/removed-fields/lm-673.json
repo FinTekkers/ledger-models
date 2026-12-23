@@ -1,0 +1,7 @@
+{
+  "item": "LM-673 (owner ruling 23 Dec 2026)",
+  "note": "LM-532's PriceProto.trade_time = 18 removed: a trade report's as_of is its execution time (PSR-60 stores intraday as_of as given), so the field duplicated it. Nothing wrote or read it and no TRADE_REPORT price is stored. Tag 18 and the name trade_time are reserved. Nothing else changes.",
+  "removed_reserved": [
+    {"message": ".fintekkers.models.price.PriceProto", "number": 18, "name": "trade_time", "type": ".fintekkers.models.util.LocalTimestampProto"}
+  ]
+}

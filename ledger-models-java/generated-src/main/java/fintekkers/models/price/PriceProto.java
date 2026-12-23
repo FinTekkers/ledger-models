@@ -132,6 +132,11 @@ private static final long serialVersionUID = 0L;
   public static final int AS_OF_FIELD_NUMBER = 6;
   private fintekkers.models.util.LocalTimestamp.LocalTimestampProto asOf_;
   /**
+   * <pre>
+   * The time the price applies to. For a TRADE_REPORT, the full execution
+   * timestamp, stored as given (LM-673).
+   * </pre>
+   *
    * <code>.fintekkers.models.util.LocalTimestampProto as_of = 6;</code>
    * @return Whether the asOf field is set.
    */
@@ -140,6 +145,11 @@ private static final long serialVersionUID = 0L;
     return asOf_ != null;
   }
   /**
+   * <pre>
+   * The time the price applies to. For a TRADE_REPORT, the full execution
+   * timestamp, stored as given (LM-673).
+   * </pre>
+   *
    * <code>.fintekkers.models.util.LocalTimestampProto as_of = 6;</code>
    * @return The asOf.
    */
@@ -148,6 +158,11 @@ private static final long serialVersionUID = 0L;
     return asOf_ == null ? fintekkers.models.util.LocalTimestamp.LocalTimestampProto.getDefaultInstance() : asOf_;
   }
   /**
+   * <pre>
+   * The time the price applies to. For a TRADE_REPORT, the full execution
+   * timestamp, stored as given (LM-673).
+   * </pre>
+   *
    * <code>.fintekkers.models.util.LocalTimestampProto as_of = 6;</code>
    */
   @java.lang.Override
@@ -458,9 +473,9 @@ private static final long serialVersionUID = 0L;
   private fintekkers.models.price.TradeSizeProto tradeSize_;
   /**
    * <pre>
-   * LM-532: trade fields 17-18 are set only when price_source is
-   * TRADE_REPORT (a trade reported to a market or regulator). The models
-   * validators report either of them set on another source.
+   * LM-532: trade field 17 is set only when price_source is TRADE_REPORT
+   * (a trade reported to a market or regulator). The models validators
+   * report it set on another source.
    * The reported size, with a flag for capped sizes such as TRACE "1MM+".
    * </pre>
    *
@@ -473,9 +488,9 @@ private static final long serialVersionUID = 0L;
   }
   /**
    * <pre>
-   * LM-532: trade fields 17-18 are set only when price_source is
-   * TRADE_REPORT (a trade reported to a market or regulator). The models
-   * validators report either of them set on another source.
+   * LM-532: trade field 17 is set only when price_source is TRADE_REPORT
+   * (a trade reported to a market or regulator). The models validators
+   * report it set on another source.
    * The reported size, with a flag for capped sizes such as TRACE "1MM+".
    * </pre>
    *
@@ -488,9 +503,9 @@ private static final long serialVersionUID = 0L;
   }
   /**
    * <pre>
-   * LM-532: trade fields 17-18 are set only when price_source is
-   * TRADE_REPORT (a trade reported to a market or regulator). The models
-   * validators report either of them set on another source.
+   * LM-532: trade field 17 is set only when price_source is TRADE_REPORT
+   * (a trade reported to a market or regulator). The models validators
+   * report it set on another source.
    * The reported size, with a flag for capped sizes such as TRACE "1MM+".
    * </pre>
    *
@@ -499,44 +514,6 @@ private static final long serialVersionUID = 0L;
   @java.lang.Override
   public fintekkers.models.price.TradeSizeProtoOrBuilder getTradeSizeOrBuilder() {
     return tradeSize_ == null ? fintekkers.models.price.TradeSizeProto.getDefaultInstance() : tradeSize_;
-  }
-
-  public static final int TRADE_TIME_FIELD_NUMBER = 18;
-  private fintekkers.models.util.LocalTimestamp.LocalTimestampProto tradeTime_;
-  /**
-   * <pre>
-   * The full execution timestamp. Set only when it differs from as_of.
-   * </pre>
-   *
-   * <code>.fintekkers.models.util.LocalTimestampProto trade_time = 18;</code>
-   * @return Whether the tradeTime field is set.
-   */
-  @java.lang.Override
-  public boolean hasTradeTime() {
-    return tradeTime_ != null;
-  }
-  /**
-   * <pre>
-   * The full execution timestamp. Set only when it differs from as_of.
-   * </pre>
-   *
-   * <code>.fintekkers.models.util.LocalTimestampProto trade_time = 18;</code>
-   * @return The tradeTime.
-   */
-  @java.lang.Override
-  public fintekkers.models.util.LocalTimestamp.LocalTimestampProto getTradeTime() {
-    return tradeTime_ == null ? fintekkers.models.util.LocalTimestamp.LocalTimestampProto.getDefaultInstance() : tradeTime_;
-  }
-  /**
-   * <pre>
-   * The full execution timestamp. Set only when it differs from as_of.
-   * </pre>
-   *
-   * <code>.fintekkers.models.util.LocalTimestampProto trade_time = 18;</code>
-   */
-  @java.lang.Override
-  public fintekkers.models.util.LocalTimestamp.LocalTimestampProtoOrBuilder getTradeTimeOrBuilder() {
-    return tradeTime_ == null ? fintekkers.models.util.LocalTimestamp.LocalTimestampProto.getDefaultInstance() : tradeTime_;
   }
 
   private byte memoizedIsInitialized = -1;
@@ -597,9 +574,6 @@ private static final long serialVersionUID = 0L;
     }
     if (tradeSize_ != null) {
       output.writeMessage(17, getTradeSize());
-    }
-    if (tradeTime_ != null) {
-      output.writeMessage(18, getTradeTime());
     }
     getUnknownFields().writeTo(output);
   }
@@ -669,10 +643,6 @@ private static final long serialVersionUID = 0L;
     if (tradeSize_ != null) {
       size += com.google.protobuf.CodedOutputStream
         .computeMessageSize(17, getTradeSize());
-    }
-    if (tradeTime_ != null) {
-      size += com.google.protobuf.CodedOutputStream
-        .computeMessageSize(18, getTradeTime());
     }
     size += getUnknownFields().getSerializedSize();
     memoizedSize = size;
@@ -745,11 +715,6 @@ private static final long serialVersionUID = 0L;
       if (!getTradeSize()
           .equals(other.getTradeSize())) return false;
     }
-    if (hasTradeTime() != other.hasTradeTime()) return false;
-    if (hasTradeTime()) {
-      if (!getTradeTime()
-          .equals(other.getTradeTime())) return false;
-    }
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -811,10 +776,6 @@ private static final long serialVersionUID = 0L;
     if (hasTradeSize()) {
       hash = (37 * hash) + TRADE_SIZE_FIELD_NUMBER;
       hash = (53 * hash) + getTradeSize().hashCode();
-    }
-    if (hasTradeTime()) {
-      hash = (37 * hash) + TRADE_TIME_FIELD_NUMBER;
-      hash = (53 * hash) + getTradeTime().hashCode();
     }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
@@ -1000,11 +961,6 @@ private static final long serialVersionUID = 0L;
         tradeSizeBuilder_.dispose();
         tradeSizeBuilder_ = null;
       }
-      tradeTime_ = null;
-      if (tradeTimeBuilder_ != null) {
-        tradeTimeBuilder_.dispose();
-        tradeTimeBuilder_ = null;
-      }
       return this;
     }
 
@@ -1103,11 +1059,6 @@ private static final long serialVersionUID = 0L;
             ? tradeSize_
             : tradeSizeBuilder_.build();
       }
-      if (((from_bitField0_ & 0x00008000) != 0)) {
-        result.tradeTime_ = tradeTimeBuilder_ == null
-            ? tradeTime_
-            : tradeTimeBuilder_.build();
-      }
     }
 
     @java.lang.Override
@@ -1198,9 +1149,6 @@ private static final long serialVersionUID = 0L;
       }
       if (other.hasTradeSize()) {
         mergeTradeSize(other.getTradeSize());
-      }
-      if (other.hasTradeTime()) {
-        mergeTradeTime(other.getTradeTime());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -1323,13 +1271,6 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00004000;
               break;
             } // case 138
-            case 146: {
-              input.readMessage(
-                  getTradeTimeFieldBuilder().getBuilder(),
-                  extensionRegistry);
-              bitField0_ |= 0x00008000;
-              break;
-            } // case 146
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -1678,6 +1619,11 @@ private static final long serialVersionUID = 0L;
     private com.google.protobuf.SingleFieldBuilderV3<
         fintekkers.models.util.LocalTimestamp.LocalTimestampProto, fintekkers.models.util.LocalTimestamp.LocalTimestampProto.Builder, fintekkers.models.util.LocalTimestamp.LocalTimestampProtoOrBuilder> asOfBuilder_;
     /**
+     * <pre>
+     * The time the price applies to. For a TRADE_REPORT, the full execution
+     * timestamp, stored as given (LM-673).
+     * </pre>
+     *
      * <code>.fintekkers.models.util.LocalTimestampProto as_of = 6;</code>
      * @return Whether the asOf field is set.
      */
@@ -1685,6 +1631,11 @@ private static final long serialVersionUID = 0L;
       return ((bitField0_ & 0x00000008) != 0);
     }
     /**
+     * <pre>
+     * The time the price applies to. For a TRADE_REPORT, the full execution
+     * timestamp, stored as given (LM-673).
+     * </pre>
+     *
      * <code>.fintekkers.models.util.LocalTimestampProto as_of = 6;</code>
      * @return The asOf.
      */
@@ -1696,6 +1647,11 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
+     * <pre>
+     * The time the price applies to. For a TRADE_REPORT, the full execution
+     * timestamp, stored as given (LM-673).
+     * </pre>
+     *
      * <code>.fintekkers.models.util.LocalTimestampProto as_of = 6;</code>
      */
     public Builder setAsOf(fintekkers.models.util.LocalTimestamp.LocalTimestampProto value) {
@@ -1712,6 +1668,11 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
+     * <pre>
+     * The time the price applies to. For a TRADE_REPORT, the full execution
+     * timestamp, stored as given (LM-673).
+     * </pre>
+     *
      * <code>.fintekkers.models.util.LocalTimestampProto as_of = 6;</code>
      */
     public Builder setAsOf(
@@ -1726,6 +1687,11 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
+     * <pre>
+     * The time the price applies to. For a TRADE_REPORT, the full execution
+     * timestamp, stored as given (LM-673).
+     * </pre>
+     *
      * <code>.fintekkers.models.util.LocalTimestampProto as_of = 6;</code>
      */
     public Builder mergeAsOf(fintekkers.models.util.LocalTimestamp.LocalTimestampProto value) {
@@ -1745,6 +1711,11 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
+     * <pre>
+     * The time the price applies to. For a TRADE_REPORT, the full execution
+     * timestamp, stored as given (LM-673).
+     * </pre>
+     *
      * <code>.fintekkers.models.util.LocalTimestampProto as_of = 6;</code>
      */
     public Builder clearAsOf() {
@@ -1758,6 +1729,11 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
+     * <pre>
+     * The time the price applies to. For a TRADE_REPORT, the full execution
+     * timestamp, stored as given (LM-673).
+     * </pre>
+     *
      * <code>.fintekkers.models.util.LocalTimestampProto as_of = 6;</code>
      */
     public fintekkers.models.util.LocalTimestamp.LocalTimestampProto.Builder getAsOfBuilder() {
@@ -1766,6 +1742,11 @@ private static final long serialVersionUID = 0L;
       return getAsOfFieldBuilder().getBuilder();
     }
     /**
+     * <pre>
+     * The time the price applies to. For a TRADE_REPORT, the full execution
+     * timestamp, stored as given (LM-673).
+     * </pre>
+     *
      * <code>.fintekkers.models.util.LocalTimestampProto as_of = 6;</code>
      */
     public fintekkers.models.util.LocalTimestamp.LocalTimestampProtoOrBuilder getAsOfOrBuilder() {
@@ -1777,6 +1758,11 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
+     * <pre>
+     * The time the price applies to. For a TRADE_REPORT, the full execution
+     * timestamp, stored as given (LM-673).
+     * </pre>
+     *
      * <code>.fintekkers.models.util.LocalTimestampProto as_of = 6;</code>
      */
     private com.google.protobuf.SingleFieldBuilderV3<
@@ -2926,9 +2912,9 @@ private static final long serialVersionUID = 0L;
         fintekkers.models.price.TradeSizeProto, fintekkers.models.price.TradeSizeProto.Builder, fintekkers.models.price.TradeSizeProtoOrBuilder> tradeSizeBuilder_;
     /**
      * <pre>
-     * LM-532: trade fields 17-18 are set only when price_source is
-     * TRADE_REPORT (a trade reported to a market or regulator). The models
-     * validators report either of them set on another source.
+     * LM-532: trade field 17 is set only when price_source is TRADE_REPORT
+     * (a trade reported to a market or regulator). The models validators
+     * report it set on another source.
      * The reported size, with a flag for capped sizes such as TRACE "1MM+".
      * </pre>
      *
@@ -2940,9 +2926,9 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * LM-532: trade fields 17-18 are set only when price_source is
-     * TRADE_REPORT (a trade reported to a market or regulator). The models
-     * validators report either of them set on another source.
+     * LM-532: trade field 17 is set only when price_source is TRADE_REPORT
+     * (a trade reported to a market or regulator). The models validators
+     * report it set on another source.
      * The reported size, with a flag for capped sizes such as TRACE "1MM+".
      * </pre>
      *
@@ -2958,9 +2944,9 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * LM-532: trade fields 17-18 are set only when price_source is
-     * TRADE_REPORT (a trade reported to a market or regulator). The models
-     * validators report either of them set on another source.
+     * LM-532: trade field 17 is set only when price_source is TRADE_REPORT
+     * (a trade reported to a market or regulator). The models validators
+     * report it set on another source.
      * The reported size, with a flag for capped sizes such as TRACE "1MM+".
      * </pre>
      *
@@ -2981,9 +2967,9 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * LM-532: trade fields 17-18 are set only when price_source is
-     * TRADE_REPORT (a trade reported to a market or regulator). The models
-     * validators report either of them set on another source.
+     * LM-532: trade field 17 is set only when price_source is TRADE_REPORT
+     * (a trade reported to a market or regulator). The models validators
+     * report it set on another source.
      * The reported size, with a flag for capped sizes such as TRACE "1MM+".
      * </pre>
      *
@@ -3002,9 +2988,9 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * LM-532: trade fields 17-18 are set only when price_source is
-     * TRADE_REPORT (a trade reported to a market or regulator). The models
-     * validators report either of them set on another source.
+     * LM-532: trade field 17 is set only when price_source is TRADE_REPORT
+     * (a trade reported to a market or regulator). The models validators
+     * report it set on another source.
      * The reported size, with a flag for capped sizes such as TRACE "1MM+".
      * </pre>
      *
@@ -3028,9 +3014,9 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * LM-532: trade fields 17-18 are set only when price_source is
-     * TRADE_REPORT (a trade reported to a market or regulator). The models
-     * validators report either of them set on another source.
+     * LM-532: trade field 17 is set only when price_source is TRADE_REPORT
+     * (a trade reported to a market or regulator). The models validators
+     * report it set on another source.
      * The reported size, with a flag for capped sizes such as TRACE "1MM+".
      * </pre>
      *
@@ -3048,9 +3034,9 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * LM-532: trade fields 17-18 are set only when price_source is
-     * TRADE_REPORT (a trade reported to a market or regulator). The models
-     * validators report either of them set on another source.
+     * LM-532: trade field 17 is set only when price_source is TRADE_REPORT
+     * (a trade reported to a market or regulator). The models validators
+     * report it set on another source.
      * The reported size, with a flag for capped sizes such as TRACE "1MM+".
      * </pre>
      *
@@ -3063,9 +3049,9 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * LM-532: trade fields 17-18 are set only when price_source is
-     * TRADE_REPORT (a trade reported to a market or regulator). The models
-     * validators report either of them set on another source.
+     * LM-532: trade field 17 is set only when price_source is TRADE_REPORT
+     * (a trade reported to a market or regulator). The models validators
+     * report it set on another source.
      * The reported size, with a flag for capped sizes such as TRACE "1MM+".
      * </pre>
      *
@@ -3081,9 +3067,9 @@ private static final long serialVersionUID = 0L;
     }
     /**
      * <pre>
-     * LM-532: trade fields 17-18 are set only when price_source is
-     * TRADE_REPORT (a trade reported to a market or regulator). The models
-     * validators report either of them set on another source.
+     * LM-532: trade field 17 is set only when price_source is TRADE_REPORT
+     * (a trade reported to a market or regulator). The models validators
+     * report it set on another source.
      * The reported size, with a flag for capped sizes such as TRACE "1MM+".
      * </pre>
      *
@@ -3101,161 +3087,6 @@ private static final long serialVersionUID = 0L;
         tradeSize_ = null;
       }
       return tradeSizeBuilder_;
-    }
-
-    private fintekkers.models.util.LocalTimestamp.LocalTimestampProto tradeTime_;
-    private com.google.protobuf.SingleFieldBuilderV3<
-        fintekkers.models.util.LocalTimestamp.LocalTimestampProto, fintekkers.models.util.LocalTimestamp.LocalTimestampProto.Builder, fintekkers.models.util.LocalTimestamp.LocalTimestampProtoOrBuilder> tradeTimeBuilder_;
-    /**
-     * <pre>
-     * The full execution timestamp. Set only when it differs from as_of.
-     * </pre>
-     *
-     * <code>.fintekkers.models.util.LocalTimestampProto trade_time = 18;</code>
-     * @return Whether the tradeTime field is set.
-     */
-    public boolean hasTradeTime() {
-      return ((bitField0_ & 0x00008000) != 0);
-    }
-    /**
-     * <pre>
-     * The full execution timestamp. Set only when it differs from as_of.
-     * </pre>
-     *
-     * <code>.fintekkers.models.util.LocalTimestampProto trade_time = 18;</code>
-     * @return The tradeTime.
-     */
-    public fintekkers.models.util.LocalTimestamp.LocalTimestampProto getTradeTime() {
-      if (tradeTimeBuilder_ == null) {
-        return tradeTime_ == null ? fintekkers.models.util.LocalTimestamp.LocalTimestampProto.getDefaultInstance() : tradeTime_;
-      } else {
-        return tradeTimeBuilder_.getMessage();
-      }
-    }
-    /**
-     * <pre>
-     * The full execution timestamp. Set only when it differs from as_of.
-     * </pre>
-     *
-     * <code>.fintekkers.models.util.LocalTimestampProto trade_time = 18;</code>
-     */
-    public Builder setTradeTime(fintekkers.models.util.LocalTimestamp.LocalTimestampProto value) {
-      if (tradeTimeBuilder_ == null) {
-        if (value == null) {
-          throw new NullPointerException();
-        }
-        tradeTime_ = value;
-      } else {
-        tradeTimeBuilder_.setMessage(value);
-      }
-      bitField0_ |= 0x00008000;
-      onChanged();
-      return this;
-    }
-    /**
-     * <pre>
-     * The full execution timestamp. Set only when it differs from as_of.
-     * </pre>
-     *
-     * <code>.fintekkers.models.util.LocalTimestampProto trade_time = 18;</code>
-     */
-    public Builder setTradeTime(
-        fintekkers.models.util.LocalTimestamp.LocalTimestampProto.Builder builderForValue) {
-      if (tradeTimeBuilder_ == null) {
-        tradeTime_ = builderForValue.build();
-      } else {
-        tradeTimeBuilder_.setMessage(builderForValue.build());
-      }
-      bitField0_ |= 0x00008000;
-      onChanged();
-      return this;
-    }
-    /**
-     * <pre>
-     * The full execution timestamp. Set only when it differs from as_of.
-     * </pre>
-     *
-     * <code>.fintekkers.models.util.LocalTimestampProto trade_time = 18;</code>
-     */
-    public Builder mergeTradeTime(fintekkers.models.util.LocalTimestamp.LocalTimestampProto value) {
-      if (tradeTimeBuilder_ == null) {
-        if (((bitField0_ & 0x00008000) != 0) &&
-          tradeTime_ != null &&
-          tradeTime_ != fintekkers.models.util.LocalTimestamp.LocalTimestampProto.getDefaultInstance()) {
-          getTradeTimeBuilder().mergeFrom(value);
-        } else {
-          tradeTime_ = value;
-        }
-      } else {
-        tradeTimeBuilder_.mergeFrom(value);
-      }
-      bitField0_ |= 0x00008000;
-      onChanged();
-      return this;
-    }
-    /**
-     * <pre>
-     * The full execution timestamp. Set only when it differs from as_of.
-     * </pre>
-     *
-     * <code>.fintekkers.models.util.LocalTimestampProto trade_time = 18;</code>
-     */
-    public Builder clearTradeTime() {
-      bitField0_ = (bitField0_ & ~0x00008000);
-      tradeTime_ = null;
-      if (tradeTimeBuilder_ != null) {
-        tradeTimeBuilder_.dispose();
-        tradeTimeBuilder_ = null;
-      }
-      onChanged();
-      return this;
-    }
-    /**
-     * <pre>
-     * The full execution timestamp. Set only when it differs from as_of.
-     * </pre>
-     *
-     * <code>.fintekkers.models.util.LocalTimestampProto trade_time = 18;</code>
-     */
-    public fintekkers.models.util.LocalTimestamp.LocalTimestampProto.Builder getTradeTimeBuilder() {
-      bitField0_ |= 0x00008000;
-      onChanged();
-      return getTradeTimeFieldBuilder().getBuilder();
-    }
-    /**
-     * <pre>
-     * The full execution timestamp. Set only when it differs from as_of.
-     * </pre>
-     *
-     * <code>.fintekkers.models.util.LocalTimestampProto trade_time = 18;</code>
-     */
-    public fintekkers.models.util.LocalTimestamp.LocalTimestampProtoOrBuilder getTradeTimeOrBuilder() {
-      if (tradeTimeBuilder_ != null) {
-        return tradeTimeBuilder_.getMessageOrBuilder();
-      } else {
-        return tradeTime_ == null ?
-            fintekkers.models.util.LocalTimestamp.LocalTimestampProto.getDefaultInstance() : tradeTime_;
-      }
-    }
-    /**
-     * <pre>
-     * The full execution timestamp. Set only when it differs from as_of.
-     * </pre>
-     *
-     * <code>.fintekkers.models.util.LocalTimestampProto trade_time = 18;</code>
-     */
-    private com.google.protobuf.SingleFieldBuilderV3<
-        fintekkers.models.util.LocalTimestamp.LocalTimestampProto, fintekkers.models.util.LocalTimestamp.LocalTimestampProto.Builder, fintekkers.models.util.LocalTimestamp.LocalTimestampProtoOrBuilder> 
-        getTradeTimeFieldBuilder() {
-      if (tradeTimeBuilder_ == null) {
-        tradeTimeBuilder_ = new com.google.protobuf.SingleFieldBuilderV3<
-            fintekkers.models.util.LocalTimestamp.LocalTimestampProto, fintekkers.models.util.LocalTimestamp.LocalTimestampProto.Builder, fintekkers.models.util.LocalTimestamp.LocalTimestampProtoOrBuilder>(
-                getTradeTime(),
-                getParentForChildren(),
-                isClean());
-        tradeTime_ = null;
-      }
-      return tradeTimeBuilder_;
     }
     @java.lang.Override
     public final Builder setUnknownFields(
