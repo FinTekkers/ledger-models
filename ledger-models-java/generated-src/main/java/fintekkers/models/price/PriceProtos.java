@@ -40,7 +40,7 @@ public final class PriceProtos {
       "fintekkers/models/price/trade_size.proto" +
       "\032(fintekkers/models/util/object_type.pro" +
       "to\032$fintekkers/models/util/version.proto" +
-      "\"\237\007\n\nPriceProto\022<\n\013object_type\030\001 \001(\0162\'.f" +
+      "\"\360\006\n\nPriceProto\022<\n\013object_type\030\001 \001(\0162\'.f" +
       "intekkers.models.util.ObjectTypeProto\0225\n" +
       "\007version\030\002 \001(\0132$.fintekkers.models.util." +
       "VersionProto\022/\n\004uuid\030\005 \001(\0132!.fintekkers." +
@@ -61,9 +61,8 @@ public final class PriceProtos {
       ".util.DecimalValueProto\022;\n\nprice_kind\030\020 " +
       "\001(\0162\'.fintekkers.models.price.PriceKindP" +
       "roto\022;\n\ntrade_size\030\021 \001(\0132\'.fintekkers.mo" +
-      "dels.price.TradeSizeProto\022?\n\ntrade_time\030" +
-      "\022 \001(\0132+.fintekkers.models.util.LocalTime" +
-      "stampProtoB\017B\013PriceProtosP\001b\006proto3"
+      "dels.price.TradeSizeProtoJ\004\010\022\020\023R\ntrade_t" +
+      "imeB\017B\013PriceProtosP\001b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -84,7 +83,7 @@ public final class PriceProtos {
     internal_static_fintekkers_models_price_PriceProto_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_fintekkers_models_price_PriceProto_descriptor,
-        new java.lang.String[] { "ObjectType", "Version", "Uuid", "AsOf", "IsLink", "ValidFrom", "ValidTo", "Price", "Security", "PriceType", "PriceSource", "Bid", "Ask", "PriceKind", "TradeSize", "TradeTime", });
+        new java.lang.String[] { "ObjectType", "Version", "Uuid", "AsOf", "IsLink", "ValidFrom", "ValidTo", "Price", "Security", "PriceType", "PriceSource", "Bid", "Ask", "PriceKind", "TradeSize", });
     fintekkers.models.util.DecimalValue.getDescriptor();
     fintekkers.models.util.LocalTimestamp.getDescriptor();
     fintekkers.models.util.Uuid.getDescriptor();

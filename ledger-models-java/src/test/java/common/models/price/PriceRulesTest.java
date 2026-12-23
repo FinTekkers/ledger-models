@@ -8,13 +8,11 @@ import fintekkers.models.price.PriceTypeProto;
 import fintekkers.models.price.TradeSizeProto;
 import fintekkers.models.security.SecurityProto;
 import fintekkers.models.util.DecimalValue.DecimalValueProto;
-import fintekkers.models.util.LocalTimestamp.LocalTimestampProto;
 import fintekkers.models.util.Uuid.UUIDProto;
 import fintekkers.requests.util.errors.FieldViolation.FieldViolationProto;
 import org.junit.jupiter.api.Test;
 import protos.serializers.util.proto.ProtoSerializationUtil;
 
-import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -26,8 +24,6 @@ import static org.junit.jupiter.api.Assertions.*;
 class PriceRulesTest {
 
     private static final UUID PRICE_ID = UUID.randomUUID();
-    private static final LocalTimestampProto TRADE_TIME =
-            ProtoSerializationUtil.serializeTimestamp(ZonedDateTime.parse("2026-12-01T15:00:00Z[UTC]"));
 
     /** A price that passes every rule. */
     private static PriceProto.Builder valid() {
@@ -162,7 +158,6 @@ class PriceRulesTest {
     void tradeFieldsOnTradeReport_isValid() {
         PriceProto p = valid().setPriceSource(PriceSourceProto.TRADE_REPORT)
                 .setTradeSize(TradeSizeProto.newBuilder().setQuantity(Decimals.decimal("1000000")).setIsCapped(true))
-                .setTradeTime(TRADE_TIME)
                 .build();
         assertEquals(List.of(), PriceRules.validate(p));
     }
@@ -171,8 +166,7 @@ class PriceRulesTest {
     void allTradeFieldsOnUnsetSource_oneViolationPerFieldInOrder() {
         PriceProto p = valid()
                 .setTradeSize(TradeSizeProto.newBuilder().setQuantity(Decimals.decimal("5")))
-                .setTradeTime(TRADE_TIME)
                 .build();
-        assertEquals(List.of("trade_size", "trade_time"), fields(PriceRules.validate(p)));
+        assertEquals(List.of("trade_size"), fields(PriceRules.validate(p)));
     }
 }

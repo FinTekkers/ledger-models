@@ -41,19 +41,28 @@ end-of-day quote is `QUOTE` + `CLOSE`; a TRACE print is `TRADE_REPORT` +
 `trade_size = 17` (`TradeSizeProto`: decimal `quantity`, face for bonds,
 plus `is_capped` for sizes such as TRACE `1MM+`, where `quantity` is a floor)
 and `trade_time = 18` (`LocalTimestampProto`, set only when it differs from
-`as_of`).
+`as_of`; removed by LM-673, see "No `trade_time`" below).
 
 - **No `trade_side`** (owner ruling, 1 Dec 2026). Nothing reads it yet: the
   TRACE loader (MDI PR #175) would only fill it, and `getPrice` /
   `getClosePrice` exclude trade reports. Add it on a new number when
   something uses it.
+- **No `trade_time`** (LM-673, owner ruling, 23 Dec 2026). LM-532 added
+  `trade_time = 18` as "the execution time, if it differs from `as_of`". A
+  trade report's `as_of` already is its execution time: PSR-60 stores an
+  intraday `as_of` as given, so the field only duplicated it. Nothing wrote or
+  read it and no `TRADE_REPORT` price was stored, so it is removed. `as_of` is
+  the time the price applies to; for a `TRADE_REPORT`, the full execution
+  timestamp. Number 18 and the name `trade_time` are `reserved` and must never
+  be reused; a later trade time goes on a new number under a new item.
 
 - **Flat, not a nested `TradeReportProto`.** The owner named these fields and
   `PriceProto` already holds `bid` / `ask` flat.
 - **Set only for `TRADE_REPORT`.** Each language's price validator reports a
-  violation naming `trade_size` or `trade_time` when one is set
-  on another source. The validator runs on write; prices stored before LM-532
-  have none of these fields, so they still validate clean.
+  violation naming `trade_size` when it is set on another source (LM-532 also
+  named `trade_time`, removed by LM-673). The validator runs on write;
+  prices stored before LM-532 have none of these fields, so they still
+  validate clean.
 
 ### Readers exclude trade reports by default
 
@@ -127,6 +136,11 @@ persists the new fields.
 
 - Additive wire change; the `lm532` rule in `scripts/checks/wire-diff.py`
   allows exactly these additions. Field 10 is untouched.
+- LM-673 removes `trade_time = 18` and reserves 18 and the name; the `lm673`
+  rule in `scripts/checks/wire-diff.py` allows exactly that removal
+  (`test-fixtures/removed-fields/lm-673.json`), and
+  `scripts/checks/lm673-no-trade-time.sh` keeps the name out of hand-written
+  code.
 - `scripts/checks/lm532-proto-comments.sh` fails if the proto comments lose
   the default-exclusion rule, the kind/source examples or the `TRADE` and
   `MARKET` meanings.

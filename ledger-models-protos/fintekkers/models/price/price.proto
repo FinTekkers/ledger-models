@@ -24,6 +24,8 @@ message PriceProto {
 
   //Primary Key
   fintekkers.models.util.UUIDProto uuid = 5;
+  // The time the price applies to. For a TRADE_REPORT, the full execution
+  // timestamp, stored as given (LM-673).
   fintekkers.models.util.LocalTimestampProto as_of = 6;
 
   // When true, only uuid is populated — resolve full entity via PriceService.GetByIds.
@@ -69,13 +71,15 @@ message PriceProto {
   // See docs/adr/price_kind_and_trade_reports.md.
   PriceKindProto price_kind = 16;
 
-  // LM-532: trade fields 17-18 are set only when price_source is
-  // TRADE_REPORT (a trade reported to a market or regulator). The models
-  // validators report either of them set on another source.
+  // LM-532: trade field 17 is set only when price_source is TRADE_REPORT
+  // (a trade reported to a market or regulator). The models validators
+  // report it set on another source.
   // The reported size, with a flag for capped sizes such as TRACE "1MM+".
   TradeSizeProto trade_size = 17;
-  // The full execution timestamp. Set only when it differs from as_of.
-  fintekkers.models.util.LocalTimestampProto trade_time = 18;
+  // LM-673 (owner, 23 Dec 2026): trade_time removed; as_of is the execution
+  // time. Never reuse the number or the name.
+  reserved 18;
+  reserved "trade_time";
 
   /*
   TODO: Price types:

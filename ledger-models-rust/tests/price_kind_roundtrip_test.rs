@@ -51,7 +51,6 @@ fn pre_lm532_price_bytes_read_as_market_with_no_new_fields() {
     assert!(is_market_price(&p), "an unset source reads as MARKET");
     assert_eq!(p.price_kind, PriceKindProto::UnknownPriceKind as i32);
     assert!(p.trade_size.is_none());
-    assert!(p.trade_time.is_none());
 
     assert_eq!(p.uuid, Some(uuid(want["uuid"].as_str().expect("uuid"))));
     assert_eq!(p.security.as_ref().and_then(|s| s.uuid.clone()), Some(uuid(want["security_uuid"].as_str().expect("uuid"))));
@@ -89,7 +88,7 @@ fn pre_lm532_query_bytes_have_no_source_or_kind_filter() {
 fn new_price_fields_round_trip() {
     let sources = [PriceSourceProto::Quote, PriceSourceProto::TradeReport, PriceSourceProto::Evaluated];
     let kinds = [PriceKindProto::Open, PriceKindProto::Close, PriceKindProto::Intraday];
-    for (i, (source, kind)) in sources.iter().zip(kinds).enumerate() {
+    for (source, kind) in sources.iter().zip(kinds) {
         let original = PriceProto {
             uuid: Some(uuid("53200000-0000-4000-8000-000000000001")),
             as_of: Some(utc(1_796_137_200)),
@@ -97,7 +96,6 @@ fn new_price_fields_round_trip() {
             price_source: *source as i32,
             price_kind: kind as i32,
             trade_size: Some(TradeSizeProto { quantity: Some(decimal("1000000")), is_capped: true }),
-            trade_time: Some(utc(1_796_137_200 - i as i64)),
             ..Default::default()
         };
         let back = PriceProto::decode(original.encode_to_vec().as_slice()).expect("decode");
@@ -107,7 +105,6 @@ fn new_price_fields_round_trip() {
         let size = back.trade_size.as_ref().expect("trade_size");
         assert_eq!(size.quantity.as_ref().map(|q| q.canonical()).as_deref(), Some("1000000"));
         assert!(size.is_capped);
-        assert_eq!(seconds(&back.trade_time).0, 1_796_137_200 - i as i64);
     }
 }
 
