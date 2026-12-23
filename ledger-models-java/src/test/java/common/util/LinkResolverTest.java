@@ -14,6 +14,9 @@ import fintekkers.requests.portfolio.QueryPortfolioResponseProto;
 import fintekkers.requests.security.QuerySecurityRequestProto;
 import fintekkers.requests.security.QuerySecurityResponseProto;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import protos.serializers.util.proto.ProtoSerializationUtil;
 
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
@@ -853,5 +856,288 @@ class LinkResolverTest {
                 h.getChildTransactions(0).getPortfolio().getPortfolioName());
 
         LinkCache.PORTFOLIO.clear();
+    }
+
+    // ---------- LM-680: one id linked at two as_of dates in one batch ----------
+
+    private static final long T1 = 1_700_000_000L;
+    private static final long T2 = 1_800_000_000L;
+
+    private static String vintageKey(UUID uuid, long seconds) {
+        return uuid + "|" + seconds;
+    }
+
+    /** Answers per (uuid, as_of seconds; -1 = latest). A key missing from the
+     * store is left out of the reply. */
+    private static final class VintageSecurityFetcher implements LinkResolver.SecurityFetcher {
+        final Map<String, SecurityProto> store = new HashMap<>();
+        int callCount = 0;
+        final List<Long> requestedAsOfSeconds = new ArrayList<>();
+
+        @Override
+        public QuerySecurityResponseProto getByIds(QuerySecurityRequestProto request) {
+            callCount++;
+            long secs = request.hasAsOf() ? request.getAsOf().getTimestamp().getSeconds() : -1L;
+            requestedAsOfSeconds.add(secs);
+            QuerySecurityResponseProto.Builder b = QuerySecurityResponseProto.newBuilder();
+            for (UUIDProto u : request.getUuIdsList()) {
+                SecurityProto p = store.get(uuidStrFromProto(u) + "|" + secs);
+                if (p != null) b.addSecurityResponse(p);
+            }
+            return b.build();
+        }
+    }
+
+    private static final class VintagePortfolioFetcher implements LinkResolver.PortfolioFetcher {
+        final Map<String, PortfolioProto> store = new HashMap<>();
+        int callCount = 0;
+        final List<Long> requestedAsOfSeconds = new ArrayList<>();
+
+        @Override
+        public QueryPortfolioResponseProto getByIds(QueryPortfolioRequestProto request) {
+            callCount++;
+            long secs = request.hasAsOf() ? request.getAsOf().getTimestamp().getSeconds() : -1L;
+            requestedAsOfSeconds.add(secs);
+            QueryPortfolioResponseProto.Builder b = QueryPortfolioResponseProto.newBuilder();
+            for (UUIDProto u : request.getUuIdsList()) {
+                PortfolioProto p = store.get(uuidStrFromProto(u) + "|" + secs);
+                if (p != null) b.addPortfolioResponse(p);
+            }
+            return b.build();
+        }
+    }
+
+    private static SecurityProto securityAt(UUID uuid, String issuer, long secs) {
+        return fullSecurity(uuid, issuer).toBuilder().setAsOf(asOfAt(secs)).build();
+    }
+
+    private static PortfolioProto portfolioAt(UUID uuid, String name, long secs) {
+        return fullPortfolio(uuid, name).toBuilder().setAsOf(asOfAt(secs)).build();
+    }
+
+    private static TransactionProto securityLinkTxn(UUID uuid, long secs) {
+        return TransactionProto.newBuilder()
+                .setUuid(uuidProto(UUID.randomUUID()))
+                .setSecurity(linkSecurityWithAsOf(uuid, asOfAt(secs)))
+                .build();
+    }
+
+    private static TransactionProto portfolioLinkTxn(UUID uuid, long secs) {
+        return TransactionProto.newBuilder()
+                .setUuid(uuidProto(UUID.randomUUID()))
+                .setPortfolio(PortfolioProto.newBuilder()
+                        .setUuid(uuidProto(uuid)).setIsLink(true).setAsOf(asOfAt(secs)).build())
+                .build();
+    }
+
+    private static LinkResolver.PortfolioFetcher noPortfolios() {
+        return req -> { throw new IllegalStateException("portfolio fetcher should not be called"); };
+    }
+
+    private static LinkResolver.SecurityFetcher noSecurities() {
+        return req -> { throw new IllegalStateException("security fetcher should not be called"); };
+    }
+
+    private static VintageSecurityFetcher securitiesAtTwoDates(UUID uuid) {
+        VintageSecurityFetcher f = new VintageSecurityFetcher();
+        f.store.put(vintageKey(uuid, T1), securityAt(uuid, "OLD", T1));
+        f.store.put(vintageKey(uuid, T2), securityAt(uuid, "NEW", T2));
+        return f;
+    }
+
+    private static String expectedName(long secs) {
+        return secs == T1 ? "OLD" : "NEW";
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void lm680_pricesLinkedAtTwoDates_resolveEachAtItsOwnDate(boolean t1First) {
+        LinkCache.SECURITY.clear();
+        UUID uuid = UUID.randomUUID();
+        VintageSecurityFetcher fetcher = securitiesAtTwoDates(uuid);
+        LinkResolver resolver = new LinkResolver(fetcher, noPortfolios());
+
+        long[] order = t1First ? new long[]{T1, T2} : new long[]{T2, T1};
+        List<PriceProto> out = resolver.resolveSecuritiesOnPrices(List.of(
+                linkPriceWithAsOf(uuid, asOfAt(order[0])), linkPriceWithAsOf(uuid, asOfAt(order[1]))));
+
+        for (int i = 0; i < 2; i++) {
+            SecurityProto sec = out.get(i).getSecurity();
+            assertFalse(sec.getIsLink(), "price " + i + " left unresolved");
+            assertEquals(expectedName(order[i]), sec.getIssuerName());
+            assertEquals(order[i], sec.getAsOf().getTimestamp().getSeconds());
+        }
+        assertEquals(2, fetcher.callCount);
+        LinkCache.SECURITY.clear();
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void lm680_transactionsLinkedAtTwoDates_resolveEachAtItsOwnDate(boolean t1First) {
+        LinkCache.SECURITY.clear();
+        UUID uuid = UUID.randomUUID();
+        VintageSecurityFetcher fetcher = securitiesAtTwoDates(uuid);
+        LinkResolver resolver = new LinkResolver(fetcher, noPortfolios());
+
+        long[] order = t1First ? new long[]{T1, T2} : new long[]{T2, T1};
+        List<TransactionProto> out = resolver.resolveSecuritiesOnTransactions(List.of(
+                securityLinkTxn(uuid, order[0]), securityLinkTxn(uuid, order[1])));
+
+        for (int i = 0; i < 2; i++) {
+            SecurityProto sec = out.get(i).getSecurity();
+            assertFalse(sec.getIsLink(), "transaction " + i + " left unresolved");
+            assertEquals(expectedName(order[i]), sec.getIssuerName());
+            assertEquals(order[i], sec.getAsOf().getTimestamp().getSeconds());
+        }
+        assertEquals(2, fetcher.callCount);
+        LinkCache.SECURITY.clear();
+    }
+
+    @Test
+    void lm680_childTreeLinkedAtTwoDates_eachNodeGetsItsOwnVersion() {
+        LinkCache.SECURITY.clear();
+        UUID uuid = UUID.randomUUID();
+        VintageSecurityFetcher fetcher = securitiesAtTwoDates(uuid);
+        LinkResolver resolver = new LinkResolver(fetcher, noPortfolios());
+
+        TransactionProto parent = securityLinkTxn(uuid, T1).toBuilder()
+                .addChildTransactions(securityLinkTxn(uuid, T2))
+                .build();
+        TransactionProto out = resolver.resolveSecuritiesOnTransactions(List.of(parent)).get(0);
+
+        assertFalse(out.getSecurity().getIsLink());
+        assertEquals("OLD", out.getSecurity().getIssuerName());
+        assertEquals(T1, out.getSecurity().getAsOf().getTimestamp().getSeconds());
+        SecurityProto child = out.getChildTransactions(0).getSecurity();
+        assertFalse(child.getIsLink());
+        assertEquals("NEW", child.getIssuerName());
+        assertEquals(T2, child.getAsOf().getTimestamp().getSeconds());
+        assertEquals(2, fetcher.callCount);
+        LinkCache.SECURITY.clear();
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void lm680_portfoliosLinkedAtTwoDates_resolveEachAtItsOwnDate(boolean t1First) {
+        LinkCache.PORTFOLIO.clear();
+        UUID uuid = UUID.randomUUID();
+        VintagePortfolioFetcher fetcher = new VintagePortfolioFetcher();
+        fetcher.store.put(vintageKey(uuid, T1), portfolioAt(uuid, "OLD", T1));
+        fetcher.store.put(vintageKey(uuid, T2), portfolioAt(uuid, "NEW", T2));
+        LinkResolver resolver = new LinkResolver(noSecurities(), fetcher);
+
+        long[] order = t1First ? new long[]{T1, T2} : new long[]{T2, T1};
+        List<TransactionProto> out = resolver.resolvePortfoliosOnTransactions(List.of(
+                portfolioLinkTxn(uuid, order[0]), portfolioLinkTxn(uuid, order[1])));
+
+        for (int i = 0; i < 2; i++) {
+            PortfolioProto port = out.get(i).getPortfolio();
+            assertFalse(port.getIsLink(), "transaction " + i + " left unresolved");
+            assertEquals(expectedName(order[i]), port.getPortfolioName());
+            assertEquals(order[i], port.getAsOf().getTimestamp().getSeconds());
+        }
+        assertEquals(2, fetcher.callCount);
+        LinkCache.PORTFOLIO.clear();
+    }
+
+    @Test
+    void lm680_securityTheServerLeavesOut_comesBackAsTheOriginalLink() {
+        LinkCache.SECURITY.clear();
+        UUID a = UUID.randomUUID();
+        UUID b = UUID.randomUUID();
+        VintageSecurityFetcher fetcher = new VintageSecurityFetcher();
+        fetcher.store.put(vintageKey(a, T1), securityAt(a, "A1", T1));
+        fetcher.store.put(vintageKey(a, T2), securityAt(a, "A2", T2));
+        LinkResolver resolver = new LinkResolver(fetcher, noPortfolios());
+
+        List<TransactionProto> in = List.of(securityLinkTxn(a, T1), securityLinkTxn(b, T1), securityLinkTxn(a, T2));
+        List<TransactionProto> out = resolver.resolveSecuritiesOnTransactions(in);
+
+        assertEquals(3, out.size());
+        assertEquals(in.get(1), out.get(1), "missing link must come back unchanged");
+        assertTrue(out.get(1).getSecurity().getIsLink());
+        assertEquals("A1", out.get(0).getSecurity().getIssuerName());
+        assertEquals("A2", out.get(2).getSecurity().getIssuerName());
+        for (int i = 0; i < 3; i++) assertEquals(in.get(i).getUuid(), out.get(i).getUuid());
+        assertEquals(2, fetcher.callCount);
+        LinkCache.SECURITY.clear();
+    }
+
+    @Test
+    void lm680_securityTheServerLeavesOut_onPrices_comesBackAsTheOriginalLink() {
+        LinkCache.SECURITY.clear();
+        UUID a = UUID.randomUUID();
+        UUID b = UUID.randomUUID();
+        VintageSecurityFetcher fetcher = new VintageSecurityFetcher();
+        fetcher.store.put(vintageKey(a, T1), securityAt(a, "A1", T1));
+        fetcher.store.put(vintageKey(a, T2), securityAt(a, "A2", T2));
+        LinkResolver resolver = new LinkResolver(fetcher, noPortfolios());
+
+        List<PriceProto> in = List.of(linkPriceWithAsOf(a, asOfAt(T1)), linkPriceWithAsOf(b, asOfAt(T1)),
+                linkPriceWithAsOf(a, asOfAt(T2)));
+        List<PriceProto> out = resolver.resolveSecuritiesOnPrices(in);
+
+        assertEquals(3, out.size());
+        assertEquals(in.get(1), out.get(1));
+        assertEquals("A1", out.get(0).getSecurity().getIssuerName());
+        assertEquals("A2", out.get(2).getSecurity().getIssuerName());
+        assertEquals(2, fetcher.callCount);
+        LinkCache.SECURITY.clear();
+    }
+
+    @Test
+    void lm680_portfolioTheServerLeavesOut_comesBackAsTheOriginalLink() {
+        LinkCache.PORTFOLIO.clear();
+        UUID a = UUID.randomUUID();
+        UUID b = UUID.randomUUID();
+        VintagePortfolioFetcher fetcher = new VintagePortfolioFetcher();
+        fetcher.store.put(vintageKey(a, T1), portfolioAt(a, "A1", T1));
+        fetcher.store.put(vintageKey(a, T2), portfolioAt(a, "A2", T2));
+        LinkResolver resolver = new LinkResolver(noSecurities(), fetcher);
+
+        List<TransactionProto> in = List.of(portfolioLinkTxn(a, T1), portfolioLinkTxn(b, T1), portfolioLinkTxn(a, T2));
+        List<TransactionProto> out = resolver.resolvePortfoliosOnTransactions(in);
+
+        assertEquals(3, out.size());
+        assertEquals(in.get(1), out.get(1));
+        assertEquals("A1", out.get(0).getPortfolio().getPortfolioName());
+        assertEquals("A2", out.get(2).getPortfolio().getPortfolioName());
+        assertEquals(2, fetcher.callCount);
+        LinkCache.PORTFOLIO.clear();
+    }
+
+    @Test
+    void lm680_warmCacheAtAnotherDate_neverServesThatDate() {
+        LinkCache.SECURITY.clear();
+        UUID uuid = UUID.randomUUID();
+        VintageSecurityFetcher fetcher = securitiesAtTwoDates(uuid);
+        LinkCache.SECURITY.put(uuid, fetcher.store.get(vintageKey(uuid, T2)),
+                ProtoSerializationUtil.deserializeTimestamp(asOfAt(T2)));
+        LinkResolver resolver = new LinkResolver(fetcher, noPortfolios());
+
+        List<PriceProto> out = resolver.resolveSecuritiesOnPrices(List.of(
+                linkPriceWithAsOf(uuid, asOfAt(T1)), linkPriceWithAsOf(uuid, asOfAt(T2))));
+
+        assertEquals("OLD", out.get(0).getSecurity().getIssuerName());
+        assertEquals("NEW", out.get(1).getSecurity().getIssuerName());
+        assertEquals(List.of(T1), fetcher.requestedAsOfSeconds, "only T1 fetched; T2 served from cache");
+        LinkCache.SECURITY.clear();
+    }
+
+    @Test
+    void lm680_datelessLink_isNotServedFromDatedCacheEntry() {
+        LinkCache.SECURITY.clear();
+        UUID uuid = UUID.randomUUID();
+        LinkCache.SECURITY.put(uuid, securityAt(uuid, "DATED", T2),
+                ProtoSerializationUtil.deserializeTimestamp(asOfAt(T2)));
+        VintageSecurityFetcher fetcher = new VintageSecurityFetcher();
+        fetcher.store.put(vintageKey(uuid, -1L), fullSecurity(uuid, "LATEST"));
+        LinkResolver resolver = new LinkResolver(fetcher, noPortfolios());
+
+        List<PriceProto> out = resolver.resolveSecuritiesOnPrices(List.of(linkPrice(uuid)));
+
+        assertEquals("LATEST", out.get(0).getSecurity().getIssuerName());
+        assertEquals(List.of(-1L), fetcher.requestedAsOfSeconds);
+        LinkCache.SECURITY.clear();
     }
 }

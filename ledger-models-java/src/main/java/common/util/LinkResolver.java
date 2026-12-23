@@ -40,7 +40,10 @@ import java.util.concurrent.ConcurrentHashMap;
  * route through the process-wide {@link LinkCache#SECURITY} / {@link
  * LinkCache#PORTFOLIO} singletons. The resolver still does
  * concurrent-call dedup (single in-flight RPC per (uuid, as_of)) and bulk
- * per-bucket batching; storage and eviction live in LinkCache.
+ * per-bucket batching; storage and eviction live in LinkCache. Bulk calls
+ * swap links from their own (uuid, as_of) results map, never by reading
+ * back from LinkCache (single slot per uuid, so the older of two vintages
+ * in one batch would be lost); the cache is only an exact-match shortcut.
  *
  * <p>Surface:
  * <ul>
@@ -195,14 +198,15 @@ public class LinkResolver {
      * is used to swap the security sub-message and rebuild. Items whose embedded
      * security is not a link, or which have no security set, pass through unchanged. */
     public List<PriceProto> resolveSecuritiesOnPrices(List<PriceProto> prices) {
-        ensureSecuritiesCached(prices, PriceProto::hasSecurity, PriceProto::getSecurity);
+        Map<String, SecurityProto> resolvedById =
+                ensureSecuritiesCached(prices, PriceProto::hasSecurity, PriceProto::getSecurity);
         List<PriceProto> out = new ArrayList<>(prices.size());
         for (PriceProto p : prices) {
             if (!p.hasSecurity() || !p.getSecurity().getIsLink()) {
                 out.add(p);
                 continue;
             }
-            SecurityProto resolved = lookupResolvedSecurity(p.getSecurity());
+            SecurityProto resolved = lookupResolvedSecurity(p.getSecurity(), resolvedById);
             if (resolved == null) {
                 out.add(p);
             } else {
@@ -242,12 +246,12 @@ public class LinkResolver {
         for (TransactionProto t : txns) {
             collectLinkSecurities(t, allSecurityLinks);
         }
-        ensureSecurityLinksCached(allSecurityLinks);
+        Map<String, SecurityProto> resolvedById = ensureSecurityLinksCached(allSecurityLinks);
 
         // Phase 2: rebuild each tree, swapping link-mode → resolved.
         List<TransactionProto> out = new ArrayList<>(txns.size());
         for (TransactionProto t : txns) {
-            out.add(rewriteSecuritiesRecursive(t));
+            out.add(rewriteSecuritiesRecursive(t, resolvedById));
         }
         return out;
     }
@@ -265,11 +269,11 @@ public class LinkResolver {
         for (TransactionProto t : txns) {
             collectLinkPortfolios(t, allPortfolioLinks);
         }
-        ensurePortfolioLinksCached(allPortfolioLinks);
+        Map<String, PortfolioProto> resolvedById = ensurePortfolioLinksCached(allPortfolioLinks);
 
         List<TransactionProto> out = new ArrayList<>(txns.size());
         for (TransactionProto t : txns) {
-            out.add(rewritePortfoliosRecursive(t));
+            out.add(rewritePortfoliosRecursive(t, resolvedById));
         }
         return out;
     }
@@ -296,17 +300,18 @@ public class LinkResolver {
 
     /**
      * Returns a TransactionProto with every link-mode {@code security}
-     * (top-level + every descendant) swapped for the resolved version
-     * sitting in {@link LinkCache#SECURITY}. Returns the input unchanged
+     * (top-level + every descendant) swapped for the resolved version in
+     * {@code resolvedById} (this call's results). Returns the input unchanged
      * (reference-equal) if nothing in the tree needed rewriting — lets the
      * caller's per-element identity check work.
      */
-    private TransactionProto rewriteSecuritiesRecursive(TransactionProto t) {
+    private TransactionProto rewriteSecuritiesRecursive(
+            TransactionProto t, Map<String, SecurityProto> resolvedById) {
         boolean anyChildRewritten = false;
         List<TransactionProto> rewrittenChildren = null;
         for (int i = 0; i < t.getChildTransactionsCount(); i++) {
             TransactionProto child = t.getChildTransactions(i);
-            TransactionProto newChild = rewriteSecuritiesRecursive(child);
+            TransactionProto newChild = rewriteSecuritiesRecursive(child, resolvedById);
             if (newChild != child) {
                 if (rewrittenChildren == null) {
                     rewrittenChildren = new ArrayList<>(t.getChildTransactionsList());
@@ -318,7 +323,7 @@ public class LinkResolver {
 
         SecurityProto resolvedTop = null;
         if (t.hasSecurity() && t.getSecurity().getIsLink()) {
-            resolvedTop = lookupResolvedSecurity(t.getSecurity());
+            resolvedTop = lookupResolvedSecurity(t.getSecurity(), resolvedById);
         }
 
         if (resolvedTop == null && !anyChildRewritten) {
@@ -338,12 +343,13 @@ public class LinkResolver {
         return b.build();
     }
 
-    private TransactionProto rewritePortfoliosRecursive(TransactionProto t) {
+    private TransactionProto rewritePortfoliosRecursive(
+            TransactionProto t, Map<String, PortfolioProto> resolvedById) {
         boolean anyChildRewritten = false;
         List<TransactionProto> rewrittenChildren = null;
         for (int i = 0; i < t.getChildTransactionsCount(); i++) {
             TransactionProto child = t.getChildTransactions(i);
-            TransactionProto newChild = rewritePortfoliosRecursive(child);
+            TransactionProto newChild = rewritePortfoliosRecursive(child, resolvedById);
             if (newChild != child) {
                 if (rewrittenChildren == null) {
                     rewrittenChildren = new ArrayList<>(t.getChildTransactionsList());
@@ -355,7 +361,7 @@ public class LinkResolver {
 
         PortfolioProto resolvedTop = null;
         if (t.hasPortfolio() && t.getPortfolio().getIsLink()) {
-            resolvedTop = lookupResolvedPortfolio(t.getPortfolio());
+            resolvedTop = lookupResolvedPortfolio(t.getPortfolio(), resolvedById);
         }
 
         if (resolvedTop == null && !anyChildRewritten) {
@@ -378,12 +384,13 @@ public class LinkResolver {
     // ---------- internals ----------
 
     /** Walk items, group link UUIDs by as_of, fire one batched GetByIds per
-     * bucket, populate {@link LinkCache#SECURITY}. Used by the
+     * bucket, populate {@link LinkCache#SECURITY}, and return this call's
+     * results keyed by {@link #cacheKey}. Used by the
      * Price → Security path; the Transaction path
      * collects directly into a {@link SecurityProto} list (which lets it
      * cover {@code child_transactions[i].security} too — second-brain#348) and
      * calls {@link #ensureSecurityLinksCached(Collection)}. */
-    private <T> void ensureSecuritiesCached(
+    private <T> Map<String, SecurityProto> ensureSecuritiesCached(
             List<T> items,
             java.util.function.Predicate<T> hasSec,
             java.util.function.Function<T, SecurityProto> getSec) {
@@ -393,13 +400,16 @@ public class LinkResolver {
             SecurityProto sec = getSec.apply(item);
             if (sec.getIsLink()) links.add(sec);
         }
-        ensureSecurityLinksCached(links);
+        return ensureSecurityLinksCached(links);
     }
 
     /** Bucket the given link-mode SecurityProtos by as_of, fire one batched
-     * GetByIds per bucket, populate {@link LinkCache#SECURITY}. Items that
-     * are already cached for a (uuid, as_of) are skipped. */
-    private void ensureSecurityLinksCached(Collection<SecurityProto> links) {
+     * GetByIds per bucket, populate {@link LinkCache#SECURITY}. Returns
+     * this call's results keyed by {@link #cacheKey} (uuid@bucketKey):
+     * exact LinkCache hits plus every proto the server returned. A link the
+     * server left out has no entry, so the caller keeps the link as is. */
+    private Map<String, SecurityProto> ensureSecurityLinksCached(Collection<SecurityProto> links) {
+        Map<String, SecurityProto> resolvedById = new HashMap<>();
         // bucketKey -> uuid -> uuid (deduped) for that as_of
         Map<String, Map<UUID, UUID>> buckets = new HashMap<>();
         Map<String, LocalTimestampProto> bucketAsOfs = new HashMap<>();
@@ -407,7 +417,13 @@ public class LinkResolver {
             if (!sec.getIsLink()) continue;
             UUID uuid = ProtoSerializationUtil.deserializeUUID(sec.getUuid());
             LocalTimestampProto asOf = sec.hasAsOf() ? sec.getAsOf() : null;
-            if (LinkCache.SECURITY.get(uuid, toZdt(asOf)) != null) continue;
+            String key = cacheKey(uuid, asOf);
+            if (resolvedById.containsKey(key)) continue;
+            SecurityProto cached = LinkCache.SECURITY.getExact(uuid, toZdt(asOf));
+            if (cached != null) {
+                resolvedById.put(key, cached);
+                continue;
+            }
             String bucketKey = bucketKey(asOf);
             buckets.computeIfAbsent(bucketKey, k -> new HashMap<>()).putIfAbsent(uuid, uuid);
             bucketAsOfs.put(bucketKey, asOf);
@@ -420,20 +436,31 @@ public class LinkResolver {
             List<SecurityProto> fetched = batchFetchSecurities(uuids, asOf);
             for (SecurityProto p : fetched) {
                 UUID u = ProtoSerializationUtil.deserializeUUID(p.getUuid());
+                // Key by the request's bucket, not the reply's as_of: the
+                // server may stamp a different valid-from time.
+                resolvedById.put(cacheKey(u, asOf), p);
                 LinkCache.SECURITY.put(u, p, asOfZ);
             }
         }
+        return resolvedById;
     }
 
     /** Portfolio counterpart to {@link #ensureSecurityLinksCached(Collection)}. */
-    private void ensurePortfolioLinksCached(Collection<PortfolioProto> links) {
+    private Map<String, PortfolioProto> ensurePortfolioLinksCached(Collection<PortfolioProto> links) {
+        Map<String, PortfolioProto> resolvedById = new HashMap<>();
         Map<String, Map<UUID, UUID>> buckets = new HashMap<>();
         Map<String, LocalTimestampProto> bucketAsOfs = new HashMap<>();
         for (PortfolioProto port : links) {
             if (!port.getIsLink()) continue;
             UUID uuid = ProtoSerializationUtil.deserializeUUID(port.getUuid());
             LocalTimestampProto asOf = port.hasAsOf() ? port.getAsOf() : null;
-            if (LinkCache.PORTFOLIO.get(uuid, toZdt(asOf)) != null) continue;
+            String key = cacheKey(uuid, asOf);
+            if (resolvedById.containsKey(key)) continue;
+            PortfolioProto cached = LinkCache.PORTFOLIO.getExact(uuid, toZdt(asOf));
+            if (cached != null) {
+                resolvedById.put(key, cached);
+                continue;
+            }
             String bucketKey = bucketKey(asOf);
             buckets.computeIfAbsent(bucketKey, k -> new HashMap<>()).putIfAbsent(uuid, uuid);
             bucketAsOfs.put(bucketKey, asOf);
@@ -446,21 +473,25 @@ public class LinkResolver {
             List<PortfolioProto> fetched = batchFetchPortfolios(uuids, asOf);
             for (PortfolioProto p : fetched) {
                 UUID u = ProtoSerializationUtil.deserializeUUID(p.getUuid());
+                resolvedById.put(cacheKey(u, asOf), p);
                 LinkCache.PORTFOLIO.put(u, p, asOfZ);
             }
         }
+        return resolvedById;
     }
 
-    private SecurityProto lookupResolvedSecurity(SecurityProto link) {
+    private static SecurityProto lookupResolvedSecurity(
+            SecurityProto link, Map<String, SecurityProto> resolvedById) {
         UUID uuid = ProtoSerializationUtil.deserializeUUID(link.getUuid());
         LocalTimestampProto asOf = link.hasAsOf() ? link.getAsOf() : null;
-        return LinkCache.SECURITY.get(uuid, toZdt(asOf));
+        return resolvedById.get(cacheKey(uuid, asOf));
     }
 
-    private PortfolioProto lookupResolvedPortfolio(PortfolioProto link) {
+    private static PortfolioProto lookupResolvedPortfolio(
+            PortfolioProto link, Map<String, PortfolioProto> resolvedById) {
         UUID uuid = ProtoSerializationUtil.deserializeUUID(link.getUuid());
         LocalTimestampProto asOf = link.hasAsOf() ? link.getAsOf() : null;
-        return LinkCache.PORTFOLIO.get(uuid, toZdt(asOf));
+        return resolvedById.get(cacheKey(uuid, asOf));
     }
 
     private List<SecurityProto> batchFetchSecurities(Collection<UUID> uuids, LocalTimestampProto asOf) {

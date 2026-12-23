@@ -110,3 +110,44 @@ describe('LinkCache', () => {
     expect(TRANSACTION.get('uuid-1', makeAsOf())).toBeUndefined();
   });
 });
+
+describe('LinkCache.getExact (bulk LinkResolver shortcut, LM-680)', () => {
+  beforeEach(() => SECURITY.clear());
+  afterEach(() => {
+    SECURITY.clear();
+    jest.restoreAllMocks();
+  });
+
+  test('hits on matching asOf', () => {
+    const val = makeSecurityProto('v1');
+    SECURITY.put('uuid-x', val, makeAsOf(0));
+    expect(SECURITY.getExact('uuid-x', makeAsOf(0))).toBe(val);
+  });
+
+  test('misses on different asOf', () => {
+    SECURITY.put('uuid-x', makeSecurityProto('v1'), makeAsOf(0));
+    expect(SECURITY.getExact('uuid-x', makeAsOf(10))).toBeUndefined();
+  });
+
+  test('null read misses a dated entry (get still serves it as latest)', () => {
+    SECURITY.put('uuid-x', makeSecurityProto('v1'), makeAsOf(0));
+    expect(SECURITY.get('uuid-x', null)).toBeDefined();
+    expect(SECURITY.getExact('uuid-x', null)).toBeUndefined();
+  });
+
+  test('dated read misses a null-asOf entry', () => {
+    SECURITY.put('uuid-x', makeSecurityProto('v1'), null);
+    expect(SECURITY.getExact('uuid-x', makeAsOf(0))).toBeUndefined();
+  });
+
+  test('null on null hits within TTL and misses past it', () => {
+    const cache = new LinkCache<SecurityProto>(60_000);
+    const now = jest.spyOn(Date, 'now').mockReturnValue(1_000_000);
+    const val = makeSecurityProto('v1');
+    cache.put('uuid-x', val, null);
+    now.mockReturnValue(1_000_000 + 60_000);
+    expect(cache.getExact('uuid-x', null)).toBe(val);
+    now.mockReturnValue(1_000_000 + 60_001);
+    expect(cache.getExact('uuid-x', null)).toBeUndefined();
+  });
+});

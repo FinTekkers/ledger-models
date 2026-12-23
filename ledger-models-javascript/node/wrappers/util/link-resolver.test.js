@@ -423,4 +423,226 @@ describe('LinkResolver write-through to LinkCache', () => {
         expect(cached.getIssuerName()).toBe('BULK');
     }));
 });
+const portfolio_pb_1 = require("../../fintekkers/models/portfolio/portfolio_pb");
+const transaction_pb_1 = require("../../fintekkers/models/transaction/transaction_pb");
+describe('LinkResolver: one id linked at two as_of dates (LM-680)', () => {
+    const T1 = 1700000000;
+    const T2 = 1800000000;
+    beforeEach(() => {
+        LinkCacheModule.SECURITY.clear();
+        LinkCacheModule.PORTFOLIO.clear();
+    });
+    afterEach(() => {
+        LinkCacheModule.SECURITY.clear();
+        LinkCacheModule.PORTFOLIO.clear();
+    });
+    // Answers per (uuid, as_of seconds); a missing key is left out of the
+    // reply. `slowAsOf` replies after the other buckets, to flip reply order.
+    function vintageKey(uuid, secs) {
+        return `${uuid}|${secs}`;
+    }
+    function vintageClient(store, callLog, makeResponse, slowAsOf) {
+        return {
+            getByIds: (request, callback) => {
+                var _a, _b, _c;
+                const requested = request.getUuidsList().map((u) => uuid_1.UUID.fromU8Array(u.getRawUuid_asU8()).toString());
+                const secs = (_c = (_b = (_a = request.getAsOf()) === null || _a === void 0 ? void 0 : _a.getTimestamp()) === null || _b === void 0 ? void 0 : _b.getSeconds()) !== null && _c !== void 0 ? _c : null;
+                callLog.count += 1;
+                callLog.uuids.push(requested);
+                callLog.asOfSeconds.push(secs);
+                const found = [];
+                for (const u of requested) {
+                    const proto = store.get(vintageKey(u, secs));
+                    if (proto)
+                        found.push(proto);
+                }
+                const response = makeResponse(found);
+                if (secs === slowAsOf) {
+                    setTimeout(() => callback(null, response), 5);
+                }
+                else {
+                    setImmediate(() => callback(null, response));
+                }
+            },
+        };
+    }
+    function securityResponse(found) {
+        const r = new query_security_response_pb_1.QuerySecurityResponseProto();
+        r.setSecurityResponseList(found);
+        return r;
+    }
+    function portfolioResponse(found) {
+        const r = new query_portfolio_response_pb_1.QueryPortfolioResponseProto();
+        r.setPortfolioResponseList(found);
+        return r;
+    }
+    function secAt(uuid, issuer, secs) {
+        const p = fullSecurity(uuid, issuer);
+        p.setAsOf(makeAsOf(secs));
+        return p;
+    }
+    function portAt(uuid, name, secs) {
+        const p = new portfolio_pb_1.PortfolioProto();
+        p.setUuid(uuid.toUUIDProto());
+        p.setIsLink(false);
+        p.setPortfolioName(name);
+        p.setAsOf(makeAsOf(secs));
+        return p;
+    }
+    function secLinkTxn(uuid, secs) {
+        const link = new security_pb_1.SecurityProto();
+        link.setUuid(uuid.toUUIDProto());
+        link.setIsLink(true);
+        if (secs !== null)
+            link.setAsOf(makeAsOf(secs));
+        const txn = new transaction_pb_1.TransactionProto();
+        txn.setUuid(uuid_1.UUID.random().toUUIDProto());
+        txn.setSecurity(link);
+        return { proto: txn };
+    }
+    function portLinkTxn(uuid, secs) {
+        const link = new portfolio_pb_1.PortfolioProto();
+        link.setUuid(uuid.toUUIDProto());
+        link.setIsLink(true);
+        if (secs !== null)
+            link.setAsOf(makeAsOf(secs));
+        const txn = new transaction_pb_1.TransactionProto();
+        txn.setUuid(uuid_1.UUID.random().toUUIDProto());
+        txn.setPortfolio(link);
+        return { proto: txn };
+    }
+    function failClient() {
+        return { getByIds: () => { throw new Error('client should not be called in this test'); } };
+    }
+    const orders = [
+        ['T1 first, T1 reply first', [T1, T2], T2],
+        ['T1 first, T2 reply first', [T1, T2], T1],
+        ['T2 first, T2 reply first', [T2, T1], T1],
+        ['T2 first, T1 reply first', [T2, T1], T2],
+    ];
+    test.each(orders)('security at two dates resolves both (%s)', (_label, order, slowAsOf) => __awaiter(void 0, void 0, void 0, function* () {
+        const uuid = uuid_1.UUID.random();
+        const store = new Map([
+            [vintageKey(uuid.toString(), T1), secAt(uuid, 'OLD', T1)],
+            [vintageKey(uuid.toString(), T2), secAt(uuid, 'NEW', T2)],
+        ]);
+        const callLog = newCallLog();
+        const resolver = new link_resolver_1.default({
+            securityClient: vintageClient(store, callLog, securityResponse, slowAsOf),
+            portfolioClient: failClient(),
+        });
+        const items = order.map((secs) => secLinkTxn(uuid, secs));
+        yield resolver.resolveSecurities(items);
+        const expected = { [T1]: 'OLD', [T2]: 'NEW' };
+        items.forEach((item, i) => {
+            const sec = item.proto.getSecurity();
+            expect(sec.getIsLink()).toBe(false);
+            expect(sec.getIssuerName()).toBe(expected[order[i]]);
+            expect(sec.getAsOf().getTimestamp().getSeconds()).toBe(order[i]);
+        });
+        expect(callLog.count).toBe(2);
+    }));
+    test.each(orders)('portfolio at two dates resolves both (%s)', (_label, order, slowAsOf) => __awaiter(void 0, void 0, void 0, function* () {
+        const uuid = uuid_1.UUID.random();
+        const store = new Map([
+            [vintageKey(uuid.toString(), T1), portAt(uuid, 'OLD', T1)],
+            [vintageKey(uuid.toString(), T2), portAt(uuid, 'NEW', T2)],
+        ]);
+        const callLog = newCallLog();
+        const resolver = new link_resolver_1.default({
+            securityClient: failClient(),
+            portfolioClient: vintageClient(store, callLog, portfolioResponse, slowAsOf),
+        });
+        const items = order.map((secs) => portLinkTxn(uuid, secs));
+        yield resolver.resolvePortfolios(items);
+        const expected = { [T1]: 'OLD', [T2]: 'NEW' };
+        items.forEach((item, i) => {
+            const port = item.proto.getPortfolio();
+            expect(port.getIsLink()).toBe(false);
+            expect(port.getPortfolioName()).toBe(expected[order[i]]);
+            expect(port.getAsOf().getTimestamp().getSeconds()).toBe(order[i]);
+        });
+        expect(callLog.count).toBe(2);
+    }));
+    test('a security the server leaves out comes back as the original link', () => __awaiter(void 0, void 0, void 0, function* () {
+        const a = uuid_1.UUID.random();
+        const b = uuid_1.UUID.random();
+        const store = new Map([
+            [vintageKey(a.toString(), T1), secAt(a, 'A1', T1)],
+            [vintageKey(a.toString(), T2), secAt(a, 'A2', T2)],
+        ]);
+        const callLog = newCallLog();
+        const resolver = new link_resolver_1.default({
+            securityClient: vintageClient(store, callLog, securityResponse),
+            portfolioClient: failClient(),
+        });
+        const items = [secLinkTxn(a, T1), secLinkTxn(b, T1), secLinkTxn(a, T2)];
+        const originals = items.map((i) => i.proto.cloneMessage().toObject());
+        const out = yield resolver.resolveSecurities(items);
+        expect(out).toHaveLength(3);
+        expect(out).toBe(items);
+        expect(out[1].proto.toObject()).toEqual(originals[1]);
+        expect(out[1].proto.getSecurity().getIsLink()).toBe(true);
+        expect(out[0].proto.getSecurity().getIssuerName()).toBe('A1');
+        expect(out[2].proto.getSecurity().getIssuerName()).toBe('A2');
+        expect(out.map((i) => i.proto.getUuid().toObject())).toEqual(originals.map((o) => o.uuid));
+        expect(callLog.count).toBe(2);
+    }));
+    test('a portfolio the server leaves out comes back as the original link', () => __awaiter(void 0, void 0, void 0, function* () {
+        const a = uuid_1.UUID.random();
+        const b = uuid_1.UUID.random();
+        const store = new Map([
+            [vintageKey(a.toString(), T1), portAt(a, 'A1', T1)],
+            [vintageKey(a.toString(), T2), portAt(a, 'A2', T2)],
+        ]);
+        const callLog = newCallLog();
+        const resolver = new link_resolver_1.default({
+            securityClient: failClient(),
+            portfolioClient: vintageClient(store, callLog, portfolioResponse),
+        });
+        const items = [portLinkTxn(a, T1), portLinkTxn(b, T1), portLinkTxn(a, T2)];
+        const originalB = items[1].proto.cloneMessage().toObject();
+        const out = yield resolver.resolvePortfolios(items);
+        expect(out).toHaveLength(3);
+        expect(out[1].proto.toObject()).toEqual(originalB);
+        expect(out[0].proto.getPortfolio().getPortfolioName()).toBe('A1');
+        expect(out[2].proto.getPortfolio().getPortfolioName()).toBe('A2');
+        expect(callLog.count).toBe(2);
+    }));
+    test('warm cache at another date never serves that date', () => __awaiter(void 0, void 0, void 0, function* () {
+        const uuid = uuid_1.UUID.random();
+        const store = new Map([
+            [vintageKey(uuid.toString(), T1), secAt(uuid, 'OLD', T1)],
+            [vintageKey(uuid.toString(), T2), secAt(uuid, 'NEW', T2)],
+        ]);
+        LinkCacheModule.SECURITY.put(uuid.toString(), store.get(vintageKey(uuid.toString(), T2)), new datetime_1.ZonedDateTime(makeAsOf(T2)));
+        const callLog = newCallLog();
+        const resolver = new link_resolver_1.default({
+            securityClient: vintageClient(store, callLog, securityResponse),
+            portfolioClient: failClient(),
+        });
+        const items = [secLinkTxn(uuid, T1), secLinkTxn(uuid, T2)];
+        yield resolver.resolveSecurities(items);
+        expect(items[0].proto.getSecurity().getIssuerName()).toBe('OLD');
+        expect(items[1].proto.getSecurity().getIssuerName()).toBe('NEW');
+        expect(callLog.count).toBe(1);
+        expect(callLog.asOfSeconds).toEqual([T1]);
+    }));
+    test('a dateless link is not served from a dated cache entry', () => __awaiter(void 0, void 0, void 0, function* () {
+        const uuid = uuid_1.UUID.random();
+        LinkCacheModule.SECURITY.put(uuid.toString(), secAt(uuid, 'DATED', T2), new datetime_1.ZonedDateTime(makeAsOf(T2)));
+        const store = new Map([
+            [vintageKey(uuid.toString(), null), fullSecurity(uuid, 'LATEST')],
+        ]);
+        const callLog = newCallLog();
+        const resolver = new link_resolver_1.default({
+            securityClient: vintageClient(store, callLog, securityResponse),
+            portfolioClient: failClient(),
+        });
+        const items = [secLinkTxn(uuid, null)];
+        yield resolver.resolveSecurities(items);
+        expect(items[0].proto.getSecurity().getIssuerName()).toBe('LATEST');
+        expect(callLog.asOfSeconds).toEqual([null]);
+    }));
+});
 //# sourceMappingURL=link-resolver.test.js.map

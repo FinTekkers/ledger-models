@@ -45,6 +45,13 @@ export declare class LinkCache<V> {
      */
     get(uuidKey: string, requestedAsOf: ZonedDateTime | null): V | undefined;
     /**
+     * @internal For the bulk LinkResolver only. Hits only when the cached
+     * entry's asOf equals `requestedAsOf`: a null read hits only an entry put
+     * with a null asOf (still TTL-bounded), never a dated entry. Unlike `get`,
+     * it never serves one vintage for another.
+     */
+    getExact(uuidKey: string, requestedAsOf: ZonedDateTime | null): V | undefined;
+    /**
      * Newest-wins write: if a cached entry for `uuidKey` already exists with
      * an asOf strictly after the incoming asOf, the write is ignored (but
      * recency is still bumped — the caller saw a fresh reference).

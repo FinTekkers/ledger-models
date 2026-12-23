@@ -79,6 +79,23 @@ class LinkCache(Generic[T]):
             self._map.move_to_end(uuid)
             return entry.value
 
+    def get_exact(self, uuid: UUID, requested_as_of: Optional[datetime]) -> Optional[T]:
+        """Internal: for the bulk LinkResolver only. Hits only when the
+        stored as_of equals `requested_as_of` — a None read hits only an
+        entry stored with None (still TTL-bounded), never a dated entry.
+        Unlike `get`, it never serves one vintage for another."""
+        with self._lock:
+            entry = self._map.get(uuid)
+            if entry is None:
+                return None
+            if entry.as_of != requested_as_of:
+                return None
+            if requested_as_of is None:
+                if time.monotonic() - entry.cached_at_monotonic > self._ttl:
+                    return None
+            self._map.move_to_end(uuid)
+            return entry.value
+
     def put(self, uuid: UUID, value: T, as_of: Optional[datetime]) -> None:
         with self._lock:
             existing = self._map.get(uuid)

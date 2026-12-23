@@ -9,17 +9,25 @@ from __future__ import annotations
 from typing import Optional
 from uuid import UUID, uuid4
 
+import pytest
 from google.protobuf.timestamp_pb2 import Timestamp
 
+from fintekkers.models.portfolio.portfolio_pb2 import PortfolioProto
 from fintekkers.models.price.price_pb2 import PriceProto
 from fintekkers.models.security.identifier.identifier_pb2 import IdentifierProto
 from fintekkers.models.security.security_pb2 import SecurityProto
 from fintekkers.models.util.local_timestamp_pb2 import LocalTimestampProto
+from fintekkers.models.transaction.transaction_pb2 import TransactionProto
 from fintekkers.models.util.uuid_pb2 import UUIDProto
+from fintekkers.requests.portfolio.query_portfolio_response_pb2 import (
+    QueryPortfolioResponseProto,
+)
 from fintekkers.requests.security.query_security_response_pb2 import (
     QuerySecurityResponseProto,
 )
 from fintekkers.wrappers.models.price import Price
+from fintekkers.wrappers.models.util.serialization import ProtoSerializationUtil
+from fintekkers.wrappers.util import link_cache as _lc
 from fintekkers.wrappers.util.link_resolver import LinkResolver
 
 
@@ -338,3 +346,257 @@ def test_resolve_securities_populates_link_cache():
     assert cached is not None
     assert cached.issuer_name == "BULK"
     _link_cache.SECURITY.clear()
+
+
+# ---------- LM-680: one id linked at two as_of dates in one batch ----------
+
+T1 = 1_700_000_000
+T2 = 1_800_000_000
+
+
+@pytest.fixture
+def _fresh_link_caches():
+    _lc.SECURITY.clear()
+    _lc.PORTFOLIO.clear()
+    yield
+    _lc.SECURITY.clear()
+    _lc.PORTFOLIO.clear()
+
+
+class _Item:
+    """Bare `.proto` holder — the shape resolve_* walks."""
+
+    def __init__(self, proto):
+        self.proto = proto
+
+
+def _as_of_seconds(request) -> Optional[int]:
+    return request.as_of.timestamp.seconds if request.HasField("as_of") else None
+
+
+class _VintageSecurityStub:
+    """Answers per (uuid, as_of seconds); a missing key is left out of the reply."""
+
+    def __init__(self, store: dict[tuple[str, Optional[int]], SecurityProto], log: _SecurityCallLog):
+        self._store = store
+        self._log = log
+
+    def GetByIds(self, request):
+        requested = [str(UUID(bytes=bytes(u.raw_uuid))) for u in request.uuIds]
+        secs = _as_of_seconds(request)
+        self._log.count += 1
+        self._log.uuids.append(requested)
+        self._log.as_of_seconds.append(secs)
+        response = QuerySecurityResponseProto()
+        for u in requested:
+            proto = self._store.get((u, secs))
+            if proto is not None:
+                response.security_response.append(proto)
+        return response
+
+
+class _VintagePortfolioStub:
+    def __init__(self, store: dict[tuple[str, Optional[int]], PortfolioProto], log: _SecurityCallLog):
+        self._store = store
+        self._log = log
+
+    def GetByIds(self, request):
+        requested = [str(UUID(bytes=bytes(u.raw_uuid))) for u in request.uuIds]
+        secs = _as_of_seconds(request)
+        self._log.count += 1
+        self._log.uuids.append(requested)
+        self._log.as_of_seconds.append(secs)
+        response = QueryPortfolioResponseProto()
+        for u in requested:
+            proto = self._store.get((u, secs))
+            if proto is not None:
+                response.portfolio_response.append(proto)
+        return response
+
+
+class _FailStub:
+    def GetByIds(self, request):  # pragma: no cover - must not be called
+        raise AssertionError("stub should not be called in this test")
+
+
+def _sec_at(uuid_obj: UUID, issuer: str, secs: int) -> SecurityProto:
+    return _full_security_with_as_of(uuid_obj, issuer, _make_as_of(secs))
+
+
+def _port_at(uuid_obj: UUID, name: str, secs: int) -> PortfolioProto:
+    return PortfolioProto(
+        uuid=UUIDProto(raw_uuid=uuid_obj.bytes),
+        is_link=False,
+        portfolio_name=name,
+        as_of=_make_as_of(secs),
+    )
+
+
+def _sec_link_txn(uuid_obj: UUID, secs: Optional[int]) -> _Item:
+    link = SecurityProto(uuid=UUIDProto(raw_uuid=uuid_obj.bytes), is_link=True)
+    if secs is not None:
+        link.as_of.CopyFrom(_make_as_of(secs))
+    return _Item(TransactionProto(uuid=UUIDProto(raw_uuid=uuid4().bytes), security=link))
+
+
+def _port_link_txn(uuid_obj: UUID, secs: Optional[int]) -> _Item:
+    link = PortfolioProto(uuid=UUIDProto(raw_uuid=uuid_obj.bytes), is_link=True)
+    if secs is not None:
+        link.as_of.CopyFrom(_make_as_of(secs))
+    return _Item(TransactionProto(uuid=UUIDProto(raw_uuid=uuid4().bytes), portfolio=link))
+
+
+@pytest.mark.parametrize("order", [(T1, T2), (T2, T1)])
+def test_security_linked_at_two_as_of_dates_resolves_both(_fresh_link_caches, order):
+    uuid = uuid4()
+    store = {(str(uuid), T1): _sec_at(uuid, "OLD", T1), (str(uuid), T2): _sec_at(uuid, "NEW", T2)}
+    log = _SecurityCallLog()
+    resolver = LinkResolver(security_stub=_VintageSecurityStub(store, log), portfolio_stub=_FailStub())
+
+    items = [_sec_link_txn(uuid, order[0]), _sec_link_txn(uuid, order[1])]
+    resolver.resolve_securities(items)
+
+    expected = {T1: "OLD", T2: "NEW"}
+    for item, secs in zip(items, order):
+        sec = item.proto.security
+        assert sec.is_link is False
+        assert sec.issuer_name == expected[secs]
+        assert sec.as_of.timestamp.seconds == secs
+    assert log.count == 2
+    assert log.as_of_seconds == list(order)
+
+
+@pytest.mark.parametrize("order", [(T1, T2), (T2, T1)])
+def test_portfolio_linked_at_two_as_of_dates_resolves_both(_fresh_link_caches, order):
+    uuid = uuid4()
+    store = {(str(uuid), T1): _port_at(uuid, "OLD", T1), (str(uuid), T2): _port_at(uuid, "NEW", T2)}
+    log = _SecurityCallLog()
+    resolver = LinkResolver(security_stub=_FailStub(), portfolio_stub=_VintagePortfolioStub(store, log))
+
+    items = [_port_link_txn(uuid, order[0]), _port_link_txn(uuid, order[1])]
+    resolver.resolve_portfolios(items)
+
+    expected = {T1: "OLD", T2: "NEW"}
+    for item, secs in zip(items, order):
+        port = item.proto.portfolio
+        assert port.is_link is False
+        assert port.portfolio_name == expected[secs]
+        assert port.as_of.timestamp.seconds == secs
+    assert log.count == 2
+
+
+def test_link_the_server_leaves_out_comes_back_unchanged(_fresh_link_caches):
+    a, b = uuid4(), uuid4()
+    store = {(str(a), T1): _sec_at(a, "A1", T1), (str(a), T2): _sec_at(a, "A2", T2)}
+    log = _SecurityCallLog()
+    resolver = LinkResolver(security_stub=_VintageSecurityStub(store, log), portfolio_stub=_FailStub())
+
+    items = [_sec_link_txn(a, T1), _sec_link_txn(b, T1), _sec_link_txn(a, T2)]
+    originals = [TransactionProto() for _ in items]
+    for orig, item in zip(originals, items):
+        orig.CopyFrom(item.proto)
+
+    out = resolver.resolve_securities(items)
+
+    assert len(out) == 3
+    assert [i.proto.uuid for i in out] == [o.uuid for o in originals]
+    assert out[1].proto == originals[1]
+    assert out[1].proto.security.is_link is True
+    assert out[0].proto.security.issuer_name == "A1"
+    assert out[2].proto.security.issuer_name == "A2"
+    assert log.count == 2
+
+
+def test_portfolio_the_server_leaves_out_comes_back_unchanged(_fresh_link_caches):
+    a, b = uuid4(), uuid4()
+    store = {(str(a), T1): _port_at(a, "A1", T1), (str(a), T2): _port_at(a, "A2", T2)}
+    log = _SecurityCallLog()
+    resolver = LinkResolver(security_stub=_FailStub(), portfolio_stub=_VintagePortfolioStub(store, log))
+
+    items = [_port_link_txn(a, T1), _port_link_txn(b, T1), _port_link_txn(a, T2)]
+    original_b = TransactionProto()
+    original_b.CopyFrom(items[1].proto)
+
+    out = resolver.resolve_portfolios(items)
+
+    assert len(out) == 3
+    assert out[1].proto == original_b
+    assert out[0].proto.portfolio.portfolio_name == "A1"
+    assert out[2].proto.portfolio.portfolio_name == "A2"
+    assert log.count == 2
+
+
+def test_soma_shaped_batch_resolves_every_security_at_its_own_date(_fresh_link_caches):
+    """29 Treasuries, each with trades linked at two as_of dates (LM-680)."""
+    ids = [uuid4() for _ in range(29)]
+    store = {}
+    for i, u in enumerate(ids):
+        store[(str(u), T1)] = _sec_at(u, f"UST{i}-T1", T1)
+        store[(str(u), T2)] = _sec_at(u, f"UST{i}-T2", T2)
+    log = _SecurityCallLog()
+    resolver = LinkResolver(security_stub=_VintageSecurityStub(store, log), portfolio_stub=_FailStub())
+
+    items = []
+    for u in ids:
+        items.append(_sec_link_txn(u, T1))
+        items.append(_sec_link_txn(u, T2))
+        items.append(_sec_link_txn(u, T1))
+    resolver.resolve_securities(items)
+
+    assert not [i for i in items if i.proto.security.is_link]
+    for idx, item in enumerate(items):
+        i, secs = idx // 3, (T1, T2, T1)[idx % 3]
+        assert item.proto.security.issuer_name == f"UST{i}-{'T1' if secs == T1 else 'T2'}"
+        assert item.proto.security.as_of.timestamp.seconds == secs
+    assert log.count == 2
+    assert sorted(log.as_of_seconds) == [T1, T2]
+    assert all(len(u) == 29 for u in log.uuids)
+
+
+def test_warm_cache_at_other_date_never_serves_that_date(_fresh_link_caches):
+    uuid = uuid4()
+    store = {(str(uuid), T1): _sec_at(uuid, "OLD", T1), (str(uuid), T2): _sec_at(uuid, "NEW", T2)}
+    _lc.SECURITY.put(uuid, store[(str(uuid), T2)], ProtoSerializationUtil.deserialize(_make_as_of(T2)))
+    log = _SecurityCallLog()
+    resolver = LinkResolver(security_stub=_VintageSecurityStub(store, log), portfolio_stub=_FailStub())
+
+    items = [_sec_link_txn(uuid, T1), _sec_link_txn(uuid, T2)]
+    resolver.resolve_securities(items)
+
+    assert items[0].proto.security.issuer_name == "OLD"
+    assert items[1].proto.security.issuer_name == "NEW"
+    assert log.count == 1
+    assert log.as_of_seconds == [T1]
+
+
+def test_dateless_link_is_not_served_from_dated_cache_entry(_fresh_link_caches):
+    uuid = uuid4()
+    _lc.SECURITY.put(uuid, _sec_at(uuid, "DATED", T2), ProtoSerializationUtil.deserialize(_make_as_of(T2)))
+    latest = _full_security(uuid, "LATEST")
+    log = _SecurityCallLog()
+    resolver = LinkResolver(
+        security_stub=_VintageSecurityStub({(str(uuid), None): latest}, log), portfolio_stub=_FailStub()
+    )
+
+    items = [_sec_link_txn(uuid, None)]
+    resolver.resolve_securities(items)
+
+    assert items[0].proto.security.issuer_name == "LATEST"
+    assert log.count == 1
+    assert log.as_of_seconds == [None]
+
+
+def test_warm_portfolio_cache_at_other_date_never_serves_that_date(_fresh_link_caches):
+    uuid = uuid4()
+    store = {(str(uuid), T1): _port_at(uuid, "OLD", T1), (str(uuid), T2): _port_at(uuid, "NEW", T2)}
+    _lc.PORTFOLIO.put(uuid, store[(str(uuid), T2)], ProtoSerializationUtil.deserialize(_make_as_of(T2)))
+    log = _SecurityCallLog()
+    resolver = LinkResolver(security_stub=_FailStub(), portfolio_stub=_VintagePortfolioStub(store, log))
+
+    items = [_port_link_txn(uuid, T1), _port_link_txn(uuid, T2)]
+    resolver.resolve_portfolios(items)
+
+    assert items[0].proto.portfolio.portfolio_name == "OLD"
+    assert items[1].proto.portfolio.portfolio_name == "NEW"
+    assert log.count == 1
+    assert log.as_of_seconds == [T1]
