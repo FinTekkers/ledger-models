@@ -254,11 +254,11 @@ echo "== price source PLACEHOLDER and NYFED_OPERATION comments (LM-667)"
 scripts/checks/lm667-proto-comments.sh
 scripts/checks/lm667-proto-comments.test.sh
 
-echo "== no trade_time (LM-673)"
-# PriceProto.trade_time = 18 is removed and reserved; as_of is the execution
-# time. Outside generated bindings, the name appears only in the reserved
-# lines, the removal test and declaration, the ADR, release notes and LM-532's
-# history (allowlisted).
+echo "== removed PriceProto field 18 (LM-673)"
+# PriceProto field 18 is removed and reserved; as_of is the execution time.
+# Outside generated bindings, its name appears only in the reserved lines, the
+# removal test and declaration, the ADR, release notes and LM-532's history
+# (allowlisted).
 scripts/checks/lm673-no-trade-time.sh
 scripts/checks/lm673-no-trade-time.test.sh
 
