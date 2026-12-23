@@ -140,6 +140,9 @@ const LM604_NOT_APPLICABLE_FOR_MBS = [
 // they answered NOT_IMPLEMENTED for MBS until LM-586 (owner ruling, 21 Dec)
 // switched them on.
 const LM595_NOT_IMPLEMENTED_FOR_MBS = ['MODIFIED_DURATION', 'CONVEXITY', 'DV01'];
+// LM-635 lists MBS on PRESENT_VALUE_CASHFLOWS again: valuation-service VS-251
+// returns the projected pool schedule, so it answers SUPPORTED.
+const LM635_SUPPORTED_FOR_MBS = ['PRESENT_VALUE_CASHFLOWS'];
 test('LM-604: the 9 narrowed measures are NOT_APPLICABLE for MORTGAGE_BACKED', () => {
     const before = readJson('../test-fixtures/catalog/lm-529-before.json').measure_support.MORTGAGE_BACKED;
     const measures = measure_pb_1.MeasureProto;
@@ -147,7 +150,8 @@ test('LM-604: the 9 narrowed measures are NOT_APPLICABLE for MORTGAGE_BACKED', (
     for (const name of LM604_NOT_APPLICABLE_FOR_MBS) {
         expect([name, before[name]]).toEqual([name, 'SUPPORTED']);
         // LM-595 flips its 3 from NOT_APPLICABLE to NOT_IMPLEMENTED, and LM-586 to SUPPORTED.
-        const expected = LM595_NOT_IMPLEMENTED_FOR_MBS.includes(name)
+        // LM-635 flips PRESENT_VALUE_CASHFLOWS to SUPPORTED (tested below).
+        const expected = LM595_NOT_IMPLEMENTED_FOR_MBS.includes(name) || LM635_SUPPORTED_FOR_MBS.includes(name)
             ? MeasureSupport.SUPPORTED : MeasureSupport.NOT_APPLICABLE;
         expect([name, measureSupport(measures[name], product_type_pb_1.ProductTypeProto.MORTGAGE_BACKED)]).toEqual([name, expected]);
     }
@@ -187,6 +191,9 @@ test('every pre-LM-529 product type x measure answer is unchanged', () => {
 });
 test('VS-232: MORTGAGE_BACKED supports ADJUSTED_COST_BASIS', () => {
     expect(measureSupport(measure_pb_1.MeasureProto.ADJUSTED_COST_BASIS, product_type_pb_1.ProductTypeProto.MORTGAGE_BACKED)).toBe(MeasureSupport.SUPPORTED);
+});
+test('LM-635: MORTGAGE_BACKED supports PRESENT_VALUE_CASHFLOWS', () => {
+    expect(measureSupport(measure_pb_1.MeasureProto.PRESENT_VALUE_CASHFLOWS, product_type_pb_1.ProductTypeProto.MORTGAGE_BACKED)).toBe(MeasureSupport.SUPPORTED);
 });
 // ---------- LM-540 / LM-543: TAX_PROFIT_LOSS follows ADJUSTED_COST_BASIS ----------
 test('TAX_PROFIT_LOSS is MeasureProto 32', () => {

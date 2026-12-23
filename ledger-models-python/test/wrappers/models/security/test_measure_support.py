@@ -140,6 +140,9 @@ LM604_NOT_APPLICABLE_FOR_MBS = (
 # LM-595 lists MBS on these 3 again, with not_implemented_for MORTGAGE_BACKED:
 # they answer NOT_IMPLEMENTED for MBS until the MBS engine computes them.
 LM595_NOT_IMPLEMENTED_FOR_MBS = ("MODIFIED_DURATION", "CONVEXITY", "DV01")
+# LM-635 lists MBS on PRESENT_VALUE_CASHFLOWS again: valuation-service VS-251
+# returns the projected pool schedule, so it answers SUPPORTED.
+LM635_SUPPORTED_FOR_MBS = ("PRESENT_VALUE_CASHFLOWS",)
 
 
 def test_pre_lm529_answers_are_unchanged():
@@ -175,8 +178,9 @@ def test_lm604_mbs_answers_are_not_applicable():
         assert LM529_BEFORE["measure_support"]["MORTGAGE_BACKED"][name] == MeasureSupport.SUPPORTED.value, name
         actual = measure_support(MeasureProto.Value(name), ProductTypeProto.MORTGAGE_BACKED)
         # LM-595 flips its 3 from NOT_APPLICABLE to NOT_IMPLEMENTED, and
-        # LM-586 (owner ruling, 21 Dec) to SUPPORTED.
-        expected = (MeasureSupport.SUPPORTED if name in LM595_NOT_IMPLEMENTED_FOR_MBS
+        # LM-586 (owner ruling, 21 Dec) to SUPPORTED. LM-635 flips
+        # PRESENT_VALUE_CASHFLOWS to SUPPORTED (tested below).
+        expected = (MeasureSupport.SUPPORTED if name in LM595_NOT_IMPLEMENTED_FOR_MBS + LM635_SUPPORTED_FOR_MBS
                     else MeasureSupport.NOT_APPLICABLE)
         assert actual is expected, name
     for name in ("MARKET_VALUE", "YIELD_TO_MATURITY"):
@@ -192,6 +196,11 @@ def test_lm536_leaves_now_support_adjusted_cost_basis():
 
 def test_vs232_mbs_supports_adjusted_cost_basis():
     actual = measure_support(MeasureProto.ADJUSTED_COST_BASIS, ProductTypeProto.MORTGAGE_BACKED)
+    assert actual is MeasureSupport.SUPPORTED
+
+
+def test_lm635_mbs_supports_present_value_cashflows():
+    actual = measure_support(MeasureProto.PRESENT_VALUE_CASHFLOWS, ProductTypeProto.MORTGAGE_BACKED)
     assert actual is MeasureSupport.SUPPORTED
 
 

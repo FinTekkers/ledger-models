@@ -139,6 +139,15 @@ fn mbs_supports_adjusted_cost_basis() {
     assert_eq!(measure_support(MeasureProto::AdjustedCostBasis, ProductTypeProto::MortgageBacked), Ok(MeasureSupport::Supported));
 }
 
+// LM-635: valuation-service VS-251 returns the MBS pool schedule.
+#[test]
+fn mbs_supports_present_value_cashflows() {
+    assert_eq!(
+        measure_support(MeasureProto::PresentValueCashflows, ProductTypeProto::MortgageBacked),
+        Ok(MeasureSupport::Supported)
+    );
+}
+
 // LM-604 narrows mbs to MARKET_VALUE and YIELD_TO_MATURITY: these 9 no longer
 // reach MORTGAGE_BACKED. Listed by name, never derived from the catalog.
 const LM604_NOT_APPLICABLE_FOR_MBS: [&str; 9] = [
@@ -158,6 +167,10 @@ const LM604_NOT_APPLICABLE_FOR_MBS: [&str; 9] = [
 // switched them on.
 const LM595_NOT_IMPLEMENTED_FOR_MBS: [&str; 3] = ["MODIFIED_DURATION", "CONVEXITY", "DV01"];
 
+// LM-635 lists MBS on PRESENT_VALUE_CASHFLOWS again: valuation-service VS-251
+// returns the projected pool schedule, so it answers Supported.
+const LM635_SUPPORTED_FOR_MBS: [&str; 1] = ["PRESENT_VALUE_CASHFLOWS"];
+
 #[test]
 fn lm604_mbs_answers_are_not_applicable() {
     let before = read_json("../test-fixtures/catalog/lm-529-before.json")["measure_support"]["MORTGAGE_BACKED"].clone();
@@ -165,7 +178,8 @@ fn lm604_mbs_answers_are_not_applicable() {
         assert_eq!(before[name].as_str(), Some("SUPPORTED"), "{name}");
         let measure = MeasureProto::from_str_name(name).unwrap_or_else(|| panic!("{name}"));
         // LM-595 flips its 3 from NotApplicable to NotImplemented, and LM-586 to Supported.
-        let expected = if LM595_NOT_IMPLEMENTED_FOR_MBS.contains(&name) {
+        // LM-635 flips PRESENT_VALUE_CASHFLOWS to Supported (mbs_supports_present_value_cashflows).
+        let expected = if LM595_NOT_IMPLEMENTED_FOR_MBS.contains(&name) || LM635_SUPPORTED_FOR_MBS.contains(&name) {
             MeasureSupport::Supported
         } else {
             MeasureSupport::NotApplicable

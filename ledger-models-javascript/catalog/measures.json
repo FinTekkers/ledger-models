@@ -231,11 +231,11 @@
       "name": "PRESENT_VALUE_CASHFLOWS",
       "enum_value": 12,
       "display_name": "Present Value Cashflows",
-      "description": "Requests the full schedule of future cashflows for a bond. The ValuationResponseProto will populate the cashflows repeated field with one CashflowProto per payment period.",
+      "description": "Requests the full schedule of future cashflows for a bond. The ValuationResponseProto will populate the cashflows repeated field with one CashflowProto per payment period. MBS (MORTGAGE_BACKED, LM-635; valuation-service VS-251): the cashflows are the projected pool schedule on the current face. Each month is a coupon row and a principal row (scheduled principal plus prepayment); coupon_rate is the pass-through rate, not the WAC. pv_amount is absent, never 0, when the request has no price (MbsInput.clean_price or model_yield); with one, sum(pv_amounts) == dirty price × current face / 100.",
       "formula": "Each CashflowProto contains: cashflow_date, fv_amount, pv_amount, coupon_rate, index_ratio (TIPS only). Row rules, the same for BOND, TIPS and TREASURY_FRN: each coupon payment is one row with coupon_rate set; the principal repayment (at maturity, and any principal paydown) is a separate row on its date with coupon_rate unset, fv_amount and pv_amount covering principal only, and index_ratio set for TIPS as on the coupon rows; so a date can have two rows (the final coupon and the principal). Sum of pv_amounts equals dirty price × face / 100 when TipsInput.assumed_inflation_rate is unset; the sum runs over all rows, coupon and principal. TIPS: ratio(t) = INDEX_RATIO at settlement x (1 + rate/100)^y, where rate = TipsInput.assumed_inflation_rate and y = days from settlement to t / 365 (ACT/365); without a rate, ratio(t) = today's INDEX_RATIO. Coupon = principal x ratio(t) x coupon rate per period. Principal at maturity = principal x max(ratio, 1), with ratio at maturity; this is the principal row's fv_amount. index_ratio reports the unfloored ratio(t). Discounting of pv_amount is unchanged; see VS-159.",
       "units": "fv_amount and pv_amount in dollars; coupon_rate as percentage; index_ratio dimensionless (1.25 = principal accreted by 25%), absent for non-TIPS rows; TipsInput.assumed_inflation_rate percent a year (3.0 = 3% a year)",
       "category": "valuation",
-      "applies_to": ["GOV_BOND", "CREDIT_BOND", "TIPS", "TREASURY_FRN"],
+      "applies_to": ["GOV_BOND", "CREDIT_BOND", "TIPS", "TREASURY_FRN", "MORTGAGE_BACKED"],
       "model_assumptions": [
         "Same as PRESENT_VALUE",
         "Invariant: sum(pv_amounts) == dirty price × face / 100. Holds when TipsInput.assumed_inflation_rate is unset; with a rate, only the cashflow rows are projected and PRESENT_VALUE is unchanged",

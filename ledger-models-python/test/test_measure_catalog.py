@@ -252,8 +252,9 @@ def test_lm425_changes_per_input_type_are_only_the_listed_ones():
         # measures the MBS cashflow engine computed then. LM-586 (owner ruling,
         # 21 Dec): CONVEXITY, MODIFIED_DURATION and DV01 come back, effective
         # (VS-231), and WEIGHTED_AVERAGE_LIFE joins. VS-232: ADJUSTED_COST_BASIS
-        # joins (the LM-596 MBS cost basis).
-        "mbs": (pnl | {"CURRENT_YIELD", "MACAULAY_DURATION", "PRESENT_VALUE", "PRESENT_VALUE_CASHFLOWS",
+        # joins (the LM-596 MBS cost basis). LM-635: PRESENT_VALUE_CASHFLOWS
+        # comes back, the projected pool schedule (VS-251).
+        "mbs": (pnl | {"CURRENT_YIELD", "MACAULAY_DURATION", "PRESENT_VALUE",
                        "ACCRUED_INTEREST", "DIRTY_PRICE"}, {"WEIGHTED_AVERAGE_LIFE", "ADJUSTED_COST_BASIS"}),
     }
     # What src/engine/frn.rs computes, ADJUSTED_COST_BASIS included (LM-429:

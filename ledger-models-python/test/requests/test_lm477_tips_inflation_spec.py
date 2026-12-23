@@ -13,6 +13,7 @@ import re
 from pathlib import Path
 
 import lm604_undo
+import pvc_mbs_undo
 import pytest
 from google.protobuf import descriptor_pb2
 
@@ -124,4 +125,8 @@ def test_catalog_keeps_implemented_depends_on_and_applies_to():
     # LM-604 later narrows applies_to so the entry no longer reaches
     # MORTGAGE_BACKED; main's array before that is in its snapshot.
     assert lm604_undo.BEFORE["applies_to_before"]["PRESENT_VALUE_CASHFLOWS"] == ["BOND", "TIPS", "TREASURY_FRN"]
-    assert entry["applies_to"] == ["GOV_BOND", "CREDIT_BOND", "TIPS", "TREASURY_FRN"]
+    # As LM-477 left it: LM-635 later appends MORTGAGE_BACKED (pvc_mbs_undo).
+    (undone,) = [m for m in pvc_mbs_undo.undo_catalog(json.loads(CATALOG.read_text()))["measures"]
+                 if m["name"] == "PRESENT_VALUE_CASHFLOWS"]
+    assert undone["applies_to"] == ["GOV_BOND", "CREDIT_BOND", "TIPS", "TREASURY_FRN"]
+    assert entry["applies_to"] == ["GOV_BOND", "CREDIT_BOND", "TIPS", "TREASURY_FRN", "MORTGAGE_BACKED"]

@@ -8,11 +8,13 @@ are still open" and the return-of-capital rule. No other line or entry
 changes. This sets them back. lm668_undo.undo_proto and
 lm668_undo.undo_catalog apply these first, so every earlier undo reaches
 them. Each change runs only when LM-676's text is present, so any of them can
-run twice on one text.
+run twice on one text. The later LM-635 PRESENT_VALUE_CASHFLOWS MBS switch-on
+is undone first (pvc_mbs_undo), so callers pass the shipped catalog.
 """
-import copy
 import json
 from pathlib import Path
+
+import pvc_mbs_undo
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SPEC = json.loads((REPO_ROOT / "test-fixtures" / "field-changes" / "lm-676.json").read_text())
@@ -67,7 +69,7 @@ def undo_proto(text: str) -> str:
 def undo_catalog(catalog: dict) -> dict:
     """A copy of a parsed measures.json without DIVIDEND_INCOME and with the
     ADJUSTED_COST_BASIS equity line as before LM-676."""
-    undone = copy.deepcopy(catalog)
+    undone = pvc_mbs_undo.undo_catalog(catalog)
     undone["measures"] = [m for m in undone["measures"] if m["name"] not in NAMES]
     for m in undone["measures"]:
         if m["name"] == "ADJUSTED_COST_BASIS":
