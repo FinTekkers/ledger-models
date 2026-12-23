@@ -160,6 +160,8 @@ public class Transaction extends RawDataModelObject implements ITransaction {
     LocalDateProto tradeDateWire, settlementDateWire;
     String tradeName = "";
     boolean cancelled;
+    /** LM-678: {@code TransactionProto.dividend_id = 31}, the dividend a credit pays; null when unset. */
+    UUID dividendId;
 
     /** Parent transaction is NOT in the proto (commented-out tag 21). In-memory only. */
     Transaction parentTransaction;
@@ -499,6 +501,21 @@ public class Transaction extends RawDataModelObject implements ITransaction {
     public String getTradeName() {
         requireResolved();
         return tradeName;
+    }
+
+    /**
+     * LM-678: the dividend this transaction credits ({@code dividend_id}), or
+     * {@code null} when unset. Like the other business getters, it throws on
+     * an unresolved link.
+     */
+    public UUID getDividendId() {
+        requireResolved();
+        return dividendId;
+    }
+
+    /** LM-678: sets {@code dividend_id}; {@code null} clears it. */
+    public void setDividendId(UUID dividendId) {
+        this.dividendId = dividendId;
     }
 
     @Override

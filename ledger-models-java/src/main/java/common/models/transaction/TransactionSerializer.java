@@ -38,8 +38,8 @@ import java.util.logging.Logger;
  * transaction: there is no shared builder and no cached proto. The bytes are
  * those the #340 wrapper wrote: Security and Portfolio as links
  * (strip-on-write), the trade Price inline with only its Security as a link
- * (LM-394), and {@code object_type}, {@code version} and {@code valid_from}
- * as received.
+ * (LM-394), and {@code object_type}, {@code version}, {@code valid_from} and
+ * {@code dividend_id} (LM-678) as received.
  *
  * <p>{@link #deserialize} is the one decode path ({@code new Transaction(proto)}
  * and {@link Transaction#fromProto} come here). It applies the UUID and Price
@@ -129,6 +129,7 @@ public final class TransactionSerializer implements IRawDataModelObjectSerialize
         if (t.tradeName != null && !t.tradeName.isEmpty()) b.setTradeName(t.tradeName);
         if (t.strategyAllocationProto != null) b.setStrategyAllocation(t.strategyAllocationProto);
         b.setIsCancelled(t.cancelled);
+        if (t.dividendId != null) b.setDividendId(ProtoSerializationUtil.serializeUUID(t.dividendId));
         return b.build();
     }
 
@@ -319,6 +320,7 @@ public final class TransactionSerializer implements IRawDataModelObjectSerialize
             t.strategyAllocation = strategyOrNull(source.getStrategyAllocation());
         }
         t.cancelled = source.getIsCancelled();
+        if (source.hasDividendId()) t.dividendId = ProtoSerializationUtil.deserializeUUID(source.getDividendId());
 
         // Children as stored, not via addChildTransaction: a stored row that
         // breaks an LM-438 rule still loads.
