@@ -159,6 +159,28 @@ notes beside its stocks. Folding them into Cash & other would hide them.
 | --- | --- | --- | --- | --- |
 | `EXCLUDED` | the ETF | unset | unset | the excluded holdings' value |
 
+#### Stored excluded holdings (LM-676, ruling 23 Dec)
+
+The composition carries the holdings behind those lines (found by MDI-272):
+`IndexCompositionProto.excluded_holdings = 22`, a repeated
+
+```proto
+message IndexExcludedHoldingProto {
+  LookthroughExclusionReasonProto reason = 1;
+  string description = 2;                          // as the fund reports it; never a CUSIP
+  fintekkers.models.util.DecimalValueProto market_value = 3;
+}
+```
+
+- **`market_value`** is the whole fund's value of the holding in USD on the
+  composition's `effective_date`: not per share and not per ETF row.
+- **An ETF row's share** = `market_value` × ETF qty ÷ `SHARES_OUTSTANDING`,
+  with `SHARES_OUTSTANDING` read at `effective_date`, as for `shares_held`.
+  It needs no price, and it never goes into Cash & other. It is summed by
+  `reason` into the row's `EXCLUDED` lines.
+- **Empty** on index compositions and on compositions from before LM-676;
+  such a composition decodes as an empty list.
+
 ## Rejected
 
 - **B: lines nested under the ETF row.** The ETF row would stay with its lines inside its tag-24 message. The message becomes recursive, a naive sum counts the ETF twice, and a page could split one ETF's children.

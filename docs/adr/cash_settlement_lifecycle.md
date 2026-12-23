@@ -75,6 +75,18 @@ The Python and Rust tables copy Java's values. `UNKNOWN` is handled differently 
 
 `UNSPECIFIED`, unset and unrecognised status numbers pass `validate` as before.
 
+### Dividend credits (LM-676)
+
+One exception to the `settlement_date` check, the same in Java, Python, Rust and JS: a top-level `PENDING` `DEPOSIT` with `dividend_id` set passes with `settlement_date` unset. It is a dividend's cash credit, owed from `ex_date` before the pay date may be known (`docs/adr/dividend.md`). The exception is narrow:
+
+| Row | `settlement_date` unset |
+| --- | --- |
+| `PENDING` `DEPOSIT`, `dividend_id` set | passes |
+| `SETTLED` `DEPOSIT`, `dividend_id` set | violation on `settlement_date`: the cash has moved, so its date is known |
+| `PENDING` `DEPOSIT`, `dividend_id` unset | violation on `settlement_date`, as before |
+
+Presence is the field's own presence (`hasDividendId`, `HasField("dividend_id")`, `dividend_id.is_some()`); its contents are not checked. `test-fixtures/transaction-settlement/cases.json` holds the three cases, and every language runs them.
+
 `validateTransition(prior, next)` checks an update to a stored transaction. `requireValidTransition` throws `ModelValidationException` with the same violations. It does not run `validate`; callers run both. Rules, in order:
 
 | prior | next | Result |

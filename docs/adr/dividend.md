@@ -132,10 +132,13 @@ portfolio holding the security on `record_date`:
 - `dividend_id` = the `DividendProto`'s `uuid`. Set means "this `DEPOSIT` is
   that dividend's credit"; unset means it is not a dividend credit;
 - owed versus paid is `settlement_status`, with no new state: `PENDING` from
-  `record_date` until the cash moves on `pay_date`, then `SETTLED`.
-  `settlement_date` is `pay_date` (the estimate while `PENDING`, see
-  `cash_settlement_lifecycle.md`). An unknown `pay_date` leaves the credit
-  `PENDING` with `settlement_date` unset.
+  `ex_date` (LS-313's rule) until the cash moves on `pay_date`, then
+  `SETTLED`. `settlement_date` is `pay_date` (the estimate while `PENDING`,
+  see `cash_settlement_lifecycle.md`). An unknown `pay_date` leaves the credit
+  `PENDING` with `settlement_date` unset; `TransactionRules` accepts that row
+  because `dividend_id` is set (see "Dividend credits" in
+  `cash_settlement_lifecycle.md`). The same row as `SETTLED` still needs a
+  `settlement_date`.
 
 ### `DIVIDEND_NS`
 

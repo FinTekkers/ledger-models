@@ -256,6 +256,85 @@ public interface IndexCompositionProtoOrBuilder extends
 
   /**
    * <pre>
+   * ETF owners only (LM-676). Holdings of the fund that look-through does not
+   * derive: one entry per holding, e.g. an equity-linked note. Look-through
+   * reports them on EXCLUDED lines (PositionLookthroughProto). An ETF row's
+   * share of an entry = market_value × ETF qty ÷ SHARES_OUTSTANDING, where
+   * SHARES_OUTSTANDING is the ETF's metric read at the composition's
+   * effective_date, as for shares_held. That needs no price, and it never
+   * goes into CASH_AND_OTHER. Empty for index owners and for compositions
+   * from before LM-676. See docs/adr/etf_lookthrough.md.
+   * </pre>
+   *
+   * <code>repeated .fintekkers.models.security.IndexExcludedHoldingProto excluded_holdings = 22;</code>
+   */
+  java.util.List<fintekkers.models.security.IndexExcludedHoldingProto> 
+      getExcludedHoldingsList();
+  /**
+   * <pre>
+   * ETF owners only (LM-676). Holdings of the fund that look-through does not
+   * derive: one entry per holding, e.g. an equity-linked note. Look-through
+   * reports them on EXCLUDED lines (PositionLookthroughProto). An ETF row's
+   * share of an entry = market_value × ETF qty ÷ SHARES_OUTSTANDING, where
+   * SHARES_OUTSTANDING is the ETF's metric read at the composition's
+   * effective_date, as for shares_held. That needs no price, and it never
+   * goes into CASH_AND_OTHER. Empty for index owners and for compositions
+   * from before LM-676. See docs/adr/etf_lookthrough.md.
+   * </pre>
+   *
+   * <code>repeated .fintekkers.models.security.IndexExcludedHoldingProto excluded_holdings = 22;</code>
+   */
+  fintekkers.models.security.IndexExcludedHoldingProto getExcludedHoldings(int index);
+  /**
+   * <pre>
+   * ETF owners only (LM-676). Holdings of the fund that look-through does not
+   * derive: one entry per holding, e.g. an equity-linked note. Look-through
+   * reports them on EXCLUDED lines (PositionLookthroughProto). An ETF row's
+   * share of an entry = market_value × ETF qty ÷ SHARES_OUTSTANDING, where
+   * SHARES_OUTSTANDING is the ETF's metric read at the composition's
+   * effective_date, as for shares_held. That needs no price, and it never
+   * goes into CASH_AND_OTHER. Empty for index owners and for compositions
+   * from before LM-676. See docs/adr/etf_lookthrough.md.
+   * </pre>
+   *
+   * <code>repeated .fintekkers.models.security.IndexExcludedHoldingProto excluded_holdings = 22;</code>
+   */
+  int getExcludedHoldingsCount();
+  /**
+   * <pre>
+   * ETF owners only (LM-676). Holdings of the fund that look-through does not
+   * derive: one entry per holding, e.g. an equity-linked note. Look-through
+   * reports them on EXCLUDED lines (PositionLookthroughProto). An ETF row's
+   * share of an entry = market_value × ETF qty ÷ SHARES_OUTSTANDING, where
+   * SHARES_OUTSTANDING is the ETF's metric read at the composition's
+   * effective_date, as for shares_held. That needs no price, and it never
+   * goes into CASH_AND_OTHER. Empty for index owners and for compositions
+   * from before LM-676. See docs/adr/etf_lookthrough.md.
+   * </pre>
+   *
+   * <code>repeated .fintekkers.models.security.IndexExcludedHoldingProto excluded_holdings = 22;</code>
+   */
+  java.util.List<? extends fintekkers.models.security.IndexExcludedHoldingProtoOrBuilder> 
+      getExcludedHoldingsOrBuilderList();
+  /**
+   * <pre>
+   * ETF owners only (LM-676). Holdings of the fund that look-through does not
+   * derive: one entry per holding, e.g. an equity-linked note. Look-through
+   * reports them on EXCLUDED lines (PositionLookthroughProto). An ETF row's
+   * share of an entry = market_value × ETF qty ÷ SHARES_OUTSTANDING, where
+   * SHARES_OUTSTANDING is the ETF's metric read at the composition's
+   * effective_date, as for shares_held. That needs no price, and it never
+   * goes into CASH_AND_OTHER. Empty for index owners and for compositions
+   * from before LM-676. See docs/adr/etf_lookthrough.md.
+   * </pre>
+   *
+   * <code>repeated .fintekkers.models.security.IndexExcludedHoldingProto excluded_holdings = 22;</code>
+   */
+  fintekkers.models.security.IndexExcludedHoldingProtoOrBuilder getExcludedHoldingsOrBuilder(
+      int index);
+
+  /**
+   * <pre>
    * Free-form notes (e.g. "Quarterly rebalance — removed XYZ, added ABC").
    * </pre>
    *

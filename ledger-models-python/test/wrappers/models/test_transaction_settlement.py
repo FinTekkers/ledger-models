@@ -50,6 +50,8 @@ VALIDATE_CASES = {
     "unset_status_without_settlement_date", "unspecified_without_settlement_date",
     "unrecognised_status_without_settlement_date", "fee_on_non_cash", "fee_on_cash", "fee_on_link_security",
     "unknown_price_and_pending_without_settlement_date", "fee_on_non_cash_settled_without_settlement_date",
+    "pending_dividend_deposit_without_settlement_date", "settled_dividend_deposit_without_settlement_date",
+    "pending_deposit_without_dividend_id_without_settlement_date",
 }
 TRANSITION_CASES = {
     "pending_date_change", "pending_to_settled", "settled_to_pending", "cancelled_settled_to_pending",
@@ -92,6 +94,8 @@ def _transaction(t: dict) -> TransactionProto:
     if "price" in t:
         p.price.CopyFrom(PriceProto(uuid=UUIDProto(raw_uuid=UUID(t["price"]["uuid"]).bytes),
                                     price_type=PriceTypeProto.Value(t["price"]["price_type"])))
+    if "dividend_id" in t:
+        p.dividend_id.CopyFrom(UUIDProto(raw_uuid=UUID(t["dividend_id"]).bytes))
     return p
 
 

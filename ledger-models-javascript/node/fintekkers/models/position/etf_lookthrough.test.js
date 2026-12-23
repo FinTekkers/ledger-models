@@ -334,4 +334,34 @@ describe('EXCLUDED lines (LM-676, metric 4)', () => {
         expect(hex(parsed.serializeBinary())).toBe(c.hex);
     });
 });
+describe('IndexCompositionProto.excluded_holdings (LM-676, metric 5)', () => {
+    const holding = (reason, description, marketValue) => new index_composition_pb_1.IndexExcludedHoldingProto().setReason(reason).setDescription(description)
+        .setMarketValue((0, decimal_1.encodeDecimal)((0, decimal_1.parseDecimalString)(marketValue)));
+    test('excluded_holdings is field 22 and IndexExcludedHoldingProto is reason 1, description 2, market_value 3', () => {
+        const c = new index_composition_pb_1.IndexCompositionProto().setExcludedHoldingsList([new index_composition_pb_1.IndexExcludedHoldingProto()]);
+        expect(wireFields(c.serializeBinary())).toEqual([[22, DELIMITED]]);
+        const h = holding(position_pb_1.LookthroughExclusionReasonProto.UNRESOLVED_HOLDING, 'ZZZQ', '1');
+        expect(wireFields(h.serializeBinary())).toEqual([[1, VARINT], [2, DELIMITED], [3, DELIMITED]]);
+    });
+    test('a composition with two excluded holdings round-trips', () => {
+        const sent = composition(ticker('JEPI', product_type_pb_1.ProductTypeProto.ETF), new index_composition_pb_1.IndexConstituentProto().setSharesHeld((0, decimal_1.encodeDecimal)((0, decimal_1.parseDecimalString)('50000'))))
+            .setExcludedHoldingsList([
+            holding(position_pb_1.LookthroughExclusionReasonProto.UNSUPPORTED_INSTRUMENT, 'Equity-linked note basket', '2500000000.00'),
+            holding(position_pb_1.LookthroughExclusionReasonProto.UNRESOLVED_HOLDING, 'ZZZQ', '1234567.89'),
+        ]);
+        const back = index_composition_pb_1.IndexCompositionProto.deserializeBinary(sent.serializeBinary());
+        expect(back.toObject()).toEqual(sent.toObject());
+        expect(back.getExcludedHoldingsList().map((h) => [
+            h.getReason(), h.getDescription(), (0, decimal_1.toCanonicalString)((0, decimal_1.decodeDecimal)(h.getMarketValue())),
+        ])).toEqual([
+            [position_pb_1.LookthroughExclusionReasonProto.UNSUPPORTED_INSTRUMENT, 'Equity-linked note basket', '2500000000.00'],
+            [position_pb_1.LookthroughExclusionReasonProto.UNRESOLVED_HOLDING, 'ZZZQ', '1234567.89'],
+        ]);
+    });
+    test('a composition without excluded holdings decodes as an empty list', () => {
+        const sent = composition(ticker('SPY', product_type_pb_1.ProductTypeProto.ETF), new index_composition_pb_1.IndexConstituentProto().setSharesHeld((0, decimal_1.encodeDecimal)((0, decimal_1.parseDecimalString)('50000'))));
+        const back = index_composition_pb_1.IndexCompositionProto.deserializeBinary(sent.serializeBinary());
+        expect(back.getExcludedHoldingsList()).toEqual([]);
+    });
+});
 //# sourceMappingURL=etf_lookthrough.test.js.map

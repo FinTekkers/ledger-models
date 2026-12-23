@@ -12,6 +12,7 @@ import * as fintekkers_models_util_uuid_pb from "../../../fintekkers/models/util
 import * as fintekkers_models_security_security_pb from "../../../fintekkers/models/security/security_pb";
 import * as fintekkers_models_util_object_type_pb from "../../../fintekkers/models/util/object_type_pb";
 import * as fintekkers_models_util_version_pb from "../../../fintekkers/models/util/version_pb";
+import * as fintekkers_models_position_position_pb from "../../../fintekkers/models/position/position_pb";
 
 export class IndexCompositionProto extends jspb.Message { 
     getObjectType(): fintekkers_models_util_object_type_pb.ObjectTypeProto;
@@ -62,6 +63,10 @@ export class IndexCompositionProto extends jspb.Message {
     clearIndexDivisor(): void;
     getIndexDivisor(): fintekkers_models_util_decimal_value_pb.DecimalValueProto | undefined;
     setIndexDivisor(value?: fintekkers_models_util_decimal_value_pb.DecimalValueProto): IndexCompositionProto;
+    clearExcludedHoldingsList(): void;
+    getExcludedHoldingsList(): Array<IndexExcludedHoldingProto>;
+    setExcludedHoldingsList(value: Array<IndexExcludedHoldingProto>): IndexCompositionProto;
+    addExcludedHoldings(value?: IndexExcludedHoldingProto, index?: number): IndexExcludedHoldingProto;
     getNotes(): string;
     setNotes(value: string): IndexCompositionProto;
 
@@ -88,6 +93,7 @@ export namespace IndexCompositionProto {
         effectiveDate?: fintekkers_models_util_local_date_pb.LocalDateProto.AsObject,
         constituentsList: Array<IndexConstituentProto.AsObject>,
         indexDivisor?: fintekkers_models_util_decimal_value_pb.DecimalValueProto.AsObject,
+        excludedHoldingsList: Array<IndexExcludedHoldingProto.AsObject>,
         notes: string,
     }
 }
@@ -130,5 +136,34 @@ export namespace IndexConstituentProto {
         weight?: fintekkers_models_util_decimal_value_pb.DecimalValueProto.AsObject,
         sharesInIndex?: fintekkers_models_util_decimal_value_pb.DecimalValueProto.AsObject,
         sharesHeld?: fintekkers_models_util_decimal_value_pb.DecimalValueProto.AsObject,
+    }
+}
+
+export class IndexExcludedHoldingProto extends jspb.Message { 
+    getReason(): fintekkers_models_position_position_pb.LookthroughExclusionReasonProto;
+    setReason(value: fintekkers_models_position_position_pb.LookthroughExclusionReasonProto): IndexExcludedHoldingProto;
+    getDescription(): string;
+    setDescription(value: string): IndexExcludedHoldingProto;
+
+    hasMarketValue(): boolean;
+    clearMarketValue(): void;
+    getMarketValue(): fintekkers_models_util_decimal_value_pb.DecimalValueProto | undefined;
+    setMarketValue(value?: fintekkers_models_util_decimal_value_pb.DecimalValueProto): IndexExcludedHoldingProto;
+
+    serializeBinary(): Uint8Array;
+    toObject(includeInstance?: boolean): IndexExcludedHoldingProto.AsObject;
+    static toObject(includeInstance: boolean, msg: IndexExcludedHoldingProto): IndexExcludedHoldingProto.AsObject;
+    static extensions: {[key: number]: jspb.ExtensionFieldInfo<jspb.Message>};
+    static extensionsBinary: {[key: number]: jspb.ExtensionFieldBinaryInfo<jspb.Message>};
+    static serializeBinaryToWriter(message: IndexExcludedHoldingProto, writer: jspb.BinaryWriter): void;
+    static deserializeBinary(bytes: Uint8Array): IndexExcludedHoldingProto;
+    static deserializeBinaryFromReader(message: IndexExcludedHoldingProto, reader: jspb.BinaryReader): IndexExcludedHoldingProto;
+}
+
+export namespace IndexExcludedHoldingProto {
+    export type AsObject = {
+        reason: fintekkers_models_position_position_pb.LookthroughExclusionReasonProto,
+        description: string,
+        marketValue?: fintekkers_models_util_decimal_value_pb.DecimalValueProto.AsObject,
     }
 }

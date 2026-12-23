@@ -968,6 +968,16 @@ pub struct IndexCompositionProto {
     /// index_level = sum(price_i * shares_i) / index_divisor
     #[prost(message, optional, tag = "21")]
     pub index_divisor: ::core::option::Option<super::util::DecimalValueProto>,
+    /// ETF owners only (LM-676). Holdings of the fund that look-through does not
+    /// derive: one entry per holding, e.g. an equity-linked note. Look-through
+    /// reports them on EXCLUDED lines (PositionLookthroughProto). An ETF row's
+    /// share of an entry = market_value × ETF qty ÷ SHARES_OUTSTANDING, where
+    /// SHARES_OUTSTANDING is the ETF's metric read at the composition's
+    /// effective_date, as for shares_held. That needs no price, and it never
+    /// goes into CASH_AND_OTHER. Empty for index owners and for compositions
+    /// from before LM-676. See docs/adr/etf_lookthrough.md.
+    #[prost(message, repeated, tag = "22")]
+    pub excluded_holdings: ::prost::alloc::vec::Vec<IndexExcludedHoldingProto>,
     /// Free-form notes (e.g. "Quarterly rebalance — removed XYZ, added ABC").
     #[prost(string, tag = "31")]
     pub notes: ::prost::alloc::string::String,
@@ -1005,6 +1015,23 @@ pub struct IndexConstituentProto {
     /// MARKET_VALUE. Other constituents keep the meaning above.
     #[prost(message, optional, tag = "4")]
     pub shares_held: ::core::option::Option<super::util::DecimalValueProto>,
+}
+/// A fund holding that look-through does not derive (LM-676), listed on an ETF
+/// composition's excluded_holdings.
+#[allow(clippy::derive_partial_eq_without_eq)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct IndexExcludedHoldingProto {
+    /// Why look-through does not derive it; the EXCLUDED line's excluded_reason.
+    #[prost(enumeration = "super::position::LookthroughExclusionReasonProto", tag = "1")]
+    pub reason: i32,
+    /// Free-form name of the holding as the fund reports it, matched by ticker
+    /// where it has one. Never a CUSIP for an equity or an ELN.
+    #[prost(string, tag = "2")]
+    pub description: ::prost::alloc::string::String,
+    /// The whole fund's holding value in USD on the composition's
+    /// effective_date: not per share and not per ETF row.
+    #[prost(message, optional, tag = "3")]
+    pub market_value: ::core::option::Option<super::util::DecimalValueProto>,
 }
 /// A per-security metric observed on a date, such as a fund's shares
 /// outstanding (LM-484). Each value's comment is the spec for its units. See

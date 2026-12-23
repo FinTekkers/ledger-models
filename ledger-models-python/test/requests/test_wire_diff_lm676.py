@@ -2,8 +2,9 @@
 DividendTaxTypeProto and DividendTaxSplitStatusProto, DividendProto.tax_splits
 = 17 (repeated), TransactionProto.dividend_id = 31, MeasureProto
 DIVIDEND_INCOME = 42, enum LookthroughExclusionReasonProto,
-LookthroughLineKindProto EXCLUDED = 5 and PositionLookthroughProto.excluded_reason
-= 3. A renumber, a rename, a retype, an unlisted field or value, or any
+LookthroughLineKindProto EXCLUDED = 5, PositionLookthroughProto.excluded_reason
+= 3, IndexExcludedHoldingProto and IndexCompositionProto.excluded_holdings = 22
+(repeated). A renumber, a rename, a retype, an unlisted field or value, or any
 change to an existing key is rejected.
 
 Keys use wire-diff's shape() form, with the leading dot. The values come from
@@ -28,6 +29,8 @@ LOOKTHROUGH = f"{POSITION}.PositionLookthroughProto"
 REASON = f"{POSITION}.LookthroughExclusionReasonProto"
 UUID = ".fintekkers.models.util.UUIDProto"
 DECIMAL = ".fintekkers.models.util.DecimalValueProto"
+COMPOSITION = ".fintekkers.models.security.IndexCompositionProto"
+HOLDING = ".fintekkers.models.security.IndexExcludedHoldingProto"
 
 _spec = importlib.util.spec_from_file_location("wire_diff", REPO_ROOT / "scripts" / "checks" / "wire-diff.py")
 wire_diff = importlib.util.module_from_spec(_spec)
@@ -57,6 +60,11 @@ ADDITIONS = {
     f"value {REASON} = 1": "UNRESOLVED_HOLDING",
     f"value {REASON} = 2": "UNSUPPORTED_INSTRUMENT",
     f"field {LOOKTHROUGH} = 3": f"{REASON} excluded_reason",
+    f"message {HOLDING}": "message",
+    f"field {HOLDING} = 1": f"{REASON} reason",
+    f"field {HOLDING} = 2": "string description",
+    f"field {HOLDING} = 3": f"{DECIMAL} market_value",
+    f"field {COMPOSITION} = 22": f"repeated {HOLDING} excluded_holdings",
 }
 
 
@@ -75,12 +83,14 @@ def test_a_renumber_is_rejected():
     assert not wire_diff.lm676(f"field {TRANSACTION} = 21", None, f"{UUID} dividend_id", {})
     assert not wire_diff.lm676(f"value {MEASURE} = 43", None, "DIVIDEND_INCOME", {})
     assert not wire_diff.lm676(f"value {LINE_KIND} = 6", None, "EXCLUDED", {})
+    assert not wire_diff.lm676(f"field {COMPOSITION} = 23", None, f"repeated {HOLDING} excluded_holdings", {})
 
 
 def test_a_rename_or_retype_is_rejected():
     assert not wire_diff.lm676(f"field {DIVIDEND} = 17", None, f"repeated {SPLIT} splits", {})
     assert not wire_diff.lm676(f"field {DIVIDEND} = 17", None, f"{SPLIT} tax_splits", {})
     assert not wire_diff.lm676(f"field {TRANSACTION} = 31", None, "string dividend_id", {})
+    assert not wire_diff.lm676(f"field {COMPOSITION} = 22", None, f"{HOLDING} excluded_holdings", {})
     # An existing DividendProto field renamed or removed.
     assert not wire_diff.lm676(f"field {DIVIDEND} = 14", f"{DECIMAL} amount", f"{DECIMAL} gross_amount", {})
     assert not wire_diff.lm676(f"field {DIVIDEND} = 16", f"{CA}.DividendTypeProto dividend_type", None, {})
@@ -92,6 +102,7 @@ def test_an_unlisted_field_or_value_is_rejected():
     assert not wire_diff.lm676(f"value {TAX_TYPE} = 5", None, "FOREIGN", {})
     assert not wire_diff.lm676(f"value {STATUS} = 3", None, "AMENDED", {})
     assert not wire_diff.lm676(f"value {REASON} = 3", None, "OTHER", {})
+    assert not wire_diff.lm676(f"field {HOLDING} = 4", None, "string cusip", {})
 
 
 def test_no_new_transaction_state_is_allowed():

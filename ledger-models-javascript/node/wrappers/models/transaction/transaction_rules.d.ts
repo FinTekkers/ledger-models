@@ -37,8 +37,11 @@ import type { FieldViolationProto } from '../../../fintekkers/requests/util/erro
  * docs/adr/cash_settlement_lifecycle.md): a top-level settlement_status of
  * PENDING or SETTLED with no settlement_date gives one violation on
  * `settlement_date`; UNSPECIFIED, unset and unrecognised numbers pass as
- * before. A FEE on an inline non-cash security gives one violation on
- * `security`; a link security is not checked. `validateTransition` checks a
+ * before. Exception (LM-676): a PENDING DEPOSIT with dividend_id set needs no
+ * settlement_date, as a dividend's pay date may not be known yet; the same
+ * row as SETTLED, or without dividend_id, still needs one. A FEE on an inline
+ * non-cash security gives one violation on `security`; a link security is not
+ * checked. `validateTransition` checks a
  * move from a stored transaction to its update. object_id is the
  * transaction's UUID. The field names and messages are Java's, character for
  * character.

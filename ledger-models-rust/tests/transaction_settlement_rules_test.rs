@@ -29,7 +29,8 @@ const VALIDATE_CASES: &[&str] = &[
     "pending_with_settlement_date", "settled_with_settlement_date",
     "unset_status_without_settlement_date", "unspecified_without_settlement_date",
     "unrecognised_status_without_settlement_date", "fee_on_non_cash", "fee_on_cash", "fee_on_link_security",
-    "unknown_price_and_pending_without_settlement_date", "fee_on_non_cash_settled_without_settlement_date",
+    "unknown_price_and_pending_without_settlement_date", "fee_on_non_cash_settled_without_settlement_date",    "pending_dividend_deposit_without_settlement_date", "settled_dividend_deposit_without_settlement_date",
+    "pending_deposit_without_dividend_id_without_settlement_date",
 ];
 const TRANSITION_CASES: &[&str] = &[
     "pending_date_change", "pending_to_settled", "settled_to_pending", "cancelled_settled_to_pending",
@@ -107,6 +108,7 @@ fn transaction(t: &Value) -> TransactionProto {
             ..Default::default()
         });
     }
+    p.dividend_id = t["dividend_id"].as_str().map(uuid);
     p
 }
 

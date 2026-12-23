@@ -1026,7 +1026,9 @@ def lm676(key: str, old, new, head: dict) -> bool:
     DividendTaxSplitStatusProto, DividendProto.tax_splits = 17 (repeated),
     TransactionProto.dividend_id = 31, MeasureProto DIVIDEND_INCOME = 42,
     enum LookthroughExclusionReasonProto, LookthroughLineKindProto
-    EXCLUDED = 5 and PositionLookthroughProto.excluded_reason = 3 added.
+    EXCLUDED = 5, PositionLookthroughProto.excluded_reason = 3,
+    IndexExcludedHoldingProto and IndexCompositionProto.excluded_holdings = 22
+    (repeated) added.
     Additions of exactly these only; every existing field and value keeps its
     number, name and type."""
     return old is None and key in LM676 and new == LM676[key]

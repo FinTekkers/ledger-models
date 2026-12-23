@@ -32,7 +32,7 @@ import {
 import { FieldMapEntry, MeasureMapEntry, PositionFilterOperator } from './position_util_pb';
 import { IdentifierProto } from '../security/identifier/identifier_pb';
 import { IdentifierTypeProto } from '../security/identifier/identifier_type_pb';
-import { IndexCompositionProto, IndexConstituentProto } from '../security/index_composition_pb';
+import { IndexCompositionProto, IndexConstituentProto, IndexExcludedHoldingProto } from '../security/index_composition_pb';
 import { ProductTypeProto } from '../security/product_type_pb';
 import { SecurityProto } from '../security/security_pb';
 import { DecimalValueProto } from '../util/decimal_value_pb';
@@ -362,5 +362,42 @@ describe('EXCLUDED lines (LM-676, metric 4)', () => {
         expect(parsed.getViaSecurity()!.getIdentifiersList()[0].getIdentifierValue()).toBe(c.via_ticker);
         expect(parsed.getExcludedReason()).toBe(LookthroughExclusionReasonProto.UNKNOWN_EXCLUSION_REASON);
         expect(hex(parsed.serializeBinary())).toBe(c.hex);
+    });
+});
+
+describe('IndexCompositionProto.excluded_holdings (LM-676, metric 5)', () => {
+    const holding = (reason: LookthroughExclusionReasonProto, description: string, marketValue: string) =>
+        new IndexExcludedHoldingProto().setReason(reason).setDescription(description)
+            .setMarketValue(encodeDecimal(parseDecimalString(marketValue)));
+
+    test('excluded_holdings is field 22 and IndexExcludedHoldingProto is reason 1, description 2, market_value 3', () => {
+        const c = new IndexCompositionProto().setExcludedHoldingsList([new IndexExcludedHoldingProto()]);
+        expect(wireFields(c.serializeBinary())).toEqual([[22, DELIMITED]]);
+        const h = holding(LookthroughExclusionReasonProto.UNRESOLVED_HOLDING, 'ZZZQ', '1');
+        expect(wireFields(h.serializeBinary())).toEqual([[1, VARINT], [2, DELIMITED], [3, DELIMITED]]);
+    });
+
+    test('a composition with two excluded holdings round-trips', () => {
+        const sent = composition(ticker('JEPI', ProductTypeProto.ETF),
+            new IndexConstituentProto().setSharesHeld(encodeDecimal(parseDecimalString('50000'))))
+            .setExcludedHoldingsList([
+                holding(LookthroughExclusionReasonProto.UNSUPPORTED_INSTRUMENT, 'Equity-linked note basket', '2500000000.00'),
+                holding(LookthroughExclusionReasonProto.UNRESOLVED_HOLDING, 'ZZZQ', '1234567.89'),
+            ]);
+        const back = IndexCompositionProto.deserializeBinary(sent.serializeBinary());
+        expect(back.toObject()).toEqual(sent.toObject());
+        expect(back.getExcludedHoldingsList().map((h) => [
+            h.getReason(), h.getDescription(), toCanonicalString(decodeDecimal(h.getMarketValue()!)),
+        ])).toEqual([
+            [LookthroughExclusionReasonProto.UNSUPPORTED_INSTRUMENT, 'Equity-linked note basket', '2500000000.00'],
+            [LookthroughExclusionReasonProto.UNRESOLVED_HOLDING, 'ZZZQ', '1234567.89'],
+        ]);
+    });
+
+    test('a composition without excluded holdings decodes as an empty list', () => {
+        const sent = composition(ticker('SPY', ProductTypeProto.ETF),
+            new IndexConstituentProto().setSharesHeld(encodeDecimal(parseDecimalString('50000'))));
+        const back = IndexCompositionProto.deserializeBinary(sent.serializeBinary());
+        expect(back.getExcludedHoldingsList()).toEqual([]);
     });
 });

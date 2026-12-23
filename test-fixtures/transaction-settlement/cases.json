@@ -1,5 +1,5 @@
 {
-  "description": "LM-646: settlement lifecycle rules (LM-645) for the transaction validators (Java TransactionRules, Python transaction_rules, Rust validate_transaction / validate_transition, JS transaction_rules). Java runs every case first, so the wrappers are checked against the reference. A status is a SettlementStatusProto name, or a number to set the raw wire value; an absent status leaves the field unset. A name the enum does not have must fail the test, never read as UNSPECIFIED. Dates are YYYY-MM-DD; an absent settlement_date leaves it unset. 'validate' cases: a transaction with a uuid, an optional transaction_type name (absent: unset), settlement_status, settlement_date, security ({uuid, product_type} or {uuid, link: true}) and price ({uuid, price_type}). 'transitions' cases: validateTransition(prior, next), where each state has an optional uuid (absent: unset), transaction_type BUY, settlement_status, settlement_date and is_cancelled (absent: false). Expected violations name the field, the object_id (null when unset) and the exact message, in order.",
+  "description": "LM-646: settlement lifecycle rules (LM-645) for the transaction validators (Java TransactionRules, Python transaction_rules, Rust validate_transaction / validate_transition, JS transaction_rules). Java runs every case first, so the wrappers are checked against the reference. A status is a SettlementStatusProto name, or a number to set the raw wire value; an absent status leaves the field unset. A name the enum does not have must fail the test, never read as UNSPECIFIED. Dates are YYYY-MM-DD; an absent settlement_date leaves it unset. 'validate' cases: a transaction with a uuid, an optional transaction_type name (absent: unset), settlement_status, settlement_date, security ({uuid, product_type} or {uuid, link: true}), price ({uuid, price_type}) and dividend_id (a uuid; absent: unset; LM-676). 'transitions' cases: validateTransition(prior, next), where each state has an optional uuid (absent: unset), transaction_type BUY, settlement_status, settlement_date and is_cancelled (absent: false). Expected violations name the field, the object_id (null when unset) and the exact message, in order.",
   "validate": [
     {
       "name": "pending_without_settlement_date",
@@ -85,6 +85,29 @@
          "message": "settlement_date is required when settlement_status is PENDING or SETTLED"},
         {"field": "security", "object_id": "11000000-0000-4000-8000-000000000012",
          "message": "FEE is only allowed on a cash security"}
+      ]
+    },
+    {
+      "name": "pending_dividend_deposit_without_settlement_date",
+      "transaction": {"uuid": "11000000-0000-4000-8000-000000000013", "transaction_type": "DEPOSIT", "settlement_status": "PENDING",
+                      "dividend_id": "71000000-0000-4000-8000-000000000001"},
+      "violations": []
+    },
+    {
+      "name": "settled_dividend_deposit_without_settlement_date",
+      "transaction": {"uuid": "11000000-0000-4000-8000-000000000014", "transaction_type": "DEPOSIT", "settlement_status": "SETTLED",
+                      "dividend_id": "71000000-0000-4000-8000-000000000002"},
+      "violations": [
+        {"field": "settlement_date", "object_id": "11000000-0000-4000-8000-000000000014",
+         "message": "settlement_date is required when settlement_status is PENDING or SETTLED"}
+      ]
+    },
+    {
+      "name": "pending_deposit_without_dividend_id_without_settlement_date",
+      "transaction": {"uuid": "11000000-0000-4000-8000-000000000015", "transaction_type": "DEPOSIT", "settlement_status": "PENDING"},
+      "violations": [
+        {"field": "settlement_date", "object_id": "11000000-0000-4000-8000-000000000015",
+         "message": "settlement_date is required when settlement_status is PENDING or SETTLED"}
       ]
     }
   ],

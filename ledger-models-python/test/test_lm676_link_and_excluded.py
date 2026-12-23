@@ -12,11 +12,12 @@ from pathlib import Path
 from uuid import UUID
 
 from fintekkers.models.position import measure_pb2, position_pb2, position_util_pb2
-from fintekkers.models.security import product_type_pb2, security_pb2
+from fintekkers.models.security import index_composition_pb2, product_type_pb2, security_pb2
 from fintekkers.models.security.identifier import identifier_pb2, identifier_type_pb2
 from fintekkers.models.transaction.settlement_status_pb2 import SettlementStatusProto
 from fintekkers.models.transaction.transaction_pb2 import TransactionProto
 from fintekkers.models.transaction.transaction_type_pb2 import TransactionTypeProto
+from fintekkers.models.util.local_date_pb2 import LocalDateProto
 from fintekkers.models.util.uuid_pb2 import UUIDProto
 from fintekkers.wrappers.models.util.decimal import decode_decimal, encode_decimal
 
@@ -105,3 +106,41 @@ def test_pre_change_lookthrough_decodes_unchanged():
     assert parsed.via_security.identifiers[0].identifier_value == c["via_ticker"]
     assert parsed.excluded_reason == position_pb2.UNKNOWN_EXCLUSION_REASON
     assert parsed.SerializeToString().hex() == c["hex"]
+
+
+# ---------- IndexCompositionProto.excluded_holdings = 22 ----------
+
+def _composition(ticker: str) -> index_composition_pb2.IndexCompositionProto:
+    return index_composition_pb2.IndexCompositionProto(
+        index_security=_etf(ticker), effective_date=LocalDateProto(year=2026, month=6, day=30),
+        constituents=[index_composition_pb2.IndexConstituentProto(shares_held=encode_decimal(Decimal("50000")))])
+
+
+def test_excluded_holdings_is_repeated_field_22():
+    field = index_composition_pb2.IndexCompositionProto.DESCRIPTOR.fields_by_name["excluded_holdings"]
+    assert (field.number, field.label, field.message_type.full_name) == (
+        22, field.LABEL_REPEATED, "fintekkers.models.security.IndexExcludedHoldingProto")
+    holding = index_composition_pb2.IndexExcludedHoldingProto.DESCRIPTOR
+    assert [(f.number, f.name) for f in holding.fields] == [(1, "reason"), (2, "description"), (3, "market_value")]
+    assert holding.fields_by_name["reason"].enum_type.full_name == "fintekkers.models.position.LookthroughExclusionReasonProto"
+
+
+def test_composition_with_two_excluded_holdings_round_trips():
+    sent = _composition("JEPI")
+    sent.excluded_holdings.add(reason=position_pb2.UNSUPPORTED_INSTRUMENT, description="Equity-linked note basket",
+                               market_value=encode_decimal(Decimal("2500000000.00")))
+    sent.excluded_holdings.add(reason=position_pb2.UNRESOLVED_HOLDING, description="ZZZQ",
+                               market_value=encode_decimal(Decimal("1234567.89")))
+    back = index_composition_pb2.IndexCompositionProto.FromString(sent.SerializeToString())
+    assert back == sent
+    assert [(h.reason, h.description, decode_decimal(h.market_value)) for h in back.excluded_holdings] == [
+        (position_pb2.UNSUPPORTED_INSTRUMENT, "Equity-linked note basket", Decimal("2500000000.00")),
+        (position_pb2.UNRESOLVED_HOLDING, "ZZZQ", Decimal("1234567.89")),
+    ]
+    assert str(decode_decimal(back.excluded_holdings[0].market_value)) == "2500000000.00"
+
+
+def test_composition_without_excluded_holdings_decodes_as_an_empty_list():
+    back = index_composition_pb2.IndexCompositionProto.FromString(_composition("SPY").SerializeToString())
+    assert len(back.excluded_holdings) == 0
+    assert list(back.excluded_holdings) == []

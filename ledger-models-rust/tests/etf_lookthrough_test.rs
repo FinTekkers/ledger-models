@@ -25,7 +25,8 @@ use ledger_models::fintekkers::models::position::{
     PositionTypeProto, PositionViewProto,
 };
 use ledger_models::fintekkers::models::security::{
-    IdentifierProto, IdentifierTypeProto, IndexCompositionProto, IndexConstituentProto, ProductTypeProto,
+    IdentifierProto, IdentifierTypeProto, IndexCompositionProto, IndexConstituentProto, IndexExcludedHoldingProto,
+    ProductTypeProto,
     SecurityProto,
 };
 use ledger_models::fintekkers::models::util::{DecimalValueProto, LocalDateProto, LocalTimestampProto};
@@ -495,4 +496,67 @@ fn lm676_pre_change_lookthrough_decodes_unchanged() {
     );
     assert_eq!(parsed.excluded_reason, 0);
     assert_eq!(hex(&parsed.encode_to_vec()), c["hex"].as_str().expect("hex"));
+}
+
+// ---------- LM-676: IndexCompositionProto.excluded_holdings = 22 ----------
+
+fn excluded_holding(reason: LookthroughExclusionReasonProto, description: &str, market_value: &str) -> IndexExcludedHoldingProto {
+    IndexExcludedHoldingProto {
+        reason: reason as i32,
+        description: description.to_string(),
+        market_value: Some(decimal_proto(&Decimal::from_str(market_value).expect("decimal"))),
+    }
+}
+
+#[test]
+fn lm676_excluded_holdings_is_repeated_field_22() {
+    let set = descriptor_set();
+    let f = field(&message(&set, "fintekkers.models.security", "IndexCompositionProto"), 22);
+    assert_eq!(f.name(), "excluded_holdings");
+    assert_eq!(f.label(), Label::Repeated);
+    assert_eq!(f.type_name(), ".fintekkers.models.security.IndexExcludedHoldingProto");
+    let holding = message(&set, "fintekkers.models.security", "IndexExcludedHoldingProto");
+    let fields: Vec<(i32, &str)> = holding.field.iter().map(|f| (f.number(), f.name())).collect();
+    assert_eq!(fields, vec![(1, "reason"), (2, "description"), (3, "market_value")]);
+    assert_eq!(field(&holding, 1).type_name(), ".fintekkers.models.position.LookthroughExclusionReasonProto");
+    assert_eq!(field(&holding, 3).type_name(), ".fintekkers.models.util.DecimalValueProto");
+}
+
+#[test]
+fn lm676_composition_with_two_excluded_holdings_round_trips() {
+    let mut sent = composition(
+        ticker("JEPI", ProductTypeProto::Etf),
+        IndexConstituentProto { shares_held: Some(decimal_proto(&Decimal::from(50000))), ..Default::default() },
+    );
+    sent.excluded_holdings = vec![
+        excluded_holding(LookthroughExclusionReasonProto::UnsupportedInstrument, "Equity-linked note basket", "2500000000.00"),
+        excluded_holding(LookthroughExclusionReasonProto::UnresolvedHolding, "ZZZQ", "1234567.89"),
+    ];
+    let back = IndexCompositionProto::decode(sent.encode_to_vec().as_slice()).expect("decode");
+    assert_eq!(back, sent);
+    let read: Vec<(i32, &str, String)> = back
+        .excluded_holdings
+        .iter()
+        .map(|h| {
+            let mv = require_decimal(&h.market_value, "market_value").expect("market_value");
+            (h.reason, h.description.as_str(), mv.to_string())
+        })
+        .collect();
+    assert_eq!(
+        read,
+        vec![
+            (LookthroughExclusionReasonProto::UnsupportedInstrument as i32, "Equity-linked note basket", "2500000000.00".to_string()),
+            (LookthroughExclusionReasonProto::UnresolvedHolding as i32, "ZZZQ", "1234567.89".to_string()),
+        ]
+    );
+}
+
+#[test]
+fn lm676_composition_without_excluded_holdings_decodes_as_an_empty_list() {
+    let sent = composition(
+        ticker("SPY", ProductTypeProto::Etf),
+        IndexConstituentProto { shares_held: Some(decimal_proto(&Decimal::from(50000))), ..Default::default() },
+    );
+    let back = IndexCompositionProto::decode(sent.encode_to_vec().as_slice()).expect("decode");
+    assert!(back.excluded_holdings.is_empty());
 }

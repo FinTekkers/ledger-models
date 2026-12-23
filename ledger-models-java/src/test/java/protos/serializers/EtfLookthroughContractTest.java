@@ -28,6 +28,7 @@ import fintekkers.models.security.IdentifierProto;
 import fintekkers.models.security.IdentifierTypeProto;
 import fintekkers.models.security.IndexCompositionProto;
 import fintekkers.models.security.IndexConstituentProto;
+import fintekkers.models.security.IndexExcludedHoldingProto;
 import fintekkers.models.security.ProductTypeProto;
 import fintekkers.models.security.SecurityProto;
 import fintekkers.models.util.DecimalValue.DecimalValueProto;
@@ -436,5 +437,59 @@ class EtfLookthroughContractTest {
         assertEquals(c.get("via_ticker").getAsString(), parsed.getViaSecurity().getIdentifiers(0).getIdentifierValue());
         assertEquals(LookthroughExclusionReasonProto.UNKNOWN_EXCLUSION_REASON, parsed.getExcludedReason());
         assertEquals(hex, HEX.formatHex(parsed.toByteArray()));
+    }
+
+    // ---------- LM-676: IndexCompositionProto.excluded_holdings = 22 ----------
+
+    private static IndexExcludedHoldingProto excludedHolding(LookthroughExclusionReasonProto reason,
+                                                             String description, String marketValue) {
+        return IndexExcludedHoldingProto.newBuilder().setReason(reason).setDescription(description)
+                .setMarketValue(Decimals.decimal(marketValue)).build();
+    }
+
+    @Test
+    void lm676ExcludedHoldingsIsRepeatedField22() {
+        FieldDescriptor f = IndexCompositionProto.getDescriptor().findFieldByName("excluded_holdings");
+        assertEquals(22, f.getNumber());
+        assertTrue(f.isRepeated());
+        assertEquals("fintekkers.models.security.IndexExcludedHoldingProto", f.getMessageType().getFullName());
+        Descriptor d = IndexExcludedHoldingProto.getDescriptor();
+        assertEquals("reason", d.findFieldByNumber(1).getName());
+        assertEquals("fintekkers.models.position.LookthroughExclusionReasonProto",
+                d.findFieldByNumber(1).getEnumType().getFullName());
+        assertEquals("description", d.findFieldByNumber(2).getName());
+        assertEquals("market_value", d.findFieldByNumber(3).getName());
+        assertEquals("fintekkers.models.util.DecimalValueProto", d.findFieldByNumber(3).getMessageType().getFullName());
+    }
+
+    @Test
+    void lm676CompositionWithTwoExcludedHoldingsRoundTrips() throws InvalidProtocolBufferException {
+        IndexCompositionProto sent = composition(ticker("JEPI", ProductTypeProto.ETF),
+                IndexConstituentProto.newBuilder().setSharesHeld(Decimals.decimal("50000"))).toBuilder()
+                .addExcludedHoldings(excludedHolding(LookthroughExclusionReasonProto.UNSUPPORTED_INSTRUMENT,
+                        "Equity-linked note basket", "2500000000.00"))
+                .addExcludedHoldings(excludedHolding(LookthroughExclusionReasonProto.UNRESOLVED_HOLDING,
+                        "ZZZQ", "1234567.89"))
+                .build();
+        IndexCompositionProto back = IndexCompositionProto.parseFrom(sent.toByteArray());
+        assertEquals(sent, back);
+        assertEquals(2, back.getExcludedHoldingsCount());
+        IndexExcludedHoldingProto first = back.getExcludedHoldings(0);
+        assertEquals(LookthroughExclusionReasonProto.UNSUPPORTED_INSTRUMENT, first.getReason());
+        assertEquals("Equity-linked note basket", first.getDescription());
+        assertEquals("2500000000.00", Decimals.text(first.getMarketValue()));
+        IndexExcludedHoldingProto second = back.getExcludedHoldings(1);
+        assertEquals(LookthroughExclusionReasonProto.UNRESOLVED_HOLDING, second.getReason());
+        assertEquals("ZZZQ", second.getDescription());
+        assertEquals("1234567.89", Decimals.text(second.getMarketValue()));
+    }
+
+    @Test
+    void lm676CompositionWithoutExcludedHoldingsDecodesAsEmptyList() throws InvalidProtocolBufferException {
+        IndexCompositionProto sent = composition(ticker("SPY", ProductTypeProto.ETF),
+                IndexConstituentProto.newBuilder().setSharesHeld(Decimals.decimal("50000")));
+        IndexCompositionProto back = IndexCompositionProto.parseFrom(sent.toByteArray());
+        assertEquals(0, back.getExcludedHoldingsCount());
+        assertTrue(back.getExcludedHoldingsList().isEmpty());
     }
 }

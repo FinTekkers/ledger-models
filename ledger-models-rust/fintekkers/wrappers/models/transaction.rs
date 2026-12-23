@@ -473,8 +473,11 @@ pub const SETTLEMENT_STATUS_ON_LINK: &str = "settlement_status cannot be set on 
 /// docs/adr/cash_settlement_lifecycle.md): a top-level `settlement_status` of
 /// PENDING or SETTLED with no `settlement_date` gives one violation on
 /// `settlement_date`; UNSPECIFIED, unset and unrecognised numbers pass as
-/// before. A FEE on an inline non-cash security gives one violation on
-/// `security`; a link security is not checked. [`validate_transition`] checks
+/// before. Exception (LM-676): a PENDING DEPOSIT with `dividend_id` set needs
+/// no `settlement_date`, as a dividend's pay date may not be known yet; the
+/// same row as SETTLED, or without `dividend_id`, still needs one. A FEE on
+/// an inline non-cash security gives one violation on `security`; a link
+/// security is not checked. [`validate_transition`] checks
 /// a move from a stored transaction to its update. `object_id` is the
 /// transaction's UUID. The field names and messages are Java's.
 /// `TransactionWrapper::new` does not call this, so stored rows that break a
@@ -565,12 +568,13 @@ fn status_name(value: i32) -> String {
 }
 
 /// LM-645: PENDING and SETTLED need a settlement_date. Top level only: cash children copy the parent's.
+/// LM-676: a PENDING DEPOSIT with `dividend_id` set is exempt, as the dividend's pay date may not be known yet.
 fn add_settlement_date_violation(proto: &TransactionProto, out: &mut Vec<FieldViolationProto>) {
     let status = proto.settlement_status;
     if status != SettlementStatusProto::Pending as i32 && status != SettlementStatusProto::Settled as i32 {
         return;
     }
-    if proto.settlement_date.is_some() {
+    if proto.settlement_date.is_some() || is_pending_dividend_credit(proto) {
         return;
     }
     out.push(FieldViolationProto {
@@ -578,6 +582,13 @@ fn add_settlement_date_violation(proto: &TransactionProto, out: &mut Vec<FieldVi
         object_id: object_id_of(proto.uuid.as_ref()),
         message: SETTLEMENT_DATE_REQUIRED.to_string(),
     });
+}
+
+/// LM-676: a PENDING DEPOSIT linked to a dividend, the credit before the dividend's pay date is known.
+fn is_pending_dividend_credit(proto: &TransactionProto) -> bool {
+    proto.settlement_status == SettlementStatusProto::Pending as i32
+        && proto.transaction_type == TransactionTypeProto::Deposit as i32
+        && proto.dividend_id.is_some()
 }
 
 /// LM-645: a FEE is booked on cash. A link security is not checked, as it cannot be fetched here.
