@@ -147,6 +147,13 @@ class MeasureSupportTest {
                 MeasureSupport.of(MeasureProto.ADJUSTED_COST_BASIS, ProductTypeProto.MORTGAGE_BACKED));
     }
 
+    /** LM-635: valuation-service VS-251 returns the MBS pool schedule. */
+    @Test
+    void mbsSupportsPresentValueCashflows() {
+        assertEquals(MeasureSupport.SUPPORTED,
+                MeasureSupport.of(MeasureProto.PRESENT_VALUE_CASHFLOWS, ProductTypeProto.MORTGAGE_BACKED));
+    }
+
     /**
      * The catalog before LM-586 switched on the credit spreads and MBS risk:
      * each entry in test-fixtures/catalog/lm-586-before.json set back to its
@@ -192,6 +199,12 @@ class MeasureSupportTest {
      */
     private static final Set<String> LM595_NOT_IMPLEMENTED_FOR_MBS = Set.of("MODIFIED_DURATION", "CONVEXITY", "DV01");
 
+    /**
+     * LM-635 lists MBS on PRESENT_VALUE_CASHFLOWS again: valuation-service
+     * VS-251 returns the projected pool schedule, so it answers SUPPORTED.
+     */
+    private static final Set<String> LM635_SUPPORTED_FOR_MBS = Set.of("PRESENT_VALUE_CASHFLOWS");
+
     @Test
     void lm604MbsAnswersAreNotApplicable() throws IOException {
         JsonObject mbsBefore = readJson(Path.of("..", "test-fixtures", "catalog", "lm-529-before.json"))
@@ -200,8 +213,9 @@ class MeasureSupportTest {
         for (String name : LM604_NOT_APPLICABLE_FOR_MBS) {
             assertEquals("SUPPORTED", mbsBefore.get(name).getAsString(), name);
             // LM-595 flips its 3 from NOT_APPLICABLE to NOT_IMPLEMENTED, and
-            // LM-586 (owner ruling, 21 Dec) to SUPPORTED.
-            MeasureSupport expected = LM595_NOT_IMPLEMENTED_FOR_MBS.contains(name)
+            // LM-586 (owner ruling, 21 Dec) to SUPPORTED. LM-635 flips
+            // PRESENT_VALUE_CASHFLOWS to SUPPORTED; see mbsSupportsPresentValueCashflows.
+            MeasureSupport expected = LM595_NOT_IMPLEMENTED_FOR_MBS.contains(name) || LM635_SUPPORTED_FOR_MBS.contains(name)
                     ? MeasureSupport.SUPPORTED : MeasureSupport.NOT_APPLICABLE;
             assertEquals(expected,
                     MeasureSupport.of(MeasureProto.valueOf(name), ProductTypeProto.MORTGAGE_BACKED), name);
