@@ -11,7 +11,9 @@ import com.google.protobuf.Descriptors.EnumValueDescriptor;
 import com.google.protobuf.Descriptors.FieldDescriptor;
 import com.google.protobuf.InvalidProtocolBufferException;
 import com.google.protobuf.Timestamp;
+import com.google.gson.JsonParser;
 import fintekkers.models.position.FieldMapEntry;
+import fintekkers.models.position.LookthroughExclusionReasonProto;
 import fintekkers.models.position.FieldProto;
 import fintekkers.models.position.LookthroughLineKindProto;
 import fintekkers.models.position.MeasureMapEntry;
@@ -240,13 +242,14 @@ class EtfLookthroughContractTest {
     // Metric 3: line kinds and the response.
 
     @Test
-    void lineKindsAre0To4() {
+    void lineKindsAre0To5() {
         Map<Integer, String> values = new TreeMap<>();
         for (EnumValueDescriptor v : LookthroughLineKindProto.getDescriptor().getValues()) {
             values.put(v.getNumber(), v.getName());
         }
+        // LM-676 appends EXCLUDED = 5; 0-4 keep their number and name.
         assertEquals(Map.of(0, "UNKNOWN_LINE_KIND", 1, "DIRECT", 2, "DERIVED", 3, "CASH_AND_OTHER",
-                4, "PREMIUM_DISCOUNT"), values);
+                4, "PREMIUM_DISCOUNT", 5, "EXCLUDED"), values);
     }
 
     @Test
@@ -374,5 +377,64 @@ class EtfLookthroughContractTest {
         assertEquals(1, equity.size());
         assertEquals("ABSOLUTE", equity.get(0).getAsJsonObject().get("price_type").getAsString());
         assertFalse(equity.get(0).getAsJsonObject().has("face_held"));
+    }
+    // ---------- LM-676: EXCLUDED = 5 and excluded_reason = 3 ----------
+
+    private static PositionProto excludedLine() {
+        return PositionProto.newBuilder()
+                .setPositionView(PositionViewProto.DEFAULT_VIEW).setPositionType(PositionTypeProto.TAX_LOT)
+                .addMeasures(MeasureMapEntry.newBuilder().setMeasure(MeasureProto.MARKET_VALUE)
+                        .setMeasureDecimalValue(Decimals.decimal("1234567.89")))
+                .setLookthrough(PositionLookthroughProto.newBuilder()
+                        .setViaSecurity(ticker("JEPI", ProductTypeProto.ETF))
+                        .setLineKind(LookthroughLineKindProto.EXCLUDED)
+                        .setExcludedReason(LookthroughExclusionReasonProto.UNSUPPORTED_INSTRUMENT))
+                .build();
+    }
+
+    @Test
+    void lm676ExcludedLineKeepsItsKindReasonAndOwnTotal() throws InvalidProtocolBufferException {
+        PositionProto original = excludedLine();
+        PositionProto parsed = PositionProto.parseFrom(original.toByteArray());
+        assertEquals(original, parsed);
+        assertEquals(LookthroughLineKindProto.EXCLUDED, parsed.getLookthrough().getLineKind());
+        assertEquals(LookthroughExclusionReasonProto.UNSUPPORTED_INSTRUMENT, parsed.getLookthrough().getExcludedReason());
+        assertEquals("JEPI", parsed.getLookthrough().getViaSecurity().getIdentifiers(0).getIdentifierValue());
+        assertEquals(1, parsed.getMeasuresCount());
+        assertEquals(MeasureProto.MARKET_VALUE, parsed.getMeasures(0).getMeasure());
+        assertEquals("1234567.89", Decimals.text(parsed.getMeasures(0).getMeasureDecimalValue()));
+        assertEquals(3, PositionLookthroughProto.EXCLUDED_REASON_FIELD_NUMBER);
+        assertEquals(5, LookthroughLineKindProto.EXCLUDED_VALUE);
+    }
+
+    @Test
+    void lm676ExclusionReasonsAre0To2() {
+        Map<Integer, String> values = new TreeMap<>();
+        for (EnumValueDescriptor v : LookthroughExclusionReasonProto.getDescriptor().getValues()) {
+            values.put(v.getNumber(), v.getName());
+        }
+        assertEquals(Map.of(0, "UNKNOWN_EXCLUSION_REASON", 1, "UNRESOLVED_HOLDING", 2, "UNSUPPORTED_INSTRUMENT"), values);
+    }
+
+    @Test
+    void lm676ANonExcludedLineReadsItsReasonAsUnset() throws InvalidProtocolBufferException {
+        PositionLookthroughProto derived = PositionLookthroughProto.newBuilder()
+                .setViaSecurity(ticker("JEPI", ProductTypeProto.ETF)).setLineKind(LookthroughLineKindProto.DERIVED).build();
+        PositionLookthroughProto parsed = PositionLookthroughProto.parseFrom(derived.toByteArray());
+        assertEquals(LookthroughExclusionReasonProto.UNKNOWN_EXCLUSION_REASON, parsed.getExcludedReason());
+        assertEquals(0, parsed.getExcludedReasonValue());
+    }
+
+    @Test
+    void lm676PreChangeLookthroughDecodesUnchanged() throws IOException {
+        JsonObject c = JsonParser.parseString(Files.readString(
+                Path.of("..", "ledger-models-protos", "fixtures", "lm676_pre_change_payloads.json")))
+                .getAsJsonObject().getAsJsonObject("lookthrough");
+        String hex = c.get("hex").getAsString();
+        PositionLookthroughProto parsed = PositionLookthroughProto.parseFrom(HEX.parseHex(hex));
+        assertEquals(LookthroughLineKindProto.valueOf(c.get("line_kind").getAsString()), parsed.getLineKind());
+        assertEquals(c.get("via_ticker").getAsString(), parsed.getViaSecurity().getIdentifiers(0).getIdentifierValue());
+        assertEquals(LookthroughExclusionReasonProto.UNKNOWN_EXCLUSION_REASON, parsed.getExcludedReason());
+        assertEquals(hex, HEX.formatHex(parsed.toByteArray()));
     }
 }

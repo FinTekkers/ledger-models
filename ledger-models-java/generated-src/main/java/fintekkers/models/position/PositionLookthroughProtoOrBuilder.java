@@ -44,4 +44,27 @@ public interface PositionLookthroughProtoOrBuilder extends
    * @return The lineKind.
    */
   fintekkers.models.position.LookthroughLineKindProto getLineKind();
+
+  /**
+   * <pre>
+   * LM-676: why look-through did not derive this line's holdings. Set only
+   * on EXCLUDED lines; unset (UNKNOWN_EXCLUSION_REASON) on every other line
+   * kind and on rows from before LM-676.
+   * </pre>
+   *
+   * <code>.fintekkers.models.position.LookthroughExclusionReasonProto excluded_reason = 3;</code>
+   * @return The enum numeric value on the wire for excludedReason.
+   */
+  int getExcludedReasonValue();
+  /**
+   * <pre>
+   * LM-676: why look-through did not derive this line's holdings. Set only
+   * on EXCLUDED lines; unset (UNKNOWN_EXCLUSION_REASON) on every other line
+   * kind and on rows from before LM-676.
+   * </pre>
+   *
+   * <code>.fintekkers.models.position.LookthroughExclusionReasonProto excluded_reason = 3;</code>
+   * @return The excludedReason.
+   */
+  fintekkers.models.position.LookthroughExclusionReasonProto getExcludedReason();
 }

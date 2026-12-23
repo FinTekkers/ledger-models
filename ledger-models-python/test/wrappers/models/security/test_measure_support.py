@@ -13,6 +13,7 @@ import lm551_undo
 import lm584_undo
 import lm590_undo
 import lm668_undo
+import lm676_undo
 import lm585_undo
 import lm586_undo
 import pytest
@@ -129,6 +130,7 @@ LM585_ADDED = {lm585_undo.NAME}
 LM584_ADDED = {name for _, name in lm584_undo.added_values(".fintekkers.models.position.MeasureProto")}
 LM590_ADDED = {name for _, name in lm590_undo.added_values(".fintekkers.models.position.MeasureProto")}
 LM668_ADDED = {name for _, name in lm668_undo.added_values(".fintekkers.models.position.MeasureProto")}
+LM676_ADDED = {name for _, name in lm676_undo.added_values(".fintekkers.models.position.MeasureProto")}
 # LM-604 narrows mbs to MARKET_VALUE and YIELD_TO_MATURITY: these 9 no longer
 # reach MORTGAGE_BACKED. Listed by name, never derived from the catalog.
 LM604_NOT_APPLICABLE_FOR_MBS = (
@@ -146,12 +148,12 @@ def test_pre_lm529_answers_are_unchanged():
     for product, row in snapshot.items():
         # LM-540 adds TAX_PROFIT_LOSS, LM-551 YIELD_TO_WORST and
         # YIELD_TO_NEXT_CALL, LM-585 REALIZED_PROFIT_LOSS, LM-584 Z_SPREAD,
-        # G_SPREAD and CS01, LM-590 WEIGHTED_AVERAGE_LIFE, and LM-668
-        # MATURITY_PROFIT_LOSS and COUPON_INCOME after the snapshot; tested
-        # below (LM-590: test_lm590_mbs_input.py; LM-668:
-        # test_lm668_maturity_coupon_income.py).
+        # G_SPREAD and CS01, LM-590 WEIGHTED_AVERAGE_LIFE, LM-668
+        # MATURITY_PROFIT_LOSS and COUPON_INCOME, and LM-676 DIVIDEND_INCOME
+        # after the snapshot; tested below (LM-590: test_lm590_mbs_input.py;
+        # LM-668: test_lm668_maturity_coupon_income.py).
         assert set(row) == (set(MeasureProto.keys()) - LM540_ADDED - LM551_ADDED - LM585_ADDED - LM584_ADDED
-                            - LM590_ADDED - LM668_ADDED), product
+                            - LM590_ADDED - LM668_ADDED - LM676_ADDED), product
         for name, expected in row.items():
             if name == "ADJUSTED_COST_BASIS" and product in LM536_ACB_LEAVES:
                 continue
@@ -384,3 +386,20 @@ def test_lm595_malformed_not_implemented_for_is_a_registry_error(name, value):
             _measure_support_in(measures, MeasureProto.Value(name), product)
     with pytest.raises(InvalidRegistryError):
         _measures_for_input_type_in(measures, "mbs")
+
+
+# ---------- LM-676: DIVIDEND_INCOME (42) ----------
+
+def test_lm676_dividend_income_is_42_and_not_implemented_on_stock():
+    """LM-676 metric 3: DIVIDEND_INCOME = 42 is in the catalog, implemented
+    false (ledger-service computes it), so a service that asks for it on a
+    stock gets NOT_IMPLEMENTED, and NOT_APPLICABLE on a bond."""
+    assert MeasureProto.Value("DIVIDEND_INCOME") == 42
+    catalog = _read("catalog/measures.json")
+    (entry,) = [m for m in catalog["measures"] if m["name"] == "DIVIDEND_INCOME"]
+    assert (entry["enum_value"], entry["computed_by"], entry["implemented"]) == (42, "ledger-service", False)
+    for stock in ("COMMON_STOCK", "PREFERRED_STOCK", "ADR", "ETF"):
+        assert measure_support(MeasureProto.Value("DIVIDEND_INCOME"), ProductTypeProto.Value(stock)) \
+            == MeasureSupport.NOT_IMPLEMENTED, stock
+    assert measure_support(MeasureProto.Value("DIVIDEND_INCOME"), ProductTypeProto.Value("TBILL")) \
+        == MeasureSupport.NOT_APPLICABLE

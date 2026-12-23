@@ -99,6 +99,11 @@ export class TransactionProto extends jspb.Message {
     getIsCancelled(): boolean;
     setIsCancelled(value: boolean): TransactionProto;
 
+    hasDividendId(): boolean;
+    clearDividendId(): void;
+    getDividendId(): fintekkers_models_util_uuid_pb.UUIDProto | undefined;
+    setDividendId(value?: fintekkers_models_util_uuid_pb.UUIDProto): TransactionProto;
+
     serializeBinary(): Uint8Array;
     toObject(includeInstance?: boolean): TransactionProto.AsObject;
     static toObject(includeInstance: boolean, msg: TransactionProto): TransactionProto.AsObject;
@@ -131,5 +136,6 @@ export namespace TransactionProto {
         tradeName: string,
         strategyAllocation?: fintekkers_models_strategy_strategy_allocation_pb.StrategyAllocationProto.AsObject,
         isCancelled: boolean,
+        dividendId?: fintekkers_models_util_uuid_pb.UUIDProto.AsObject,
     }
 }

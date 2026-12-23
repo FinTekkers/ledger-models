@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.fromDecimalJs = exports.toDecimalJs = exports.reencodeDecimal = exports.encodeDecimal = exports.decodeDecimal = exports.isUnsetDecimal = exports.midpoint = exports.toCanonicalString = exports.parseDecimalString = exports.withField = exports.MAX_UNSCALED_BYTES = exports.MAX_SCALE = exports.MAX_DIGITS = void 0;
+exports.fromDecimalJs = exports.toDecimalJs = exports.reencodeDecimal = exports.encodeDecimal = exports.decodeDecimal = exports.isUnsetDecimal = exports.sumDecimals = exports.compareDecimals = exports.midpoint = exports.toCanonicalString = exports.parseDecimalString = exports.withField = exports.MAX_UNSCALED_BYTES = exports.MAX_SCALE = exports.MAX_DIGITS = void 0;
 const decimal_js_1 = require("decimal.js");
 const decimal_value_pb_1 = require("../../../fintekkers/models/util/decimal_value_pb");
 const errors_1 = require("../errors");
@@ -184,6 +184,33 @@ function midpoint(a, b) {
     return { unscaled: total * FIVE, scale: scale + 1 };
 }
 exports.midpoint = midpoint;
+/** `v`'s unscaled integer at `scale` places (`scale` at least `v.scale`), exact. */
+function unscaledAt(v, scale) {
+    return v.unscaled * TEN ** BigInt(scale - v.scale);
+}
+/**
+ * Compares two decimals by value, exact (LM-676): BigInt arithmetic at the
+ * larger scale, so scale is ignored (1.5 equals 1.50) and no JS `number` or
+ * decimal.js precision is involved. Negative when a < b, 0 when equal,
+ * positive when a > b.
+ */
+function compareDecimals(a, b) {
+    const scale = Math.max(a.scale, b.scale);
+    const x = unscaledAt(a, scale);
+    const y = unscaledAt(b, scale);
+    return x < y ? -1 : x > y ? 1 : 0;
+}
+exports.compareDecimals = compareDecimals;
+/**
+ * The exact sum (LM-676), at the largest scale of the parts; 0 at scale 0 for
+ * none. BigInt arithmetic, so any number of digits sums without rounding, the
+ * same in every language.
+ */
+function sumDecimals(parts) {
+    const scale = parts.reduce((max, p) => Math.max(max, p.scale), 0);
+    return { unscaled: parts.reduce((total, p) => total + unscaledAt(p, scale), ZERO), scale };
+}
+exports.sumDecimals = sumDecimals;
 /** Minimal two's-complement big-endian bytes. Zero is the single byte 0x00. */
 function bigIntToBytes(n) {
     let hex;

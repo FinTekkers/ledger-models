@@ -63,6 +63,10 @@ export class DividendProto extends jspb.Message {
     setSettlementCurrency(value?: fintekkers_models_security_security_pb.SecurityProto): DividendProto;
     getDividendType(): DividendTypeProto;
     setDividendType(value: DividendTypeProto): DividendProto;
+    clearTaxSplitsList(): void;
+    getTaxSplitsList(): Array<DividendTaxSplitProto>;
+    setTaxSplitsList(value: Array<DividendTaxSplitProto>): DividendProto;
+    addTaxSplits(value?: DividendTaxSplitProto, index?: number): DividendTaxSplitProto;
 
     serializeBinary(): Uint8Array;
     toObject(includeInstance?: boolean): DividendProto.AsObject;
@@ -87,6 +91,36 @@ export namespace DividendProto {
         amount?: fintekkers_models_util_decimal_value_pb.DecimalValueProto.AsObject,
         settlementCurrency?: fintekkers_models_security_security_pb.SecurityProto.AsObject,
         dividendType: DividendTypeProto,
+        taxSplitsList: Array<DividendTaxSplitProto.AsObject>,
+    }
+}
+
+export class DividendTaxSplitProto extends jspb.Message { 
+    getTaxType(): DividendTaxTypeProto;
+    setTaxType(value: DividendTaxTypeProto): DividendTaxSplitProto;
+
+    hasAmountPerShare(): boolean;
+    clearAmountPerShare(): void;
+    getAmountPerShare(): fintekkers_models_util_decimal_value_pb.DecimalValueProto | undefined;
+    setAmountPerShare(value?: fintekkers_models_util_decimal_value_pb.DecimalValueProto): DividendTaxSplitProto;
+    getStatus(): DividendTaxSplitStatusProto;
+    setStatus(value: DividendTaxSplitStatusProto): DividendTaxSplitProto;
+
+    serializeBinary(): Uint8Array;
+    toObject(includeInstance?: boolean): DividendTaxSplitProto.AsObject;
+    static toObject(includeInstance: boolean, msg: DividendTaxSplitProto): DividendTaxSplitProto.AsObject;
+    static extensions: {[key: number]: jspb.ExtensionFieldInfo<jspb.Message>};
+    static extensionsBinary: {[key: number]: jspb.ExtensionFieldBinaryInfo<jspb.Message>};
+    static serializeBinaryToWriter(message: DividendTaxSplitProto, writer: jspb.BinaryWriter): void;
+    static deserializeBinary(bytes: Uint8Array): DividendTaxSplitProto;
+    static deserializeBinaryFromReader(message: DividendTaxSplitProto, reader: jspb.BinaryReader): DividendTaxSplitProto;
+}
+
+export namespace DividendTaxSplitProto {
+    export type AsObject = {
+        taxType: DividendTaxTypeProto,
+        amountPerShare?: fintekkers_models_util_decimal_value_pb.DecimalValueProto.AsObject,
+        status: DividendTaxSplitStatusProto,
     }
 }
 
@@ -94,4 +128,18 @@ export enum DividendTypeProto {
     UNKNOWN_DIVIDEND_TYPE = 0,
     REGULAR = 1,
     SPECIAL = 2,
+}
+
+export enum DividendTaxTypeProto {
+    UNKNOWN_DIVIDEND_TAX_TYPE = 0,
+    QUALIFIED = 1,
+    ORDINARY = 2,
+    RETURN_OF_CAPITAL = 3,
+    CAPITAL_GAIN = 4,
+}
+
+export enum DividendTaxSplitStatusProto {
+    UNKNOWN_TAX_SPLIT_STATUS = 0,
+    ESTIMATED = 1,
+    FINAL = 2,
 }

@@ -7,11 +7,13 @@ FRN_NO_FIXING = 9, and one catalog entry for each new measure. No existing
 line or entry changes. This removes them again. lm623_undo.undo_proto,
 lm621_undo.undo_error_proto and lm622_undo.undo_catalog apply these first, so
 every earlier undo reaches them. Each removal runs only when LM-668's text is
-present, so any of them can run twice on one text.
+present, so any of them can run twice on one text. The later LM-676 changes
+are undone first (lm676_undo), so callers pass the shipped texts.
 """
-import copy
 import json
 from pathlib import Path
+
+import lm676_undo
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SPEC = json.loads((REPO_ROOT / "test-fixtures" / "field-changes" / "lm-668.json").read_text())
@@ -33,6 +35,7 @@ NAMES = ("MATURITY_PROFIT_LOSS", "COUPON_INCOME")
 
 def undo_proto(text: str) -> str:
     """measure.proto text without LM-668's two values and their comments."""
+    text = lm676_undo.undo_proto(text)
     assert text.count(MEASURE_START) <= 1 and text.count(MEASURE_END) <= 1
     if MEASURE_START not in text:
         assert MEASURE_END not in text, MEASURE_END
@@ -51,7 +54,7 @@ def undo_error_proto(text: str) -> str:
 
 def undo_catalog(catalog: dict) -> dict:
     """A copy of a parsed measures.json without LM-668's two entries."""
-    undone = copy.deepcopy(catalog)
+    undone = lm676_undo.undo_catalog(catalog)
     undone["measures"] = [m for m in undone["measures"] if m["name"] not in NAMES]
     return undone
 

@@ -44,7 +44,7 @@ public final class TransactionProtos {
       "atus.proto\0324fintekkers/models/transactio" +
       "n/transaction_type.proto\032(fintekkers/mod" +
       "els/util/object_type.proto\032$fintekkers/m" +
-      "odels/util/version.proto\"\242\t\n\020Transaction" +
+      "odels/util/version.proto\"\332\t\n\020Transaction" +
       "Proto\022<\n\013object_type\030\001 \001(\0162\'.fintekkers." +
       "models.util.ObjectTypeProto\0225\n\007version\030\002" +
       " \001(\0132$.fintekkers.models.util.VersionPro" +
@@ -74,8 +74,9 @@ public final class TransactionProtos {
       "atusProto\022\022\n\ntrade_name\030\032 \001(\t\022P\n\023strateg" +
       "y_allocation\030\033 \001(\01323.fintekkers.models.s" +
       "trategy.StrategyAllocationProto\022\024\n\014is_ca" +
-      "ncelled\030\036 \001(\010B\025B\021TransactionProtosP\001b\006pr" +
-      "oto3"
+      "ncelled\030\036 \001(\010\0226\n\013dividend_id\030\037 \001(\0132!.fin" +
+      "tekkers.models.util.UUIDProtoB\025B\021Transac" +
+      "tionProtosP\001b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -99,7 +100,7 @@ public final class TransactionProtos {
     internal_static_fintekkers_models_transaction_TransactionProto_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_fintekkers_models_transaction_TransactionProto_descriptor,
-        new java.lang.String[] { "ObjectType", "Version", "Uuid", "AsOf", "IsLink", "ValidFrom", "ValidTo", "Portfolio", "Security", "TransactionType", "Quantity", "Price", "TradeDate", "SettlementDate", "SettlementStatus", "ChildTransactions", "PositionStatus", "TradeName", "StrategyAllocation", "IsCancelled", });
+        new java.lang.String[] { "ObjectType", "Version", "Uuid", "AsOf", "IsLink", "ValidFrom", "ValidTo", "Portfolio", "Security", "TransactionType", "Quantity", "Price", "TradeDate", "SettlementDate", "SettlementStatus", "ChildTransactions", "PositionStatus", "TradeName", "StrategyAllocation", "IsCancelled", "DividendId", });
     fintekkers.models.util.DecimalValue.getDescriptor();
     fintekkers.models.util.LocalDate.getDescriptor();
     fintekkers.models.util.LocalTimestamp.getDescriptor();

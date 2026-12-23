@@ -299,4 +299,49 @@ describe('LM-591 corporate-action requests round-trip', () => {
         expect(parsed.getNextPageToken()).toBe(c.next_page_token);
     });
 });
+describe('DividendProto.tax_splits = 17 (LM-676, metric 1)', () => {
+    const PRE_CHANGE = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../../../../ledger-models-protos/fixtures/lm676_pre_change_payloads.json'), 'utf-8'));
+    const taxSplit = (type, perShare, status) => {
+        const split = new dividend_pb_1.DividendTaxSplitProto().setTaxType(type)
+            .setAmountPerShare((0, decimal_1.encodeDecimal)((0, decimal_1.parseDecimalString)(perShare)));
+        return status === undefined ? split : split.setStatus(status);
+    };
+    test('every split field round-trips, in order', () => {
+        const original = dividend('dividend_regular_with_pay_date').toProto().setTaxSplitsList([
+            taxSplit(dividend_pb_1.DividendTaxTypeProto.QUALIFIED, '0.30', dividend_pb_1.DividendTaxSplitStatusProto.ESTIMATED),
+            taxSplit(dividend_pb_1.DividendTaxTypeProto.RETURN_OF_CAPITAL, '0.20', dividend_pb_1.DividendTaxSplitStatusProto.FINAL),
+            taxSplit(dividend_pb_1.DividendTaxTypeProto.ORDINARY, '0.00'),
+        ]);
+        const parsed = dividend_pb_1.DividendProto.deserializeBinary(original.serializeBinary());
+        expect(parsed.toObject()).toEqual(original.toObject());
+        expect(parsed.getTaxSplitsList().map((s) => [
+            s.getTaxType(), (0, decimal_1.toCanonicalString)((0, decimal_1.decodeDecimal)(s.getAmountPerShare())), s.getStatus(),
+        ])).toEqual([
+            [dividend_pb_1.DividendTaxTypeProto.QUALIFIED, '0.30', dividend_pb_1.DividendTaxSplitStatusProto.ESTIMATED],
+            [dividend_pb_1.DividendTaxTypeProto.RETURN_OF_CAPITAL, '0.20', dividend_pb_1.DividendTaxSplitStatusProto.FINAL],
+            // Unset status reads as unknown, never ESTIMATED or FINAL.
+            [dividend_pb_1.DividendTaxTypeProto.ORDINARY, '0.00', dividend_pb_1.DividendTaxSplitStatusProto.UNKNOWN_TAX_SPLIT_STATUS],
+        ]);
+    });
+    test('empty splits decode as unknown', () => {
+        const parsed = dividend_pb_1.DividendProto.deserializeBinary(dividend('dividend_regular_with_pay_date').toProto().serializeBinary());
+        expect(parsed.getTaxSplitsList()).toEqual([]);
+        expect(new dividend_pb_1.DividendTaxSplitProto().getTaxType()).toBe(dividend_pb_1.DividendTaxTypeProto.UNKNOWN_DIVIDEND_TAX_TYPE);
+        expect(new dividend_pb_1.DividendTaxSplitProto().getStatus()).toBe(dividend_pb_1.DividendTaxSplitStatusProto.UNKNOWN_TAX_SPLIT_STATUS);
+    });
+    test('the enums keep their numbers', () => {
+        expect(Object.assign({}, dividend_pb_1.DividendTaxTypeProto)).toEqual({
+            UNKNOWN_DIVIDEND_TAX_TYPE: 0, QUALIFIED: 1, ORDINARY: 2, RETURN_OF_CAPITAL: 3, CAPITAL_GAIN: 4,
+        });
+        expect(Object.assign({}, dividend_pb_1.DividendTaxSplitStatusProto)).toEqual({ UNKNOWN_TAX_SPLIT_STATUS: 0, ESTIMATED: 1, FINAL: 2 });
+    });
+    test('a dividend from before LM-676 decodes unchanged', () => {
+        const c = PRE_CHANGE.dividend;
+        const parsed = dividend_pb_1.DividendProto.deserializeBinary(new Uint8Array(Buffer.from(c.hex, 'hex')));
+        expect(parsed.getTaxSplitsList()).toEqual([]);
+        expect(uuid_1.UUID.fromU8Array(parsed.getUuid().getRawUuid_asU8()).toString()).toBe(c.uuid);
+        expect((0, decimal_1.toCanonicalString)((0, decimal_1.decodeDecimal)(parsed.getAmount()))).toBe(c.amount);
+        expect(Buffer.from(parsed.serializeBinary()).toString('hex')).toBe(c.hex);
+    });
+});
 //# sourceMappingURL=corporate-action-roundtrip.test.js.map

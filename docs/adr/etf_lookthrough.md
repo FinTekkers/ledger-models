@@ -120,6 +120,45 @@ When an input is missing, the ETF row is kept as one `DIRECT` row and a warning 
 
 Position queries are not paged today: `QueryPositionRequestProto` has no limit or page token. Any future paging must keep one ETF's lines on one page.
 
+### EXCLUDED lines (LM-676)
+
+Additive (`wire-diff.py`, rule `lm676`): `LookthroughLineKindProto.EXCLUDED = 5`,
+`PositionLookthroughProto.excluded_reason = 3` and
+
+```proto
+enum LookthroughExclusionReasonProto {
+  UNKNOWN_EXCLUSION_REASON = 0;
+  UNRESOLVED_HOLDING = 1;      // no security matched the holding by ticker
+  UNSUPPORTED_INSTRUMENT = 2;  // e.g. an equity-linked note, a swap, a future
+}
+```
+
+Some funds hold things look-through cannot derive. JEPI holds equity-linked
+notes beside its stocks. Folding them into Cash & other would hide them.
+
+- **One `EXCLUDED` line per `via_security` and `excluded_reason`**, with the
+  same identity as the reconciling lines: `SECURITY` field and
+  `DIRECTED_QUANTITY` unset, P&L and cost basis absent, not zero.
+- **Its own total.** `MARKET_VALUE` on the line is the excluded holdings'
+  value attributed to the ETF row. Clients sum excluded value apart from
+  Cash & other.
+- **`excluded_reason`** is set only on `EXCLUDED` lines. Every other line, and
+  every row from before LM-676, reads it as unset.
+- **Cash & other changes meaning.** With `EXCLUDED` lines, Cash & other =
+  ETF qty × NAV − Σ derived MV − Σ excluded MV. Excluded value is never
+  folded into it. With no `EXCLUDED` line it is as before, so outputs from
+  before LM-676 are unchanged.
+- **Clients must include `EXCLUDED` lines to reconcile.**
+  Σ derived MV + Cash & other + Σ excluded MV + premium/discount = ETF MV.
+  A client older than this release sees `5` as an unknown line kind; if it
+  sums only the kinds it knows, it undercounts the ETF by the excluded value.
+  So **LS-314 must not emit `EXCLUDED` lines until every client has raised
+  its minimum ledger-models version to this release.**
+
+| `line_kind` | `via_security` | `SECURITY` field | `DIRECTED_QUANTITY` | `MARKET_VALUE` |
+| --- | --- | --- | --- | --- |
+| `EXCLUDED` | the ETF | unset | unset | the excluded holdings' value |
+
 ## Rejected
 
 - **B: lines nested under the ETF row.** The ETF row would stay with its lines inside its tag-24 message. The message becomes recursive, a naive sum counts the ETF twice, and a page could split one ETF's children.

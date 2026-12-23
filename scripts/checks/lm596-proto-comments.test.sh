@@ -126,9 +126,7 @@ expect_fail "ACB weighted formula" 'weighted formula changed' "$measure" \
 expect_fail "TIPS open_quantity_i" 'TIPS open_quantity_i sentence changed' "$measure" \
   "open_quantity_i: the lot's original (unadjusted) face." "open_quantity_i: the lot's adjusted face."
 expect_fail "equity splits sentence" 'equity splits sentence changed' "$measure" \
-  'Return
-  //   of capital and spin-offs are still open.' 'Return
-  //   of capital is still open.'
+  '//   Spin-offs are still open.' '//   Spin-offs are open.'
 expect_fail "no-lots sentence" 'no-lots sentence changed' "$measure" \
   '// No lots: the measure is absent, with a "no open lots" warning, never 0.' '// No lots: the measure is 0.'
 expect_fail "ACB applicability others" 'applicability for other products changed' "$measure" \

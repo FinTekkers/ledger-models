@@ -105,7 +105,7 @@
         "TBILL (IRC §§1281–1283, LM-536): inputs are BondInput.cost_basis. Acquisition discount is 100 - price_i. Ratable by default (§1283(b)(1)): acb_i = price_i + (100 - price_i) * d_held_i / d_total_i, days from the lot's acquisition to the valuation date over days from acquisition to maturity. With short_term_discount_accrual = CONSTANT_YIELD (the §1283(b)(2) election), constant yield compounding daily: acb_i = price_i * (100 / price_i) ^ (d_held_i / d_total_i). No OID, premium, market-discount or de minimis rules; the measure always reports the accrued basis, whatever the holder's §1281 status",
         "TBILL election: short_term_discount_accrual is separate from market_discount_accrual, the §1276(b)(2) bond election that takes effect only with INCLUDE_CURRENTLY; §1283(b)(2) needs no inclusion election",
         "STRIPS (IRC §1286, LM-536): inputs are BondInput.cost_basis. Each lot is an OID bond issued on its purchase date at its purchase price: OID = 100 - price_i, accreted at constant yield to 100 at maturity. The de minimis rule applies (Treas. Reg. §1.1286-1(a)); the premium and market-discount elections do not",
-        "Equities (COMMON_STOCK, PREFERRED_STOCK, ADR, ETF; LM-536): equal to UNADJUSTED_COST_BASIS, read from ValuationRequestProto.position_input; CostBasisInput and the elections are not read, and EquityInput has no cost-basis field. UNADJUSTED_COST_BASIS absent: the measure is absent, with a warning, never 0. Owner ruling, 29 Oct 2026. Splits (LM-591, docs/adr/split.md): a split restates lot quantity and per-share cost; total cost is unchanged. Equity ADJUSTED_COST_BASIS still equals UNADJUSTED_COST_BASIS across a split: both are the restated per-share cost, and the measure does no split maths. Return of capital and spin-offs are still open",
+        "Equities (COMMON_STOCK, PREFERRED_STOCK, ADR, ETF; LM-536): equal to UNADJUSTED_COST_BASIS, read from ValuationRequestProto.position_input; CostBasisInput and the elections are not read, and EquityInput has no cost-basis field. UNADJUSTED_COST_BASIS absent: the measure is absent, with a warning, never 0. Owner ruling, 29 Oct 2026. Splits (LM-591, docs/adr/split.md): a split restates lot quantity and per-share cost; total cost is unchanged. Equity ADJUSTED_COST_BASIS still equals UNADJUSTED_COST_BASIS across a split: both are the restated per-share cost, and the measure does no split maths. Spin-offs are still open. Return of capital (LM-676; owner ruling, 23 Dec 2026): a RETURN_OF_CAPITAL tax split lowers basis by its amount_per_share for each share held, never below zero: max(UNADJUSTED_COST_BASIS - sum of return of capital per share, 0). The excess is a taxable gain, is already counted as cash in DIVIDEND_INCOME, and is not added to REALIZED_PROFIT_LOSS. UNADJUSTED_COST_BASIS is unchanged",
         "No lots: the measure is absent, with a \"no open lots\" warning, never 0"
       ],
       "implemented": true,
@@ -806,6 +806,28 @@
       "implemented": false,
       "computed_by": "ledger-service",
       "depends_on": ["TAX_LOTS", "SECURITY_TERMS", "INDEX_RATIO", "ACCRUED_INTEREST", "BILL_FIXINGS"]
+    },
+    {
+      "name": "DIVIDEND_INCOME",
+      "enum_value": 42,
+      "display_name": "Dividend Income",
+      "description": "Dividend income (LM-676): every cash dividend a position has been credited, cumulative from its first trade to the as-of date, including lots since closed. Includes return of capital: the tax split never changes it.",
+      "formula": "DividendIncome = sum over the dividend credits d of amount_d, where a dividend credit is a DEPOSIT transaction with TransactionProto.dividend_id set, one per portfolio holding on the dividend's record_date: shares held * DividendProto.amount. Total return = PROFIT_LOSS + REALIZED_PROFIT_LOSS + MATURITY_PROFIT_LOSS + COUPON_INCOME + DIVIDEND_INCOME. See MeasureProto.DIVIDEND_INCOME in measure.proto (the spec).",
+      "units": "Dollars (or settlement currency), positive for a long position, negative for a short",
+      "category": "valuation",
+      "applies_to": ["STOCK"],
+      "model_assumptions": [
+        "Cumulative from the first trade to the as-of date, including lots since closed",
+        "Gross: before withholding tax, as DividendProto.amount",
+        "Includes return of capital: every cash dividend credited counts, whatever its tax split. Return of capital changes only ADJUSTED_COST_BASIS and, through it, TAX_PROFIT_LOSS (owner ruling, 23 Dec 2026)",
+        "Owed and paid: PENDING and SETTLED credits both count; a cancelled credit never counts",
+        "No dividend credits: 0, a computed value, not absent",
+        "TAX_LOT view: absent, with the warning UNSUPPORTED_IN_VIEW. Defined in the TRANSACTION view only",
+        "Never part of PROFIT_LOSS or REALIZED_PROFIT_LOSS"
+      ],
+      "implemented": false,
+      "computed_by": "ledger-service",
+      "depends_on": ["TAX_LOTS"]
     }
   ]
 }

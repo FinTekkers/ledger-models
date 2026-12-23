@@ -1,0 +1,19 @@
+{
+  "_doc": "LM-676: payloads serialized with main's bindings at 0493295f, before LM-676 (no tax_splits, dividend_id or excluded_reason). Each decodes unchanged in Java, Python, Rust and JS: tax_splits empty, dividend_id absent, excluded_reason unset, and it re-serializes to the same bytes. Securities are matched by ticker; no identifier is a CUSIP.",
+  "dividend": {
+    "hex": "2a120a100000000000004000800000000000067652120a10000000000000400080000000000000015a0708ea0f100c180172055a01326002800101",
+    "uuid": "00000000-0000-4000-8000-000000000676",
+    "amount": "0.50"
+  },
+  "transaction": {
+    "hex": "2a120a100000000000004000800000000000003160036a065a0213886002880101",
+    "uuid": "00000000-0000-4000-8000-000000000031",
+    "transaction_type": "DEPOSIT",
+    "settlement_status": "PENDING"
+  },
+  "lookthrough": {
+    "hex": "0a0bd202082a044a45504930011002",
+    "via_ticker": "JEPI",
+    "line_kind": "DERIVED"
+  }
+}

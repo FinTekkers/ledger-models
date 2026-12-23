@@ -1,0 +1,25 @@
+{
+  "_doc": "LM-676: the DividendRules split-sum cases, run by Java DividendRulesTest, Python test_dividend_rules.py, Rust dividend_rules_test.rs and JS dividend_rules.test.ts. amount and each split are decimal strings; null means unset. violations is the exact list of field paths validate returns, in order. Every runner asserts it ran every case. Exact decimal maths: scale is ignored and no float is used, so the long-digit cases (over 28 significant digits) pass and fail exactly.",
+  "cases": [
+    {"name": "empty splits pass", "amount": "0.50", "splits": [], "violations": []},
+    {"name": "empty splits with amount unset pass", "amount": null, "splits": [], "violations": []},
+    {"name": "0.30 + 0.20 = 0.50", "amount": "0.50", "splits": ["0.30", "0.20"], "violations": []},
+    {"name": "scale is ignored: 0.3 + 0.20 = 0.50", "amount": "0.50", "splits": ["0.3", "0.20"], "violations": []},
+    {"name": "no float rounding: 0.1 + 0.2 = 0.3", "amount": "0.3", "splits": ["0.1", "0.2"], "violations": []},
+    {"name": "0.30 + 0.19 is not 0.50", "amount": "0.50", "splits": ["0.30", "0.19"], "violations": ["tax_splits"]},
+    {"name": "unset amount_per_share", "amount": "0.50", "splits": ["0.30", null], "violations": ["tax_splits[1].amount_per_share"]},
+    {"name": "splits with amount unset", "amount": null, "splits": ["0.30", "0.20"], "violations": ["amount"]},
+    {
+      "name": "over 28 digits: exact sum passes",
+      "amount": "0.3000000000000000000000000000003",
+      "splits": ["0.1000000000000000000000000000001", "0.2000000000000000000000000000002"],
+      "violations": []
+    },
+    {
+      "name": "over 28 digits: off by one in the last digit fails",
+      "amount": "0.3000000000000000000000000000004",
+      "splits": ["0.1000000000000000000000000000001", "0.2000000000000000000000000000002"],
+      "violations": ["tax_splits"]
+    }
+  ]
+}

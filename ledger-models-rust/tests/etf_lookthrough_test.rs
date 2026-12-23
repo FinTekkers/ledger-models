@@ -19,7 +19,8 @@ use std::collections::BTreeMap;
 use std::str::FromStr;
 
 use ledger_models::fintekkers::models::position::{
-    field_map_entry::FieldMapValueOneOf, FieldMapEntry, FieldProto, LookthroughLineKindProto, MeasureMapEntry,
+    field_map_entry::FieldMapValueOneOf, FieldMapEntry, FieldProto, LookthroughExclusionReasonProto,
+    LookthroughLineKindProto, MeasureMapEntry,
     MeasureProto, PositionFilterOperator, PositionFilterProto, PositionLookthroughProto, PositionProto,
     PositionTypeProto, PositionViewProto,
 };
@@ -274,7 +275,7 @@ fn position_lookthrough_is_message_field_24() {
 // Metric 3: line kinds and the response.
 
 #[test]
-fn line_kinds_are_0_to_4() {
+fn line_kinds_are_0_to_5() {
     let e = enum_type(&descriptor_set(), "fintekkers.models.position", "LookthroughLineKindProto");
     let values: BTreeMap<i32, &str> = e.value.iter().map(|v| (v.number(), v.name())).collect();
     assert_eq!(
@@ -285,9 +286,12 @@ fn line_kinds_are_0_to_4() {
             (2, "DERIVED"),
             (3, "CASH_AND_OTHER"),
             (4, "PREMIUM_DISCOUNT"),
+            // LM-676 appends EXCLUDED = 5; 0-4 keep their number and name.
+            (5, "EXCLUDED"),
         ])
     );
     assert_eq!(LookthroughLineKindProto::PremiumDiscount as i32, 4);
+    assert_eq!(LookthroughLineKindProto::Excluded as i32, 5);
 }
 
 #[test]
@@ -414,4 +418,81 @@ fn golden_cases_cover_the_unit_rule() {
     let equity = only("SPY equity shares_held unchanged");
     assert_eq!(equity["price_type"], "ABSOLUTE");
     assert!(equity.get("face_held").is_none());
+}
+
+// ---------- LM-676: EXCLUDED = 5 and excluded_reason = 3 ----------
+
+fn pre_change(key: &str) -> Value {
+    let path = format!("{}/../ledger-models-protos/fixtures/lm676_pre_change_payloads.json", env!("CARGO_MANIFEST_DIR"));
+    let text = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("read {path}: {e}"));
+    let v: Value = serde_json::from_str(&text).unwrap_or_else(|e| panic!("parse {path}: {e}"));
+    v[key].clone()
+}
+
+#[test]
+fn lm676_excluded_reason_is_enum_field_3() {
+    let set = descriptor_set();
+    let f = field(&message(&set, "fintekkers.models.position", "PositionLookthroughProto"), 3);
+    assert_eq!(f.name(), "excluded_reason");
+    assert_eq!(f.type_name(), ".fintekkers.models.position.LookthroughExclusionReasonProto");
+    let e = enum_type(&set, "fintekkers.models.position", "LookthroughExclusionReasonProto");
+    let values: BTreeMap<i32, &str> = e.value.iter().map(|v| (v.number(), v.name())).collect();
+    assert_eq!(
+        values,
+        BTreeMap::from([(0, "UNKNOWN_EXCLUSION_REASON"), (1, "UNRESOLVED_HOLDING"), (2, "UNSUPPORTED_INSTRUMENT")])
+    );
+}
+
+#[test]
+fn lm676_excluded_line_keeps_its_kind_reason_and_own_total() {
+    let original = PositionProto {
+        position_view: PositionViewProto::DefaultView as i32,
+        position_type: PositionTypeProto::TaxLot as i32,
+        measures: vec![MeasureMapEntry {
+            measure: MeasureProto::MarketValue as i32,
+            measure_decimal_value: Some(decimal_proto(&Decimal::from_str("1234567.89").expect("decimal"))),
+        }],
+        lookthrough: Some(PositionLookthroughProto {
+            via_security: Some(ticker("JEPI", ProductTypeProto::Etf)),
+            line_kind: LookthroughLineKindProto::Excluded as i32,
+            excluded_reason: LookthroughExclusionReasonProto::UnsupportedInstrument as i32,
+        }),
+        ..Default::default()
+    };
+    let parsed = PositionProto::decode(original.encode_to_vec().as_slice()).expect("decode");
+    assert_eq!(parsed, original);
+    let lookthrough = parsed.lookthrough.as_ref().expect("lookthrough");
+    assert_eq!(lookthrough.line_kind, LookthroughLineKindProto::Excluded as i32);
+    assert_eq!(lookthrough.excluded_reason, LookthroughExclusionReasonProto::UnsupportedInstrument as i32);
+    assert_eq!(lookthrough.via_security.as_ref().expect("via").identifiers[0].identifier_value, "JEPI");
+    assert_eq!(parsed.measures.len(), 1);
+    assert_eq!(parsed.measures[0].measure, MeasureProto::MarketValue as i32);
+    let mv = require_decimal(&parsed.measures[0].measure_decimal_value, "measure_decimal_value").expect("mv");
+    assert_eq!(mv.to_string(), "1234567.89");
+}
+
+#[test]
+fn lm676_a_non_excluded_line_reads_its_reason_as_unset() {
+    let derived = PositionLookthroughProto {
+        via_security: Some(ticker("JEPI", ProductTypeProto::Etf)),
+        line_kind: LookthroughLineKindProto::Derived as i32,
+        ..Default::default()
+    };
+    let parsed = PositionLookthroughProto::decode(derived.encode_to_vec().as_slice()).expect("decode");
+    assert_eq!(parsed.excluded_reason, LookthroughExclusionReasonProto::UnknownExclusionReason as i32);
+    assert_eq!(parsed.excluded_reason(), LookthroughExclusionReasonProto::UnknownExclusionReason);
+}
+
+#[test]
+fn lm676_pre_change_lookthrough_decodes_unchanged() {
+    let c = pre_change("lookthrough");
+    let bytes = unhex(c["hex"].as_str().expect("hex"));
+    let parsed = PositionLookthroughProto::decode(bytes.as_slice()).expect("decode");
+    assert_eq!(parsed.line_kind().as_str_name(), c["line_kind"].as_str().expect("line_kind"));
+    assert_eq!(
+        parsed.via_security.as_ref().expect("via").identifiers[0].identifier_value,
+        c["via_ticker"].as_str().expect("via_ticker")
+    );
+    assert_eq!(parsed.excluded_reason, 0);
+    assert_eq!(hex(&parsed.encode_to_vec()), c["hex"].as_str().expect("hex"));
 }

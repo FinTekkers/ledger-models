@@ -176,6 +176,10 @@ Warnings reach consumers through the existing `QueryPositionResponseProto.errors
 
 `MATURITY_PROFIT_LOSS = 40` (par minus clean cost on lots closed by `MATURATION`) and `COUPON_INCOME = 41` (coupons received, net of the accrued interest paid on closed lots and plus the accrued received on sales) sit beside the P&L measures here. Neither is ever folded into `PROFIT_LOSS` or `REALIZED_PROFIT_LOSS`, and nothing above changes. With them, `COUPON_INCOME + PROFIT_LOSS + REALIZED_PROFIT_LOSS + MATURITY_PROFIT_LOSS` is a position's total return, as long as `COUPON_INCOME` uses exactly `PROFIT_LOSS`'s accrued interest. See `docs/adr/maturity_and_coupon_income_measures.md`.
 
+### Dividend income (LM-676)
+
+`DIVIDEND_INCOME = 42` is every cash dividend credited, return of capital included. It is never folded into `PROFIT_LOSS` or `REALIZED_PROFIT_LOSS`. Total return = `PROFIT_LOSS` + `REALIZED_PROFIT_LOSS` + `MATURITY_PROFIT_LOSS` + `COUPON_INCOME` + `DIVIDEND_INCOME`. A dividend's tax split never changes it: return of capital lowers `ADJUSTED_COST_BASIS` (and so `TAX_PROFIT_LOSS`) only. See `docs/adr/dividend.md`.
+
 ## Consequences
 
 - `error.proto` now imports `measure.proto`. `summary.proto` imports `error.proto`, so every response transitively pulls in `measure.proto`. That is harmless: `measure.proto` is a leaf file with one enum and no imports, so there is no cycle.

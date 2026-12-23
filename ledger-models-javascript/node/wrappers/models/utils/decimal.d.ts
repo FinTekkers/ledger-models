@@ -57,6 +57,19 @@ export declare function toCanonicalString(v: CompactDecimal): string;
  * 100 give 99.75, the same in every language.
  */
 export declare function midpoint(a: CompactDecimal, b: CompactDecimal): CompactDecimal;
+/**
+ * Compares two decimals by value, exact (LM-676): BigInt arithmetic at the
+ * larger scale, so scale is ignored (1.5 equals 1.50) and no JS `number` or
+ * decimal.js precision is involved. Negative when a < b, 0 when equal,
+ * positive when a > b.
+ */
+export declare function compareDecimals(a: CompactDecimal, b: CompactDecimal): number;
+/**
+ * The exact sum (LM-676), at the largest scale of the parts; 0 at scale 0 for
+ * none. BigInt arithmetic, so any number of digits sums without rounding, the
+ * same in every language.
+ */
+export declare function sumDecimals(parts: readonly CompactDecimal[]): CompactDecimal;
 /** True when `unscaled_value` is empty. A set zero is the byte 0x00. */
 export declare function isUnsetDecimal(p: DecimalValueProto): boolean;
 /**

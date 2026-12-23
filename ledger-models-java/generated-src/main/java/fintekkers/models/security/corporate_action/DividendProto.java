@@ -28,6 +28,7 @@ private static final long serialVersionUID = 0L;
   private DividendProto() {
     objectType_ = 0;
     dividendType_ = 0;
+    taxSplits_ = java.util.Collections.emptyList();
   }
 
   @java.lang.Override
@@ -450,6 +451,117 @@ private static final long serialVersionUID = 0L;
     return result == null ? fintekkers.models.security.corporate_action.DividendTypeProto.UNRECOGNIZED : result;
   }
 
+  public static final int TAX_SPLITS_FIELD_NUMBER = 17;
+  @SuppressWarnings("serial")
+  private java.util.List<fintekkers.models.security.corporate_action.DividendTaxSplitProto> taxSplits_;
+  /**
+   * <pre>
+   * The tax character of amount (LM-676), split by type: each split's
+   * amount_per_share is in the same units as amount (gross, per share
+   * outstanding on ex_date, in settlement_currency). Optional.
+   * Empty means unknown: the tax character is not yet published. Never read
+   * as all ORDINARY.
+   * When present, the splits sum exactly to amount (numeric equality of the
+   * decimals; scale is ignored, so 0.3 + 0.20 equals 0.50). Checked by the
+   * DividendRules validator in every language.
+   * The split never changes amount or total return: DIVIDEND_INCOME counts
+   * the whole amount, return of capital included. A RETURN_OF_CAPITAL split
+   * changes only the tax measures (see MeasureProto.ADJUSTED_COST_BASIS).
+   * </pre>
+   *
+   * <code>repeated .fintekkers.models.security.corporate_action.DividendTaxSplitProto tax_splits = 17;</code>
+   */
+  @java.lang.Override
+  public java.util.List<fintekkers.models.security.corporate_action.DividendTaxSplitProto> getTaxSplitsList() {
+    return taxSplits_;
+  }
+  /**
+   * <pre>
+   * The tax character of amount (LM-676), split by type: each split's
+   * amount_per_share is in the same units as amount (gross, per share
+   * outstanding on ex_date, in settlement_currency). Optional.
+   * Empty means unknown: the tax character is not yet published. Never read
+   * as all ORDINARY.
+   * When present, the splits sum exactly to amount (numeric equality of the
+   * decimals; scale is ignored, so 0.3 + 0.20 equals 0.50). Checked by the
+   * DividendRules validator in every language.
+   * The split never changes amount or total return: DIVIDEND_INCOME counts
+   * the whole amount, return of capital included. A RETURN_OF_CAPITAL split
+   * changes only the tax measures (see MeasureProto.ADJUSTED_COST_BASIS).
+   * </pre>
+   *
+   * <code>repeated .fintekkers.models.security.corporate_action.DividendTaxSplitProto tax_splits = 17;</code>
+   */
+  @java.lang.Override
+  public java.util.List<? extends fintekkers.models.security.corporate_action.DividendTaxSplitProtoOrBuilder> 
+      getTaxSplitsOrBuilderList() {
+    return taxSplits_;
+  }
+  /**
+   * <pre>
+   * The tax character of amount (LM-676), split by type: each split's
+   * amount_per_share is in the same units as amount (gross, per share
+   * outstanding on ex_date, in settlement_currency). Optional.
+   * Empty means unknown: the tax character is not yet published. Never read
+   * as all ORDINARY.
+   * When present, the splits sum exactly to amount (numeric equality of the
+   * decimals; scale is ignored, so 0.3 + 0.20 equals 0.50). Checked by the
+   * DividendRules validator in every language.
+   * The split never changes amount or total return: DIVIDEND_INCOME counts
+   * the whole amount, return of capital included. A RETURN_OF_CAPITAL split
+   * changes only the tax measures (see MeasureProto.ADJUSTED_COST_BASIS).
+   * </pre>
+   *
+   * <code>repeated .fintekkers.models.security.corporate_action.DividendTaxSplitProto tax_splits = 17;</code>
+   */
+  @java.lang.Override
+  public int getTaxSplitsCount() {
+    return taxSplits_.size();
+  }
+  /**
+   * <pre>
+   * The tax character of amount (LM-676), split by type: each split's
+   * amount_per_share is in the same units as amount (gross, per share
+   * outstanding on ex_date, in settlement_currency). Optional.
+   * Empty means unknown: the tax character is not yet published. Never read
+   * as all ORDINARY.
+   * When present, the splits sum exactly to amount (numeric equality of the
+   * decimals; scale is ignored, so 0.3 + 0.20 equals 0.50). Checked by the
+   * DividendRules validator in every language.
+   * The split never changes amount or total return: DIVIDEND_INCOME counts
+   * the whole amount, return of capital included. A RETURN_OF_CAPITAL split
+   * changes only the tax measures (see MeasureProto.ADJUSTED_COST_BASIS).
+   * </pre>
+   *
+   * <code>repeated .fintekkers.models.security.corporate_action.DividendTaxSplitProto tax_splits = 17;</code>
+   */
+  @java.lang.Override
+  public fintekkers.models.security.corporate_action.DividendTaxSplitProto getTaxSplits(int index) {
+    return taxSplits_.get(index);
+  }
+  /**
+   * <pre>
+   * The tax character of amount (LM-676), split by type: each split's
+   * amount_per_share is in the same units as amount (gross, per share
+   * outstanding on ex_date, in settlement_currency). Optional.
+   * Empty means unknown: the tax character is not yet published. Never read
+   * as all ORDINARY.
+   * When present, the splits sum exactly to amount (numeric equality of the
+   * decimals; scale is ignored, so 0.3 + 0.20 equals 0.50). Checked by the
+   * DividendRules validator in every language.
+   * The split never changes amount or total return: DIVIDEND_INCOME counts
+   * the whole amount, return of capital included. A RETURN_OF_CAPITAL split
+   * changes only the tax measures (see MeasureProto.ADJUSTED_COST_BASIS).
+   * </pre>
+   *
+   * <code>repeated .fintekkers.models.security.corporate_action.DividendTaxSplitProto tax_splits = 17;</code>
+   */
+  @java.lang.Override
+  public fintekkers.models.security.corporate_action.DividendTaxSplitProtoOrBuilder getTaxSplitsOrBuilder(
+      int index) {
+    return taxSplits_.get(index);
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -496,6 +608,9 @@ private static final long serialVersionUID = 0L;
     }
     if (dividendType_ != fintekkers.models.security.corporate_action.DividendTypeProto.UNKNOWN_DIVIDEND_TYPE.getNumber()) {
       output.writeEnum(16, dividendType_);
+    }
+    for (int i = 0; i < taxSplits_.size(); i++) {
+      output.writeMessage(17, taxSplits_.get(i));
     }
     getUnknownFields().writeTo(output);
   }
@@ -549,6 +664,10 @@ private static final long serialVersionUID = 0L;
     if (dividendType_ != fintekkers.models.security.corporate_action.DividendTypeProto.UNKNOWN_DIVIDEND_TYPE.getNumber()) {
       size += com.google.protobuf.CodedOutputStream
         .computeEnumSize(16, dividendType_);
+    }
+    for (int i = 0; i < taxSplits_.size(); i++) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeMessageSize(17, taxSplits_.get(i));
     }
     size += getUnknownFields().getSerializedSize();
     memoizedSize = size;
@@ -612,6 +731,8 @@ private static final long serialVersionUID = 0L;
           .equals(other.getSettlementCurrency())) return false;
     }
     if (dividendType_ != other.dividendType_) return false;
+    if (!getTaxSplitsList()
+        .equals(other.getTaxSplitsList())) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -663,6 +784,10 @@ private static final long serialVersionUID = 0L;
     }
     hash = (37 * hash) + DIVIDEND_TYPE_FIELD_NUMBER;
     hash = (53 * hash) + dividendType_;
+    if (getTaxSplitsCount() > 0) {
+      hash = (37 * hash) + TAX_SPLITS_FIELD_NUMBER;
+      hash = (53 * hash) + getTaxSplitsList().hashCode();
+    }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -849,6 +974,13 @@ private static final long serialVersionUID = 0L;
         settlementCurrencyBuilder_ = null;
       }
       dividendType_ = 0;
+      if (taxSplitsBuilder_ == null) {
+        taxSplits_ = java.util.Collections.emptyList();
+      } else {
+        taxSplits_ = null;
+        taxSplitsBuilder_.clear();
+      }
+      bitField0_ = (bitField0_ & ~0x00000800);
       return this;
     }
 
@@ -875,9 +1007,22 @@ private static final long serialVersionUID = 0L;
     @java.lang.Override
     public fintekkers.models.security.corporate_action.DividendProto buildPartial() {
       fintekkers.models.security.corporate_action.DividendProto result = new fintekkers.models.security.corporate_action.DividendProto(this);
+      buildPartialRepeatedFields(result);
       if (bitField0_ != 0) { buildPartial0(result); }
       onBuilt();
       return result;
+    }
+
+    private void buildPartialRepeatedFields(fintekkers.models.security.corporate_action.DividendProto result) {
+      if (taxSplitsBuilder_ == null) {
+        if (((bitField0_ & 0x00000800) != 0)) {
+          taxSplits_ = java.util.Collections.unmodifiableList(taxSplits_);
+          bitField0_ = (bitField0_ & ~0x00000800);
+        }
+        result.taxSplits_ = taxSplits_;
+      } else {
+        result.taxSplits_ = taxSplitsBuilder_.build();
+      }
     }
 
     private void buildPartial0(fintekkers.models.security.corporate_action.DividendProto result) {
@@ -1012,6 +1157,32 @@ private static final long serialVersionUID = 0L;
       if (other.dividendType_ != 0) {
         setDividendTypeValue(other.getDividendTypeValue());
       }
+      if (taxSplitsBuilder_ == null) {
+        if (!other.taxSplits_.isEmpty()) {
+          if (taxSplits_.isEmpty()) {
+            taxSplits_ = other.taxSplits_;
+            bitField0_ = (bitField0_ & ~0x00000800);
+          } else {
+            ensureTaxSplitsIsMutable();
+            taxSplits_.addAll(other.taxSplits_);
+          }
+          onChanged();
+        }
+      } else {
+        if (!other.taxSplits_.isEmpty()) {
+          if (taxSplitsBuilder_.isEmpty()) {
+            taxSplitsBuilder_.dispose();
+            taxSplitsBuilder_ = null;
+            taxSplits_ = other.taxSplits_;
+            bitField0_ = (bitField0_ & ~0x00000800);
+            taxSplitsBuilder_ = 
+              com.google.protobuf.GeneratedMessageV3.alwaysUseFieldBuilders ?
+                 getTaxSplitsFieldBuilder() : null;
+          } else {
+            taxSplitsBuilder_.addAllMessages(other.taxSplits_);
+          }
+        }
+      }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
       return this;
@@ -1111,6 +1282,19 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000400;
               break;
             } // case 128
+            case 138: {
+              fintekkers.models.security.corporate_action.DividendTaxSplitProto m =
+                  input.readMessage(
+                      fintekkers.models.security.corporate_action.DividendTaxSplitProto.parser(),
+                      extensionRegistry);
+              if (taxSplitsBuilder_ == null) {
+                ensureTaxSplitsIsMutable();
+                taxSplits_.add(m);
+              } else {
+                taxSplitsBuilder_.addMessage(m);
+              }
+              break;
+            } // case 138
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -2674,6 +2858,498 @@ private static final long serialVersionUID = 0L;
       dividendType_ = 0;
       onChanged();
       return this;
+    }
+
+    private java.util.List<fintekkers.models.security.corporate_action.DividendTaxSplitProto> taxSplits_ =
+      java.util.Collections.emptyList();
+    private void ensureTaxSplitsIsMutable() {
+      if (!((bitField0_ & 0x00000800) != 0)) {
+        taxSplits_ = new java.util.ArrayList<fintekkers.models.security.corporate_action.DividendTaxSplitProto>(taxSplits_);
+        bitField0_ |= 0x00000800;
+       }
+    }
+
+    private com.google.protobuf.RepeatedFieldBuilderV3<
+        fintekkers.models.security.corporate_action.DividendTaxSplitProto, fintekkers.models.security.corporate_action.DividendTaxSplitProto.Builder, fintekkers.models.security.corporate_action.DividendTaxSplitProtoOrBuilder> taxSplitsBuilder_;
+
+    /**
+     * <pre>
+     * The tax character of amount (LM-676), split by type: each split's
+     * amount_per_share is in the same units as amount (gross, per share
+     * outstanding on ex_date, in settlement_currency). Optional.
+     * Empty means unknown: the tax character is not yet published. Never read
+     * as all ORDINARY.
+     * When present, the splits sum exactly to amount (numeric equality of the
+     * decimals; scale is ignored, so 0.3 + 0.20 equals 0.50). Checked by the
+     * DividendRules validator in every language.
+     * The split never changes amount or total return: DIVIDEND_INCOME counts
+     * the whole amount, return of capital included. A RETURN_OF_CAPITAL split
+     * changes only the tax measures (see MeasureProto.ADJUSTED_COST_BASIS).
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.security.corporate_action.DividendTaxSplitProto tax_splits = 17;</code>
+     */
+    public java.util.List<fintekkers.models.security.corporate_action.DividendTaxSplitProto> getTaxSplitsList() {
+      if (taxSplitsBuilder_ == null) {
+        return java.util.Collections.unmodifiableList(taxSplits_);
+      } else {
+        return taxSplitsBuilder_.getMessageList();
+      }
+    }
+    /**
+     * <pre>
+     * The tax character of amount (LM-676), split by type: each split's
+     * amount_per_share is in the same units as amount (gross, per share
+     * outstanding on ex_date, in settlement_currency). Optional.
+     * Empty means unknown: the tax character is not yet published. Never read
+     * as all ORDINARY.
+     * When present, the splits sum exactly to amount (numeric equality of the
+     * decimals; scale is ignored, so 0.3 + 0.20 equals 0.50). Checked by the
+     * DividendRules validator in every language.
+     * The split never changes amount or total return: DIVIDEND_INCOME counts
+     * the whole amount, return of capital included. A RETURN_OF_CAPITAL split
+     * changes only the tax measures (see MeasureProto.ADJUSTED_COST_BASIS).
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.security.corporate_action.DividendTaxSplitProto tax_splits = 17;</code>
+     */
+    public int getTaxSplitsCount() {
+      if (taxSplitsBuilder_ == null) {
+        return taxSplits_.size();
+      } else {
+        return taxSplitsBuilder_.getCount();
+      }
+    }
+    /**
+     * <pre>
+     * The tax character of amount (LM-676), split by type: each split's
+     * amount_per_share is in the same units as amount (gross, per share
+     * outstanding on ex_date, in settlement_currency). Optional.
+     * Empty means unknown: the tax character is not yet published. Never read
+     * as all ORDINARY.
+     * When present, the splits sum exactly to amount (numeric equality of the
+     * decimals; scale is ignored, so 0.3 + 0.20 equals 0.50). Checked by the
+     * DividendRules validator in every language.
+     * The split never changes amount or total return: DIVIDEND_INCOME counts
+     * the whole amount, return of capital included. A RETURN_OF_CAPITAL split
+     * changes only the tax measures (see MeasureProto.ADJUSTED_COST_BASIS).
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.security.corporate_action.DividendTaxSplitProto tax_splits = 17;</code>
+     */
+    public fintekkers.models.security.corporate_action.DividendTaxSplitProto getTaxSplits(int index) {
+      if (taxSplitsBuilder_ == null) {
+        return taxSplits_.get(index);
+      } else {
+        return taxSplitsBuilder_.getMessage(index);
+      }
+    }
+    /**
+     * <pre>
+     * The tax character of amount (LM-676), split by type: each split's
+     * amount_per_share is in the same units as amount (gross, per share
+     * outstanding on ex_date, in settlement_currency). Optional.
+     * Empty means unknown: the tax character is not yet published. Never read
+     * as all ORDINARY.
+     * When present, the splits sum exactly to amount (numeric equality of the
+     * decimals; scale is ignored, so 0.3 + 0.20 equals 0.50). Checked by the
+     * DividendRules validator in every language.
+     * The split never changes amount or total return: DIVIDEND_INCOME counts
+     * the whole amount, return of capital included. A RETURN_OF_CAPITAL split
+     * changes only the tax measures (see MeasureProto.ADJUSTED_COST_BASIS).
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.security.corporate_action.DividendTaxSplitProto tax_splits = 17;</code>
+     */
+    public Builder setTaxSplits(
+        int index, fintekkers.models.security.corporate_action.DividendTaxSplitProto value) {
+      if (taxSplitsBuilder_ == null) {
+        if (value == null) {
+          throw new NullPointerException();
+        }
+        ensureTaxSplitsIsMutable();
+        taxSplits_.set(index, value);
+        onChanged();
+      } else {
+        taxSplitsBuilder_.setMessage(index, value);
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * The tax character of amount (LM-676), split by type: each split's
+     * amount_per_share is in the same units as amount (gross, per share
+     * outstanding on ex_date, in settlement_currency). Optional.
+     * Empty means unknown: the tax character is not yet published. Never read
+     * as all ORDINARY.
+     * When present, the splits sum exactly to amount (numeric equality of the
+     * decimals; scale is ignored, so 0.3 + 0.20 equals 0.50). Checked by the
+     * DividendRules validator in every language.
+     * The split never changes amount or total return: DIVIDEND_INCOME counts
+     * the whole amount, return of capital included. A RETURN_OF_CAPITAL split
+     * changes only the tax measures (see MeasureProto.ADJUSTED_COST_BASIS).
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.security.corporate_action.DividendTaxSplitProto tax_splits = 17;</code>
+     */
+    public Builder setTaxSplits(
+        int index, fintekkers.models.security.corporate_action.DividendTaxSplitProto.Builder builderForValue) {
+      if (taxSplitsBuilder_ == null) {
+        ensureTaxSplitsIsMutable();
+        taxSplits_.set(index, builderForValue.build());
+        onChanged();
+      } else {
+        taxSplitsBuilder_.setMessage(index, builderForValue.build());
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * The tax character of amount (LM-676), split by type: each split's
+     * amount_per_share is in the same units as amount (gross, per share
+     * outstanding on ex_date, in settlement_currency). Optional.
+     * Empty means unknown: the tax character is not yet published. Never read
+     * as all ORDINARY.
+     * When present, the splits sum exactly to amount (numeric equality of the
+     * decimals; scale is ignored, so 0.3 + 0.20 equals 0.50). Checked by the
+     * DividendRules validator in every language.
+     * The split never changes amount or total return: DIVIDEND_INCOME counts
+     * the whole amount, return of capital included. A RETURN_OF_CAPITAL split
+     * changes only the tax measures (see MeasureProto.ADJUSTED_COST_BASIS).
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.security.corporate_action.DividendTaxSplitProto tax_splits = 17;</code>
+     */
+    public Builder addTaxSplits(fintekkers.models.security.corporate_action.DividendTaxSplitProto value) {
+      if (taxSplitsBuilder_ == null) {
+        if (value == null) {
+          throw new NullPointerException();
+        }
+        ensureTaxSplitsIsMutable();
+        taxSplits_.add(value);
+        onChanged();
+      } else {
+        taxSplitsBuilder_.addMessage(value);
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * The tax character of amount (LM-676), split by type: each split's
+     * amount_per_share is in the same units as amount (gross, per share
+     * outstanding on ex_date, in settlement_currency). Optional.
+     * Empty means unknown: the tax character is not yet published. Never read
+     * as all ORDINARY.
+     * When present, the splits sum exactly to amount (numeric equality of the
+     * decimals; scale is ignored, so 0.3 + 0.20 equals 0.50). Checked by the
+     * DividendRules validator in every language.
+     * The split never changes amount or total return: DIVIDEND_INCOME counts
+     * the whole amount, return of capital included. A RETURN_OF_CAPITAL split
+     * changes only the tax measures (see MeasureProto.ADJUSTED_COST_BASIS).
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.security.corporate_action.DividendTaxSplitProto tax_splits = 17;</code>
+     */
+    public Builder addTaxSplits(
+        int index, fintekkers.models.security.corporate_action.DividendTaxSplitProto value) {
+      if (taxSplitsBuilder_ == null) {
+        if (value == null) {
+          throw new NullPointerException();
+        }
+        ensureTaxSplitsIsMutable();
+        taxSplits_.add(index, value);
+        onChanged();
+      } else {
+        taxSplitsBuilder_.addMessage(index, value);
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * The tax character of amount (LM-676), split by type: each split's
+     * amount_per_share is in the same units as amount (gross, per share
+     * outstanding on ex_date, in settlement_currency). Optional.
+     * Empty means unknown: the tax character is not yet published. Never read
+     * as all ORDINARY.
+     * When present, the splits sum exactly to amount (numeric equality of the
+     * decimals; scale is ignored, so 0.3 + 0.20 equals 0.50). Checked by the
+     * DividendRules validator in every language.
+     * The split never changes amount or total return: DIVIDEND_INCOME counts
+     * the whole amount, return of capital included. A RETURN_OF_CAPITAL split
+     * changes only the tax measures (see MeasureProto.ADJUSTED_COST_BASIS).
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.security.corporate_action.DividendTaxSplitProto tax_splits = 17;</code>
+     */
+    public Builder addTaxSplits(
+        fintekkers.models.security.corporate_action.DividendTaxSplitProto.Builder builderForValue) {
+      if (taxSplitsBuilder_ == null) {
+        ensureTaxSplitsIsMutable();
+        taxSplits_.add(builderForValue.build());
+        onChanged();
+      } else {
+        taxSplitsBuilder_.addMessage(builderForValue.build());
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * The tax character of amount (LM-676), split by type: each split's
+     * amount_per_share is in the same units as amount (gross, per share
+     * outstanding on ex_date, in settlement_currency). Optional.
+     * Empty means unknown: the tax character is not yet published. Never read
+     * as all ORDINARY.
+     * When present, the splits sum exactly to amount (numeric equality of the
+     * decimals; scale is ignored, so 0.3 + 0.20 equals 0.50). Checked by the
+     * DividendRules validator in every language.
+     * The split never changes amount or total return: DIVIDEND_INCOME counts
+     * the whole amount, return of capital included. A RETURN_OF_CAPITAL split
+     * changes only the tax measures (see MeasureProto.ADJUSTED_COST_BASIS).
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.security.corporate_action.DividendTaxSplitProto tax_splits = 17;</code>
+     */
+    public Builder addTaxSplits(
+        int index, fintekkers.models.security.corporate_action.DividendTaxSplitProto.Builder builderForValue) {
+      if (taxSplitsBuilder_ == null) {
+        ensureTaxSplitsIsMutable();
+        taxSplits_.add(index, builderForValue.build());
+        onChanged();
+      } else {
+        taxSplitsBuilder_.addMessage(index, builderForValue.build());
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * The tax character of amount (LM-676), split by type: each split's
+     * amount_per_share is in the same units as amount (gross, per share
+     * outstanding on ex_date, in settlement_currency). Optional.
+     * Empty means unknown: the tax character is not yet published. Never read
+     * as all ORDINARY.
+     * When present, the splits sum exactly to amount (numeric equality of the
+     * decimals; scale is ignored, so 0.3 + 0.20 equals 0.50). Checked by the
+     * DividendRules validator in every language.
+     * The split never changes amount or total return: DIVIDEND_INCOME counts
+     * the whole amount, return of capital included. A RETURN_OF_CAPITAL split
+     * changes only the tax measures (see MeasureProto.ADJUSTED_COST_BASIS).
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.security.corporate_action.DividendTaxSplitProto tax_splits = 17;</code>
+     */
+    public Builder addAllTaxSplits(
+        java.lang.Iterable<? extends fintekkers.models.security.corporate_action.DividendTaxSplitProto> values) {
+      if (taxSplitsBuilder_ == null) {
+        ensureTaxSplitsIsMutable();
+        com.google.protobuf.AbstractMessageLite.Builder.addAll(
+            values, taxSplits_);
+        onChanged();
+      } else {
+        taxSplitsBuilder_.addAllMessages(values);
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * The tax character of amount (LM-676), split by type: each split's
+     * amount_per_share is in the same units as amount (gross, per share
+     * outstanding on ex_date, in settlement_currency). Optional.
+     * Empty means unknown: the tax character is not yet published. Never read
+     * as all ORDINARY.
+     * When present, the splits sum exactly to amount (numeric equality of the
+     * decimals; scale is ignored, so 0.3 + 0.20 equals 0.50). Checked by the
+     * DividendRules validator in every language.
+     * The split never changes amount or total return: DIVIDEND_INCOME counts
+     * the whole amount, return of capital included. A RETURN_OF_CAPITAL split
+     * changes only the tax measures (see MeasureProto.ADJUSTED_COST_BASIS).
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.security.corporate_action.DividendTaxSplitProto tax_splits = 17;</code>
+     */
+    public Builder clearTaxSplits() {
+      if (taxSplitsBuilder_ == null) {
+        taxSplits_ = java.util.Collections.emptyList();
+        bitField0_ = (bitField0_ & ~0x00000800);
+        onChanged();
+      } else {
+        taxSplitsBuilder_.clear();
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * The tax character of amount (LM-676), split by type: each split's
+     * amount_per_share is in the same units as amount (gross, per share
+     * outstanding on ex_date, in settlement_currency). Optional.
+     * Empty means unknown: the tax character is not yet published. Never read
+     * as all ORDINARY.
+     * When present, the splits sum exactly to amount (numeric equality of the
+     * decimals; scale is ignored, so 0.3 + 0.20 equals 0.50). Checked by the
+     * DividendRules validator in every language.
+     * The split never changes amount or total return: DIVIDEND_INCOME counts
+     * the whole amount, return of capital included. A RETURN_OF_CAPITAL split
+     * changes only the tax measures (see MeasureProto.ADJUSTED_COST_BASIS).
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.security.corporate_action.DividendTaxSplitProto tax_splits = 17;</code>
+     */
+    public Builder removeTaxSplits(int index) {
+      if (taxSplitsBuilder_ == null) {
+        ensureTaxSplitsIsMutable();
+        taxSplits_.remove(index);
+        onChanged();
+      } else {
+        taxSplitsBuilder_.remove(index);
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * The tax character of amount (LM-676), split by type: each split's
+     * amount_per_share is in the same units as amount (gross, per share
+     * outstanding on ex_date, in settlement_currency). Optional.
+     * Empty means unknown: the tax character is not yet published. Never read
+     * as all ORDINARY.
+     * When present, the splits sum exactly to amount (numeric equality of the
+     * decimals; scale is ignored, so 0.3 + 0.20 equals 0.50). Checked by the
+     * DividendRules validator in every language.
+     * The split never changes amount or total return: DIVIDEND_INCOME counts
+     * the whole amount, return of capital included. A RETURN_OF_CAPITAL split
+     * changes only the tax measures (see MeasureProto.ADJUSTED_COST_BASIS).
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.security.corporate_action.DividendTaxSplitProto tax_splits = 17;</code>
+     */
+    public fintekkers.models.security.corporate_action.DividendTaxSplitProto.Builder getTaxSplitsBuilder(
+        int index) {
+      return getTaxSplitsFieldBuilder().getBuilder(index);
+    }
+    /**
+     * <pre>
+     * The tax character of amount (LM-676), split by type: each split's
+     * amount_per_share is in the same units as amount (gross, per share
+     * outstanding on ex_date, in settlement_currency). Optional.
+     * Empty means unknown: the tax character is not yet published. Never read
+     * as all ORDINARY.
+     * When present, the splits sum exactly to amount (numeric equality of the
+     * decimals; scale is ignored, so 0.3 + 0.20 equals 0.50). Checked by the
+     * DividendRules validator in every language.
+     * The split never changes amount or total return: DIVIDEND_INCOME counts
+     * the whole amount, return of capital included. A RETURN_OF_CAPITAL split
+     * changes only the tax measures (see MeasureProto.ADJUSTED_COST_BASIS).
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.security.corporate_action.DividendTaxSplitProto tax_splits = 17;</code>
+     */
+    public fintekkers.models.security.corporate_action.DividendTaxSplitProtoOrBuilder getTaxSplitsOrBuilder(
+        int index) {
+      if (taxSplitsBuilder_ == null) {
+        return taxSplits_.get(index);  } else {
+        return taxSplitsBuilder_.getMessageOrBuilder(index);
+      }
+    }
+    /**
+     * <pre>
+     * The tax character of amount (LM-676), split by type: each split's
+     * amount_per_share is in the same units as amount (gross, per share
+     * outstanding on ex_date, in settlement_currency). Optional.
+     * Empty means unknown: the tax character is not yet published. Never read
+     * as all ORDINARY.
+     * When present, the splits sum exactly to amount (numeric equality of the
+     * decimals; scale is ignored, so 0.3 + 0.20 equals 0.50). Checked by the
+     * DividendRules validator in every language.
+     * The split never changes amount or total return: DIVIDEND_INCOME counts
+     * the whole amount, return of capital included. A RETURN_OF_CAPITAL split
+     * changes only the tax measures (see MeasureProto.ADJUSTED_COST_BASIS).
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.security.corporate_action.DividendTaxSplitProto tax_splits = 17;</code>
+     */
+    public java.util.List<? extends fintekkers.models.security.corporate_action.DividendTaxSplitProtoOrBuilder> 
+         getTaxSplitsOrBuilderList() {
+      if (taxSplitsBuilder_ != null) {
+        return taxSplitsBuilder_.getMessageOrBuilderList();
+      } else {
+        return java.util.Collections.unmodifiableList(taxSplits_);
+      }
+    }
+    /**
+     * <pre>
+     * The tax character of amount (LM-676), split by type: each split's
+     * amount_per_share is in the same units as amount (gross, per share
+     * outstanding on ex_date, in settlement_currency). Optional.
+     * Empty means unknown: the tax character is not yet published. Never read
+     * as all ORDINARY.
+     * When present, the splits sum exactly to amount (numeric equality of the
+     * decimals; scale is ignored, so 0.3 + 0.20 equals 0.50). Checked by the
+     * DividendRules validator in every language.
+     * The split never changes amount or total return: DIVIDEND_INCOME counts
+     * the whole amount, return of capital included. A RETURN_OF_CAPITAL split
+     * changes only the tax measures (see MeasureProto.ADJUSTED_COST_BASIS).
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.security.corporate_action.DividendTaxSplitProto tax_splits = 17;</code>
+     */
+    public fintekkers.models.security.corporate_action.DividendTaxSplitProto.Builder addTaxSplitsBuilder() {
+      return getTaxSplitsFieldBuilder().addBuilder(
+          fintekkers.models.security.corporate_action.DividendTaxSplitProto.getDefaultInstance());
+    }
+    /**
+     * <pre>
+     * The tax character of amount (LM-676), split by type: each split's
+     * amount_per_share is in the same units as amount (gross, per share
+     * outstanding on ex_date, in settlement_currency). Optional.
+     * Empty means unknown: the tax character is not yet published. Never read
+     * as all ORDINARY.
+     * When present, the splits sum exactly to amount (numeric equality of the
+     * decimals; scale is ignored, so 0.3 + 0.20 equals 0.50). Checked by the
+     * DividendRules validator in every language.
+     * The split never changes amount or total return: DIVIDEND_INCOME counts
+     * the whole amount, return of capital included. A RETURN_OF_CAPITAL split
+     * changes only the tax measures (see MeasureProto.ADJUSTED_COST_BASIS).
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.security.corporate_action.DividendTaxSplitProto tax_splits = 17;</code>
+     */
+    public fintekkers.models.security.corporate_action.DividendTaxSplitProto.Builder addTaxSplitsBuilder(
+        int index) {
+      return getTaxSplitsFieldBuilder().addBuilder(
+          index, fintekkers.models.security.corporate_action.DividendTaxSplitProto.getDefaultInstance());
+    }
+    /**
+     * <pre>
+     * The tax character of amount (LM-676), split by type: each split's
+     * amount_per_share is in the same units as amount (gross, per share
+     * outstanding on ex_date, in settlement_currency). Optional.
+     * Empty means unknown: the tax character is not yet published. Never read
+     * as all ORDINARY.
+     * When present, the splits sum exactly to amount (numeric equality of the
+     * decimals; scale is ignored, so 0.3 + 0.20 equals 0.50). Checked by the
+     * DividendRules validator in every language.
+     * The split never changes amount or total return: DIVIDEND_INCOME counts
+     * the whole amount, return of capital included. A RETURN_OF_CAPITAL split
+     * changes only the tax measures (see MeasureProto.ADJUSTED_COST_BASIS).
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.security.corporate_action.DividendTaxSplitProto tax_splits = 17;</code>
+     */
+    public java.util.List<fintekkers.models.security.corporate_action.DividendTaxSplitProto.Builder> 
+         getTaxSplitsBuilderList() {
+      return getTaxSplitsFieldBuilder().getBuilderList();
+    }
+    private com.google.protobuf.RepeatedFieldBuilderV3<
+        fintekkers.models.security.corporate_action.DividendTaxSplitProto, fintekkers.models.security.corporate_action.DividendTaxSplitProto.Builder, fintekkers.models.security.corporate_action.DividendTaxSplitProtoOrBuilder> 
+        getTaxSplitsFieldBuilder() {
+      if (taxSplitsBuilder_ == null) {
+        taxSplitsBuilder_ = new com.google.protobuf.RepeatedFieldBuilderV3<
+            fintekkers.models.security.corporate_action.DividendTaxSplitProto, fintekkers.models.security.corporate_action.DividendTaxSplitProto.Builder, fintekkers.models.security.corporate_action.DividendTaxSplitProtoOrBuilder>(
+                taxSplits_,
+                ((bitField0_ & 0x00000800) != 0),
+                getParentForChildren(),
+                isClean());
+        taxSplits_ = null;
+      }
+      return taxSplitsBuilder_;
     }
     @java.lang.Override
     public final Builder setUnknownFields(

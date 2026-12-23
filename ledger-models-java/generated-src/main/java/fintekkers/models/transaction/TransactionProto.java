@@ -649,6 +649,56 @@ private static final long serialVersionUID = 0L;
     return isCancelled_;
   }
 
+  public static final int DIVIDEND_ID_FIELD_NUMBER = 31;
+  private fintekkers.models.util.Uuid.UUIDProto dividendId_;
+  /**
+   * <pre>
+   * LM-676: the DividendProto (its uuid) this transaction credits. Set means
+   * this DEPOSIT is the cash credit for that dividend; unset means it is not
+   * a dividend credit. Owed versus paid is settlement_status: PENDING until
+   * the cash moves on pay_date, then SETTLED. No new state. Optional: rows
+   * from before LM-676 read as unset. See docs/adr/dividend.md.
+   * </pre>
+   *
+   * <code>.fintekkers.models.util.UUIDProto dividend_id = 31;</code>
+   * @return Whether the dividendId field is set.
+   */
+  @java.lang.Override
+  public boolean hasDividendId() {
+    return dividendId_ != null;
+  }
+  /**
+   * <pre>
+   * LM-676: the DividendProto (its uuid) this transaction credits. Set means
+   * this DEPOSIT is the cash credit for that dividend; unset means it is not
+   * a dividend credit. Owed versus paid is settlement_status: PENDING until
+   * the cash moves on pay_date, then SETTLED. No new state. Optional: rows
+   * from before LM-676 read as unset. See docs/adr/dividend.md.
+   * </pre>
+   *
+   * <code>.fintekkers.models.util.UUIDProto dividend_id = 31;</code>
+   * @return The dividendId.
+   */
+  @java.lang.Override
+  public fintekkers.models.util.Uuid.UUIDProto getDividendId() {
+    return dividendId_ == null ? fintekkers.models.util.Uuid.UUIDProto.getDefaultInstance() : dividendId_;
+  }
+  /**
+   * <pre>
+   * LM-676: the DividendProto (its uuid) this transaction credits. Set means
+   * this DEPOSIT is the cash credit for that dividend; unset means it is not
+   * a dividend credit. Owed versus paid is settlement_status: PENDING until
+   * the cash moves on pay_date, then SETTLED. No new state. Optional: rows
+   * from before LM-676 read as unset. See docs/adr/dividend.md.
+   * </pre>
+   *
+   * <code>.fintekkers.models.util.UUIDProto dividend_id = 31;</code>
+   */
+  @java.lang.Override
+  public fintekkers.models.util.Uuid.UUIDProtoOrBuilder getDividendIdOrBuilder() {
+    return dividendId_ == null ? fintekkers.models.util.Uuid.UUIDProto.getDefaultInstance() : dividendId_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -722,6 +772,9 @@ private static final long serialVersionUID = 0L;
     }
     if (isCancelled_ != false) {
       output.writeBool(30, isCancelled_);
+    }
+    if (dividendId_ != null) {
+      output.writeMessage(31, getDividendId());
     }
     getUnknownFields().writeTo(output);
   }
@@ -811,6 +864,10 @@ private static final long serialVersionUID = 0L;
       size += com.google.protobuf.CodedOutputStream
         .computeBoolSize(30, isCancelled_);
     }
+    if (dividendId_ != null) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeMessageSize(31, getDividendId());
+    }
     size += getUnknownFields().getSerializedSize();
     memoizedSize = size;
     return size;
@@ -898,6 +955,11 @@ private static final long serialVersionUID = 0L;
     }
     if (getIsCancelled()
         != other.getIsCancelled()) return false;
+    if (hasDividendId() != other.hasDividendId()) return false;
+    if (hasDividendId()) {
+      if (!getDividendId()
+          .equals(other.getDividendId())) return false;
+    }
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -977,6 +1039,10 @@ private static final long serialVersionUID = 0L;
     hash = (37 * hash) + IS_CANCELLED_FIELD_NUMBER;
     hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
         getIsCancelled());
+    if (hasDividendId()) {
+      hash = (37 * hash) + DIVIDEND_ID_FIELD_NUMBER;
+      hash = (53 * hash) + getDividendId().hashCode();
+    }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -1180,6 +1246,11 @@ private static final long serialVersionUID = 0L;
         strategyAllocationBuilder_ = null;
       }
       isCancelled_ = false;
+      dividendId_ = null;
+      if (dividendIdBuilder_ != null) {
+        dividendIdBuilder_.dispose();
+        dividendIdBuilder_ = null;
+      }
       return this;
     }
 
@@ -1306,6 +1377,11 @@ private static final long serialVersionUID = 0L;
       }
       if (((from_bitField0_ & 0x00080000) != 0)) {
         result.isCancelled_ = isCancelled_;
+      }
+      if (((from_bitField0_ & 0x00100000) != 0)) {
+        result.dividendId_ = dividendIdBuilder_ == null
+            ? dividendId_
+            : dividendIdBuilder_.build();
       }
     }
 
@@ -1437,6 +1513,9 @@ private static final long serialVersionUID = 0L;
       }
       if (other.getIsCancelled() != false) {
         setIsCancelled(other.getIsCancelled());
+      }
+      if (other.hasDividendId()) {
+        mergeDividendId(other.getDividendId());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -1596,6 +1675,13 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00080000;
               break;
             } // case 240
+            case 250: {
+              input.readMessage(
+                  getDividendIdFieldBuilder().getBuilder(),
+                  extensionRegistry);
+              bitField0_ |= 0x00100000;
+              break;
+            } // case 250
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -3978,6 +4064,197 @@ private static final long serialVersionUID = 0L;
       isCancelled_ = false;
       onChanged();
       return this;
+    }
+
+    private fintekkers.models.util.Uuid.UUIDProto dividendId_;
+    private com.google.protobuf.SingleFieldBuilderV3<
+        fintekkers.models.util.Uuid.UUIDProto, fintekkers.models.util.Uuid.UUIDProto.Builder, fintekkers.models.util.Uuid.UUIDProtoOrBuilder> dividendIdBuilder_;
+    /**
+     * <pre>
+     * LM-676: the DividendProto (its uuid) this transaction credits. Set means
+     * this DEPOSIT is the cash credit for that dividend; unset means it is not
+     * a dividend credit. Owed versus paid is settlement_status: PENDING until
+     * the cash moves on pay_date, then SETTLED. No new state. Optional: rows
+     * from before LM-676 read as unset. See docs/adr/dividend.md.
+     * </pre>
+     *
+     * <code>.fintekkers.models.util.UUIDProto dividend_id = 31;</code>
+     * @return Whether the dividendId field is set.
+     */
+    public boolean hasDividendId() {
+      return ((bitField0_ & 0x00100000) != 0);
+    }
+    /**
+     * <pre>
+     * LM-676: the DividendProto (its uuid) this transaction credits. Set means
+     * this DEPOSIT is the cash credit for that dividend; unset means it is not
+     * a dividend credit. Owed versus paid is settlement_status: PENDING until
+     * the cash moves on pay_date, then SETTLED. No new state. Optional: rows
+     * from before LM-676 read as unset. See docs/adr/dividend.md.
+     * </pre>
+     *
+     * <code>.fintekkers.models.util.UUIDProto dividend_id = 31;</code>
+     * @return The dividendId.
+     */
+    public fintekkers.models.util.Uuid.UUIDProto getDividendId() {
+      if (dividendIdBuilder_ == null) {
+        return dividendId_ == null ? fintekkers.models.util.Uuid.UUIDProto.getDefaultInstance() : dividendId_;
+      } else {
+        return dividendIdBuilder_.getMessage();
+      }
+    }
+    /**
+     * <pre>
+     * LM-676: the DividendProto (its uuid) this transaction credits. Set means
+     * this DEPOSIT is the cash credit for that dividend; unset means it is not
+     * a dividend credit. Owed versus paid is settlement_status: PENDING until
+     * the cash moves on pay_date, then SETTLED. No new state. Optional: rows
+     * from before LM-676 read as unset. See docs/adr/dividend.md.
+     * </pre>
+     *
+     * <code>.fintekkers.models.util.UUIDProto dividend_id = 31;</code>
+     */
+    public Builder setDividendId(fintekkers.models.util.Uuid.UUIDProto value) {
+      if (dividendIdBuilder_ == null) {
+        if (value == null) {
+          throw new NullPointerException();
+        }
+        dividendId_ = value;
+      } else {
+        dividendIdBuilder_.setMessage(value);
+      }
+      bitField0_ |= 0x00100000;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * LM-676: the DividendProto (its uuid) this transaction credits. Set means
+     * this DEPOSIT is the cash credit for that dividend; unset means it is not
+     * a dividend credit. Owed versus paid is settlement_status: PENDING until
+     * the cash moves on pay_date, then SETTLED. No new state. Optional: rows
+     * from before LM-676 read as unset. See docs/adr/dividend.md.
+     * </pre>
+     *
+     * <code>.fintekkers.models.util.UUIDProto dividend_id = 31;</code>
+     */
+    public Builder setDividendId(
+        fintekkers.models.util.Uuid.UUIDProto.Builder builderForValue) {
+      if (dividendIdBuilder_ == null) {
+        dividendId_ = builderForValue.build();
+      } else {
+        dividendIdBuilder_.setMessage(builderForValue.build());
+      }
+      bitField0_ |= 0x00100000;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * LM-676: the DividendProto (its uuid) this transaction credits. Set means
+     * this DEPOSIT is the cash credit for that dividend; unset means it is not
+     * a dividend credit. Owed versus paid is settlement_status: PENDING until
+     * the cash moves on pay_date, then SETTLED. No new state. Optional: rows
+     * from before LM-676 read as unset. See docs/adr/dividend.md.
+     * </pre>
+     *
+     * <code>.fintekkers.models.util.UUIDProto dividend_id = 31;</code>
+     */
+    public Builder mergeDividendId(fintekkers.models.util.Uuid.UUIDProto value) {
+      if (dividendIdBuilder_ == null) {
+        if (((bitField0_ & 0x00100000) != 0) &&
+          dividendId_ != null &&
+          dividendId_ != fintekkers.models.util.Uuid.UUIDProto.getDefaultInstance()) {
+          getDividendIdBuilder().mergeFrom(value);
+        } else {
+          dividendId_ = value;
+        }
+      } else {
+        dividendIdBuilder_.mergeFrom(value);
+      }
+      bitField0_ |= 0x00100000;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * LM-676: the DividendProto (its uuid) this transaction credits. Set means
+     * this DEPOSIT is the cash credit for that dividend; unset means it is not
+     * a dividend credit. Owed versus paid is settlement_status: PENDING until
+     * the cash moves on pay_date, then SETTLED. No new state. Optional: rows
+     * from before LM-676 read as unset. See docs/adr/dividend.md.
+     * </pre>
+     *
+     * <code>.fintekkers.models.util.UUIDProto dividend_id = 31;</code>
+     */
+    public Builder clearDividendId() {
+      bitField0_ = (bitField0_ & ~0x00100000);
+      dividendId_ = null;
+      if (dividendIdBuilder_ != null) {
+        dividendIdBuilder_.dispose();
+        dividendIdBuilder_ = null;
+      }
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * LM-676: the DividendProto (its uuid) this transaction credits. Set means
+     * this DEPOSIT is the cash credit for that dividend; unset means it is not
+     * a dividend credit. Owed versus paid is settlement_status: PENDING until
+     * the cash moves on pay_date, then SETTLED. No new state. Optional: rows
+     * from before LM-676 read as unset. See docs/adr/dividend.md.
+     * </pre>
+     *
+     * <code>.fintekkers.models.util.UUIDProto dividend_id = 31;</code>
+     */
+    public fintekkers.models.util.Uuid.UUIDProto.Builder getDividendIdBuilder() {
+      bitField0_ |= 0x00100000;
+      onChanged();
+      return getDividendIdFieldBuilder().getBuilder();
+    }
+    /**
+     * <pre>
+     * LM-676: the DividendProto (its uuid) this transaction credits. Set means
+     * this DEPOSIT is the cash credit for that dividend; unset means it is not
+     * a dividend credit. Owed versus paid is settlement_status: PENDING until
+     * the cash moves on pay_date, then SETTLED. No new state. Optional: rows
+     * from before LM-676 read as unset. See docs/adr/dividend.md.
+     * </pre>
+     *
+     * <code>.fintekkers.models.util.UUIDProto dividend_id = 31;</code>
+     */
+    public fintekkers.models.util.Uuid.UUIDProtoOrBuilder getDividendIdOrBuilder() {
+      if (dividendIdBuilder_ != null) {
+        return dividendIdBuilder_.getMessageOrBuilder();
+      } else {
+        return dividendId_ == null ?
+            fintekkers.models.util.Uuid.UUIDProto.getDefaultInstance() : dividendId_;
+      }
+    }
+    /**
+     * <pre>
+     * LM-676: the DividendProto (its uuid) this transaction credits. Set means
+     * this DEPOSIT is the cash credit for that dividend; unset means it is not
+     * a dividend credit. Owed versus paid is settlement_status: PENDING until
+     * the cash moves on pay_date, then SETTLED. No new state. Optional: rows
+     * from before LM-676 read as unset. See docs/adr/dividend.md.
+     * </pre>
+     *
+     * <code>.fintekkers.models.util.UUIDProto dividend_id = 31;</code>
+     */
+    private com.google.protobuf.SingleFieldBuilderV3<
+        fintekkers.models.util.Uuid.UUIDProto, fintekkers.models.util.Uuid.UUIDProto.Builder, fintekkers.models.util.Uuid.UUIDProtoOrBuilder> 
+        getDividendIdFieldBuilder() {
+      if (dividendIdBuilder_ == null) {
+        dividendIdBuilder_ = new com.google.protobuf.SingleFieldBuilderV3<
+            fintekkers.models.util.Uuid.UUIDProto, fintekkers.models.util.Uuid.UUIDProto.Builder, fintekkers.models.util.Uuid.UUIDProtoOrBuilder>(
+                getDividendId(),
+                getParentForChildren(),
+                isClean());
+        dividendId_ = null;
+      }
+      return dividendIdBuilder_;
     }
     @java.lang.Override
     public final Builder setUnknownFields(

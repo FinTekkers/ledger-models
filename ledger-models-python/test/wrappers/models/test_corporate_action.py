@@ -16,7 +16,13 @@ from uuid import UUID
 import pytest
 from google.protobuf.timestamp_pb2 import Timestamp
 
-from fintekkers.models.security.corporate_action.dividend_pb2 import DividendProto, DividendTypeProto
+from fintekkers.models.security.corporate_action.dividend_pb2 import (
+    DividendProto,
+    DividendTaxSplitProto,
+    DividendTaxSplitStatusProto,
+    DividendTaxTypeProto,
+    DividendTypeProto,
+)
 from fintekkers.models.security.corporate_action.split_pb2 import SplitProto
 from fintekkers.models.security.security_pb2 import SecurityProto
 from fintekkers.models.util.local_date_pb2 import LocalDateProto
@@ -32,6 +38,7 @@ from fintekkers.requests.util.operation_pb2 import RequestOperationTypeProto
 from fintekkers.services.security_service import security_service_pb2
 from fintekkers.wrappers.models.errors import ModelValidationError
 from fintekkers.wrappers.models.security.corporate_action import Dividend, Split
+from fintekkers.wrappers.models.util.decimal import decode_decimal, encode_decimal
 from fintekkers.wrappers.util.object_types import read_type, read_version, stamp_own, SCHEMA_VERSION
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
@@ -277,7 +284,8 @@ def test_every_field_of_the_six_messages_is_set_in_some_case():
     happens to set."""
     built = [dividend(n).to_proto() for n in FIXTURE["dividends"]] \
         + [split(n).to_proto() for n in FIXTURE["splits"]] \
-        + [create_request(), create_response(), query_request(), query_response()]
+        + [create_request(), create_response(), query_request(), query_response()] \
+        + [_with_tax_splits()]  # LM-676: tax_splits = 17
     for message in MESSAGES:
         seen = set()
         for proto in built:
@@ -322,3 +330,58 @@ def test_missing_amount_is_a_typed_error_naming_it():
         Dividend(proto).get_amount()
     assert error.value.field == "amount"
     assert error.value.object_id == UUID(FIXTURE["dividends"]["dividend_regular_with_pay_date"]["uuid"])
+
+
+# ---------- LM-676: DividendProto.tax_splits = 17 ----------
+
+PRE_CHANGE = json.loads((REPO_ROOT / "ledger-models-protos/fixtures/lm676_pre_change_payloads.json").read_text())
+
+
+def _with_tax_splits() -> DividendProto:
+    proto = dividend("dividend_regular_with_pay_date").to_proto()
+    proto.tax_splits.extend([
+        DividendTaxSplitProto(tax_type=DividendTaxTypeProto.QUALIFIED, amount_per_share=encode_decimal(Decimal("0.30")),
+                              status=DividendTaxSplitStatusProto.ESTIMATED),
+        DividendTaxSplitProto(tax_type=DividendTaxTypeProto.RETURN_OF_CAPITAL,
+                              amount_per_share=encode_decimal(Decimal("0.20")), status=DividendTaxSplitStatusProto.FINAL),
+        DividendTaxSplitProto(tax_type=DividendTaxTypeProto.ORDINARY, amount_per_share=encode_decimal(Decimal("0.00"))),
+    ])
+    return proto
+
+
+def test_lm676_tax_splits_round_trip_every_field_in_order():
+    original = _with_tax_splits()
+    parsed = DividendProto.FromString(original.SerializeToString())
+    assert parsed == original
+    got = [(s.tax_type, str(decode_decimal(s.amount_per_share)), s.status) for s in parsed.tax_splits]
+    assert got == [
+        (DividendTaxTypeProto.QUALIFIED, "0.30", DividendTaxSplitStatusProto.ESTIMATED),
+        (DividendTaxTypeProto.RETURN_OF_CAPITAL, "0.20", DividendTaxSplitStatusProto.FINAL),
+        # Unset status reads as unknown, never ESTIMATED or FINAL.
+        (DividendTaxTypeProto.ORDINARY, "0.00", DividendTaxSplitStatusProto.UNKNOWN_TAX_SPLIT_STATUS),
+    ]
+
+
+def test_lm676_empty_tax_splits_decode_as_unknown():
+    parsed = DividendProto.FromString(dividend("dividend_regular_with_pay_date").to_proto().SerializeToString())
+    assert len(parsed.tax_splits) == 0
+    assert DividendTaxSplitProto().tax_type == DividendTaxTypeProto.UNKNOWN_DIVIDEND_TAX_TYPE
+    assert DividendTaxSplitProto().status == DividendTaxSplitStatusProto.UNKNOWN_TAX_SPLIT_STATUS
+
+
+def test_lm676_tax_split_numbers():
+    fields = DividendProto.DESCRIPTOR.fields_by_name["tax_splits"]
+    assert (fields.number, fields.label) == (17, fields.LABEL_REPEATED)
+    assert {v.number: v.name for v in DividendTaxTypeProto.DESCRIPTOR.values} == {
+        0: "UNKNOWN_DIVIDEND_TAX_TYPE", 1: "QUALIFIED", 2: "ORDINARY", 3: "RETURN_OF_CAPITAL", 4: "CAPITAL_GAIN"}
+    assert {v.number: v.name for v in DividendTaxSplitStatusProto.DESCRIPTOR.values} == {
+        0: "UNKNOWN_TAX_SPLIT_STATUS", 1: "ESTIMATED", 2: "FINAL"}
+
+
+def test_lm676_pre_change_dividend_decodes_unchanged():
+    c = PRE_CHANGE["dividend"]
+    parsed = DividendProto.FromString(bytes.fromhex(c["hex"]))
+    assert len(parsed.tax_splits) == 0
+    assert UUID(bytes=parsed.uuid.raw_uuid) == UUID(c["uuid"])
+    assert str(decode_decimal(parsed.amount)) == c["amount"]
+    assert parsed.SerializeToString().hex() == c["hex"]

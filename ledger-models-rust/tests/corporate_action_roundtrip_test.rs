@@ -11,7 +11,10 @@ mod common;
 use common::{decimal, Canonical};
 
 use chrono::{Datelike, NaiveDate};
-use ledger_models::fintekkers::models::security::corporate_action::{DividendProto, DividendTypeProto, SplitProto};
+use ledger_models::fintekkers::models::security::corporate_action::{
+    DividendProto, DividendTaxSplitProto, DividendTaxSplitStatusProto, DividendTaxTypeProto, DividendTypeProto,
+    SplitProto,
+};
 use ledger_models::fintekkers::models::security::SecurityProto;
 use ledger_models::fintekkers::models::util::{LocalDateProto, LocalTimestampProto, ObjectTypeProto, UuidProto};
 use ledger_models::fintekkers::requests::security::{
@@ -364,4 +367,69 @@ fn missing_amount_is_a_typed_error_naming_it() {
         }
         other => panic!("expected Error::Validation naming amount, got {other:?}"),
     }
+}
+
+// ---------- LM-676: DividendProto.tax_splits = 17 ----------
+
+fn tax_split(tax_type: DividendTaxTypeProto, per_share: &str, status: DividendTaxSplitStatusProto) -> DividendTaxSplitProto {
+    DividendTaxSplitProto {
+        tax_type: tax_type as i32,
+        amount_per_share: Some(decimal(per_share)),
+        status: status as i32,
+    }
+}
+
+#[test]
+fn lm676_tax_splits_round_trip_every_field_in_order() {
+    let f = fixture();
+    let mut original = dividend(&f, "dividend_regular_with_pay_date").to_proto();
+    original.tax_splits = vec![
+        tax_split(DividendTaxTypeProto::Qualified, "0.30", DividendTaxSplitStatusProto::Estimated),
+        tax_split(DividendTaxTypeProto::ReturnOfCapital, "0.20", DividendTaxSplitStatusProto::Final),
+        DividendTaxSplitProto {
+            tax_type: DividendTaxTypeProto::Ordinary as i32,
+            amount_per_share: Some(decimal("0.00")),
+            ..Default::default()
+        },
+    ];
+    let parsed = DividendProto::decode(original.encode_to_vec().as_slice()).unwrap();
+    assert_eq!(parsed, original);
+    let got: Vec<(DividendTaxTypeProto, String, DividendTaxSplitStatusProto)> = parsed
+        .tax_splits
+        .iter()
+        .map(|s| (s.tax_type(), s.amount_per_share.as_ref().unwrap().canonical(), s.status()))
+        .collect();
+    assert_eq!(
+        got,
+        vec![
+            (DividendTaxTypeProto::Qualified, "0.30".to_string(), DividendTaxSplitStatusProto::Estimated),
+            (DividendTaxTypeProto::ReturnOfCapital, "0.20".to_string(), DividendTaxSplitStatusProto::Final),
+            // Unset status reads as unknown, never ESTIMATED or FINAL.
+            (DividendTaxTypeProto::Ordinary, "0.00".to_string(), DividendTaxSplitStatusProto::UnknownTaxSplitStatus),
+        ]
+    );
+}
+
+#[test]
+fn lm676_empty_tax_splits_decode_as_unknown() {
+    let f = fixture();
+    let proto = dividend(&f, "dividend_regular_with_pay_date").to_proto();
+    let parsed = DividendProto::decode(proto.encode_to_vec().as_slice()).unwrap();
+    assert!(parsed.tax_splits.is_empty());
+    assert_eq!(DividendTaxSplitProto::default().tax_type(), DividendTaxTypeProto::UnknownDividendTaxType);
+    assert_eq!(DividendTaxSplitProto::default().status(), DividendTaxSplitStatusProto::UnknownTaxSplitStatus);
+}
+
+#[test]
+fn lm676_pre_change_dividend_decodes_unchanged() {
+    let path = format!("{}/../ledger-models-protos/fixtures/lm676_pre_change_payloads.json", env!("CARGO_MANIFEST_DIR"));
+    let all: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+    let c = &all["dividend"];
+    let text = c["hex"].as_str().unwrap();
+    let bytes: Vec<u8> = (0..text.len()).step_by(2).map(|i| u8::from_str_radix(&text[i..i + 2], 16).unwrap()).collect();
+    let parsed = DividendProto::decode(bytes.as_slice()).unwrap();
+    assert!(parsed.tax_splits.is_empty());
+    assert_eq!(parsed.uuid.as_ref().unwrap().raw_uuid, Uuid::parse_str(c["uuid"].as_str().unwrap()).unwrap().as_bytes());
+    assert_eq!(parsed.amount.as_ref().unwrap().canonical(), c["amount"].as_str().unwrap());
+    assert_eq!(parsed.encode_to_vec(), bytes);
 }

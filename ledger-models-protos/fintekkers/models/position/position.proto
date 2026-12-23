@@ -70,10 +70,27 @@ message PositionLookthroughProto {
   fintekkers.models.security.SecurityProto via_security = 1;
 
   LookthroughLineKindProto line_kind = 2;
+
+  // LM-676: why look-through did not derive this line's holdings. Set only
+  // on EXCLUDED lines; unset (UNKNOWN_EXCLUSION_REASON) on every other line
+  // kind and on rows from before LM-676.
+  LookthroughExclusionReasonProto excluded_reason = 3;
 }
 
-// The kind of a look-through line. On DERIVED, CASH_AND_OTHER and
-// PREMIUM_DISCOUNT lines, P&L and cost-basis measures are absent, not zero.
+// Why a holding in an ETF's composition is on an EXCLUDED line (LM-676).
+enum LookthroughExclusionReasonProto {
+  // Unset. Never written on an EXCLUDED line.
+  UNKNOWN_EXCLUSION_REASON = 0;
+  // No security matched the holding by ticker.
+  UNRESOLVED_HOLDING = 1;
+  // The holding is an instrument look-through does not derive, e.g. an
+  // equity-linked note, a swap, a future or an option.
+  UNSUPPORTED_INSTRUMENT = 2;
+}
+
+// The kind of a look-through line. On DERIVED, CASH_AND_OTHER,
+// PREMIUM_DISCOUNT and EXCLUDED (LM-676) lines,
+// P&L and cost-basis measures are absent, not zero.
 enum LookthroughLineKindProto {
   UNKNOWN_LINE_KIND = 0;
 
@@ -89,10 +106,22 @@ enum LookthroughLineKindProto {
   // The ETF's cash and holdings not listed in its composition:
   // ETF qty × NAV − Σ derived MV, the residual. SECURITY field and
   // DIRECTED_QUANTITY unset; MARKET_VALUE only.
+  // LM-676: when the ETF row also has EXCLUDED lines, the residual is
+  // ETF qty × NAV − Σ derived MV − Σ excluded MV. Excluded value is never
+  // folded into CASH_AND_OTHER. With no EXCLUDED line it is as before.
   CASH_AND_OTHER = 3;
 
   // The ETF price's premium (positive) or discount (negative) to NAV:
   // ETF qty × (price − NAV). SECURITY field and DIRECTED_QUANTITY unset;
   // MARKET_VALUE only.
   PREMIUM_DISCOUNT = 4;
+
+  // LM-676: composition holdings of via_security that look-through does not
+  // derive (see LookthroughExclusionReasonProto). One line per via_security
+  // and excluded_reason. SECURITY field and DIRECTED_QUANTITY unset;
+  // MARKET_VALUE only: the line's own total, the excluded holdings' market
+  // value attributed to the ETF row. Clients must include EXCLUDED lines to
+  // reconcile to the ETF MV: Σ derived MV + Cash & other + Σ excluded MV +
+  // premium/discount = ETF MV. See docs/adr/etf_lookthrough.md.
+  EXCLUDED = 5;
 }

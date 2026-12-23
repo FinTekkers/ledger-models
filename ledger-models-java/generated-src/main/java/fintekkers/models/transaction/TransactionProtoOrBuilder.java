@@ -392,4 +392,43 @@ public interface TransactionProtoOrBuilder extends
    * @return The isCancelled.
    */
   boolean getIsCancelled();
+
+  /**
+   * <pre>
+   * LM-676: the DividendProto (its uuid) this transaction credits. Set means
+   * this DEPOSIT is the cash credit for that dividend; unset means it is not
+   * a dividend credit. Owed versus paid is settlement_status: PENDING until
+   * the cash moves on pay_date, then SETTLED. No new state. Optional: rows
+   * from before LM-676 read as unset. See docs/adr/dividend.md.
+   * </pre>
+   *
+   * <code>.fintekkers.models.util.UUIDProto dividend_id = 31;</code>
+   * @return Whether the dividendId field is set.
+   */
+  boolean hasDividendId();
+  /**
+   * <pre>
+   * LM-676: the DividendProto (its uuid) this transaction credits. Set means
+   * this DEPOSIT is the cash credit for that dividend; unset means it is not
+   * a dividend credit. Owed versus paid is settlement_status: PENDING until
+   * the cash moves on pay_date, then SETTLED. No new state. Optional: rows
+   * from before LM-676 read as unset. See docs/adr/dividend.md.
+   * </pre>
+   *
+   * <code>.fintekkers.models.util.UUIDProto dividend_id = 31;</code>
+   * @return The dividendId.
+   */
+  fintekkers.models.util.Uuid.UUIDProto getDividendId();
+  /**
+   * <pre>
+   * LM-676: the DividendProto (its uuid) this transaction credits. Set means
+   * this DEPOSIT is the cash credit for that dividend; unset means it is not
+   * a dividend credit. Owed versus paid is settlement_status: PENDING until
+   * the cash moves on pay_date, then SETTLED. No new state. Optional: rows
+   * from before LM-676 read as unset. See docs/adr/dividend.md.
+   * </pre>
+   *
+   * <code>.fintekkers.models.util.UUIDProto dividend_id = 31;</code>
+   */
+  fintekkers.models.util.Uuid.UUIDProtoOrBuilder getDividendIdOrBuilder();
 }

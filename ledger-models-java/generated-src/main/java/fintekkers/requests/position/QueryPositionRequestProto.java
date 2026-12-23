@@ -348,6 +348,10 @@ private static final long serialVersionUID = 0L;
    *   - NAV fallback: NAV is the latest NAV_PER_SHARE on or before D. When it
    *     is older than D, the lines use it and the warning
    *     "NAV for SPY on &lt;nav date&gt; used for &lt;position date&gt;" is added.
+   *   - Excluded holdings (LM-676): holdings look-through does not derive go
+   *     on EXCLUDED lines, one per excluded_reason, each with its own
+   *     MARKET_VALUE, and Cash &amp; other also subtracts Σ excluded MV, so the
+   *     lines still sum to the ETF MV. See LookthroughLineKindProto.EXCLUDED.
    * Derived lines never carry P&amp;L or cost basis: they belong to the ETF lot.
    * On every DERIVED, CASH_AND_OTHER and PREMIUM_DISCOUNT line, requested P&amp;L
    * and cost-basis measures (and any measure but DIRECTED_QUANTITY and
@@ -1895,6 +1899,10 @@ private static final long serialVersionUID = 0L;
      *   - NAV fallback: NAV is the latest NAV_PER_SHARE on or before D. When it
      *     is older than D, the lines use it and the warning
      *     "NAV for SPY on &lt;nav date&gt; used for &lt;position date&gt;" is added.
+     *   - Excluded holdings (LM-676): holdings look-through does not derive go
+     *     on EXCLUDED lines, one per excluded_reason, each with its own
+     *     MARKET_VALUE, and Cash &amp; other also subtracts Σ excluded MV, so the
+     *     lines still sum to the ETF MV. See LookthroughLineKindProto.EXCLUDED.
      * Derived lines never carry P&amp;L or cost basis: they belong to the ETF lot.
      * On every DERIVED, CASH_AND_OTHER and PREMIUM_DISCOUNT line, requested P&amp;L
      * and cost-basis measures (and any measure but DIRECTED_QUANTITY and
@@ -1950,6 +1958,10 @@ private static final long serialVersionUID = 0L;
      *   - NAV fallback: NAV is the latest NAV_PER_SHARE on or before D. When it
      *     is older than D, the lines use it and the warning
      *     "NAV for SPY on &lt;nav date&gt; used for &lt;position date&gt;" is added.
+     *   - Excluded holdings (LM-676): holdings look-through does not derive go
+     *     on EXCLUDED lines, one per excluded_reason, each with its own
+     *     MARKET_VALUE, and Cash &amp; other also subtracts Σ excluded MV, so the
+     *     lines still sum to the ETF MV. See LookthroughLineKindProto.EXCLUDED.
      * Derived lines never carry P&amp;L or cost basis: they belong to the ETF lot.
      * On every DERIVED, CASH_AND_OTHER and PREMIUM_DISCOUNT line, requested P&amp;L
      * and cost-basis measures (and any measure but DIRECTED_QUANTITY and
@@ -2009,6 +2021,10 @@ private static final long serialVersionUID = 0L;
      *   - NAV fallback: NAV is the latest NAV_PER_SHARE on or before D. When it
      *     is older than D, the lines use it and the warning
      *     "NAV for SPY on &lt;nav date&gt; used for &lt;position date&gt;" is added.
+     *   - Excluded holdings (LM-676): holdings look-through does not derive go
+     *     on EXCLUDED lines, one per excluded_reason, each with its own
+     *     MARKET_VALUE, and Cash &amp; other also subtracts Σ excluded MV, so the
+     *     lines still sum to the ETF MV. See LookthroughLineKindProto.EXCLUDED.
      * Derived lines never carry P&amp;L or cost basis: they belong to the ETF lot.
      * On every DERIVED, CASH_AND_OTHER and PREMIUM_DISCOUNT line, requested P&amp;L
      * and cost-basis measures (and any measure but DIRECTED_QUANTITY and

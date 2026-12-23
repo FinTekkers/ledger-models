@@ -78,6 +78,8 @@ export class PositionLookthroughProto extends jspb.Message {
     setViaSecurity(value?: fintekkers_models_security_security_pb.SecurityProto): PositionLookthroughProto;
     getLineKind(): LookthroughLineKindProto;
     setLineKind(value: LookthroughLineKindProto): PositionLookthroughProto;
+    getExcludedReason(): LookthroughExclusionReasonProto;
+    setExcludedReason(value: LookthroughExclusionReasonProto): PositionLookthroughProto;
 
     serializeBinary(): Uint8Array;
     toObject(includeInstance?: boolean): PositionLookthroughProto.AsObject;
@@ -93,6 +95,7 @@ export namespace PositionLookthroughProto {
     export type AsObject = {
         viaSecurity?: fintekkers_models_security_security_pb.SecurityProto.AsObject,
         lineKind: LookthroughLineKindProto,
+        excludedReason: LookthroughExclusionReasonProto,
     }
 }
 
@@ -108,10 +111,17 @@ export enum PositionTypeProto {
     TAX_LOT = 2,
 }
 
+export enum LookthroughExclusionReasonProto {
+    UNKNOWN_EXCLUSION_REASON = 0,
+    UNRESOLVED_HOLDING = 1,
+    UNSUPPORTED_INSTRUMENT = 2,
+}
+
 export enum LookthroughLineKindProto {
     UNKNOWN_LINE_KIND = 0,
     DIRECT = 1,
     DERIVED = 2,
     CASH_AND_OTHER = 3,
     PREMIUM_DISCOUNT = 4,
+    EXCLUDED = 5,
 }

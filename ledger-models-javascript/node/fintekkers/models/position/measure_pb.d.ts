@@ -47,4 +47,5 @@ export enum MeasureProto {
     WEIGHTED_AVERAGE_LIFE = 39,
     MATURITY_PROFIT_LOSS = 40,
     COUPON_INCOME = 41,
+    DIVIDEND_INCOME = 42,
 }

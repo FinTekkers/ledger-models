@@ -8,15 +8,24 @@ import common.models.security.CashSecurity;
 import common.models.security.Security;
 import common.models.security.bonds.FloatingRateNote;
 import common.models.security.bonds.TIPSBond;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import fintekkers.models.transaction.SettlementStatusProto;
 import fintekkers.models.transaction.TransactionProto;
+import fintekkers.models.transaction.TransactionTypeProto;
+import protos.serializers.util.proto.ProtoSerializationUtil;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.HexFormat;
+import java.util.UUID;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 
@@ -154,5 +163,42 @@ class TransactionRoundTripTest {
             assertSame(actual, actualChild.getParentTransaction());
             assertFieldsEqual(expected.getChildTransactions().get(i), actualChild);
         }
+    }
+    // ---------- LM-676: TransactionProto.dividend_id = 31 ----------
+
+    private static final UUID DIVIDEND = UUID.fromString("00000000-0000-4000-8000-000000000676");
+
+    @Test
+    void lm676DividendIdRoundTrips() throws Exception {
+        TransactionProto proto = TransactionProto.newBuilder()
+                .setTransactionType(TransactionTypeProto.DEPOSIT)
+                .setSettlementStatus(SettlementStatusProto.PENDING)
+                .setDividendId(ProtoSerializationUtil.serializeUUID(DIVIDEND))
+                .build();
+        TransactionProto parsed = TransactionProto.parseFrom(proto.toByteArray());
+        assertEquals(proto, parsed);
+        assertTrue(parsed.hasDividendId());
+        assertEquals(DIVIDEND, ProtoSerializationUtil.deserializeUUID(parsed.getDividendId()));
+        assertEquals(31, TransactionProto.DIVIDEND_ID_FIELD_NUMBER);
+    }
+
+    @Test
+    void lm676UnsetDividendIdReadsAsAbsent() throws Exception {
+        TransactionProto proto = TransactionProto.newBuilder().setTransactionType(TransactionTypeProto.DEPOSIT).build();
+        assertFalse(TransactionProto.parseFrom(proto.toByteArray()).hasDividendId());
+    }
+
+    @Test
+    void lm676PreChangeTransactionDecodesUnchanged() throws Exception {
+        JsonObject c = JsonParser.parseString(Files.readString(
+                Path.of("..", "ledger-models-protos", "fixtures", "lm676_pre_change_payloads.json")))
+                .getAsJsonObject().getAsJsonObject("transaction");
+        String hex = c.get("hex").getAsString();
+        TransactionProto parsed = TransactionProto.parseFrom(HexFormat.of().parseHex(hex));
+        assertFalse(parsed.hasDividendId());
+        assertEquals(UUID.fromString(c.get("uuid").getAsString()), ProtoSerializationUtil.deserializeUUID(parsed.getUuid()));
+        assertEquals(c.get("transaction_type").getAsString(), parsed.getTransactionType().name());
+        assertEquals(c.get("settlement_status").getAsString(), parsed.getSettlementStatus().name());
+        assertEquals(hex, HexFormat.of().formatHex(parsed.toByteArray()));
     }
 }

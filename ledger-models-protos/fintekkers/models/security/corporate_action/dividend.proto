@@ -70,4 +70,56 @@ message DividendProto {
 
   // REGULAR or SPECIAL. Required: never UNKNOWN_DIVIDEND_TYPE on write.
   DividendTypeProto dividend_type = 16;
+
+  // The tax character of amount (LM-676), split by type: each split's
+  // amount_per_share is in the same units as amount (gross, per share
+  // outstanding on ex_date, in settlement_currency). Optional.
+  // Empty means unknown: the tax character is not yet published. Never read
+  // as all ORDINARY.
+  // When present, the splits sum exactly to amount (numeric equality of the
+  // decimals; scale is ignored, so 0.3 + 0.20 equals 0.50). Checked by the
+  // DividendRules validator in every language.
+  // The split never changes amount or total return: DIVIDEND_INCOME counts
+  // the whole amount, return of capital included. A RETURN_OF_CAPITAL split
+  // changes only the tax measures (see MeasureProto.ADJUSTED_COST_BASIS).
+  repeated DividendTaxSplitProto tax_splits = 17;
+}
+
+// The tax character of one part of a dividend (LM-676). See
+// docs/adr/dividend.md.
+enum DividendTaxTypeProto {
+  // Unset. Never written by a service; a reader treats it as unknown.
+  UNKNOWN_DIVIDEND_TAX_TYPE = 0;
+  // A qualified dividend.
+  QUALIFIED = 1;
+  // An ordinary (non-qualified) dividend.
+  ORDINARY = 2;
+  // Return of capital: lowers the holder's tax basis, never below zero (see
+  // MeasureProto.ADJUSTED_COST_BASIS). Still cash: counted in
+  // DIVIDEND_INCOME.
+  RETURN_OF_CAPITAL = 3;
+  // A capital gain distribution.
+  CAPITAL_GAIN = 4;
+}
+
+// Whether a tax split is the payer's estimate or its final figure (LM-676).
+enum DividendTaxSplitStatusProto {
+  // Unset. Never written by a service; a reader treats it as unknown.
+  UNKNOWN_TAX_SPLIT_STATUS = 0;
+  // An estimate, published at or before pay_date. A later version of the
+  // record (a newer as_of) may replace it.
+  ESTIMATED = 1;
+  // The final figure, as reported after the tax year.
+  FINAL = 2;
+}
+
+// One part of a dividend's amount, by tax character (LM-676).
+message DividendTaxSplitProto {
+  DividendTaxTypeProto tax_type = 1;
+
+  // This part, per share: the same units as DividendProto.amount. Required
+  // on every split.
+  fintekkers.models.util.DecimalValueProto amount_per_share = 2;
+
+  DividendTaxSplitStatusProto status = 3;
 }

@@ -24,6 +24,8 @@ import java.util.Set;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -228,10 +230,12 @@ class MeasureSupportTest {
             // LM-584 adds Z_SPREAD, G_SPREAD and CS01; see creditSpreadsNotImplementedOnTheThreeLeaves.
             // LM-590 adds WEIGHTED_AVERAGE_LIFE; see weightedAverageLifeNotImplementedForMbsOnly.
             // LM-668 adds MATURITY_PROFIT_LOSS and COUPON_INCOME; see lm668MeasuresNotImplementedOnBonds.
+            // LM-676 adds DIVIDEND_INCOME; see lm676DividendIncomeNotImplementedOnStock.
             assertEquals(allMeasures().filter(m -> m != MeasureProto.TAX_PROFIT_LOSS
                             && m != MeasureProto.YIELD_TO_WORST && m != MeasureProto.YIELD_TO_NEXT_CALL
                             && m != MeasureProto.REALIZED_PROFIT_LOSS && !CREDIT_SPREADS.containsKey(m)
-                            && m != MeasureProto.WEIGHTED_AVERAGE_LIFE && !LM668_MEASURES.contains(m)).count(),
+                            && m != MeasureProto.WEIGHTED_AVERAGE_LIFE && !LM668_MEASURES.contains(m)
+                            && m != MeasureProto.DIVIDEND_INCOME).count(),
                     row.size(), product.getKey());
             for (Map.Entry<String, JsonElement> m : row.entrySet()) {
                 if (m.getKey().equals("ADJUSTED_COST_BASIS") && LM536_ACB_LEAVES.contains(product.getKey())) continue;
@@ -267,6 +271,30 @@ class MeasureSupportTest {
             assertEquals(MeasureSupport.NOT_APPLICABLE, MeasureSupport.of(measure, ProductTypeProto.COMMON_STOCK),
                     measure.name());
         }
+    }
+
+    // ---------- LM-676: DIVIDEND_INCOME ----------
+
+    /**
+     * LM-676 metric 3: DIVIDEND_INCOME = 42 is in the catalog, implemented
+     * false (ledger-service computes it), so a service that asks for it on a
+     * stock gets NOT_IMPLEMENTED, and NOT_APPLICABLE on a bond.
+     */
+    @Test
+    void lm676DividendIncomeNotImplementedOnStock() throws IOException {
+        JsonObject entry = null;
+        for (JsonElement e : readJson(PROTOS.resolve("catalog").resolve("measures.json")).getAsJsonArray("measures")) {
+            if (e.getAsJsonObject().get("name").getAsString().equals("DIVIDEND_INCOME")) entry = e.getAsJsonObject();
+        }
+        assertNotNull(entry);
+        assertEquals(42, entry.get("enum_value").getAsInt());
+        assertEquals("ledger-service", entry.get("computed_by").getAsString());
+        assertFalse(entry.get("implemented").getAsBoolean());
+        for (ProductTypeProto stock : new ProductTypeProto[] {ProductTypeProto.COMMON_STOCK, ProductTypeProto.PREFERRED_STOCK,
+                ProductTypeProto.ADR, ProductTypeProto.ETF}) {
+            assertEquals(MeasureSupport.NOT_IMPLEMENTED, MeasureSupport.of(MeasureProto.DIVIDEND_INCOME, stock), stock.name());
+        }
+        assertEquals(MeasureSupport.NOT_APPLICABLE, MeasureSupport.of(MeasureProto.DIVIDEND_INCOME, ProductTypeProto.TBILL));
     }
 
     // ---------- LM-595: WEIGHTED_AVERAGE_LIFE and the MBS risk measures ----------

@@ -23,6 +23,7 @@ from pathlib import Path
 import lm623_undo
 import lm644_undo
 import lm668_undo
+import lm676_undo
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 # A missing file fails at import: never skipped.
@@ -50,8 +51,9 @@ def undo_error_proto(text: str) -> str:
 
 
 def undo_position_proto(text: str) -> str:
-    """position.proto text with main's PositionProto.warnings comment."""
-    return _undo_text(text, BEFORE["proto_swaps"]["position.proto"])
+    """position.proto text with main's PositionProto.warnings comment.
+    LM-676's look-through additions are removed first (lm676_undo)."""
+    return _undo_text(lm676_undo.undo_position_proto(text), BEFORE["proto_swaps"]["position.proto"])
 
 
 def undo_field_proto(text: str) -> str:

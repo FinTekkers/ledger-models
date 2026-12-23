@@ -4,7 +4,7 @@ import { PriceSourceProto } from '../../../fintekkers/models/price/price_source_
 import type { FieldViolationProto } from '../../../fintekkers/requests/util/errors/field_violation_pb';
 import { ModelValidationError, violation } from '../errors';
 import { UUID } from '../utils/uuid';
-import { decodeDecimal, isUnsetDecimal } from '../utils/decimal';
+import { compareDecimals, decodeDecimal, isUnsetDecimal } from '../utils/decimal';
 import type { CompactDecimal } from '../utils/decimal';
 import type { DecimalValueProto } from '../../../fintekkers/models/util/decimal_value_pb';
 
@@ -82,9 +82,7 @@ function isBelow(ask: DecimalValueProto, bid: DecimalValueProto): boolean {
         if (e instanceof ModelValidationError) return false;
         throw e;
     }
-    const scale = Math.max(a.scale, b.scale);
-    const TEN = BigInt(10);
-    return a.unscaled * TEN ** BigInt(scale - a.scale) < b.unscaled * TEN ** BigInt(scale - b.scale);
+    return compareDecimals(a, b) < 0;
 }
 
 /** The price's UUID, or undefined when it has none or it is not 16 bytes. */

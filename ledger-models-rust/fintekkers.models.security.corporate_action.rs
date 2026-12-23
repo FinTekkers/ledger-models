@@ -48,6 +48,32 @@ pub struct DividendProto {
     /// REGULAR or SPECIAL. Required: never UNKNOWN_DIVIDEND_TYPE on write.
     #[prost(enumeration = "DividendTypeProto", tag = "16")]
     pub dividend_type: i32,
+    /// The tax character of amount (LM-676), split by type: each split's
+    /// amount_per_share is in the same units as amount (gross, per share
+    /// outstanding on ex_date, in settlement_currency). Optional.
+    /// Empty means unknown: the tax character is not yet published. Never read
+    /// as all ORDINARY.
+    /// When present, the splits sum exactly to amount (numeric equality of the
+    /// decimals; scale is ignored, so 0.3 + 0.20 equals 0.50). Checked by the
+    /// DividendRules validator in every language.
+    /// The split never changes amount or total return: DIVIDEND_INCOME counts
+    /// the whole amount, return of capital included. A RETURN_OF_CAPITAL split
+    /// changes only the tax measures (see MeasureProto.ADJUSTED_COST_BASIS).
+    #[prost(message, repeated, tag = "17")]
+    pub tax_splits: ::prost::alloc::vec::Vec<DividendTaxSplitProto>,
+}
+/// One part of a dividend's amount, by tax character (LM-676).
+#[allow(clippy::derive_partial_eq_without_eq)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct DividendTaxSplitProto {
+    #[prost(enumeration = "DividendTaxTypeProto", tag = "1")]
+    pub tax_type: i32,
+    /// This part, per share: the same units as DividendProto.amount. Required
+    /// on every split.
+    #[prost(message, optional, tag = "2")]
+    pub amount_per_share: ::core::option::Option<super::super::util::DecimalValueProto>,
+    #[prost(enumeration = "DividendTaxSplitStatusProto", tag = "3")]
+    pub status: i32,
 }
 /// The kind of cash dividend (LM-591). See docs/adr/dividend.md.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
@@ -78,6 +104,86 @@ impl DividendTypeProto {
             "UNKNOWN_DIVIDEND_TYPE" => Some(Self::UnknownDividendType),
             "REGULAR" => Some(Self::Regular),
             "SPECIAL" => Some(Self::Special),
+            _ => None,
+        }
+    }
+}
+/// The tax character of one part of a dividend (LM-676). See
+/// docs/adr/dividend.md.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum DividendTaxTypeProto {
+    /// Unset. Never written by a service; a reader treats it as unknown.
+    UnknownDividendTaxType = 0,
+    /// A qualified dividend.
+    Qualified = 1,
+    /// An ordinary (non-qualified) dividend.
+    Ordinary = 2,
+    /// Return of capital: lowers the holder's tax basis, never below zero (see
+    /// MeasureProto.ADJUSTED_COST_BASIS). Still cash: counted in
+    /// DIVIDEND_INCOME.
+    ReturnOfCapital = 3,
+    /// A capital gain distribution.
+    CapitalGain = 4,
+}
+impl DividendTaxTypeProto {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            DividendTaxTypeProto::UnknownDividendTaxType => "UNKNOWN_DIVIDEND_TAX_TYPE",
+            DividendTaxTypeProto::Qualified => "QUALIFIED",
+            DividendTaxTypeProto::Ordinary => "ORDINARY",
+            DividendTaxTypeProto::ReturnOfCapital => "RETURN_OF_CAPITAL",
+            DividendTaxTypeProto::CapitalGain => "CAPITAL_GAIN",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "UNKNOWN_DIVIDEND_TAX_TYPE" => Some(Self::UnknownDividendTaxType),
+            "QUALIFIED" => Some(Self::Qualified),
+            "ORDINARY" => Some(Self::Ordinary),
+            "RETURN_OF_CAPITAL" => Some(Self::ReturnOfCapital),
+            "CAPITAL_GAIN" => Some(Self::CapitalGain),
+            _ => None,
+        }
+    }
+}
+/// Whether a tax split is the payer's estimate or its final figure (LM-676).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum DividendTaxSplitStatusProto {
+    /// Unset. Never written by a service; a reader treats it as unknown.
+    UnknownTaxSplitStatus = 0,
+    /// An estimate, published at or before pay_date. A later version of the
+    /// record (a newer as_of) may replace it.
+    Estimated = 1,
+    /// The final figure, as reported after the tax year.
+    Final = 2,
+}
+impl DividendTaxSplitStatusProto {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            DividendTaxSplitStatusProto::UnknownTaxSplitStatus => {
+                "UNKNOWN_TAX_SPLIT_STATUS"
+            }
+            DividendTaxSplitStatusProto::Estimated => "ESTIMATED",
+            DividendTaxSplitStatusProto::Final => "FINAL",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "UNKNOWN_TAX_SPLIT_STATUS" => Some(Self::UnknownTaxSplitStatus),
+            "ESTIMATED" => Some(Self::Estimated),
+            "FINAL" => Some(Self::Final),
             _ => None,
         }
     }

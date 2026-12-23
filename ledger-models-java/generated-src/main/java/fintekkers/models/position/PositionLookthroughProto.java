@@ -21,6 +21,7 @@ private static final long serialVersionUID = 0L;
   }
   private PositionLookthroughProto() {
     lineKind_ = 0;
+    excludedReason_ = 0;
   }
 
   @java.lang.Override
@@ -104,6 +105,36 @@ private static final long serialVersionUID = 0L;
     return result == null ? fintekkers.models.position.LookthroughLineKindProto.UNRECOGNIZED : result;
   }
 
+  public static final int EXCLUDED_REASON_FIELD_NUMBER = 3;
+  private int excludedReason_ = 0;
+  /**
+   * <pre>
+   * LM-676: why look-through did not derive this line's holdings. Set only
+   * on EXCLUDED lines; unset (UNKNOWN_EXCLUSION_REASON) on every other line
+   * kind and on rows from before LM-676.
+   * </pre>
+   *
+   * <code>.fintekkers.models.position.LookthroughExclusionReasonProto excluded_reason = 3;</code>
+   * @return The enum numeric value on the wire for excludedReason.
+   */
+  @java.lang.Override public int getExcludedReasonValue() {
+    return excludedReason_;
+  }
+  /**
+   * <pre>
+   * LM-676: why look-through did not derive this line's holdings. Set only
+   * on EXCLUDED lines; unset (UNKNOWN_EXCLUSION_REASON) on every other line
+   * kind and on rows from before LM-676.
+   * </pre>
+   *
+   * <code>.fintekkers.models.position.LookthroughExclusionReasonProto excluded_reason = 3;</code>
+   * @return The excludedReason.
+   */
+  @java.lang.Override public fintekkers.models.position.LookthroughExclusionReasonProto getExcludedReason() {
+    fintekkers.models.position.LookthroughExclusionReasonProto result = fintekkers.models.position.LookthroughExclusionReasonProto.forNumber(excludedReason_);
+    return result == null ? fintekkers.models.position.LookthroughExclusionReasonProto.UNRECOGNIZED : result;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -124,6 +155,9 @@ private static final long serialVersionUID = 0L;
     if (lineKind_ != fintekkers.models.position.LookthroughLineKindProto.UNKNOWN_LINE_KIND.getNumber()) {
       output.writeEnum(2, lineKind_);
     }
+    if (excludedReason_ != fintekkers.models.position.LookthroughExclusionReasonProto.UNKNOWN_EXCLUSION_REASON.getNumber()) {
+      output.writeEnum(3, excludedReason_);
+    }
     getUnknownFields().writeTo(output);
   }
 
@@ -140,6 +174,10 @@ private static final long serialVersionUID = 0L;
     if (lineKind_ != fintekkers.models.position.LookthroughLineKindProto.UNKNOWN_LINE_KIND.getNumber()) {
       size += com.google.protobuf.CodedOutputStream
         .computeEnumSize(2, lineKind_);
+    }
+    if (excludedReason_ != fintekkers.models.position.LookthroughExclusionReasonProto.UNKNOWN_EXCLUSION_REASON.getNumber()) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeEnumSize(3, excludedReason_);
     }
     size += getUnknownFields().getSerializedSize();
     memoizedSize = size;
@@ -162,6 +200,7 @@ private static final long serialVersionUID = 0L;
           .equals(other.getViaSecurity())) return false;
     }
     if (lineKind_ != other.lineKind_) return false;
+    if (excludedReason_ != other.excludedReason_) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -179,6 +218,8 @@ private static final long serialVersionUID = 0L;
     }
     hash = (37 * hash) + LINE_KIND_FIELD_NUMBER;
     hash = (53 * hash) + lineKind_;
+    hash = (37 * hash) + EXCLUDED_REASON_FIELD_NUMBER;
+    hash = (53 * hash) + excludedReason_;
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -318,6 +359,7 @@ private static final long serialVersionUID = 0L;
         viaSecurityBuilder_ = null;
       }
       lineKind_ = 0;
+      excludedReason_ = 0;
       return this;
     }
 
@@ -358,6 +400,9 @@ private static final long serialVersionUID = 0L;
       }
       if (((from_bitField0_ & 0x00000002) != 0)) {
         result.lineKind_ = lineKind_;
+      }
+      if (((from_bitField0_ & 0x00000004) != 0)) {
+        result.excludedReason_ = excludedReason_;
       }
     }
 
@@ -411,6 +456,9 @@ private static final long serialVersionUID = 0L;
       if (other.lineKind_ != 0) {
         setLineKindValue(other.getLineKindValue());
       }
+      if (other.excludedReason_ != 0) {
+        setExcludedReasonValue(other.getExcludedReasonValue());
+      }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
       return this;
@@ -449,6 +497,11 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000002;
               break;
             } // case 16
+            case 24: {
+              excludedReason_ = input.readEnum();
+              bitField0_ |= 0x00000004;
+              break;
+            } // case 24
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -670,6 +723,89 @@ private static final long serialVersionUID = 0L;
     public Builder clearLineKind() {
       bitField0_ = (bitField0_ & ~0x00000002);
       lineKind_ = 0;
+      onChanged();
+      return this;
+    }
+
+    private int excludedReason_ = 0;
+    /**
+     * <pre>
+     * LM-676: why look-through did not derive this line's holdings. Set only
+     * on EXCLUDED lines; unset (UNKNOWN_EXCLUSION_REASON) on every other line
+     * kind and on rows from before LM-676.
+     * </pre>
+     *
+     * <code>.fintekkers.models.position.LookthroughExclusionReasonProto excluded_reason = 3;</code>
+     * @return The enum numeric value on the wire for excludedReason.
+     */
+    @java.lang.Override public int getExcludedReasonValue() {
+      return excludedReason_;
+    }
+    /**
+     * <pre>
+     * LM-676: why look-through did not derive this line's holdings. Set only
+     * on EXCLUDED lines; unset (UNKNOWN_EXCLUSION_REASON) on every other line
+     * kind and on rows from before LM-676.
+     * </pre>
+     *
+     * <code>.fintekkers.models.position.LookthroughExclusionReasonProto excluded_reason = 3;</code>
+     * @param value The enum numeric value on the wire for excludedReason to set.
+     * @return This builder for chaining.
+     */
+    public Builder setExcludedReasonValue(int value) {
+      excludedReason_ = value;
+      bitField0_ |= 0x00000004;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * LM-676: why look-through did not derive this line's holdings. Set only
+     * on EXCLUDED lines; unset (UNKNOWN_EXCLUSION_REASON) on every other line
+     * kind and on rows from before LM-676.
+     * </pre>
+     *
+     * <code>.fintekkers.models.position.LookthroughExclusionReasonProto excluded_reason = 3;</code>
+     * @return The excludedReason.
+     */
+    @java.lang.Override
+    public fintekkers.models.position.LookthroughExclusionReasonProto getExcludedReason() {
+      fintekkers.models.position.LookthroughExclusionReasonProto result = fintekkers.models.position.LookthroughExclusionReasonProto.forNumber(excludedReason_);
+      return result == null ? fintekkers.models.position.LookthroughExclusionReasonProto.UNRECOGNIZED : result;
+    }
+    /**
+     * <pre>
+     * LM-676: why look-through did not derive this line's holdings. Set only
+     * on EXCLUDED lines; unset (UNKNOWN_EXCLUSION_REASON) on every other line
+     * kind and on rows from before LM-676.
+     * </pre>
+     *
+     * <code>.fintekkers.models.position.LookthroughExclusionReasonProto excluded_reason = 3;</code>
+     * @param value The excludedReason to set.
+     * @return This builder for chaining.
+     */
+    public Builder setExcludedReason(fintekkers.models.position.LookthroughExclusionReasonProto value) {
+      if (value == null) {
+        throw new NullPointerException();
+      }
+      bitField0_ |= 0x00000004;
+      excludedReason_ = value.getNumber();
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * LM-676: why look-through did not derive this line's holdings. Set only
+     * on EXCLUDED lines; unset (UNKNOWN_EXCLUSION_REASON) on every other line
+     * kind and on rows from before LM-676.
+     * </pre>
+     *
+     * <code>.fintekkers.models.position.LookthroughExclusionReasonProto excluded_reason = 3;</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearExcludedReason() {
+      bitField0_ = (bitField0_ & ~0x00000004);
+      excludedReason_ = 0;
       onChanged();
       return this;
     }

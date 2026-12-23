@@ -185,6 +185,34 @@ export function midpoint(a: CompactDecimal, b: CompactDecimal): CompactDecimal {
     return { unscaled: total * FIVE, scale: scale + 1 };
 }
 
+/** `v`'s unscaled integer at `scale` places (`scale` at least `v.scale`), exact. */
+function unscaledAt(v: CompactDecimal, scale: number): bigint {
+    return v.unscaled * TEN ** BigInt(scale - v.scale);
+}
+
+/**
+ * Compares two decimals by value, exact (LM-676): BigInt arithmetic at the
+ * larger scale, so scale is ignored (1.5 equals 1.50) and no JS `number` or
+ * decimal.js precision is involved. Negative when a < b, 0 when equal,
+ * positive when a > b.
+ */
+export function compareDecimals(a: CompactDecimal, b: CompactDecimal): number {
+    const scale = Math.max(a.scale, b.scale);
+    const x = unscaledAt(a, scale);
+    const y = unscaledAt(b, scale);
+    return x < y ? -1 : x > y ? 1 : 0;
+}
+
+/**
+ * The exact sum (LM-676), at the largest scale of the parts; 0 at scale 0 for
+ * none. BigInt arithmetic, so any number of digits sums without rounding, the
+ * same in every language.
+ */
+export function sumDecimals(parts: readonly CompactDecimal[]): CompactDecimal {
+    const scale = parts.reduce((max, p) => Math.max(max, p.scale), 0);
+    return { unscaled: parts.reduce((total, p) => total + unscaledAt(p, scale), ZERO), scale };
+}
+
 /** Minimal two's-complement big-endian bytes. Zero is the single byte 0x00. */
 function bigIntToBytes(n: bigint): Uint8Array {
     let hex: string;

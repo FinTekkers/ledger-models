@@ -10,7 +10,7 @@ use crate::fintekkers::requests::util::errors::{ErrorProto, Message as ErrorMess
 
 use crate::fintekkers::wrappers::models::security::{SecurityProtoBuilder, SecurityWrapper};
 use crate::fintekkers::wrappers::models::utils::datetime::LocalTimestampWrapper;
-use crate::fintekkers::wrappers::models::utils::decimal::{decode_decimal, encode_decimal, is_unset_decimal, midpoint, CompactDecimal, DecimalWrapper};
+use crate::fintekkers::wrappers::models::utils::decimal::{compare, decode_decimal, encode_decimal, is_unset_decimal, midpoint, CompactDecimal, DecimalWrapper};
 use crate::fintekkers::models::util::DecimalValueProto;
 use crate::fintekkers::wrappers::models::utils::errors::{object_id_of, Error};
 use crate::fintekkers::wrappers::models::utils::serialization::ProtoSerializationUtil;
@@ -336,11 +336,7 @@ fn exact_midpoint(bid: &DecimalValueProto, ask: &DecimalValueProto) -> Result<De
 /// fails on it.
 fn is_below(ask: &DecimalValueProto, bid: &DecimalValueProto) -> bool {
     match (decode_decimal(ask), decode_decimal(bid)) {
-        (Ok(a), Ok(b)) => {
-            let scale = a.scale.max(b.scale);
-            let ten = num_bigint::BigInt::from(10);
-            a.unscaled * ten.pow(scale - a.scale) < b.unscaled * ten.pow(scale - b.scale)
-        }
+        (Ok(a), Ok(b)) => compare(&a, &b) == std::cmp::Ordering::Less,
         _ => false,
     }
 }

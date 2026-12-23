@@ -168,7 +168,10 @@ def test_position_lookthrough_is_message_field_24():
 
 def test_line_kinds_are_0_to_4():
     values = {v.number: v.name for v in position_pb2.LookthroughLineKindProto.DESCRIPTOR.values}
-    assert values == {0: "UNKNOWN_LINE_KIND", 1: "DIRECT", 2: "DERIVED", 3: "CASH_AND_OTHER", 4: "PREMIUM_DISCOUNT"}
+    # LM-676 appends EXCLUDED = 5 (test_lm676_link_and_excluded.py); 0-4 are unchanged.
+    assert {n: name for n, name in values.items() if n != 5} == {
+        0: "UNKNOWN_LINE_KIND", 1: "DIRECT", 2: "DERIVED", 3: "CASH_AND_OTHER", 4: "PREMIUM_DISCOUNT"}
+    assert values[5] == "EXCLUDED"
 
 
 def test_response_on_main_reserialises_byte_identical_without_tag_24():
