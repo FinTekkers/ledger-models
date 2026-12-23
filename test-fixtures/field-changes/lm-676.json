@@ -1,0 +1,43 @@
+{
+  "item": "LM-676",
+  "note": "Additions only: message DividendTaxSplitProto, enums DividendTaxTypeProto and DividendTaxSplitStatusProto, DividendProto.tax_splits = 17 (repeated), TransactionProto.dividend_id = 31, MeasureProto DIVIDEND_INCOME = 42, enum LookthroughExclusionReasonProto, LookthroughLineKindProto EXCLUDED = 5, PositionLookthroughProto.excluded_reason = 3, message IndexExcludedHoldingProto and IndexCompositionProto.excluded_holdings = 22 (repeated). Every number was unused; TransactionProto's commented-out 21 is not taken. Every existing field and value keeps its number, name and type.",
+  "added_messages": [
+    ".fintekkers.models.security.corporate_action.DividendTaxSplitProto",
+    ".fintekkers.models.security.IndexExcludedHoldingProto"
+  ],
+  "added": [
+    {"message": ".fintekkers.models.security.corporate_action.DividendTaxSplitProto", "number": 1, "name": "tax_type", "type": ".fintekkers.models.security.corporate_action.DividendTaxTypeProto"},
+    {"message": ".fintekkers.models.security.corporate_action.DividendTaxSplitProto", "number": 2, "name": "amount_per_share", "type": ".fintekkers.models.util.DecimalValueProto"},
+    {"message": ".fintekkers.models.security.corporate_action.DividendTaxSplitProto", "number": 3, "name": "status", "type": ".fintekkers.models.security.corporate_action.DividendTaxSplitStatusProto"},
+    {"message": ".fintekkers.models.security.corporate_action.DividendProto", "number": 17, "name": "tax_splits", "type": ".fintekkers.models.security.corporate_action.DividendTaxSplitProto", "repeated": true},
+    {"message": ".fintekkers.models.transaction.TransactionProto", "number": 31, "name": "dividend_id", "type": ".fintekkers.models.util.UUIDProto"},
+    {"message": ".fintekkers.models.position.PositionLookthroughProto", "number": 3, "name": "excluded_reason", "type": ".fintekkers.models.position.LookthroughExclusionReasonProto"},
+    {"message": ".fintekkers.models.security.IndexExcludedHoldingProto", "number": 1, "name": "reason", "type": ".fintekkers.models.position.LookthroughExclusionReasonProto"},
+    {"message": ".fintekkers.models.security.IndexExcludedHoldingProto", "number": 2, "name": "description", "type": "string"},
+    {"message": ".fintekkers.models.security.IndexExcludedHoldingProto", "number": 3, "name": "market_value", "type": ".fintekkers.models.util.DecimalValueProto"},
+    {"message": ".fintekkers.models.security.IndexCompositionProto", "number": 22, "name": "excluded_holdings", "type": ".fintekkers.models.security.IndexExcludedHoldingProto", "repeated": true}
+  ],
+  "added_enums": [
+    {"enum": ".fintekkers.models.security.corporate_action.DividendTaxTypeProto", "values": [
+      {"number": 0, "name": "UNKNOWN_DIVIDEND_TAX_TYPE"},
+      {"number": 1, "name": "QUALIFIED"},
+      {"number": 2, "name": "ORDINARY"},
+      {"number": 3, "name": "RETURN_OF_CAPITAL"},
+      {"number": 4, "name": "CAPITAL_GAIN"}
+    ]},
+    {"enum": ".fintekkers.models.security.corporate_action.DividendTaxSplitStatusProto", "values": [
+      {"number": 0, "name": "UNKNOWN_TAX_SPLIT_STATUS"},
+      {"number": 1, "name": "ESTIMATED"},
+      {"number": 2, "name": "FINAL"}
+    ]},
+    {"enum": ".fintekkers.models.position.LookthroughExclusionReasonProto", "values": [
+      {"number": 0, "name": "UNKNOWN_EXCLUSION_REASON"},
+      {"number": 1, "name": "UNRESOLVED_HOLDING"},
+      {"number": 2, "name": "UNSUPPORTED_INSTRUMENT"}
+    ]}
+  ],
+  "added_values": [
+    {"enum": ".fintekkers.models.position.MeasureProto", "number": 42, "name": "DIVIDEND_INCOME"},
+    {"enum": ".fintekkers.models.position.LookthroughLineKindProto", "number": 5, "name": "EXCLUDED"}
+  ]
+}

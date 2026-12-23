@@ -300,8 +300,21 @@ enum MeasureProto {
   //   Splits (LM-591, docs/adr/split.md): a split restates lot quantity and
   //   per-share cost; total cost is unchanged. Equity ADJUSTED_COST_BASIS
   //   still equals UNADJUSTED_COST_BASIS across a split: both are the
-  //   restated per-share cost, and the measure does no split maths. Return
-  //   of capital and spin-offs are still open.
+  //   restated per-share cost, and the measure does no split maths.
+  //   Spin-offs are still open.
+  //   Return of capital (LM-676; owner ruling, 23 Dec 2026;
+  //   docs/adr/dividend.md): a RETURN_OF_CAPITAL tax split on a dividend
+  //   (DividendProto.tax_splits) lowers basis by its amount_per_share for
+  //   each share held, never below zero:
+  //     AdjustedCostBasis = max(UNADJUSTED_COST_BASIS
+  //                             - sum of return of capital per share, 0)
+  //   The excess (return of capital above the remaining basis) is a taxable
+  //   gain, is already counted as cash in DIVIDEND_INCOME, and is not added
+  //   to REALIZED_PROFIT_LOSS. UNADJUSTED_COST_BASIS is unchanged.
+  //   Return of capital changes only the tax measures: this one and,
+  //   through it, TAX_PROFIT_LOSS. PROFIT_LOSS and REALIZED_PROFIT_LOSS keep
+  //   the original trade cost, so total return is the same with or without
+  //   a tax split.
   // MBS (MORTGAGE_BACKED, LM-596; docs/adr/mbs_cost_basis.md):
   //   Status: contract only. valuation-service does not compute it yet
   //     (VS-71); until it does, the measure is absent for MBS, never 0.
@@ -1730,4 +1743,40 @@ enum MeasureProto {
   //   TREASURY_FRN included).
   // Units: Dollars (or settlement currency), signed by position.
   COUPON_INCOME = 41;
+
+  // Dividend income (LM-676): every cash dividend a position has been
+  // credited, cumulative from its first trade to the as-of date, including
+  // lots since closed. See docs/adr/dividend.md. ledger-models only carries
+  // the result; ledger-service computes it.
+  //
+  // Formula:
+  //     DividendIncome = sum over the dividend credits d of amount_d
+  //   A dividend credit is a DEPOSIT transaction with
+  //     TransactionProto.dividend_id set, one per portfolio holding on the
+  //     dividend's record_date: shares held × DividendProto.amount.
+  //   Both PENDING (owed: before pay_date) and SETTLED (paid) credits count;
+  //     a cancelled credit (is_cancelled) never counts.
+  // Gross: before withholding tax, as DividendProto.amount.
+  // Return of capital: DIVIDEND_INCOME includes return of capital. It counts
+  //   every cash dividend credited, whatever its tax split
+  //   (DividendProto.tax_splits): a RETURN_OF_CAPITAL split is still cash
+  //   received. The tax split never changes this measure or total return
+  //   (owner ruling, 23 Dec 2026); return of capital changes only
+  //   ADJUSTED_COST_BASIS and, through it, TAX_PROFIT_LOSS.
+  // Total return:
+  //   total return = PROFIT_LOSS + REALIZED_PROFIT_LOSS + MATURITY_PROFIT_LOSS
+  //                  + COUPON_INCOME + DIVIDEND_INCOME
+  //   PROFIT_LOSS and REALIZED_PROFIT_LOSS keep the original trade cost, so
+  //   leaving return of capital out of this measure would lose that cash
+  //   from total return.
+  // Sign: positive for a long position, negative for a short (a short owes
+  //   the dividend); it follows directed quantity.
+  // No dividend credits: 0, a computed value, not absent.
+  // TAX_LOT view: absent, with the warning UNSUPPORTED_IN_VIEW, as
+  //   COUPON_INCOME. Defined in the TRANSACTION view only.
+  // Never part of PROFIT_LOSS or REALIZED_PROFIT_LOSS.
+  //
+  // Applicability: COMMON_STOCK, PREFERRED_STOCK, ADR and ETF (STOCK).
+  // Units: Dollars (or settlement currency), signed by position.
+  DIVIDEND_INCOME = 42;
 }

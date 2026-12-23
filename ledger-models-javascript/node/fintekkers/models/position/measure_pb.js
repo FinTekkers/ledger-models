@@ -65,7 +65,8 @@ proto.fintekkers.models.position.MeasureProto = {
   CS01: 38,
   WEIGHTED_AVERAGE_LIFE: 39,
   MATURITY_PROFIT_LOSS: 40,
-  COUPON_INCOME: 41
+  COUPON_INCOME: 41,
+  DIVIDEND_INCOME: 42
 };
 
 goog.object.extend(exports, proto.fintekkers.models.position);

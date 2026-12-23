@@ -19,6 +19,11 @@ public final class DividendProtos {
   static final 
     com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
       internal_static_fintekkers_models_security_corporate_action_DividendProto_fieldAccessorTable;
+  static final com.google.protobuf.Descriptors.Descriptor
+    internal_static_fintekkers_models_security_corporate_action_DividendTaxSplitProto_descriptor;
+  static final 
+    com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
+      internal_static_fintekkers_models_security_corporate_action_DividendTaxSplitProto_fieldAccessorTable;
 
   public static com.google.protobuf.Descriptors.FileDescriptor
       getDescriptor() {
@@ -37,7 +42,7 @@ public final class DividendProtos {
       "kkers/models/util/local_timestamp.proto\032" +
       "(fintekkers/models/util/object_type.prot" +
       "o\032!fintekkers/models/util/uuid.proto\032$fi" +
-      "ntekkers/models/util/version.proto\"\263\005\n\rD" +
+      "ntekkers/models/util/version.proto\"\213\006\n\rD" +
       "ividendProto\022<\n\013object_type\030\001 \001(\0162\'.fint" +
       "ekkers.models.util.ObjectTypeProto\0225\n\007ve" +
       "rsion\030\002 \001(\0132$.fintekkers.models.util.Ver" +
@@ -55,9 +60,23 @@ public final class DividendProtos {
       ".fintekkers.models.security.SecurityProt" +
       "o\022U\n\rdividend_type\030\020 \001(\0162>.fintekkers.mo" +
       "dels.security.corporate_action.DividendT" +
-      "ypeProto*H\n\021DividendTypeProto\022\031\n\025UNKNOWN" +
-      "_DIVIDEND_TYPE\020\000\022\013\n\007REGULAR\020\001\022\013\n\007SPECIAL" +
-      "\020\002B\022B\016DividendProtosP\001b\006proto3"
+      "ypeProto\022V\n\ntax_splits\030\021 \003(\0132B.fintekker" +
+      "s.models.security.corporate_action.Divid" +
+      "endTaxSplitProto\"\213\002\n\025DividendTaxSplitPro" +
+      "to\022S\n\010tax_type\030\001 \001(\0162A.fintekkers.models" +
+      ".security.corporate_action.DividendTaxTy" +
+      "peProto\022C\n\020amount_per_share\030\002 \001(\0132).fint" +
+      "ekkers.models.util.DecimalValueProto\022X\n\006" +
+      "status\030\003 \001(\0162H.fintekkers.models.securit" +
+      "y.corporate_action.DividendTaxSplitStatu" +
+      "sProto*H\n\021DividendTypeProto\022\031\n\025UNKNOWN_D" +
+      "IVIDEND_TYPE\020\000\022\013\n\007REGULAR\020\001\022\013\n\007SPECIAL\020\002" +
+      "*{\n\024DividendTaxTypeProto\022\035\n\031UNKNOWN_DIVI" +
+      "DEND_TAX_TYPE\020\000\022\r\n\tQUALIFIED\020\001\022\014\n\010ORDINA" +
+      "RY\020\002\022\025\n\021RETURN_OF_CAPITAL\020\003\022\020\n\014CAPITAL_G" +
+      "AIN\020\004*U\n\033DividendTaxSplitStatusProto\022\034\n\030" +
+      "UNKNOWN_TAX_SPLIT_STATUS\020\000\022\r\n\tESTIMATED\020" +
+      "\001\022\t\n\005FINAL\020\002B\022B\016DividendProtosP\001b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -75,7 +94,13 @@ public final class DividendProtos {
     internal_static_fintekkers_models_security_corporate_action_DividendProto_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_fintekkers_models_security_corporate_action_DividendProto_descriptor,
-        new java.lang.String[] { "ObjectType", "Version", "Uuid", "AsOf", "SecurityId", "ExDate", "RecordDate", "PayDate", "Amount", "SettlementCurrency", "DividendType", });
+        new java.lang.String[] { "ObjectType", "Version", "Uuid", "AsOf", "SecurityId", "ExDate", "RecordDate", "PayDate", "Amount", "SettlementCurrency", "DividendType", "TaxSplits", });
+    internal_static_fintekkers_models_security_corporate_action_DividendTaxSplitProto_descriptor =
+      getDescriptor().getMessageTypes().get(1);
+    internal_static_fintekkers_models_security_corporate_action_DividendTaxSplitProto_fieldAccessorTable = new
+      com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
+        internal_static_fintekkers_models_security_corporate_action_DividendTaxSplitProto_descriptor,
+        new java.lang.String[] { "TaxType", "AmountPerShare", "Status", });
     fintekkers.models.security.SecurityProtos.getDescriptor();
     fintekkers.models.util.DecimalValue.getDescriptor();
     fintekkers.models.util.LocalDate.getDescriptor();

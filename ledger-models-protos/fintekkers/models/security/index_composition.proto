@@ -9,6 +9,7 @@ import "fintekkers/models/util/uuid.proto";
 import "fintekkers/models/security/security.proto";
 import "fintekkers/models/util/object_type.proto";
 import "fintekkers/models/util/version.proto";
+import "fintekkers/models/position/position.proto";
 
 option java_multiple_files = true;
 
@@ -63,6 +64,16 @@ message IndexCompositionProto {
   // index_level = sum(price_i * shares_i) / index_divisor
   fintekkers.models.util.DecimalValueProto index_divisor = 21;
 
+  // ETF owners only (LM-676). Holdings of the fund that look-through does not
+  // derive: one entry per holding, e.g. an equity-linked note. Look-through
+  // reports them on EXCLUDED lines (PositionLookthroughProto). An ETF row's
+  // share of an entry = market_value × ETF qty ÷ SHARES_OUTSTANDING, where
+  // SHARES_OUTSTANDING is the ETF's metric read at the composition's
+  // effective_date, as for shares_held. That needs no price, and it never
+  // goes into CASH_AND_OTHER. Empty for index owners and for compositions
+  // from before LM-676. See docs/adr/etf_lookthrough.md.
+  repeated IndexExcludedHoldingProto excluded_holdings = 22;
+
   // Free-form notes (e.g. "Quarterly rebalance — removed XYZ, added ABC").
   string notes = 31;
 }
@@ -97,4 +108,19 @@ message IndexConstituentProto {
   // before merging derived lines with direct ones or valuing them with
   // MARKET_VALUE. Other constituents keep the meaning above.
   fintekkers.models.util.DecimalValueProto shares_held = 4;
+}
+
+// A fund holding that look-through does not derive (LM-676), listed on an ETF
+// composition's excluded_holdings.
+message IndexExcludedHoldingProto {
+  // Why look-through does not derive it; the EXCLUDED line's excluded_reason.
+  fintekkers.models.position.LookthroughExclusionReasonProto reason = 1;
+
+  // Free-form name of the holding as the fund reports it, matched by ticker
+  // where it has one. Never a CUSIP for an equity or an ELN.
+  string description = 2;
+
+  // The whole fund's holding value in USD on the composition's
+  // effective_date: not per share and not per ETF row.
+  fintekkers.models.util.DecimalValueProto market_value = 3;
 }

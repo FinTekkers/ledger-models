@@ -82,9 +82,7 @@ function isBelow(ask, bid) {
             return false;
         throw e;
     }
-    const scale = Math.max(a.scale, b.scale);
-    const TEN = BigInt(10);
-    return a.unscaled * TEN ** BigInt(scale - a.scale) < b.unscaled * TEN ** BigInt(scale - b.scale);
+    return (0, decimal_1.compareDecimals)(a, b) < 0;
 }
 /** The price's UUID, or undefined when it has none or it is not 16 bytes. */
 function objectIdOf(proto) {

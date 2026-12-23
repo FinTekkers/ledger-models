@@ -114,7 +114,15 @@ class MeasureTest {
         // LM-668 appended MATURITY_PROFIT_LOSS = 40 and COUPON_INCOME = 41.
         assertEquals(MeasureProto.MATURITY_PROFIT_LOSS, MeasureProto.forNumber(40));
         assertEquals(MeasureProto.COUPON_INCOME, MeasureProto.forNumber(41));
-        assertNull(MeasureProto.forNumber(42));
+        // LM-676 appended DIVIDEND_INCOME = 42.
+        assertEquals(MeasureProto.DIVIDEND_INCOME, MeasureProto.forNumber(42));
+        assertNull(MeasureProto.forNumber(43));
+    }
+
+    @Test
+    void lm676DividendIncomeIs42AndPointsToTheSpec() {
+        assertEquals(42, MeasureProto.valueOf("DIVIDEND_INCOME").getNumber());
+        assertTrue(Measure.valueOf("DIVIDEND_INCOME").getDescription().contains("See MeasureProto.DIVIDEND_INCOME"));
     }
 
     @Test

@@ -101,9 +101,10 @@ describe('Z_SPREAD, G_SPREAD and CS01 (LM-584)', () => {
         expect(measure_1.Measure.fromName('Z_SPREAD')).toBe(36);
         expect(measure_1.Measure.fromName('G_SPREAD')).toBe(37);
         expect(measure_1.Measure.fromName('CS01')).toBe(38);
-        // LM-590 adds WEIGHTED_AVERAGE_LIFE = 39 after them, and LM-668
-        // MATURITY_PROFIT_LOSS = 40 and COUPON_INCOME = 41.
-        expect(values).toEqual(Object.assign(Object.assign({}, PRE_LM584), { Z_SPREAD: 36, G_SPREAD: 37, CS01: 38, WEIGHTED_AVERAGE_LIFE: 39, MATURITY_PROFIT_LOSS: 40, COUPON_INCOME: 41 }));
+        // LM-590 adds WEIGHTED_AVERAGE_LIFE = 39 after them, LM-668
+        // MATURITY_PROFIT_LOSS = 40 and COUPON_INCOME = 41, and LM-676
+        // DIVIDEND_INCOME = 42.
+        expect(values).toEqual(Object.assign(Object.assign({}, PRE_LM584), { Z_SPREAD: 36, G_SPREAD: 37, CS01: 38, WEIGHTED_AVERAGE_LIFE: 39, MATURITY_PROFIT_LOSS: 40, COUPON_INCOME: 41, DIVIDEND_INCOME: 42 }));
         expect(Object.values(values)).not.toContain(31);
         const proto = fs.readFileSync(MEASURE_PROTO, 'utf8');
         expect(proto).toMatch(/^\s*reserved 31;$/m);
@@ -113,6 +114,10 @@ describe('Z_SPREAD, G_SPREAD and CS01 (LM-584)', () => {
         expect(measure_1.Measure.fromName('COUPON_INCOME')).toBe(measure_pb_1.MeasureProto.COUPON_INCOME);
         expect(measure_pb_1.MeasureProto.MATURITY_PROFIT_LOSS).toBe(40);
         expect(measure_pb_1.MeasureProto.COUPON_INCOME).toBe(41);
+    });
+    test('LM-676: DIVIDEND_INCOME = 42 resolves by name from the generated bindings', () => {
+        expect(measure_1.Measure.fromName('DIVIDEND_INCOME')).toBe(measure_pb_1.MeasureProto.DIVIDEND_INCOME);
+        expect(measure_pb_1.MeasureProto.DIVIDEND_INCOME).toBe(42);
     });
 });
 describe('Measure.getAllTypeNames', () => {
@@ -159,6 +164,7 @@ describe('Measure.getAllTypeNames', () => {
         //   WEIGHTED_AVERAGE_LIFE = 39;   (LM-590 — MBS weighted average life)
         //   MATURITY_PROFIT_LOSS = 40;    (LM-668 — par minus cost on matured lots)
         //   COUPON_INCOME = 41;           (LM-668)
+        //   DIVIDEND_INCOME = 42;         (LM-676)
         expect(measure_1.Measure.getAllTypeNames()).toEqual([
             'DIRECTED_QUANTITY',
             'MARKET_VALUE',
@@ -199,6 +205,7 @@ describe('Measure.getAllTypeNames', () => {
             'WEIGHTED_AVERAGE_LIFE',
             'MATURITY_PROFIT_LOSS',
             'COUPON_INCOME',
+            'DIVIDEND_INCOME',
         ]);
     });
     test('excludes the UNKNOWN_MEASURE sentinel', () => {

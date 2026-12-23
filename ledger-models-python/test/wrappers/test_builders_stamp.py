@@ -635,6 +635,9 @@ NOT_BUILDERS = {
     "models.price_rules.validate": "validator; its FieldViolationProtos come from errors.violation (a builder)",
     "models.price_rules.require_valid": "validator; raises or returns None",
     "models.price_rules.is_market_price": "predicate; returns a bool, builds no proto",
+    "models.dividend_rules.validate": "validator; its FieldViolationProtos come from errors.violation (a builder)",
+    "models.dividend_rules.require_valid": "validator; raises or returns None",
+    "models.dividend_rules.amount_per_share": "field path; returns a str, builds no proto",
     # LM-532
     "models.price_selection.ClosePrice": "dataclass holding a received Price and a warning; builds no proto",
     "models.price_selection.matches_sources": "predicate; returns a bool, builds no proto",

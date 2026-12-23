@@ -46,6 +46,7 @@ class MeasureProto(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
     WEIGHTED_AVERAGE_LIFE: _ClassVar[MeasureProto]
     MATURITY_PROFIT_LOSS: _ClassVar[MeasureProto]
     COUPON_INCOME: _ClassVar[MeasureProto]
+    DIVIDEND_INCOME: _ClassVar[MeasureProto]
 UNKNOWN_MEASURE: MeasureProto
 DIRECTED_QUANTITY: MeasureProto
 MARKET_VALUE: MeasureProto
@@ -86,3 +87,4 @@ CS01: MeasureProto
 WEIGHTED_AVERAGE_LIFE: MeasureProto
 MATURITY_PROFIT_LOSS: MeasureProto
 COUPON_INCOME: MeasureProto
+DIVIDEND_INCOME: MeasureProto

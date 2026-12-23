@@ -660,6 +660,8 @@ const EXCLUSIONS: Record<string, string> = {
   'object-types.stampOwn': 'the stamping helper itself (tested above)',
   'price_rules.validate': 'local stand-in for null input; never returned or sent',
   'price_rules.requireValid': 'local stand-in for null input; never returned or sent',
+  'dividend_rules.validate': 'local stand-in for null input; never returned or sent',
+  'dividend_rules.requireValid': 'local stand-in for null input; never returned or sent',
   'strategy_rules.validate': 'local stand-in for null input; never returned or sent',
   'strategy_rules.requireValid': 'local stand-in for null input; never returned or sent',
   'product_inputs.checkProductInput': 'local stand-in SecurityProto for an input type with no security; never returned or sent',

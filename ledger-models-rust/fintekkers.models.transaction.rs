@@ -180,4 +180,11 @@ pub struct TransactionProto {
     /// System-based fields
     #[prost(bool, tag = "30")]
     pub is_cancelled: bool,
+    /// LM-676: the DividendProto (its uuid) this transaction credits. Set means
+    /// this DEPOSIT is the cash credit for that dividend; unset means it is not
+    /// a dividend credit. Owed versus paid is settlement_status: PENDING until
+    /// the cash moves on pay_date, then SETTLED. No new state. Optional: rows
+    /// from before LM-676 read as unset. See docs/adr/dividend.md.
+    #[prost(message, optional, tag = "31")]
+    pub dividend_id: ::core::option::Option<super::util::UuidProto>,
 }

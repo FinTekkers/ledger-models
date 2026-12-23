@@ -465,8 +465,21 @@ pub enum MeasureProto {
     ///    Splits (LM-591, docs/adr/split.md): a split restates lot quantity and
     ///    per-share cost; total cost is unchanged. Equity ADJUSTED_COST_BASIS
     ///    still equals UNADJUSTED_COST_BASIS across a split: both are the
-    ///    restated per-share cost, and the measure does no split maths. Return
-    ///    of capital and spin-offs are still open.
+    ///    restated per-share cost, and the measure does no split maths.
+    ///    Spin-offs are still open.
+    ///    Return of capital (LM-676; owner ruling, 23 Dec 2026;
+    ///    docs/adr/dividend.md): a RETURN_OF_CAPITAL tax split on a dividend
+    ///    (DividendProto.tax_splits) lowers basis by its amount_per_share for
+    ///    each share held, never below zero:
+    ///      AdjustedCostBasis = max(UNADJUSTED_COST_BASIS
+    ///                              - sum of return of capital per share, 0)
+    ///    The excess (return of capital above the remaining basis) is a taxable
+    ///    gain, is already counted as cash in DIVIDEND_INCOME, and is not added
+    ///    to REALIZED_PROFIT_LOSS. UNADJUSTED_COST_BASIS is unchanged.
+    ///    Return of capital changes only the tax measures: this one and,
+    ///    through it, TAX_PROFIT_LOSS. PROFIT_LOSS and REALIZED_PROFIT_LOSS keep
+    ///    the original trade cost, so total return is the same with or without
+    ///    a tax split.
     /// MBS (MORTGAGE_BACKED, LM-596; docs/adr/mbs_cost_basis.md):
     ///    Status: contract only. valuation-service does not compute it yet
     ///      (VS-71); until it does, the measure is absent for MBS, never 0.
@@ -1856,6 +1869,41 @@ pub enum MeasureProto {
     ///    TREASURY_FRN included).
     /// Units: Dollars (or settlement currency), signed by position.
     CouponIncome = 41,
+    /// Dividend income (LM-676): every cash dividend a position has been
+    /// credited, cumulative from its first trade to the as-of date, including
+    /// lots since closed. See docs/adr/dividend.md. ledger-models only carries
+    /// the result; ledger-service computes it.
+    ///
+    /// Formula:
+    ///      DividendIncome = sum over the dividend credits d of amount_d
+    ///    A dividend credit is a DEPOSIT transaction with
+    ///      TransactionProto.dividend_id set, one per portfolio holding on the
+    ///      dividend's record_date: shares held × DividendProto.amount.
+    ///    Both PENDING (owed: before pay_date) and SETTLED (paid) credits count;
+    ///      a cancelled credit (is_cancelled) never counts.
+    /// Gross: before withholding tax, as DividendProto.amount.
+    /// Return of capital: DIVIDEND_INCOME includes return of capital. It counts
+    ///    every cash dividend credited, whatever its tax split
+    ///    (DividendProto.tax_splits): a RETURN_OF_CAPITAL split is still cash
+    ///    received. The tax split never changes this measure or total return
+    ///    (owner ruling, 23 Dec 2026); return of capital changes only
+    ///    ADJUSTED_COST_BASIS and, through it, TAX_PROFIT_LOSS.
+    /// Total return:
+    ///    total return = PROFIT_LOSS + REALIZED_PROFIT_LOSS + MATURITY_PROFIT_LOSS
+    ///                   + COUPON_INCOME + DIVIDEND_INCOME
+    ///    PROFIT_LOSS and REALIZED_PROFIT_LOSS keep the original trade cost, so
+    ///    leaving return of capital out of this measure would lose that cash
+    ///    from total return.
+    /// Sign: positive for a long position, negative for a short (a short owes
+    ///    the dividend); it follows directed quantity.
+    /// No dividend credits: 0, a computed value, not absent.
+    /// TAX_LOT view: absent, with the warning UNSUPPORTED_IN_VIEW, as
+    ///    COUPON_INCOME. Defined in the TRANSACTION view only.
+    /// Never part of PROFIT_LOSS or REALIZED_PROFIT_LOSS.
+    ///
+    /// Applicability: COMMON_STOCK, PREFERRED_STOCK, ADR and ETF (STOCK).
+    /// Units: Dollars (or settlement currency), signed by position.
+    DividendIncome = 42,
 }
 impl MeasureProto {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -1904,6 +1952,7 @@ impl MeasureProto {
             MeasureProto::WeightedAverageLife => "WEIGHTED_AVERAGE_LIFE",
             MeasureProto::MaturityProfitLoss => "MATURITY_PROFIT_LOSS",
             MeasureProto::CouponIncome => "COUPON_INCOME",
+            MeasureProto::DividendIncome => "DIVIDEND_INCOME",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -1949,6 +1998,7 @@ impl MeasureProto {
             "WEIGHTED_AVERAGE_LIFE" => Some(Self::WeightedAverageLife),
             "MATURITY_PROFIT_LOSS" => Some(Self::MaturityProfitLoss),
             "COUPON_INCOME" => Some(Self::CouponIncome),
+            "DIVIDEND_INCOME" => Some(Self::DividendIncome),
             _ => None,
         }
     }
@@ -2079,6 +2129,11 @@ pub struct PositionLookthroughProto {
     pub via_security: ::core::option::Option<super::security::SecurityProto>,
     #[prost(enumeration = "LookthroughLineKindProto", tag = "2")]
     pub line_kind: i32,
+    /// LM-676: why look-through did not derive this line's holdings. Set only
+    /// on EXCLUDED lines; unset (UNKNOWN_EXCLUSION_REASON) on every other line
+    /// kind and on rows from before LM-676.
+    #[prost(enumeration = "LookthroughExclusionReasonProto", tag = "3")]
+    pub excluded_reason: i32,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
@@ -2138,8 +2193,47 @@ impl PositionTypeProto {
         }
     }
 }
-/// The kind of a look-through line. On DERIVED, CASH_AND_OTHER and
-/// PREMIUM_DISCOUNT lines, P&L and cost-basis measures are absent, not zero.
+/// Why a holding in an ETF's composition is on an EXCLUDED line (LM-676).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum LookthroughExclusionReasonProto {
+    /// Unset. Never written on an EXCLUDED line.
+    UnknownExclusionReason = 0,
+    /// No security matched the holding by ticker.
+    UnresolvedHolding = 1,
+    /// The holding is an instrument look-through does not derive, e.g. an
+    /// equity-linked note, a swap, a future or an option.
+    UnsupportedInstrument = 2,
+}
+impl LookthroughExclusionReasonProto {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            LookthroughExclusionReasonProto::UnknownExclusionReason => {
+                "UNKNOWN_EXCLUSION_REASON"
+            }
+            LookthroughExclusionReasonProto::UnresolvedHolding => "UNRESOLVED_HOLDING",
+            LookthroughExclusionReasonProto::UnsupportedInstrument => {
+                "UNSUPPORTED_INSTRUMENT"
+            }
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "UNKNOWN_EXCLUSION_REASON" => Some(Self::UnknownExclusionReason),
+            "UNRESOLVED_HOLDING" => Some(Self::UnresolvedHolding),
+            "UNSUPPORTED_INSTRUMENT" => Some(Self::UnsupportedInstrument),
+            _ => None,
+        }
+    }
+}
+/// The kind of a look-through line. On DERIVED, CASH_AND_OTHER,
+/// PREMIUM_DISCOUNT and EXCLUDED (LM-676) lines,
+/// P&L and cost-basis measures are absent, not zero.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
 pub enum LookthroughLineKindProto {
@@ -2154,11 +2248,22 @@ pub enum LookthroughLineKindProto {
     /// The ETF's cash and holdings not listed in its composition:
     /// ETF qty × NAV − Σ derived MV, the residual. SECURITY field and
     /// DIRECTED_QUANTITY unset; MARKET_VALUE only.
+    /// LM-676: when the ETF row also has EXCLUDED lines, the residual is
+    /// ETF qty × NAV − Σ derived MV − Σ excluded MV. Excluded value is never
+    /// folded into CASH_AND_OTHER. With no EXCLUDED line it is as before.
     CashAndOther = 3,
     /// The ETF price's premium (positive) or discount (negative) to NAV:
     /// ETF qty × (price − NAV). SECURITY field and DIRECTED_QUANTITY unset;
     /// MARKET_VALUE only.
     PremiumDiscount = 4,
+    /// LM-676: composition holdings of via_security that look-through does not
+    /// derive (see LookthroughExclusionReasonProto). One line per via_security
+    /// and excluded_reason. SECURITY field and DIRECTED_QUANTITY unset;
+    /// MARKET_VALUE only: the line's own total, the excluded holdings' market
+    /// value attributed to the ETF row. Clients must include EXCLUDED lines to
+    /// reconcile to the ETF MV: Σ derived MV + Cash & other + Σ excluded MV +
+    /// premium/discount = ETF MV. See docs/adr/etf_lookthrough.md.
+    Excluded = 5,
 }
 impl LookthroughLineKindProto {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -2172,6 +2277,7 @@ impl LookthroughLineKindProto {
             LookthroughLineKindProto::Derived => "DERIVED",
             LookthroughLineKindProto::CashAndOther => "CASH_AND_OTHER",
             LookthroughLineKindProto::PremiumDiscount => "PREMIUM_DISCOUNT",
+            LookthroughLineKindProto::Excluded => "EXCLUDED",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -2182,6 +2288,7 @@ impl LookthroughLineKindProto {
             "DERIVED" => Some(Self::Derived),
             "CASH_AND_OTHER" => Some(Self::CashAndOther),
             "PREMIUM_DISCOUNT" => Some(Self::PremiumDiscount),
+            "EXCLUDED" => Some(Self::Excluded),
             _ => None,
         }
     }

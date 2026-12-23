@@ -38,6 +38,7 @@ private static final long serialVersionUID = 0L;
   private IndexCompositionProto() {
     objectType_ = 0;
     constituents_ = java.util.Collections.emptyList();
+    excludedHoldings_ = java.util.Collections.emptyList();
     notes_ = "";
   }
 
@@ -430,6 +431,102 @@ private static final long serialVersionUID = 0L;
     return indexDivisor_ == null ? fintekkers.models.util.DecimalValue.DecimalValueProto.getDefaultInstance() : indexDivisor_;
   }
 
+  public static final int EXCLUDED_HOLDINGS_FIELD_NUMBER = 22;
+  @SuppressWarnings("serial")
+  private java.util.List<fintekkers.models.security.IndexExcludedHoldingProto> excludedHoldings_;
+  /**
+   * <pre>
+   * ETF owners only (LM-676). Holdings of the fund that look-through does not
+   * derive: one entry per holding, e.g. an equity-linked note. Look-through
+   * reports them on EXCLUDED lines (PositionLookthroughProto). An ETF row's
+   * share of an entry = market_value × ETF qty ÷ SHARES_OUTSTANDING, where
+   * SHARES_OUTSTANDING is the ETF's metric read at the composition's
+   * effective_date, as for shares_held. That needs no price, and it never
+   * goes into CASH_AND_OTHER. Empty for index owners and for compositions
+   * from before LM-676. See docs/adr/etf_lookthrough.md.
+   * </pre>
+   *
+   * <code>repeated .fintekkers.models.security.IndexExcludedHoldingProto excluded_holdings = 22;</code>
+   */
+  @java.lang.Override
+  public java.util.List<fintekkers.models.security.IndexExcludedHoldingProto> getExcludedHoldingsList() {
+    return excludedHoldings_;
+  }
+  /**
+   * <pre>
+   * ETF owners only (LM-676). Holdings of the fund that look-through does not
+   * derive: one entry per holding, e.g. an equity-linked note. Look-through
+   * reports them on EXCLUDED lines (PositionLookthroughProto). An ETF row's
+   * share of an entry = market_value × ETF qty ÷ SHARES_OUTSTANDING, where
+   * SHARES_OUTSTANDING is the ETF's metric read at the composition's
+   * effective_date, as for shares_held. That needs no price, and it never
+   * goes into CASH_AND_OTHER. Empty for index owners and for compositions
+   * from before LM-676. See docs/adr/etf_lookthrough.md.
+   * </pre>
+   *
+   * <code>repeated .fintekkers.models.security.IndexExcludedHoldingProto excluded_holdings = 22;</code>
+   */
+  @java.lang.Override
+  public java.util.List<? extends fintekkers.models.security.IndexExcludedHoldingProtoOrBuilder> 
+      getExcludedHoldingsOrBuilderList() {
+    return excludedHoldings_;
+  }
+  /**
+   * <pre>
+   * ETF owners only (LM-676). Holdings of the fund that look-through does not
+   * derive: one entry per holding, e.g. an equity-linked note. Look-through
+   * reports them on EXCLUDED lines (PositionLookthroughProto). An ETF row's
+   * share of an entry = market_value × ETF qty ÷ SHARES_OUTSTANDING, where
+   * SHARES_OUTSTANDING is the ETF's metric read at the composition's
+   * effective_date, as for shares_held. That needs no price, and it never
+   * goes into CASH_AND_OTHER. Empty for index owners and for compositions
+   * from before LM-676. See docs/adr/etf_lookthrough.md.
+   * </pre>
+   *
+   * <code>repeated .fintekkers.models.security.IndexExcludedHoldingProto excluded_holdings = 22;</code>
+   */
+  @java.lang.Override
+  public int getExcludedHoldingsCount() {
+    return excludedHoldings_.size();
+  }
+  /**
+   * <pre>
+   * ETF owners only (LM-676). Holdings of the fund that look-through does not
+   * derive: one entry per holding, e.g. an equity-linked note. Look-through
+   * reports them on EXCLUDED lines (PositionLookthroughProto). An ETF row's
+   * share of an entry = market_value × ETF qty ÷ SHARES_OUTSTANDING, where
+   * SHARES_OUTSTANDING is the ETF's metric read at the composition's
+   * effective_date, as for shares_held. That needs no price, and it never
+   * goes into CASH_AND_OTHER. Empty for index owners and for compositions
+   * from before LM-676. See docs/adr/etf_lookthrough.md.
+   * </pre>
+   *
+   * <code>repeated .fintekkers.models.security.IndexExcludedHoldingProto excluded_holdings = 22;</code>
+   */
+  @java.lang.Override
+  public fintekkers.models.security.IndexExcludedHoldingProto getExcludedHoldings(int index) {
+    return excludedHoldings_.get(index);
+  }
+  /**
+   * <pre>
+   * ETF owners only (LM-676). Holdings of the fund that look-through does not
+   * derive: one entry per holding, e.g. an equity-linked note. Look-through
+   * reports them on EXCLUDED lines (PositionLookthroughProto). An ETF row's
+   * share of an entry = market_value × ETF qty ÷ SHARES_OUTSTANDING, where
+   * SHARES_OUTSTANDING is the ETF's metric read at the composition's
+   * effective_date, as for shares_held. That needs no price, and it never
+   * goes into CASH_AND_OTHER. Empty for index owners and for compositions
+   * from before LM-676. See docs/adr/etf_lookthrough.md.
+   * </pre>
+   *
+   * <code>repeated .fintekkers.models.security.IndexExcludedHoldingProto excluded_holdings = 22;</code>
+   */
+  @java.lang.Override
+  public fintekkers.models.security.IndexExcludedHoldingProtoOrBuilder getExcludedHoldingsOrBuilder(
+      int index) {
+    return excludedHoldings_.get(index);
+  }
+
   public static final int NOTES_FIELD_NUMBER = 31;
   @SuppressWarnings("serial")
   private volatile java.lang.Object notes_ = "";
@@ -524,6 +621,9 @@ private static final long serialVersionUID = 0L;
     if (indexDivisor_ != null) {
       output.writeMessage(21, getIndexDivisor());
     }
+    for (int i = 0; i < excludedHoldings_.size(); i++) {
+      output.writeMessage(22, excludedHoldings_.get(i));
+    }
     if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(notes_)) {
       com.google.protobuf.GeneratedMessageV3.writeString(output, 31, notes_);
     }
@@ -579,6 +679,10 @@ private static final long serialVersionUID = 0L;
     if (indexDivisor_ != null) {
       size += com.google.protobuf.CodedOutputStream
         .computeMessageSize(21, getIndexDivisor());
+    }
+    for (int i = 0; i < excludedHoldings_.size(); i++) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeMessageSize(22, excludedHoldings_.get(i));
     }
     if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(notes_)) {
       size += com.google.protobuf.GeneratedMessageV3.computeStringSize(31, notes_);
@@ -643,6 +747,8 @@ private static final long serialVersionUID = 0L;
       if (!getIndexDivisor()
           .equals(other.getIndexDivisor())) return false;
     }
+    if (!getExcludedHoldingsList()
+        .equals(other.getExcludedHoldingsList())) return false;
     if (!getNotes()
         .equals(other.getNotes())) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
@@ -696,6 +802,10 @@ private static final long serialVersionUID = 0L;
     if (hasIndexDivisor()) {
       hash = (37 * hash) + INDEX_DIVISOR_FIELD_NUMBER;
       hash = (53 * hash) + getIndexDivisor().hashCode();
+    }
+    if (getExcludedHoldingsCount() > 0) {
+      hash = (37 * hash) + EXCLUDED_HOLDINGS_FIELD_NUMBER;
+      hash = (53 * hash) + getExcludedHoldingsList().hashCode();
     }
     hash = (37 * hash) + NOTES_FIELD_NUMBER;
     hash = (53 * hash) + getNotes().hashCode();
@@ -897,6 +1007,13 @@ private static final long serialVersionUID = 0L;
         indexDivisorBuilder_.dispose();
         indexDivisorBuilder_ = null;
       }
+      if (excludedHoldingsBuilder_ == null) {
+        excludedHoldings_ = java.util.Collections.emptyList();
+      } else {
+        excludedHoldings_ = null;
+        excludedHoldingsBuilder_.clear();
+      }
+      bitField0_ = (bitField0_ & ~0x00000800);
       notes_ = "";
       return this;
     }
@@ -939,6 +1056,15 @@ private static final long serialVersionUID = 0L;
         result.constituents_ = constituents_;
       } else {
         result.constituents_ = constituentsBuilder_.build();
+      }
+      if (excludedHoldingsBuilder_ == null) {
+        if (((bitField0_ & 0x00000800) != 0)) {
+          excludedHoldings_ = java.util.Collections.unmodifiableList(excludedHoldings_);
+          bitField0_ = (bitField0_ & ~0x00000800);
+        }
+        result.excludedHoldings_ = excludedHoldings_;
+      } else {
+        result.excludedHoldings_ = excludedHoldingsBuilder_.build();
       }
     }
 
@@ -990,7 +1116,7 @@ private static final long serialVersionUID = 0L;
             ? indexDivisor_
             : indexDivisorBuilder_.build();
       }
-      if (((from_bitField0_ & 0x00000800) != 0)) {
+      if (((from_bitField0_ & 0x00001000) != 0)) {
         result.notes_ = notes_;
       }
     }
@@ -1095,9 +1221,35 @@ private static final long serialVersionUID = 0L;
       if (other.hasIndexDivisor()) {
         mergeIndexDivisor(other.getIndexDivisor());
       }
+      if (excludedHoldingsBuilder_ == null) {
+        if (!other.excludedHoldings_.isEmpty()) {
+          if (excludedHoldings_.isEmpty()) {
+            excludedHoldings_ = other.excludedHoldings_;
+            bitField0_ = (bitField0_ & ~0x00000800);
+          } else {
+            ensureExcludedHoldingsIsMutable();
+            excludedHoldings_.addAll(other.excludedHoldings_);
+          }
+          onChanged();
+        }
+      } else {
+        if (!other.excludedHoldings_.isEmpty()) {
+          if (excludedHoldingsBuilder_.isEmpty()) {
+            excludedHoldingsBuilder_.dispose();
+            excludedHoldingsBuilder_ = null;
+            excludedHoldings_ = other.excludedHoldings_;
+            bitField0_ = (bitField0_ & ~0x00000800);
+            excludedHoldingsBuilder_ = 
+              com.google.protobuf.GeneratedMessageV3.alwaysUseFieldBuilders ?
+                 getExcludedHoldingsFieldBuilder() : null;
+          } else {
+            excludedHoldingsBuilder_.addAllMessages(other.excludedHoldings_);
+          }
+        }
+      }
       if (!other.getNotes().isEmpty()) {
         notes_ = other.notes_;
-        bitField0_ |= 0x00000800;
+        bitField0_ |= 0x00001000;
         onChanged();
       }
       this.mergeUnknownFields(other.getUnknownFields());
@@ -1205,9 +1357,22 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000400;
               break;
             } // case 170
+            case 178: {
+              fintekkers.models.security.IndexExcludedHoldingProto m =
+                  input.readMessage(
+                      fintekkers.models.security.IndexExcludedHoldingProto.parser(),
+                      extensionRegistry);
+              if (excludedHoldingsBuilder_ == null) {
+                ensureExcludedHoldingsIsMutable();
+                excludedHoldings_.add(m);
+              } else {
+                excludedHoldingsBuilder_.addMessage(m);
+              }
+              break;
+            } // case 178
             case 250: {
               notes_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000800;
+              bitField0_ |= 0x00001000;
               break;
             } // case 250
             default: {
@@ -2774,6 +2939,444 @@ private static final long serialVersionUID = 0L;
       return indexDivisorBuilder_;
     }
 
+    private java.util.List<fintekkers.models.security.IndexExcludedHoldingProto> excludedHoldings_ =
+      java.util.Collections.emptyList();
+    private void ensureExcludedHoldingsIsMutable() {
+      if (!((bitField0_ & 0x00000800) != 0)) {
+        excludedHoldings_ = new java.util.ArrayList<fintekkers.models.security.IndexExcludedHoldingProto>(excludedHoldings_);
+        bitField0_ |= 0x00000800;
+       }
+    }
+
+    private com.google.protobuf.RepeatedFieldBuilderV3<
+        fintekkers.models.security.IndexExcludedHoldingProto, fintekkers.models.security.IndexExcludedHoldingProto.Builder, fintekkers.models.security.IndexExcludedHoldingProtoOrBuilder> excludedHoldingsBuilder_;
+
+    /**
+     * <pre>
+     * ETF owners only (LM-676). Holdings of the fund that look-through does not
+     * derive: one entry per holding, e.g. an equity-linked note. Look-through
+     * reports them on EXCLUDED lines (PositionLookthroughProto). An ETF row's
+     * share of an entry = market_value × ETF qty ÷ SHARES_OUTSTANDING, where
+     * SHARES_OUTSTANDING is the ETF's metric read at the composition's
+     * effective_date, as for shares_held. That needs no price, and it never
+     * goes into CASH_AND_OTHER. Empty for index owners and for compositions
+     * from before LM-676. See docs/adr/etf_lookthrough.md.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.security.IndexExcludedHoldingProto excluded_holdings = 22;</code>
+     */
+    public java.util.List<fintekkers.models.security.IndexExcludedHoldingProto> getExcludedHoldingsList() {
+      if (excludedHoldingsBuilder_ == null) {
+        return java.util.Collections.unmodifiableList(excludedHoldings_);
+      } else {
+        return excludedHoldingsBuilder_.getMessageList();
+      }
+    }
+    /**
+     * <pre>
+     * ETF owners only (LM-676). Holdings of the fund that look-through does not
+     * derive: one entry per holding, e.g. an equity-linked note. Look-through
+     * reports them on EXCLUDED lines (PositionLookthroughProto). An ETF row's
+     * share of an entry = market_value × ETF qty ÷ SHARES_OUTSTANDING, where
+     * SHARES_OUTSTANDING is the ETF's metric read at the composition's
+     * effective_date, as for shares_held. That needs no price, and it never
+     * goes into CASH_AND_OTHER. Empty for index owners and for compositions
+     * from before LM-676. See docs/adr/etf_lookthrough.md.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.security.IndexExcludedHoldingProto excluded_holdings = 22;</code>
+     */
+    public int getExcludedHoldingsCount() {
+      if (excludedHoldingsBuilder_ == null) {
+        return excludedHoldings_.size();
+      } else {
+        return excludedHoldingsBuilder_.getCount();
+      }
+    }
+    /**
+     * <pre>
+     * ETF owners only (LM-676). Holdings of the fund that look-through does not
+     * derive: one entry per holding, e.g. an equity-linked note. Look-through
+     * reports them on EXCLUDED lines (PositionLookthroughProto). An ETF row's
+     * share of an entry = market_value × ETF qty ÷ SHARES_OUTSTANDING, where
+     * SHARES_OUTSTANDING is the ETF's metric read at the composition's
+     * effective_date, as for shares_held. That needs no price, and it never
+     * goes into CASH_AND_OTHER. Empty for index owners and for compositions
+     * from before LM-676. See docs/adr/etf_lookthrough.md.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.security.IndexExcludedHoldingProto excluded_holdings = 22;</code>
+     */
+    public fintekkers.models.security.IndexExcludedHoldingProto getExcludedHoldings(int index) {
+      if (excludedHoldingsBuilder_ == null) {
+        return excludedHoldings_.get(index);
+      } else {
+        return excludedHoldingsBuilder_.getMessage(index);
+      }
+    }
+    /**
+     * <pre>
+     * ETF owners only (LM-676). Holdings of the fund that look-through does not
+     * derive: one entry per holding, e.g. an equity-linked note. Look-through
+     * reports them on EXCLUDED lines (PositionLookthroughProto). An ETF row's
+     * share of an entry = market_value × ETF qty ÷ SHARES_OUTSTANDING, where
+     * SHARES_OUTSTANDING is the ETF's metric read at the composition's
+     * effective_date, as for shares_held. That needs no price, and it never
+     * goes into CASH_AND_OTHER. Empty for index owners and for compositions
+     * from before LM-676. See docs/adr/etf_lookthrough.md.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.security.IndexExcludedHoldingProto excluded_holdings = 22;</code>
+     */
+    public Builder setExcludedHoldings(
+        int index, fintekkers.models.security.IndexExcludedHoldingProto value) {
+      if (excludedHoldingsBuilder_ == null) {
+        if (value == null) {
+          throw new NullPointerException();
+        }
+        ensureExcludedHoldingsIsMutable();
+        excludedHoldings_.set(index, value);
+        onChanged();
+      } else {
+        excludedHoldingsBuilder_.setMessage(index, value);
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * ETF owners only (LM-676). Holdings of the fund that look-through does not
+     * derive: one entry per holding, e.g. an equity-linked note. Look-through
+     * reports them on EXCLUDED lines (PositionLookthroughProto). An ETF row's
+     * share of an entry = market_value × ETF qty ÷ SHARES_OUTSTANDING, where
+     * SHARES_OUTSTANDING is the ETF's metric read at the composition's
+     * effective_date, as for shares_held. That needs no price, and it never
+     * goes into CASH_AND_OTHER. Empty for index owners and for compositions
+     * from before LM-676. See docs/adr/etf_lookthrough.md.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.security.IndexExcludedHoldingProto excluded_holdings = 22;</code>
+     */
+    public Builder setExcludedHoldings(
+        int index, fintekkers.models.security.IndexExcludedHoldingProto.Builder builderForValue) {
+      if (excludedHoldingsBuilder_ == null) {
+        ensureExcludedHoldingsIsMutable();
+        excludedHoldings_.set(index, builderForValue.build());
+        onChanged();
+      } else {
+        excludedHoldingsBuilder_.setMessage(index, builderForValue.build());
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * ETF owners only (LM-676). Holdings of the fund that look-through does not
+     * derive: one entry per holding, e.g. an equity-linked note. Look-through
+     * reports them on EXCLUDED lines (PositionLookthroughProto). An ETF row's
+     * share of an entry = market_value × ETF qty ÷ SHARES_OUTSTANDING, where
+     * SHARES_OUTSTANDING is the ETF's metric read at the composition's
+     * effective_date, as for shares_held. That needs no price, and it never
+     * goes into CASH_AND_OTHER. Empty for index owners and for compositions
+     * from before LM-676. See docs/adr/etf_lookthrough.md.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.security.IndexExcludedHoldingProto excluded_holdings = 22;</code>
+     */
+    public Builder addExcludedHoldings(fintekkers.models.security.IndexExcludedHoldingProto value) {
+      if (excludedHoldingsBuilder_ == null) {
+        if (value == null) {
+          throw new NullPointerException();
+        }
+        ensureExcludedHoldingsIsMutable();
+        excludedHoldings_.add(value);
+        onChanged();
+      } else {
+        excludedHoldingsBuilder_.addMessage(value);
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * ETF owners only (LM-676). Holdings of the fund that look-through does not
+     * derive: one entry per holding, e.g. an equity-linked note. Look-through
+     * reports them on EXCLUDED lines (PositionLookthroughProto). An ETF row's
+     * share of an entry = market_value × ETF qty ÷ SHARES_OUTSTANDING, where
+     * SHARES_OUTSTANDING is the ETF's metric read at the composition's
+     * effective_date, as for shares_held. That needs no price, and it never
+     * goes into CASH_AND_OTHER. Empty for index owners and for compositions
+     * from before LM-676. See docs/adr/etf_lookthrough.md.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.security.IndexExcludedHoldingProto excluded_holdings = 22;</code>
+     */
+    public Builder addExcludedHoldings(
+        int index, fintekkers.models.security.IndexExcludedHoldingProto value) {
+      if (excludedHoldingsBuilder_ == null) {
+        if (value == null) {
+          throw new NullPointerException();
+        }
+        ensureExcludedHoldingsIsMutable();
+        excludedHoldings_.add(index, value);
+        onChanged();
+      } else {
+        excludedHoldingsBuilder_.addMessage(index, value);
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * ETF owners only (LM-676). Holdings of the fund that look-through does not
+     * derive: one entry per holding, e.g. an equity-linked note. Look-through
+     * reports them on EXCLUDED lines (PositionLookthroughProto). An ETF row's
+     * share of an entry = market_value × ETF qty ÷ SHARES_OUTSTANDING, where
+     * SHARES_OUTSTANDING is the ETF's metric read at the composition's
+     * effective_date, as for shares_held. That needs no price, and it never
+     * goes into CASH_AND_OTHER. Empty for index owners and for compositions
+     * from before LM-676. See docs/adr/etf_lookthrough.md.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.security.IndexExcludedHoldingProto excluded_holdings = 22;</code>
+     */
+    public Builder addExcludedHoldings(
+        fintekkers.models.security.IndexExcludedHoldingProto.Builder builderForValue) {
+      if (excludedHoldingsBuilder_ == null) {
+        ensureExcludedHoldingsIsMutable();
+        excludedHoldings_.add(builderForValue.build());
+        onChanged();
+      } else {
+        excludedHoldingsBuilder_.addMessage(builderForValue.build());
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * ETF owners only (LM-676). Holdings of the fund that look-through does not
+     * derive: one entry per holding, e.g. an equity-linked note. Look-through
+     * reports them on EXCLUDED lines (PositionLookthroughProto). An ETF row's
+     * share of an entry = market_value × ETF qty ÷ SHARES_OUTSTANDING, where
+     * SHARES_OUTSTANDING is the ETF's metric read at the composition's
+     * effective_date, as for shares_held. That needs no price, and it never
+     * goes into CASH_AND_OTHER. Empty for index owners and for compositions
+     * from before LM-676. See docs/adr/etf_lookthrough.md.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.security.IndexExcludedHoldingProto excluded_holdings = 22;</code>
+     */
+    public Builder addExcludedHoldings(
+        int index, fintekkers.models.security.IndexExcludedHoldingProto.Builder builderForValue) {
+      if (excludedHoldingsBuilder_ == null) {
+        ensureExcludedHoldingsIsMutable();
+        excludedHoldings_.add(index, builderForValue.build());
+        onChanged();
+      } else {
+        excludedHoldingsBuilder_.addMessage(index, builderForValue.build());
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * ETF owners only (LM-676). Holdings of the fund that look-through does not
+     * derive: one entry per holding, e.g. an equity-linked note. Look-through
+     * reports them on EXCLUDED lines (PositionLookthroughProto). An ETF row's
+     * share of an entry = market_value × ETF qty ÷ SHARES_OUTSTANDING, where
+     * SHARES_OUTSTANDING is the ETF's metric read at the composition's
+     * effective_date, as for shares_held. That needs no price, and it never
+     * goes into CASH_AND_OTHER. Empty for index owners and for compositions
+     * from before LM-676. See docs/adr/etf_lookthrough.md.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.security.IndexExcludedHoldingProto excluded_holdings = 22;</code>
+     */
+    public Builder addAllExcludedHoldings(
+        java.lang.Iterable<? extends fintekkers.models.security.IndexExcludedHoldingProto> values) {
+      if (excludedHoldingsBuilder_ == null) {
+        ensureExcludedHoldingsIsMutable();
+        com.google.protobuf.AbstractMessageLite.Builder.addAll(
+            values, excludedHoldings_);
+        onChanged();
+      } else {
+        excludedHoldingsBuilder_.addAllMessages(values);
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * ETF owners only (LM-676). Holdings of the fund that look-through does not
+     * derive: one entry per holding, e.g. an equity-linked note. Look-through
+     * reports them on EXCLUDED lines (PositionLookthroughProto). An ETF row's
+     * share of an entry = market_value × ETF qty ÷ SHARES_OUTSTANDING, where
+     * SHARES_OUTSTANDING is the ETF's metric read at the composition's
+     * effective_date, as for shares_held. That needs no price, and it never
+     * goes into CASH_AND_OTHER. Empty for index owners and for compositions
+     * from before LM-676. See docs/adr/etf_lookthrough.md.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.security.IndexExcludedHoldingProto excluded_holdings = 22;</code>
+     */
+    public Builder clearExcludedHoldings() {
+      if (excludedHoldingsBuilder_ == null) {
+        excludedHoldings_ = java.util.Collections.emptyList();
+        bitField0_ = (bitField0_ & ~0x00000800);
+        onChanged();
+      } else {
+        excludedHoldingsBuilder_.clear();
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * ETF owners only (LM-676). Holdings of the fund that look-through does not
+     * derive: one entry per holding, e.g. an equity-linked note. Look-through
+     * reports them on EXCLUDED lines (PositionLookthroughProto). An ETF row's
+     * share of an entry = market_value × ETF qty ÷ SHARES_OUTSTANDING, where
+     * SHARES_OUTSTANDING is the ETF's metric read at the composition's
+     * effective_date, as for shares_held. That needs no price, and it never
+     * goes into CASH_AND_OTHER. Empty for index owners and for compositions
+     * from before LM-676. See docs/adr/etf_lookthrough.md.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.security.IndexExcludedHoldingProto excluded_holdings = 22;</code>
+     */
+    public Builder removeExcludedHoldings(int index) {
+      if (excludedHoldingsBuilder_ == null) {
+        ensureExcludedHoldingsIsMutable();
+        excludedHoldings_.remove(index);
+        onChanged();
+      } else {
+        excludedHoldingsBuilder_.remove(index);
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * ETF owners only (LM-676). Holdings of the fund that look-through does not
+     * derive: one entry per holding, e.g. an equity-linked note. Look-through
+     * reports them on EXCLUDED lines (PositionLookthroughProto). An ETF row's
+     * share of an entry = market_value × ETF qty ÷ SHARES_OUTSTANDING, where
+     * SHARES_OUTSTANDING is the ETF's metric read at the composition's
+     * effective_date, as for shares_held. That needs no price, and it never
+     * goes into CASH_AND_OTHER. Empty for index owners and for compositions
+     * from before LM-676. See docs/adr/etf_lookthrough.md.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.security.IndexExcludedHoldingProto excluded_holdings = 22;</code>
+     */
+    public fintekkers.models.security.IndexExcludedHoldingProto.Builder getExcludedHoldingsBuilder(
+        int index) {
+      return getExcludedHoldingsFieldBuilder().getBuilder(index);
+    }
+    /**
+     * <pre>
+     * ETF owners only (LM-676). Holdings of the fund that look-through does not
+     * derive: one entry per holding, e.g. an equity-linked note. Look-through
+     * reports them on EXCLUDED lines (PositionLookthroughProto). An ETF row's
+     * share of an entry = market_value × ETF qty ÷ SHARES_OUTSTANDING, where
+     * SHARES_OUTSTANDING is the ETF's metric read at the composition's
+     * effective_date, as for shares_held. That needs no price, and it never
+     * goes into CASH_AND_OTHER. Empty for index owners and for compositions
+     * from before LM-676. See docs/adr/etf_lookthrough.md.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.security.IndexExcludedHoldingProto excluded_holdings = 22;</code>
+     */
+    public fintekkers.models.security.IndexExcludedHoldingProtoOrBuilder getExcludedHoldingsOrBuilder(
+        int index) {
+      if (excludedHoldingsBuilder_ == null) {
+        return excludedHoldings_.get(index);  } else {
+        return excludedHoldingsBuilder_.getMessageOrBuilder(index);
+      }
+    }
+    /**
+     * <pre>
+     * ETF owners only (LM-676). Holdings of the fund that look-through does not
+     * derive: one entry per holding, e.g. an equity-linked note. Look-through
+     * reports them on EXCLUDED lines (PositionLookthroughProto). An ETF row's
+     * share of an entry = market_value × ETF qty ÷ SHARES_OUTSTANDING, where
+     * SHARES_OUTSTANDING is the ETF's metric read at the composition's
+     * effective_date, as for shares_held. That needs no price, and it never
+     * goes into CASH_AND_OTHER. Empty for index owners and for compositions
+     * from before LM-676. See docs/adr/etf_lookthrough.md.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.security.IndexExcludedHoldingProto excluded_holdings = 22;</code>
+     */
+    public java.util.List<? extends fintekkers.models.security.IndexExcludedHoldingProtoOrBuilder> 
+         getExcludedHoldingsOrBuilderList() {
+      if (excludedHoldingsBuilder_ != null) {
+        return excludedHoldingsBuilder_.getMessageOrBuilderList();
+      } else {
+        return java.util.Collections.unmodifiableList(excludedHoldings_);
+      }
+    }
+    /**
+     * <pre>
+     * ETF owners only (LM-676). Holdings of the fund that look-through does not
+     * derive: one entry per holding, e.g. an equity-linked note. Look-through
+     * reports them on EXCLUDED lines (PositionLookthroughProto). An ETF row's
+     * share of an entry = market_value × ETF qty ÷ SHARES_OUTSTANDING, where
+     * SHARES_OUTSTANDING is the ETF's metric read at the composition's
+     * effective_date, as for shares_held. That needs no price, and it never
+     * goes into CASH_AND_OTHER. Empty for index owners and for compositions
+     * from before LM-676. See docs/adr/etf_lookthrough.md.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.security.IndexExcludedHoldingProto excluded_holdings = 22;</code>
+     */
+    public fintekkers.models.security.IndexExcludedHoldingProto.Builder addExcludedHoldingsBuilder() {
+      return getExcludedHoldingsFieldBuilder().addBuilder(
+          fintekkers.models.security.IndexExcludedHoldingProto.getDefaultInstance());
+    }
+    /**
+     * <pre>
+     * ETF owners only (LM-676). Holdings of the fund that look-through does not
+     * derive: one entry per holding, e.g. an equity-linked note. Look-through
+     * reports them on EXCLUDED lines (PositionLookthroughProto). An ETF row's
+     * share of an entry = market_value × ETF qty ÷ SHARES_OUTSTANDING, where
+     * SHARES_OUTSTANDING is the ETF's metric read at the composition's
+     * effective_date, as for shares_held. That needs no price, and it never
+     * goes into CASH_AND_OTHER. Empty for index owners and for compositions
+     * from before LM-676. See docs/adr/etf_lookthrough.md.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.security.IndexExcludedHoldingProto excluded_holdings = 22;</code>
+     */
+    public fintekkers.models.security.IndexExcludedHoldingProto.Builder addExcludedHoldingsBuilder(
+        int index) {
+      return getExcludedHoldingsFieldBuilder().addBuilder(
+          index, fintekkers.models.security.IndexExcludedHoldingProto.getDefaultInstance());
+    }
+    /**
+     * <pre>
+     * ETF owners only (LM-676). Holdings of the fund that look-through does not
+     * derive: one entry per holding, e.g. an equity-linked note. Look-through
+     * reports them on EXCLUDED lines (PositionLookthroughProto). An ETF row's
+     * share of an entry = market_value × ETF qty ÷ SHARES_OUTSTANDING, where
+     * SHARES_OUTSTANDING is the ETF's metric read at the composition's
+     * effective_date, as for shares_held. That needs no price, and it never
+     * goes into CASH_AND_OTHER. Empty for index owners and for compositions
+     * from before LM-676. See docs/adr/etf_lookthrough.md.
+     * </pre>
+     *
+     * <code>repeated .fintekkers.models.security.IndexExcludedHoldingProto excluded_holdings = 22;</code>
+     */
+    public java.util.List<fintekkers.models.security.IndexExcludedHoldingProto.Builder> 
+         getExcludedHoldingsBuilderList() {
+      return getExcludedHoldingsFieldBuilder().getBuilderList();
+    }
+    private com.google.protobuf.RepeatedFieldBuilderV3<
+        fintekkers.models.security.IndexExcludedHoldingProto, fintekkers.models.security.IndexExcludedHoldingProto.Builder, fintekkers.models.security.IndexExcludedHoldingProtoOrBuilder> 
+        getExcludedHoldingsFieldBuilder() {
+      if (excludedHoldingsBuilder_ == null) {
+        excludedHoldingsBuilder_ = new com.google.protobuf.RepeatedFieldBuilderV3<
+            fintekkers.models.security.IndexExcludedHoldingProto, fintekkers.models.security.IndexExcludedHoldingProto.Builder, fintekkers.models.security.IndexExcludedHoldingProtoOrBuilder>(
+                excludedHoldings_,
+                ((bitField0_ & 0x00000800) != 0),
+                getParentForChildren(),
+                isClean());
+        excludedHoldings_ = null;
+      }
+      return excludedHoldingsBuilder_;
+    }
+
     private java.lang.Object notes_ = "";
     /**
      * <pre>
@@ -2829,7 +3432,7 @@ private static final long serialVersionUID = 0L;
         java.lang.String value) {
       if (value == null) { throw new NullPointerException(); }
       notes_ = value;
-      bitField0_ |= 0x00000800;
+      bitField0_ |= 0x00001000;
       onChanged();
       return this;
     }
@@ -2843,7 +3446,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder clearNotes() {
       notes_ = getDefaultInstance().getNotes();
-      bitField0_ = (bitField0_ & ~0x00000800);
+      bitField0_ = (bitField0_ & ~0x00001000);
       onChanged();
       return this;
     }
@@ -2861,7 +3464,7 @@ private static final long serialVersionUID = 0L;
       if (value == null) { throw new NullPointerException(); }
       checkByteStringIsUtf8(value);
       notes_ = value;
-      bitField0_ |= 0x00000800;
+      bitField0_ |= 0x00001000;
       onChanged();
       return this;
     }

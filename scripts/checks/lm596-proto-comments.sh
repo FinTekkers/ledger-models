@@ -95,7 +95,9 @@ need "$acb" 'AdjustedCostBasis = sum(open_quantity_i * acb_i) / sum(open_quantit
   'the ADJUSTED_COST_BASIS weighted formula changed'
 need "$acb" 'open_quantity_i: the lot'"'"'s original (unadjusted) face.' \
   'the TIPS open_quantity_i sentence changed'
-need "$acb" 'Return of capital and spin-offs are still open.' 'the equity splits sentence changed'
+# LM-676 (owner ruling, 23 Dec 2026) models return of capital: only
+# spin-offs are still open.
+need "$acb" 'Spin-offs are still open.' 'the equity splits sentence changed'
 need "$acb" 'No lots: the measure is absent, with a "no open lots" warning, never 0.' \
   'the ADJUSTED_COST_BASIS no-lots sentence changed'
 need "$acb" 'Applicability: TREASURY_NOTE, TREASURY_BOND, SOVEREIGN_BOND, CORP_BOND, AGENCY, MUNI_BOND, TIPS, TREASURY_FRN, TBILL, STRIPS, COMMON_STOCK, PREFERRED_STOCK, ADR, ETF. SOFR and FED_FUNDS FRNs are CORP_BOND or AGENCY with frn_extension.' \

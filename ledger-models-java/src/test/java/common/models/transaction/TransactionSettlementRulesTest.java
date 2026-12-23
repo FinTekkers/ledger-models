@@ -44,7 +44,9 @@ class TransactionSettlementRulesTest {
             "pending_with_settlement_date", "settled_with_settlement_date",
             "unset_status_without_settlement_date", "unspecified_without_settlement_date",
             "unrecognised_status_without_settlement_date", "fee_on_non_cash", "fee_on_cash", "fee_on_link_security",
-            "unknown_price_and_pending_without_settlement_date", "fee_on_non_cash_settled_without_settlement_date");
+            "unknown_price_and_pending_without_settlement_date", "fee_on_non_cash_settled_without_settlement_date",
+            "pending_dividend_deposit_without_settlement_date", "settled_dividend_deposit_without_settlement_date",
+            "pending_deposit_without_dividend_id_without_settlement_date");
     static final Set<String> TRANSITION_CASES = Set.of(
             "pending_date_change", "pending_to_settled", "settled_to_pending", "cancelled_settled_to_pending",
             "cancelled_pending_uncancel", "cancelled_pending_to_settled", "cancelled_unspecified_uncancel",
@@ -96,6 +98,9 @@ class TransactionSettlementRulesTest {
             b.setPrice(PriceProto.newBuilder()
                     .setUuid(ProtoSerializationUtil.serializeUUID(UUID.fromString(p.get("uuid").getAsString())))
                     .setPriceType(PriceTypeProto.valueOf(p.get("price_type").getAsString())));
+        }
+        if (t.has("dividend_id")) {
+            b.setDividendId(ProtoSerializationUtil.serializeUUID(UUID.fromString(t.get("dividend_id").getAsString())));
         }
         return b.build();
     }

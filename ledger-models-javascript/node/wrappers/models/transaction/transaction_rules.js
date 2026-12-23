@@ -47,8 +47,11 @@ const uuid_1 = require("../utils/uuid");
  * docs/adr/cash_settlement_lifecycle.md): a top-level settlement_status of
  * PENDING or SETTLED with no settlement_date gives one violation on
  * `settlement_date`; UNSPECIFIED, unset and unrecognised numbers pass as
- * before. A FEE on an inline non-cash security gives one violation on
- * `security`; a link security is not checked. `validateTransition` checks a
+ * before. Exception (LM-676): a PENDING DEPOSIT with dividend_id set needs no
+ * settlement_date, as a dividend's pay date may not be known yet; the same
+ * row as SETTLED, or without dividend_id, still needs one. A FEE on an inline
+ * non-cash security gives one violation on `security`; a link security is not
+ * checked. `validateTransition` checks a
  * move from a stored transaction to its update. object_id is the
  * transaction's UUID. The field names and messages are Java's, character for
  * character.
@@ -154,14 +157,25 @@ function statusName(value) {
     const name = Object.keys(settlement_status_pb_1.SettlementStatusProto).find(k => settlement_status_pb_1.SettlementStatusProto[k] === value);
     return name !== null && name !== void 0 ? name : String(value);
 }
-/** LM-645: PENDING and SETTLED need a settlement_date. Top level only: cash children copy the parent's. */
+/**
+ * LM-645: PENDING and SETTLED need a settlement_date. Top level only: cash children copy the parent's.
+ * LM-676: a PENDING DEPOSIT with dividend_id set is exempt, as the dividend's pay date may not be known yet.
+ */
 function addSettlementDateViolation(proto, out) {
     const status = proto.getSettlementStatus();
     if (status !== settlement_status_pb_1.SettlementStatusProto.PENDING && status !== settlement_status_pb_1.SettlementStatusProto.SETTLED)
         return;
     if (proto.hasSettlementDate())
         return;
+    if (isPendingDividendCredit(proto))
+        return;
     out.push((0, errors_1.violation)(exports.SETTLEMENT_DATE, idOf(proto.getUuid()), exports.SETTLEMENT_DATE_REQUIRED));
+}
+/** LM-676: a PENDING DEPOSIT linked to a dividend, the credit before the dividend's pay date is known. */
+function isPendingDividendCredit(proto) {
+    return proto.getSettlementStatus() === settlement_status_pb_1.SettlementStatusProto.PENDING
+        && proto.getTransactionType() === transaction_type_pb_1.TransactionTypeProto.DEPOSIT
+        && proto.hasDividendId();
 }
 /** LM-645: a FEE is booked on cash. A link security is not checked, as it cannot be fetched here. */
 function addFeeViolation(proto, out) {

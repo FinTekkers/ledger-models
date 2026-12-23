@@ -5,8 +5,9 @@ package fintekkers.models.position;
 
 /**
  * <pre>
- * The kind of a look-through line. On DERIVED, CASH_AND_OTHER and
- * PREMIUM_DISCOUNT lines, P&amp;L and cost-basis measures are absent, not zero.
+ * The kind of a look-through line. On DERIVED, CASH_AND_OTHER,
+ * PREMIUM_DISCOUNT and EXCLUDED (LM-676) lines,
+ * P&amp;L and cost-basis measures are absent, not zero.
  * </pre>
  *
  * Protobuf enum {@code fintekkers.models.position.LookthroughLineKindProto}
@@ -41,6 +42,9 @@ public enum LookthroughLineKindProto
    * The ETF's cash and holdings not listed in its composition:
    * ETF qty × NAV − Σ derived MV, the residual. SECURITY field and
    * DIRECTED_QUANTITY unset; MARKET_VALUE only.
+   * LM-676: when the ETF row also has EXCLUDED lines, the residual is
+   * ETF qty × NAV − Σ derived MV − Σ excluded MV. Excluded value is never
+   * folded into CASH_AND_OTHER. With no EXCLUDED line it is as before.
    * </pre>
    *
    * <code>CASH_AND_OTHER = 3;</code>
@@ -56,6 +60,20 @@ public enum LookthroughLineKindProto
    * <code>PREMIUM_DISCOUNT = 4;</code>
    */
   PREMIUM_DISCOUNT(4),
+  /**
+   * <pre>
+   * LM-676: composition holdings of via_security that look-through does not
+   * derive (see LookthroughExclusionReasonProto). One line per via_security
+   * and excluded_reason. SECURITY field and DIRECTED_QUANTITY unset;
+   * MARKET_VALUE only: the line's own total, the excluded holdings' market
+   * value attributed to the ETF row. Clients must include EXCLUDED lines to
+   * reconcile to the ETF MV: Σ derived MV + Cash &amp; other + Σ excluded MV +
+   * premium/discount = ETF MV. See docs/adr/etf_lookthrough.md.
+   * </pre>
+   *
+   * <code>EXCLUDED = 5;</code>
+   */
+  EXCLUDED(5),
   UNRECOGNIZED(-1),
   ;
 
@@ -87,6 +105,9 @@ public enum LookthroughLineKindProto
    * The ETF's cash and holdings not listed in its composition:
    * ETF qty × NAV − Σ derived MV, the residual. SECURITY field and
    * DIRECTED_QUANTITY unset; MARKET_VALUE only.
+   * LM-676: when the ETF row also has EXCLUDED lines, the residual is
+   * ETF qty × NAV − Σ derived MV − Σ excluded MV. Excluded value is never
+   * folded into CASH_AND_OTHER. With no EXCLUDED line it is as before.
    * </pre>
    *
    * <code>CASH_AND_OTHER = 3;</code>
@@ -102,6 +123,20 @@ public enum LookthroughLineKindProto
    * <code>PREMIUM_DISCOUNT = 4;</code>
    */
   public static final int PREMIUM_DISCOUNT_VALUE = 4;
+  /**
+   * <pre>
+   * LM-676: composition holdings of via_security that look-through does not
+   * derive (see LookthroughExclusionReasonProto). One line per via_security
+   * and excluded_reason. SECURITY field and DIRECTED_QUANTITY unset;
+   * MARKET_VALUE only: the line's own total, the excluded holdings' market
+   * value attributed to the ETF row. Clients must include EXCLUDED lines to
+   * reconcile to the ETF MV: Σ derived MV + Cash &amp; other + Σ excluded MV +
+   * premium/discount = ETF MV. See docs/adr/etf_lookthrough.md.
+   * </pre>
+   *
+   * <code>EXCLUDED = 5;</code>
+   */
+  public static final int EXCLUDED_VALUE = 5;
 
 
   public final int getNumber() {
@@ -133,6 +168,7 @@ public enum LookthroughLineKindProto
       case 2: return DERIVED;
       case 3: return CASH_AND_OTHER;
       case 4: return PREMIUM_DISCOUNT;
+      case 5: return EXCLUDED;
       default: return null;
     }
   }
@@ -163,7 +199,7 @@ public enum LookthroughLineKindProto
   }
   public static final com.google.protobuf.Descriptors.EnumDescriptor
       getDescriptor() {
-    return fintekkers.models.position.PositionProtos.getDescriptor().getEnumTypes().get(2);
+    return fintekkers.models.position.PositionProtos.getDescriptor().getEnumTypes().get(3);
   }
 
   private static final LookthroughLineKindProto[] VALUES = values();

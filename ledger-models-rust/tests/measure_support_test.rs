@@ -194,6 +194,7 @@ fn pre_lm529_answers_are_unchanged() {
         // LM-584 adds Z_SPREAD, G_SPREAD and CS01; see credit_spreads_supported_on_the_three_leaves.
         // LM-590 adds WEIGHTED_AVERAGE_LIFE; see weighted_average_life_supported_for_mbs_only.
         // LM-668 adds MATURITY_PROFIT_LOSS and COUPON_INCOME; see lm668_measures_not_implemented_on_bonds.
+        // LM-676 adds DIVIDEND_INCOME; see lm676_dividend_income_not_implemented_on_stock.
         let added = [
             MeasureProto::TaxProfitLoss,
             MeasureProto::YieldToWorst,
@@ -205,6 +206,7 @@ fn pre_lm529_answers_are_unchanged() {
             MeasureProto::WeightedAverageLife,
             MeasureProto::MaturityProfitLoss,
             MeasureProto::CouponIncome,
+            MeasureProto::DividendIncome,
         ];
         let measures = all_measures().into_iter().filter(|m| !added.contains(m)).count();
         assert_eq!(row.len(), measures, "{product}");
@@ -422,9 +424,10 @@ fn credit_spread_numbers_leave_existing_values_and_31_alone() {
         assert_eq!(measure.as_str_name(), name, "{number}");
     }
     assert_eq!(MeasureProto::from_i32(31), None);
-    // LM-590 adds WEIGHTED_AVERAGE_LIFE = 39 after them, and LM-668
-    // MATURITY_PROFIT_LOSS = 40 and COUPON_INCOME = 41.
-    assert_eq!(all_measures().len(), PRE_LM584.len() + CREDIT_SPREADS.len() + 3);
+    // LM-590 adds WEIGHTED_AVERAGE_LIFE = 39 after them, LM-668
+    // MATURITY_PROFIT_LOSS = 40 and COUPON_INCOME = 41, and LM-676
+    // DIVIDEND_INCOME = 42.
+    assert_eq!(all_measures().len(), PRE_LM584.len() + CREDIT_SPREADS.len() + 4);
 }
 
 /// LM-584 metric 3: no catalog entry covers CONVERTIBLE_BOND or COCO through
@@ -551,4 +554,23 @@ fn lm595_mbs_input_type_measures_unchanged() {
         .map(|n| MeasureProto::from_str_name(n.as_str().unwrap_or_default()).expect("measure"))
         .collect();
     assert_eq!(measures_for_input_type("mbs"), Ok(expected));
+}
+
+/// LM-676 metric 3: DIVIDEND_INCOME = 42 resolves by name and is in the
+/// catalog for STOCK with implemented false (ledger-service computes it), so
+/// a service that asks for it on a stock gets NotImplemented, and
+/// NotApplicable on a bond.
+#[test]
+fn lm676_dividend_income_not_implemented_on_stock() {
+    assert_eq!(MeasureProto::from_str_name("DIVIDEND_INCOME"), Some(MeasureProto::DividendIncome));
+    assert_eq!(MeasureProto::DividendIncome as i32, 42);
+    for stock in [
+        ProductTypeProto::CommonStock,
+        ProductTypeProto::PreferredStock,
+        ProductTypeProto::Adr,
+        ProductTypeProto::Etf,
+    ] {
+        assert_eq!(measure_support(MeasureProto::DividendIncome, stock), Ok(MeasureSupport::NotImplemented), "{stock:?}");
+    }
+    assert_eq!(measure_support(MeasureProto::DividendIncome, ProductTypeProto::Tbill), Ok(MeasureSupport::NotApplicable));
 }

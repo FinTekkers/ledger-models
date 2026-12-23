@@ -13,6 +13,9 @@ import common.models.security.corporateaction.Split;
 import common.util.ObjectTypes;
 import fintekkers.models.security.SecurityProto;
 import fintekkers.models.security.corporate_action.DividendProto;
+import fintekkers.models.security.corporate_action.DividendTaxSplitProto;
+import fintekkers.models.security.corporate_action.DividendTaxSplitStatusProto;
+import fintekkers.models.security.corporate_action.DividendTaxTypeProto;
 import fintekkers.models.security.corporate_action.DividendTypeProto;
 import fintekkers.models.security.corporate_action.SplitProto;
 import fintekkers.models.util.LocalDate.LocalDateProto;
@@ -30,6 +33,7 @@ import fintekkers.requests.util.errors.MessageOuterClass;
 import fintekkers.requests.util.errors.Summary.SummaryProto;
 import org.junit.jupiter.api.Test;
 import protos.serializers.util.proto.ProtoSerializationUtil;
+import testutil.Decimals;
 
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -37,6 +41,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -367,5 +372,58 @@ class CorporateActionRoundTripTest {
         DividendProto proto = dividend("dividend_regular_with_pay_date").toProto().toBuilder()
                 .setUuid(UUIDProto.newBuilder().setRawUuid(ByteString.EMPTY)).build();
         assertEquals(Optional.empty(), Dividend.fromProto(proto).getUuid());
+    }
+    // ---------- LM-676: DividendProto.tax_splits = 17 ----------
+
+    private static DividendTaxSplitProto split(DividendTaxTypeProto type, String perShare,
+                                               DividendTaxSplitStatusProto status) {
+        return DividendTaxSplitProto.newBuilder().setTaxType(type).setAmountPerShare(Decimals.decimal(perShare))
+                .setStatus(status).build();
+    }
+
+    @Test
+    void lm676TaxSplitsRoundTripEveryFieldInOrder() throws InvalidProtocolBufferException {
+        DividendProto proto = dividend("dividend_regular_with_pay_date").toProto().toBuilder()
+                .addTaxSplits(split(DividendTaxTypeProto.QUALIFIED, "0.30", DividendTaxSplitStatusProto.ESTIMATED))
+                .addTaxSplits(split(DividendTaxTypeProto.RETURN_OF_CAPITAL, "0.20", DividendTaxSplitStatusProto.FINAL))
+                .addTaxSplits(DividendTaxSplitProto.newBuilder().setTaxType(DividendTaxTypeProto.ORDINARY)
+                        .setAmountPerShare(Decimals.decimal("0.00")))
+                .build();
+        DividendProto parsed = DividendProto.parseFrom(proto.toByteArray());
+        assertEquals(proto, parsed);
+        assertEquals(3, parsed.getTaxSplitsCount());
+        assertEquals(DividendTaxTypeProto.QUALIFIED, parsed.getTaxSplits(0).getTaxType());
+        assertEquals("0.30", Decimals.text(parsed.getTaxSplits(0).getAmountPerShare()));
+        assertEquals(DividendTaxSplitStatusProto.ESTIMATED, parsed.getTaxSplits(0).getStatus());
+        assertEquals(DividendTaxTypeProto.RETURN_OF_CAPITAL, parsed.getTaxSplits(1).getTaxType());
+        assertEquals("0.20", Decimals.text(parsed.getTaxSplits(1).getAmountPerShare()));
+        assertEquals(DividendTaxSplitStatusProto.FINAL, parsed.getTaxSplits(1).getStatus());
+        // Unset status reads as unknown, never ESTIMATED or FINAL.
+        assertEquals(DividendTaxTypeProto.ORDINARY, parsed.getTaxSplits(2).getTaxType());
+        assertEquals("0.00", Decimals.text(parsed.getTaxSplits(2).getAmountPerShare()));
+        assertEquals(DividendTaxSplitStatusProto.UNKNOWN_TAX_SPLIT_STATUS, parsed.getTaxSplits(2).getStatus());
+    }
+
+    @Test
+    void lm676EmptyTaxSplitsDecodeAsUnknown() throws InvalidProtocolBufferException {
+        DividendProto proto = dividend("dividend_regular_with_pay_date").toProto();
+        DividendProto parsed = DividendProto.parseFrom(proto.toByteArray());
+        assertEquals(0, parsed.getTaxSplitsCount());
+        assertEquals(DividendTaxTypeProto.UNKNOWN_DIVIDEND_TAX_TYPE, DividendTaxSplitProto.getDefaultInstance().getTaxType());
+        assertEquals(DividendTaxSplitStatusProto.UNKNOWN_TAX_SPLIT_STATUS,
+                DividendTaxSplitProto.getDefaultInstance().getStatus());
+    }
+
+    @Test
+    void lm676PreChangeDividendDecodesUnchanged() throws IOException {
+        JsonObject c = JsonParser.parseString(Files.readString(
+                Path.of("..", "ledger-models-protos", "fixtures", "lm676_pre_change_payloads.json")))
+                .getAsJsonObject().getAsJsonObject("dividend");
+        byte[] bytes = HexFormat.of().parseHex(c.get("hex").getAsString());
+        DividendProto parsed = DividendProto.parseFrom(bytes);
+        assertEquals(0, parsed.getTaxSplitsCount());
+        assertEquals(UUID.fromString(c.get("uuid").getAsString()), ProtoSerializationUtil.deserializeUUID(parsed.getUuid()));
+        assertEquals(c.get("amount").getAsString(), Decimals.text(parsed.getAmount()));
+        assertEquals(c.get("hex").getAsString(), HexFormat.of().formatHex(parsed.toByteArray()));
     }
 }

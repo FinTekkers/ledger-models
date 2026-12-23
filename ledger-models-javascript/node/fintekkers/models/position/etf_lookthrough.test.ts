@@ -26,12 +26,13 @@ import { FieldProto } from './field_pb';
 import { MeasureProto } from './measure_pb';
 import { PositionFilterProto } from './position_filter_pb';
 import {
-    LookthroughLineKindProto, PositionLookthroughProto, PositionProto, PositionTypeProto, PositionViewProto,
+    LookthroughExclusionReasonProto, LookthroughLineKindProto, PositionLookthroughProto, PositionProto, PositionTypeProto,
+    PositionViewProto,
 } from './position_pb';
 import { FieldMapEntry, MeasureMapEntry, PositionFilterOperator } from './position_util_pb';
 import { IdentifierProto } from '../security/identifier/identifier_pb';
 import { IdentifierTypeProto } from '../security/identifier/identifier_type_pb';
-import { IndexCompositionProto, IndexConstituentProto } from '../security/index_composition_pb';
+import { IndexCompositionProto, IndexConstituentProto, IndexExcludedHoldingProto } from '../security/index_composition_pb';
 import { ProductTypeProto } from '../security/product_type_pb';
 import { SecurityProto } from '../security/security_pb';
 import { DecimalValueProto } from '../util/decimal_value_pb';
@@ -192,9 +193,10 @@ describe('QueryPositionRequestProto.lookthrough (LM-587, metric 2)', () => {
 });
 
 describe('line kinds and the response (LM-587, metric 3)', () => {
-    test('LookthroughLineKindProto is 0-4', () => {
+    test('LookthroughLineKindProto is 0-5', () => {
+        // LM-676 appends EXCLUDED = 5; 0-4 keep their number and name.
         expect({ ...LookthroughLineKindProto }).toEqual({
-            UNKNOWN_LINE_KIND: 0, DIRECT: 1, DERIVED: 2, CASH_AND_OTHER: 3, PREMIUM_DISCOUNT: 4,
+            UNKNOWN_LINE_KIND: 0, DIRECT: 1, DERIVED: 2, CASH_AND_OTHER: 3, PREMIUM_DISCOUNT: 4, EXCLUDED: 5,
         });
     });
 
@@ -311,5 +313,91 @@ describe('shares_held units (LM-647)', () => {
         const equity = only('SPY equity shares_held unchanged');
         expect(equity.price_type).toBe('ABSOLUTE');
         expect(equity.face_held).toBeUndefined();
+    });
+});
+
+describe('EXCLUDED lines (LM-676, metric 4)', () => {
+    const PRE_CHANGE = JSON.parse(fs.readFileSync(
+        path.join(__dirname, '../../../../../ledger-models-protos/fixtures/lm676_pre_change_payloads.json'), 'utf8'));
+
+    test('LookthroughExclusionReasonProto is 0-2 and excluded_reason is field 3', () => {
+        expect({ ...LookthroughExclusionReasonProto }).toEqual({
+            UNKNOWN_EXCLUSION_REASON: 0, UNRESOLVED_HOLDING: 1, UNSUPPORTED_INSTRUMENT: 2,
+        });
+        const tag = new PositionLookthroughProto().setExcludedReason(LookthroughExclusionReasonProto.UNRESOLVED_HOLDING);
+        expect(wireFields(tag.serializeBinary())).toEqual([[3, VARINT]]);
+    });
+
+    test('an EXCLUDED line keeps its kind, its reason and its own MARKET_VALUE total', () => {
+        const original = new PositionProto()
+            .setPositionView(PositionViewProto.DEFAULT_VIEW).setPositionType(PositionTypeProto.TAX_LOT)
+            .setMeasuresList([new MeasureMapEntry().setMeasure(MeasureProto.MARKET_VALUE)
+                .setMeasureDecimalValue(encodeDecimal(parseDecimalString('1234567.89')))])
+            .setLookthrough(new PositionLookthroughProto()
+                .setViaSecurity(ticker('JEPI', ProductTypeProto.ETF))
+                .setLineKind(LookthroughLineKindProto.EXCLUDED)
+                .setExcludedReason(LookthroughExclusionReasonProto.UNSUPPORTED_INSTRUMENT));
+        const parsed = PositionProto.deserializeBinary(original.serializeBinary());
+        expect(parsed.toObject()).toEqual(original.toObject());
+        const tag = parsed.getLookthrough()!;
+        expect(tag.getLineKind()).toBe(LookthroughLineKindProto.EXCLUDED);
+        expect(tag.getExcludedReason()).toBe(LookthroughExclusionReasonProto.UNSUPPORTED_INSTRUMENT);
+        expect(tag.getViaSecurity()!.getIdentifiersList()[0].getIdentifierValue()).toBe('JEPI');
+        const measures = parsed.getMeasuresList();
+        expect(measures.map((m) => m.getMeasure())).toEqual([MeasureProto.MARKET_VALUE]);
+        expect(toCanonicalString(decodeDecimal(measures[0].getMeasureDecimalValue()!))).toBe('1234567.89');
+    });
+
+    test('a non-EXCLUDED line reads its reason as unset', () => {
+        const derived = new PositionLookthroughProto()
+            .setViaSecurity(ticker('JEPI', ProductTypeProto.ETF)).setLineKind(LookthroughLineKindProto.DERIVED);
+        const parsed = PositionLookthroughProto.deserializeBinary(derived.serializeBinary());
+        expect(parsed.getExcludedReason()).toBe(LookthroughExclusionReasonProto.UNKNOWN_EXCLUSION_REASON);
+    });
+
+    test('a look-through tag from before LM-676 decodes unchanged', () => {
+        const c = PRE_CHANGE.lookthrough;
+        const parsed = PositionLookthroughProto.deserializeBinary(unhex(c.hex));
+        expect(parsed.getLineKind()).toBe(LookthroughLineKindProto[c.line_kind as keyof typeof LookthroughLineKindProto]);
+        expect(parsed.getViaSecurity()!.getIdentifiersList()[0].getIdentifierValue()).toBe(c.via_ticker);
+        expect(parsed.getExcludedReason()).toBe(LookthroughExclusionReasonProto.UNKNOWN_EXCLUSION_REASON);
+        expect(hex(parsed.serializeBinary())).toBe(c.hex);
+    });
+});
+
+describe('IndexCompositionProto.excluded_holdings (LM-676, metric 5)', () => {
+    const holding = (reason: LookthroughExclusionReasonProto, description: string, marketValue: string) =>
+        new IndexExcludedHoldingProto().setReason(reason).setDescription(description)
+            .setMarketValue(encodeDecimal(parseDecimalString(marketValue)));
+
+    test('excluded_holdings is field 22 and IndexExcludedHoldingProto is reason 1, description 2, market_value 3', () => {
+        const c = new IndexCompositionProto().setExcludedHoldingsList([new IndexExcludedHoldingProto()]);
+        expect(wireFields(c.serializeBinary())).toEqual([[22, DELIMITED]]);
+        const h = holding(LookthroughExclusionReasonProto.UNRESOLVED_HOLDING, 'ZZZQ', '1');
+        expect(wireFields(h.serializeBinary())).toEqual([[1, VARINT], [2, DELIMITED], [3, DELIMITED]]);
+    });
+
+    test('a composition with two excluded holdings round-trips', () => {
+        const sent = composition(ticker('JEPI', ProductTypeProto.ETF),
+            new IndexConstituentProto().setSharesHeld(encodeDecimal(parseDecimalString('50000'))))
+            .setExcludedHoldingsList([
+                holding(LookthroughExclusionReasonProto.UNSUPPORTED_INSTRUMENT, 'Equity-linked note basket', '2500000000.00'),
+                holding(LookthroughExclusionReasonProto.UNRESOLVED_HOLDING, 'ZZZQ', '1234567.89'),
+            ]);
+        const back = IndexCompositionProto.deserializeBinary(sent.serializeBinary());
+        expect(back.toObject()).toEqual(sent.toObject());
+        expect(back.getExcludedHoldingsList().map((h) => [
+            h.getReason(), h.getDescription(), toCanonicalString(decodeDecimal(h.getMarketValue()!)),
+        ])).toEqual([
+            [LookthroughExclusionReasonProto.UNSUPPORTED_INSTRUMENT, 'Equity-linked note basket', '2500000000.00'],
+            [LookthroughExclusionReasonProto.UNRESOLVED_HOLDING, 'ZZZQ', '1234567.89'],
+        ]);
+    });
+
+    test('a composition without excluded holdings decodes as an empty list', () => {
+        const sent = composition(ticker('SPY', ProductTypeProto.ETF),
+            new IndexConstituentProto().setSharesHeld(encodeDecimal(parseDecimalString('50000'))));
+        const back = IndexCompositionProto.deserializeBinary(sent.serializeBinary());
+        expect(back.getExcludedHoldingsList()).toEqual([]);
     });
 });

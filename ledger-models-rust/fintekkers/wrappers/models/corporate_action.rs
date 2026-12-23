@@ -8,6 +8,9 @@
 //!
 //! Absent means unknown, never 0 or a default date: an unset optional field
 //! reads as `None`. An unset required field is `Error::Validation` naming it.
+//!
+//! LM-676: [`validate_dividend`] checks a dividend's tax split, as Java's
+//! `DividendRules`: field-level violations, never an error.
 
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
@@ -20,7 +23,7 @@ use crate::fintekkers::models::security::corporate_action::{DividendProto, Divid
 use crate::fintekkers::models::security::SecurityProto;
 use crate::fintekkers::models::util::{DecimalValueProto, LocalDateProto, LocalTimestampProto, UuidProto};
 use crate::fintekkers::requests::util::errors::FieldViolationProto;
-use crate::fintekkers::wrappers::models::utils::decimal::is_unset_decimal;
+use crate::fintekkers::wrappers::models::utils::decimal::{self as compact, decode_decimal, is_unset_decimal, CompactDecimal};
 use crate::fintekkers::wrappers::models::utils::errors::{object_id_of, Error};
 use crate::fintekkers::wrappers::models::utils::serialization::ProtoSerializationUtil;
 use crate::fintekkers::wrappers::util::object_types::stamp_own;
@@ -214,4 +217,78 @@ impl Split {
     pub fn cash_in_lieu(&self) -> Result<Option<Decimal>, Error> {
         decimal_field(self.proto.cash_in_lieu.as_ref(), "cash_in_lieu").map_err(|e| with_owner(e, self.proto.uuid.as_ref()))
     }
+}
+
+/// LM-676: the field paths [`validate_dividend`] names.
+pub const AMOUNT_FIELD: &str = "amount";
+pub const TAX_SPLITS_FIELD: &str = "tax_splits";
+
+/// The field path of split `index`'s amount_per_share, e.g.
+/// `tax_splits[1].amount_per_share`.
+pub fn amount_per_share_field(index: usize) -> String {
+    format!("{}[{}].amount_per_share", TAX_SPLITS_FIELD, index)
+}
+
+/// LM-676: every field-level violation on a dividend's tax split, or an
+/// empty `Vec` when it is valid. Rust counterpart of Java's `DividendRules`;
+/// the cases in ledger-models-protos/fixtures/dividend_tax_split_golden_cases.json
+/// pin the same answers in every language.
+///
+/// Rules, checked in this order, only when `tax_splits` is not empty (empty
+/// means unknown and is valid): `amount` is a set, readable decimal, else a
+/// violation on `amount`; each split's `amount_per_share` is a set, readable
+/// decimal, else a violation on `tax_splits[i].amount_per_share`; and, when
+/// all of those hold, the splits sum exactly to `amount`, else one violation
+/// on `tax_splits`. "Exactly" is numeric equality with exact maths: scale is
+/// ignored, so 0.3 + 0.20 equals 0.50.
+///
+/// The sum uses `CompactDecimal` (BigInt), not the `rust_decimal::Decimal`
+/// that [`Dividend::amount`] returns: `rust_decimal` holds at most 28
+/// digits, and the split check must give the same answer as the other
+/// languages for any decimal the codec accepts.
+pub fn validate_dividend(proto: &DividendProto) -> Vec<FieldViolationProto> {
+    let mut out = Vec::new();
+    if proto.tax_splits.is_empty() {
+        return out;
+    }
+    let id = object_id_of(proto.uuid.as_ref());
+    let violation = |field: String, message: &str| FieldViolationProto {
+        field,
+        object_id: id.clone(),
+        message: message.to_string(),
+    };
+    let amount = readable(proto.amount.as_ref());
+    if amount.is_none() {
+        out.push(violation(AMOUNT_FIELD.to_string(), "amount is required when tax_splits is set"));
+    }
+    let mut parts = Vec::with_capacity(proto.tax_splits.len());
+    for (i, split) in proto.tax_splits.iter().enumerate() {
+        match readable(split.amount_per_share.as_ref()) {
+            Some(part) => parts.push(part),
+            None => out.push(violation(amount_per_share_field(i), "amount_per_share is required on every tax split")),
+        }
+    }
+    if let Some(amount) = amount {
+        if parts.len() == proto.tax_splits.len() && compact::compare(&compact::sum(&parts), &amount).is_ne() {
+            out.push(violation(TAX_SPLITS_FIELD.to_string(), "tax_splits must sum exactly to amount"));
+        }
+    }
+    out
+}
+
+/// `Err(Error::Validation(..))` carrying every violation if
+/// [`validate_dividend`] finds any.
+pub fn require_valid_dividend(proto: &DividendProto) -> Result<(), Error> {
+    let violations = validate_dividend(proto);
+    if violations.is_empty() {
+        Ok(())
+    } else {
+        Err(Error::Validation(violations))
+    }
+}
+
+/// The exact value, or `None` when the decimal is unset or unreadable, so
+/// validation never fails on it.
+fn readable(value: Option<&DecimalValueProto>) -> Option<CompactDecimal> {
+    value.filter(|p| !is_unset_decimal(p)).and_then(|p| decode_decimal(p).ok())
 }

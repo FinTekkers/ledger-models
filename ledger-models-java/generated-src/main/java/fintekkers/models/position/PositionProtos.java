@@ -55,19 +55,25 @@ public final class PositionProtos {
       "ookthrough\030\030 \001(\01324.fintekkers.models.pos" +
       "ition.PositionLookthroughProto\022?\n\010warnin" +
       "gs\030\031 \003(\0132-.fintekkers.requests.util.erro" +
-      "rs.WarningProtoJ\004\010\027\020\030R\nprice_used\"\244\001\n\030Po" +
+      "rs.WarningProtoJ\004\010\027\020\030R\nprice_used\"\372\001\n\030Po" +
       "sitionLookthroughProto\022?\n\014via_security\030\001" +
       " \001(\0132).fintekkers.models.security.Securi" +
       "tyProto\022G\n\tline_kind\030\002 \001(\01624.fintekkers." +
       "models.position.LookthroughLineKindProto" +
-      "*S\n\021PositionViewProto\022\031\n\025UNKNOWN_POSITIO" +
-      "N_VIEW\020\000\022\020\n\014DEFAULT_VIEW\020\001\022\021\n\rSTRATEGY_V" +
-      "IEW\020\002*L\n\021PositionTypeProto\022\031\n\025UNKNOWN_PO" +
-      "SITION_TYPE\020\000\022\017\n\013TRANSACTION\020\001\022\013\n\007TAX_LO" +
-      "T\020\002*t\n\030LookthroughLineKindProto\022\025\n\021UNKNO" +
-      "WN_LINE_KIND\020\000\022\n\n\006DIRECT\020\001\022\013\n\007DERIVED\020\002\022" +
-      "\022\n\016CASH_AND_OTHER\020\003\022\024\n\020PREMIUM_DISCOUNT\020" +
-      "\004B\022B\016PositionProtosP\001b\006proto3"
+      "\022T\n\017excluded_reason\030\003 \001(\0162;.fintekkers.m" +
+      "odels.position.LookthroughExclusionReaso" +
+      "nProto*S\n\021PositionViewProto\022\031\n\025UNKNOWN_P" +
+      "OSITION_VIEW\020\000\022\020\n\014DEFAULT_VIEW\020\001\022\021\n\rSTRA" +
+      "TEGY_VIEW\020\002*L\n\021PositionTypeProto\022\031\n\025UNKN" +
+      "OWN_POSITION_TYPE\020\000\022\017\n\013TRANSACTION\020\001\022\013\n\007" +
+      "TAX_LOT\020\002*s\n\037LookthroughExclusionReasonP" +
+      "roto\022\034\n\030UNKNOWN_EXCLUSION_REASON\020\000\022\026\n\022UN" +
+      "RESOLVED_HOLDING\020\001\022\032\n\026UNSUPPORTED_INSTRU" +
+      "MENT\020\002*\202\001\n\030LookthroughLineKindProto\022\025\n\021U" +
+      "NKNOWN_LINE_KIND\020\000\022\n\n\006DIRECT\020\001\022\013\n\007DERIVE" +
+      "D\020\002\022\022\n\016CASH_AND_OTHER\020\003\022\024\n\020PREMIUM_DISCO" +
+      "UNT\020\004\022\014\n\010EXCLUDED\020\005B\022B\016PositionProtosP\001b" +
+      "\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -89,7 +95,7 @@ public final class PositionProtos {
     internal_static_fintekkers_models_position_PositionLookthroughProto_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_fintekkers_models_position_PositionLookthroughProto_descriptor,
-        new java.lang.String[] { "ViaSecurity", "LineKind", });
+        new java.lang.String[] { "ViaSecurity", "LineKind", "ExcludedReason", });
     fintekkers.models.position.PositionUtilProtos.getDescriptor();
     fintekkers.models.security.SecurityProtos.getDescriptor();
     fintekkers.models.util.ObjectTypeProtos.getDescriptor();

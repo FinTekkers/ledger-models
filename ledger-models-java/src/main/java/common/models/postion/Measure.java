@@ -173,7 +173,10 @@ public enum Measure {
             "See MeasureProto.MATURITY_PROFIT_LOSS for the spec; computed by ledger-service."),
 
     COUPON_INCOME("Cumulative coupon income, net of the accrued interest paid on closed lots. " +
-            "See MeasureProto.COUPON_INCOME for the spec; computed by ledger-service.");
+            "See MeasureProto.COUPON_INCOME for the spec; computed by ledger-service."),
+
+    DIVIDEND_INCOME("Cumulative cash dividends credited, return of capital included. " +
+            "See MeasureProto.DIVIDEND_INCOME for the spec; computed by ledger-service.");
 
     static {
         Set<String> measureNames = Arrays.stream(Measure.values())

@@ -31,6 +31,7 @@ var fintekkers_models_util_version_pb = require('../../../fintekkers/models/util
 goog.object.extend(proto, fintekkers_models_util_version_pb);
 var fintekkers_requests_util_errors_error_pb = require('../../../fintekkers/requests/util/errors/error_pb.js');
 goog.object.extend(proto, fintekkers_requests_util_errors_error_pb);
+goog.exportSymbol('proto.fintekkers.models.position.LookthroughExclusionReasonProto', null, global);
 goog.exportSymbol('proto.fintekkers.models.position.LookthroughLineKindProto', null, global);
 goog.exportSymbol('proto.fintekkers.models.position.PositionLookthroughProto', null, global);
 goog.exportSymbol('proto.fintekkers.models.position.PositionProto', null, global);
@@ -620,7 +621,8 @@ proto.fintekkers.models.position.PositionLookthroughProto.prototype.toObject = f
 proto.fintekkers.models.position.PositionLookthroughProto.toObject = function(includeInstance, msg) {
   var f, obj = {
     viaSecurity: (f = msg.getViaSecurity()) && fintekkers_models_security_security_pb.SecurityProto.toObject(includeInstance, f),
-    lineKind: jspb.Message.getFieldWithDefault(msg, 2, 0)
+    lineKind: jspb.Message.getFieldWithDefault(msg, 2, 0),
+    excludedReason: jspb.Message.getFieldWithDefault(msg, 3, 0)
   };
 
   if (includeInstance) {
@@ -666,6 +668,10 @@ proto.fintekkers.models.position.PositionLookthroughProto.deserializeBinaryFromR
       var value = /** @type {!proto.fintekkers.models.position.LookthroughLineKindProto} */ (reader.readEnum());
       msg.setLineKind(value);
       break;
+    case 3:
+      var value = /** @type {!proto.fintekkers.models.position.LookthroughExclusionReasonProto} */ (reader.readEnum());
+      msg.setExcludedReason(value);
+      break;
     default:
       reader.skipField();
       break;
@@ -707,6 +713,13 @@ proto.fintekkers.models.position.PositionLookthroughProto.serializeBinaryToWrite
   if (f !== 0.0) {
     writer.writeEnum(
       2,
+      f
+    );
+  }
+  f = message.getExcludedReason();
+  if (f !== 0.0) {
+    writer.writeEnum(
+      3,
       f
     );
   }
@@ -769,6 +782,24 @@ proto.fintekkers.models.position.PositionLookthroughProto.prototype.setLineKind 
 
 
 /**
+ * optional LookthroughExclusionReasonProto excluded_reason = 3;
+ * @return {!proto.fintekkers.models.position.LookthroughExclusionReasonProto}
+ */
+proto.fintekkers.models.position.PositionLookthroughProto.prototype.getExcludedReason = function() {
+  return /** @type {!proto.fintekkers.models.position.LookthroughExclusionReasonProto} */ (jspb.Message.getFieldWithDefault(this, 3, 0));
+};
+
+
+/**
+ * @param {!proto.fintekkers.models.position.LookthroughExclusionReasonProto} value
+ * @return {!proto.fintekkers.models.position.PositionLookthroughProto} returns this
+ */
+proto.fintekkers.models.position.PositionLookthroughProto.prototype.setExcludedReason = function(value) {
+  return jspb.Message.setProto3EnumField(this, 3, value);
+};
+
+
+/**
  * @enum {number}
  */
 proto.fintekkers.models.position.PositionViewProto = {
@@ -789,12 +820,22 @@ proto.fintekkers.models.position.PositionTypeProto = {
 /**
  * @enum {number}
  */
+proto.fintekkers.models.position.LookthroughExclusionReasonProto = {
+  UNKNOWN_EXCLUSION_REASON: 0,
+  UNRESOLVED_HOLDING: 1,
+  UNSUPPORTED_INSTRUMENT: 2
+};
+
+/**
+ * @enum {number}
+ */
 proto.fintekkers.models.position.LookthroughLineKindProto = {
   UNKNOWN_LINE_KIND: 0,
   DIRECT: 1,
   DERIVED: 2,
   CASH_AND_OTHER: 3,
-  PREMIUM_DISCOUNT: 4
+  PREMIUM_DISCOUNT: 4,
+  EXCLUDED: 5
 };
 
 goog.object.extend(exports, proto.fintekkers.models.position);

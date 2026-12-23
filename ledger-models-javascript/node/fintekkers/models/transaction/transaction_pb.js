@@ -128,7 +128,8 @@ proto.fintekkers.models.transaction.TransactionProto.toObject = function(include
     positionStatus: jspb.Message.getFieldWithDefault(msg, 25, 0),
     tradeName: jspb.Message.getFieldWithDefault(msg, 26, ""),
     strategyAllocation: (f = msg.getStrategyAllocation()) && fintekkers_models_strategy_strategy_allocation_pb.StrategyAllocationProto.toObject(includeInstance, f),
-    isCancelled: jspb.Message.getBooleanFieldWithDefault(msg, 30, false)
+    isCancelled: jspb.Message.getBooleanFieldWithDefault(msg, 30, false),
+    dividendId: (f = msg.getDividendId()) && fintekkers_models_util_uuid_pb.UUIDProto.toObject(includeInstance, f)
   };
 
   if (includeInstance) {
@@ -257,6 +258,11 @@ proto.fintekkers.models.transaction.TransactionProto.deserializeBinaryFromReader
     case 30:
       var value = /** @type {boolean} */ (reader.readBool());
       msg.setIsCancelled(value);
+      break;
+    case 31:
+      var value = new fintekkers_models_util_uuid_pb.UUIDProto;
+      reader.readMessage(value,fintekkers_models_util_uuid_pb.UUIDProto.deserializeBinaryFromReader);
+      msg.setDividendId(value);
       break;
     default:
       reader.skipField();
@@ -438,6 +444,14 @@ proto.fintekkers.models.transaction.TransactionProto.serializeBinaryToWriter = f
     writer.writeBool(
       30,
       f
+    );
+  }
+  f = message.getDividendId();
+  if (f != null) {
+    writer.writeMessage(
+      31,
+      f,
+      fintekkers_models_util_uuid_pb.UUIDProto.serializeBinaryToWriter
     );
   }
 };
@@ -1048,6 +1062,43 @@ proto.fintekkers.models.transaction.TransactionProto.prototype.getIsCancelled = 
  */
 proto.fintekkers.models.transaction.TransactionProto.prototype.setIsCancelled = function(value) {
   return jspb.Message.setProto3BooleanField(this, 30, value);
+};
+
+
+/**
+ * optional fintekkers.models.util.UUIDProto dividend_id = 31;
+ * @return {?proto.fintekkers.models.util.UUIDProto}
+ */
+proto.fintekkers.models.transaction.TransactionProto.prototype.getDividendId = function() {
+  return /** @type{?proto.fintekkers.models.util.UUIDProto} */ (
+    jspb.Message.getWrapperField(this, fintekkers_models_util_uuid_pb.UUIDProto, 31));
+};
+
+
+/**
+ * @param {?proto.fintekkers.models.util.UUIDProto|undefined} value
+ * @return {!proto.fintekkers.models.transaction.TransactionProto} returns this
+*/
+proto.fintekkers.models.transaction.TransactionProto.prototype.setDividendId = function(value) {
+  return jspb.Message.setWrapperField(this, 31, value);
+};
+
+
+/**
+ * Clears the message field making it undefined.
+ * @return {!proto.fintekkers.models.transaction.TransactionProto} returns this
+ */
+proto.fintekkers.models.transaction.TransactionProto.prototype.clearDividendId = function() {
+  return this.setDividendId(undefined);
+};
+
+
+/**
+ * Returns whether this field is set.
+ * @return {boolean}
+ */
+proto.fintekkers.models.transaction.TransactionProto.prototype.hasDividendId = function() {
+  return jspb.Message.getField(this, 31) != null;
 };
 
 

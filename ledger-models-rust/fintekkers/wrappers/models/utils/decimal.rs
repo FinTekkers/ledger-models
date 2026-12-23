@@ -239,6 +239,29 @@ pub fn midpoint(a: &CompactDecimal, b: &CompactDecimal) -> CompactDecimal {
     }
 }
 
+/// `value` at `scale` places (`scale` at least `value.scale`): the unscaled
+/// integer, exact.
+fn unscaled_at(value: &CompactDecimal, scale: u32) -> BigInt {
+    &value.unscaled * BigInt::from(10).pow(scale - value.scale)
+}
+
+/// Compares two decimals by value, exact (LM-676): BigInt arithmetic at the
+/// larger scale, so scale is ignored (1.5 equals 1.50) and no float or
+/// 28-digit `rust_decimal` limit is involved.
+pub fn compare(a: &CompactDecimal, b: &CompactDecimal) -> std::cmp::Ordering {
+    let scale = a.scale.max(b.scale);
+    unscaled_at(a, scale).cmp(&unscaled_at(b, scale))
+}
+
+/// The exact sum (LM-676), at the largest scale of the parts; 0 at scale 0
+/// for none. BigInt arithmetic, so any number of digits sums without
+/// rounding, the same in every language.
+pub fn sum(parts: &[CompactDecimal]) -> CompactDecimal {
+    let scale = parts.iter().map(|p| p.scale).max().unwrap_or(0);
+    let unscaled = parts.iter().map(|p| unscaled_at(p, scale)).sum();
+    CompactDecimal { unscaled, scale }
+}
+
 /// A `DecimalValueProto` holding `d`.
 pub fn decimal_proto(d: &Decimal) -> DecimalValueProto {
     encode_decimal(&CompactDecimal::from(d))

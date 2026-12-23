@@ -12,6 +12,7 @@ The golden cases are in test/golden/test_lm668_golden_cases.py.
 import json
 from pathlib import Path
 
+import lm676_undo
 import pytest
 
 from fintekkers.models.position import measure_pb2
@@ -52,7 +53,9 @@ def test_every_released_measure_keeps_its_number():
     for value in BASELINE["values"]:
         assert measure_pb2.MeasureProto.Value(value["name"]) == value["number"], value["name"]
     released = {v["number"] for v in BASELINE["values"]}
-    added = {number for number in measure_pb2.MeasureProto.values() if number not in released}
+    # LM-676 appended DIVIDEND_INCOME = 42 after these (lm676_undo).
+    later = {n for n, _ in lm676_undo.added_values(".fintekkers.models.position.MeasureProto")}
+    added = {number for number in measure_pb2.MeasureProto.values() if number not in released} - later
     assert added == set(NEW.values())
     # The gap at 6 and reserved 31 stay unused.
     assert 6 not in measure_pb2.MeasureProto.values()

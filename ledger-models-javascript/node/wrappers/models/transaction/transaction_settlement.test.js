@@ -57,6 +57,8 @@ const VALIDATE_CASES = [
     'unset_status_without_settlement_date', 'unspecified_without_settlement_date',
     'unrecognised_status_without_settlement_date', 'fee_on_non_cash', 'fee_on_cash', 'fee_on_link_security',
     'unknown_price_and_pending_without_settlement_date', 'fee_on_non_cash_settled_without_settlement_date',
+    'pending_dividend_deposit_without_settlement_date', 'settled_dividend_deposit_without_settlement_date',
+    'pending_deposit_without_dividend_id_without_settlement_date',
 ];
 const TRANSITION_CASES = [
     'pending_date_change', 'pending_to_settled', 'settled_to_pending', 'cancelled_settled_to_pending',
@@ -108,6 +110,8 @@ function transaction(t) {
         p.setPrice(new price_pb_1.PriceProto().setUuid(uuidProto(t.price.uuid))
             .setPriceType(enumValue(price_type_pb_1.PriceTypeProto, t.price.price_type)));
     }
+    if (t.dividend_id !== undefined)
+        p.setDividendId(uuidProto(t.dividend_id));
     return p;
 }
 function state(t) {

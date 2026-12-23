@@ -157,11 +157,12 @@ test('every pre-LM-529 product type x measure answer is unchanged', () => {
   const measures = MeasureProto as unknown as Record<string, MeasureProto>;
   for (const [product, row] of Object.entries(before)) {
     // LM-540 adds TAX_PROFIT_LOSS, LM-551 YIELD_TO_WORST and YIELD_TO_NEXT_CALL, LM-585
-    // REALIZED_PROFIT_LOSS, LM-584 Z_SPREAD, G_SPREAD and CS01, LM-590 WEIGHTED_AVERAGE_LIFE, and
-    // LM-668 MATURITY_PROFIT_LOSS and COUPON_INCOME after the snapshot; tested below.
+    // REALIZED_PROFIT_LOSS, LM-584 Z_SPREAD, G_SPREAD and CS01, LM-590 WEIGHTED_AVERAGE_LIFE,
+    // LM-668 MATURITY_PROFIT_LOSS and COUPON_INCOME, and LM-676 DIVIDEND_INCOME after the
+    // snapshot; tested below.
     const added = [
       'TAX_PROFIT_LOSS', 'YIELD_TO_WORST', 'YIELD_TO_NEXT_CALL', 'REALIZED_PROFIT_LOSS', 'Z_SPREAD', 'G_SPREAD', 'CS01',
-      'WEIGHTED_AVERAGE_LIFE', 'MATURITY_PROFIT_LOSS', 'COUPON_INCOME',
+      'WEIGHTED_AVERAGE_LIFE', 'MATURITY_PROFIT_LOSS', 'COUPON_INCOME', 'DIVIDEND_INCOME',
     ];
     expect(Object.keys(row).sort()).toEqual(ALL_MEASURES.map(([n]) => n).filter((n) => !added.includes(n)).sort());
     for (const [name, expected] of Object.entries(row)) {
@@ -358,6 +359,19 @@ test('WEIGHTED_AVERAGE_LIFE (39) is NOT_IMPLEMENTED for MORTGAGE_BACKED only', (
     const expected = leaf === 'MORTGAGE_BACKED' ? MeasureSupport.NOT_IMPLEMENTED : MeasureSupport.NOT_APPLICABLE;
     expect([leaf, measureSupportIn(catalog, MeasureProto.WEIGHTED_AVERAGE_LIFE, product)]).toEqual([leaf, expected]);
   }
+});
+
+// ---------- LM-676: DIVIDEND_INCOME (42) ----------
+
+// In the catalog for STOCK with implemented false until ledger-service computes
+// it: a service that asks for it on a stock gets NOT_IMPLEMENTED, and
+// NOT_APPLICABLE on a bond.
+test('LM-676: DIVIDEND_INCOME = 42 is NOT_IMPLEMENTED on stock', () => {
+  expect(MeasureProto.DIVIDEND_INCOME).toBe(42);
+  for (const stock of [ProductTypeProto.COMMON_STOCK, ProductTypeProto.PREFERRED_STOCK, ProductTypeProto.ADR, ProductTypeProto.ETF]) {
+    expect([stock, measureSupport(MeasureProto.DIVIDEND_INCOME, stock)]).toEqual([stock, MeasureSupport.NOT_IMPLEMENTED]);
+  }
+  expect(measureSupport(MeasureProto.DIVIDEND_INCOME, ProductTypeProto.TBILL)).toBe(MeasureSupport.NOT_APPLICABLE);
 });
 
 // ---------- LM-668: MATURITY_PROFIT_LOSS (40) and COUPON_INCOME (41) ----------

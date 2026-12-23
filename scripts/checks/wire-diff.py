@@ -1010,11 +1010,35 @@ def lm673(key: str, old, new, head: dict) -> bool:
     return False
 
 
+LM676_SPEC = json.loads((REPO / "test-fixtures/field-changes/lm-676.json").read_text())
+LM676 = {
+    **{f"message {m}": "message" for m in LM676_SPEC["added_messages"]},
+    **{f"field {f['message']} = {f['number']}": f"{'repeated ' if f.get('repeated') else ''}{f['type']} {f['name']}"
+       for f in LM676_SPEC["added"]},
+    **{f"enum {e['enum']}": "enum" for e in LM676_SPEC["added_enums"]},
+    **{f"value {e['enum']} = {v['number']}": v["name"] for e in LM676_SPEC["added_enums"] for v in e["values"]},
+    **{f"value {v['enum']} = {v['number']}": v["name"] for v in LM676_SPEC["added_values"]},
+}
+
+
+def lm676(key: str, old, new, head: dict) -> bool:
+    """LM-676: DividendTaxSplitProto with enums DividendTaxTypeProto and
+    DividendTaxSplitStatusProto, DividendProto.tax_splits = 17 (repeated),
+    TransactionProto.dividend_id = 31, MeasureProto DIVIDEND_INCOME = 42,
+    enum LookthroughExclusionReasonProto, LookthroughLineKindProto
+    EXCLUDED = 5, PositionLookthroughProto.excluded_reason = 3,
+    IndexExcludedHoldingProto and IndexCompositionProto.excluded_holdings = 22
+    (repeated) added.
+    Additions of exactly these only; every existing field and value keeps its
+    number, name and type."""
+    return old is None and key in LM676 and new == LM676[key]
+
+
 ALLOWED = [lm318, lm332, lm343, lm348, lm349, lm344, lm365, lm367, lm364, lm382, lm389, lm395, lm408, lm412, lm411,
            lm433, lm465, lm477, lm484, lm491, lm498, lm508, lm509, lm514,
            lm522, lm529, lm531, lm532, lm536, lm540, lm520, lm551, lm574, lm585, lm584,
            lm588, lm591, lm587, lm590, lm571, lm592, lm597, price_used_removal,
-           position_warnings_on_position, lm621, lm633, lm644, lm652, lm654, lm667, lm668, lm673]
+           position_warnings_on_position, lm621, lm633, lm644, lm652, lm654, lm667, lm668, lm673, lm676]
 
 
 def main() -> int:

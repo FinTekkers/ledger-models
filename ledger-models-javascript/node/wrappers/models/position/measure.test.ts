@@ -90,11 +90,12 @@ describe('Z_SPREAD, G_SPREAD and CS01 (LM-584)', () => {
         expect(Measure.fromName('Z_SPREAD')).toBe(36);
         expect(Measure.fromName('G_SPREAD')).toBe(37);
         expect(Measure.fromName('CS01')).toBe(38);
-        // LM-590 adds WEIGHTED_AVERAGE_LIFE = 39 after them, and LM-668
-        // MATURITY_PROFIT_LOSS = 40 and COUPON_INCOME = 41.
+        // LM-590 adds WEIGHTED_AVERAGE_LIFE = 39 after them, LM-668
+        // MATURITY_PROFIT_LOSS = 40 and COUPON_INCOME = 41, and LM-676
+        // DIVIDEND_INCOME = 42.
         expect(values).toEqual({
             ...PRE_LM584, Z_SPREAD: 36, G_SPREAD: 37, CS01: 38, WEIGHTED_AVERAGE_LIFE: 39,
-            MATURITY_PROFIT_LOSS: 40, COUPON_INCOME: 41,
+            MATURITY_PROFIT_LOSS: 40, COUPON_INCOME: 41, DIVIDEND_INCOME: 42,
         });
         expect(Object.values(values)).not.toContain(31);
         const proto = fs.readFileSync(MEASURE_PROTO, 'utf8');
@@ -106,6 +107,11 @@ describe('Z_SPREAD, G_SPREAD and CS01 (LM-584)', () => {
         expect(Measure.fromName('COUPON_INCOME')).toBe(MeasureProto.COUPON_INCOME);
         expect(MeasureProto.MATURITY_PROFIT_LOSS).toBe(40);
         expect(MeasureProto.COUPON_INCOME).toBe(41);
+    });
+
+    test('LM-676: DIVIDEND_INCOME = 42 resolves by name from the generated bindings', () => {
+        expect(Measure.fromName('DIVIDEND_INCOME')).toBe(MeasureProto.DIVIDEND_INCOME);
+        expect(MeasureProto.DIVIDEND_INCOME).toBe(42);
     });
 });
 
@@ -153,6 +159,7 @@ describe('Measure.getAllTypeNames', () => {
         //   WEIGHTED_AVERAGE_LIFE = 39;   (LM-590 — MBS weighted average life)
         //   MATURITY_PROFIT_LOSS = 40;    (LM-668 — par minus cost on matured lots)
         //   COUPON_INCOME = 41;           (LM-668)
+        //   DIVIDEND_INCOME = 42;         (LM-676)
         expect(Measure.getAllTypeNames()).toEqual([
             'DIRECTED_QUANTITY',
             'MARKET_VALUE',
@@ -193,6 +200,7 @@ describe('Measure.getAllTypeNames', () => {
             'WEIGHTED_AVERAGE_LIFE',
             'MATURITY_PROFIT_LOSS',
             'COUPON_INCOME',
+            'DIVIDEND_INCOME',
         ]);
     });
 
