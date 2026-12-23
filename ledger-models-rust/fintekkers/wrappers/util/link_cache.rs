@@ -106,6 +106,42 @@ impl<V> LinkCache<V> {
         hit
     }
 
+    /// Internal: for the bulk `LinkResolver` only. A hit needs the cached
+    /// entry's `as_of` to equal `requested_as_of`: a `None` read hits only an
+    /// entry put with `None` (still TTL-bounded), never a dated entry. Unlike
+    /// [`LinkCache::get`], it never serves one vintage for another.
+    pub(crate) fn get_exact(
+        &self,
+        uuid: Uuid,
+        requested_as_of: Option<&LocalTimestampProto>,
+    ) -> Option<Arc<V>> {
+        self.get_exact_at(uuid, requested_as_of, Instant::now())
+    }
+
+    fn get_exact_at(
+        &self,
+        uuid: Uuid,
+        requested_as_of: Option<&LocalTimestampProto>,
+        now: Instant,
+    ) -> Option<Arc<V>> {
+        let mut inner = self.inner.lock().unwrap();
+        let entry = inner.map.get(&uuid)?;
+        let hit = match (entry.as_of.as_ref(), requested_as_of) {
+            (None, None) => now.saturating_duration_since(entry.cached_at) <= self.ttl_for_latest,
+            (Some(cached), Some(req)) => same_local_timestamp(cached, req),
+            _ => false,
+        };
+        if !hit {
+            return None;
+        }
+        let value = entry.value.clone();
+        if let Some(pos) = inner.order.iter().position(|u| u == &uuid) {
+            inner.order.remove(pos);
+        }
+        inner.order.push_back(uuid);
+        Some(value)
+    }
+
     /// Newest-wins write: if a cached entry for `uuid` already has an `as_of`
     /// strictly after the incoming one, the write is ignored (but recency is
     /// still bumped — the caller saw a fresh reference).
@@ -396,5 +432,51 @@ mod tests {
     #[should_panic(expected = "max_entries must be > 0")]
     fn ctor_zero_max_entries_panics() {
         let _: LinkCache<SecurityProto> = LinkCache::with_capacity(Duration::from_secs(60), 0);
+    }
+
+    // ---------- get_exact (bulk LinkResolver shortcut, LM-680) ----------
+
+    #[test]
+    fn get_exact_hits_on_matching_as_of() {
+        let cache: LinkCache<SecurityProto> = LinkCache::new(Duration::from_secs(60));
+        let uuid = Uuid::new_v4();
+        cache.put(uuid, make_proto("v1"), Some(make_as_of(0)));
+        let got = cache.get_exact(uuid, Some(&make_as_of(0))).expect("hit");
+        assert_eq!(got.issuer_name, "v1");
+    }
+
+    #[test]
+    fn get_exact_misses_on_different_as_of() {
+        let cache: LinkCache<SecurityProto> = LinkCache::new(Duration::from_secs(60));
+        let uuid = Uuid::new_v4();
+        cache.put(uuid, make_proto("v1"), Some(make_as_of(0)));
+        assert!(cache.get_exact(uuid, Some(&make_as_of(10))).is_none());
+    }
+
+    #[test]
+    fn get_exact_none_read_misses_dated_entry() {
+        let cache: LinkCache<SecurityProto> = LinkCache::new(Duration::from_secs(60));
+        let uuid = Uuid::new_v4();
+        cache.put(uuid, make_proto("v1"), Some(make_as_of(0)));
+        assert!(cache.get(uuid, None).is_some(), "get stays 'latest acceptable'");
+        assert!(cache.get_exact(uuid, None).is_none());
+    }
+
+    #[test]
+    fn get_exact_dated_read_misses_none_entry() {
+        let cache: LinkCache<SecurityProto> = LinkCache::new(Duration::from_secs(60));
+        let uuid = Uuid::new_v4();
+        cache.put(uuid, make_proto("v1"), None);
+        assert!(cache.get_exact(uuid, Some(&make_as_of(0))).is_none());
+    }
+
+    #[test]
+    fn get_exact_none_on_none_respects_ttl() {
+        let cache: LinkCache<SecurityProto> = LinkCache::new(Duration::from_secs(60));
+        let uuid = Uuid::new_v4();
+        cache.put(uuid, make_proto("v1"), None);
+        assert!(cache.get_exact(uuid, None).is_some(), "within TTL");
+        let later = Instant::now() + Duration::from_secs(61);
+        assert!(cache.get_exact_at(uuid, None, later).is_none(), "past TTL");
     }
 }

@@ -36,7 +36,8 @@ import { stamp } from './object-types';
  * through the process-wide `LinkCache.SECURITY` / `LinkCache.PORTFOLIO`
  * singletons. The resolver still does concurrent-call dedup (single
  * in-flight RPC per (uuid, as_of)) and bulk per-bucket batching; storage
- * and eviction live in LinkCache.
+ * and eviction live in LinkCache. Bulk calls swap links from their own
+ * (uuid, as_of) results map; LinkCache is only an exact-match shortcut.
  *
  * Two surface methods:
  *   - getSecurity(uuid) / getPortfolio(uuid): single-UUID resolution. Cached
@@ -199,7 +200,12 @@ class LinkResolver {
   async resolveSecurities<T extends ResolvableSecurity>(items: T[]): Promise<T[]> {
     if (items.length === 0) return items;
 
-    // Group: as_of bucket → (uuid string → UUID) for items not yet cached.
+    // Results for this call only, keyed by `${uuid}@${bucketKey}`. Filled
+    // from exact LinkCache hits and from each bucket's GetByIds reply, then
+    // used for the swap. LinkCache is single-slot per uuid, so reading back
+    // from it would lose the older of two as_of vintages.
+    const resolved = new Map<string, SecurityProto>();
+    // Group: as_of bucket → (uuid string → UUID) for items not yet resolved.
     const buckets = new Map<string, Map<string, UUID>>();
     for (const item of items) {
       const sec = item.proto.getSecurity();
@@ -209,8 +215,14 @@ class LinkResolver {
       const uuid = UUID.fromU8Array(uuidProto.getRawUuid_asU8());
       const asOf = sec.getAsOf();
       const uuidStr = uuid.toString();
-      if (LinkCacheModule.SECURITY.get(uuidStr, asOfToZdt(asOf))) continue;
       const bucketKey = asOfKey(asOf);
+      const resolvedKey = `${uuidStr}@${bucketKey}`;
+      if (resolved.has(resolvedKey)) continue;
+      const cached = LinkCacheModule.SECURITY.getExact(uuidStr, asOfToZdt(asOf));
+      if (cached) {
+        resolved.set(resolvedKey, cached);
+        continue;
+      }
       let bucket = buckets.get(bucketKey);
       if (!bucket) {
         bucket = new Map<string, UUID>();
@@ -229,20 +241,24 @@ class LinkResolver {
           const uuidProto = proto.getUuid();
           if (!uuidProto) continue;
           const uuidStr = UUID.fromU8Array(uuidProto.getRawUuid_asU8()).toString();
+          // Key by the request's bucket, not the reply's as_of: the server
+          // may stamp a different valid-from time.
+          resolved.set(`${uuidStr}@${bucketKey}`, proto);
           LinkCacheModule.SECURITY.put(uuidStr, proto, asOfZdt);
         }
       }),
     );
 
-    // Mutate each item's embedded security in place.
+    // Mutate each item's embedded security in place. A link the server
+    // didn't return is left exactly as it was.
     for (const item of items) {
       const sec = item.proto.getSecurity();
       if (!sec || !sec.getIsLink()) continue;
       const uuidProto = sec.getUuid();
       if (!uuidProto) continue;
       const uuidStr = UUID.fromU8Array(uuidProto.getRawUuid_asU8()).toString();
-      const resolved = LinkCacheModule.SECURITY.get(uuidStr, asOfToZdt(sec.getAsOf()));
-      if (resolved) item.proto.setSecurity(resolved);
+      const hit = resolved.get(`${uuidStr}@${asOfKey(sec.getAsOf())}`);
+      if (hit) item.proto.setSecurity(hit);
     }
 
     return items;
@@ -255,6 +271,8 @@ class LinkResolver {
   async resolvePortfolios<T extends ResolvablePortfolio>(items: T[]): Promise<T[]> {
     if (items.length === 0) return items;
 
+    // Same batch-local results map as resolveSecurities.
+    const resolved = new Map<string, PortfolioProto>();
     const buckets = new Map<string, Map<string, UUID>>();
     for (const item of items) {
       const port = item.proto.getPortfolio();
@@ -264,8 +282,14 @@ class LinkResolver {
       const uuid = UUID.fromU8Array(uuidProto.getRawUuid_asU8());
       const asOf = port.getAsOf();
       const uuidStr = uuid.toString();
-      if (LinkCacheModule.PORTFOLIO.get(uuidStr, asOfToZdt(asOf))) continue;
       const bucketKey = asOfKey(asOf);
+      const resolvedKey = `${uuidStr}@${bucketKey}`;
+      if (resolved.has(resolvedKey)) continue;
+      const cached = LinkCacheModule.PORTFOLIO.getExact(uuidStr, asOfToZdt(asOf));
+      if (cached) {
+        resolved.set(resolvedKey, cached);
+        continue;
+      }
       let bucket = buckets.get(bucketKey);
       if (!bucket) {
         bucket = new Map<string, UUID>();
@@ -283,6 +307,9 @@ class LinkResolver {
           const uuidProto = proto.getUuid();
           if (!uuidProto) continue;
           const uuidStr = UUID.fromU8Array(uuidProto.getRawUuid_asU8()).toString();
+          // Key by the request's bucket, not the reply's as_of: the server
+          // may stamp a different valid-from time.
+          resolved.set(`${uuidStr}@${bucketKey}`, proto);
           LinkCacheModule.PORTFOLIO.put(uuidStr, proto, asOfZdt);
         }
       }),
@@ -294,8 +321,8 @@ class LinkResolver {
       const uuidProto = port.getUuid();
       if (!uuidProto) continue;
       const uuidStr = UUID.fromU8Array(uuidProto.getRawUuid_asU8()).toString();
-      const resolved = LinkCacheModule.PORTFOLIO.get(uuidStr, asOfToZdt(port.getAsOf()));
-      if (resolved) item.proto.setPortfolio(resolved);
+      const hit = resolved.get(`${uuidStr}@${asOfKey(port.getAsOf())}`);
+      if (hit) item.proto.setPortfolio(hit);
     }
 
     return items;

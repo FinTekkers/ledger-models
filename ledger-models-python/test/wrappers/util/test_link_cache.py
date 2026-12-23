@@ -153,3 +153,44 @@ def test_invalid_max_entries_raises():
         lc.LinkCache(max_entries=0)
     with _pt.raises(ValueError, match="max_entries"):
         lc.LinkCache(max_entries=-5)
+
+
+# ---------- get_exact (bulk LinkResolver shortcut, LM-680) ----------
+
+def test_get_exact_hits_on_matching_asof():
+    uuid = uuid4()
+    lc.SECURITY.put(uuid, "v1", _ts(0))
+    assert lc.SECURITY.get_exact(uuid, _ts(0)) == "v1"
+
+
+def test_get_exact_misses_on_different_asof():
+    uuid = uuid4()
+    lc.SECURITY.put(uuid, "v1", _ts(0))
+    assert lc.SECURITY.get_exact(uuid, _ts(10)) is None
+
+
+def test_get_exact_null_read_misses_dated_entry():
+    uuid = uuid4()
+    lc.SECURITY.put(uuid, "v1", _ts(0))
+    assert lc.SECURITY.get(uuid, None) == "v1"  # `get` stays "latest acceptable"
+    assert lc.SECURITY.get_exact(uuid, None) is None
+
+
+def test_get_exact_dated_read_misses_null_entry():
+    uuid = uuid4()
+    lc.SECURITY.put(uuid, "v1", None)
+    assert lc.SECURITY.get_exact(uuid, _ts(0)) is None
+
+
+def test_get_exact_null_on_null_hits_within_ttl():
+    cache = lc.LinkCache(ttl_for_latest_seconds=60.0)
+    uuid = uuid4()
+    cache.put(uuid, "v1", None)
+    assert cache.get_exact(uuid, None) == "v1"
+
+
+def test_get_exact_null_on_null_respects_ttl():
+    cache = lc.LinkCache(ttl_for_latest_seconds=-1.0)  # every entry already past TTL
+    uuid = uuid4()
+    cache.put(uuid, "v1", None)
+    assert cache.get_exact(uuid, None) is None

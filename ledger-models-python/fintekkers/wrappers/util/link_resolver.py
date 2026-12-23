@@ -19,6 +19,8 @@ Caching (W4 consolidation):
   - Reads + writes the process-wide LinkCache singletons
     (link_cache.SECURITY / link_cache.PORTFOLIO). No per-instance LRU.
     Per-entity TTLs and LRU caps live on LinkCache.
+  - Bulk calls swap links from their own (uuid, as_of) results map, not
+    from LinkCache; the cache is only an exact-match shortcut (get_exact).
   - Concurrent same-(uuid, as_of) requests dedupe via an in-flight Future
     map under a lock — N parallel callers share one RPC.
 
@@ -231,7 +233,11 @@ class LinkResolver:
         if not items_list:
             return items_list
 
-        # Group items not already cached in LinkCache.SECURITY.
+        # Results for this call only, keyed by (uuid, bucket key). Filled from
+        # exact LinkCache hits and from each bucket's GetByIds reply, then
+        # used for the swap. LinkCache is single-slot per uuid, so reading
+        # back from it would lose the older of two as_of vintages.
+        resolved: dict[tuple[UUID, str], SecurityProto] = {}
         buckets: dict[str, dict[str, tuple[UUID, Optional[LocalTimestampProto]]]] = {}
         for item in items_list:
             sec = item.proto.security if item.proto.HasField("security") else None
@@ -239,9 +245,13 @@ class LinkResolver:
                 continue
             uuid_obj = UUID(bytes=bytes(sec.uuid.raw_uuid))
             as_of = _link_as_of(sec)
-            if _link_cache_mod.SECURITY.get(uuid_obj, _to_dt(as_of)) is not None:
-                continue
             bucket_key = _as_of_key(as_of)
+            if (uuid_obj, bucket_key) in resolved:
+                continue
+            cached = _link_cache_mod.SECURITY.get_exact(uuid_obj, _to_dt(as_of))
+            if cached is not None:
+                resolved[(uuid_obj, bucket_key)] = cached
+                continue
             cache_key = f"{uuid_obj}@{bucket_key}"
             bucket = buckets.setdefault(bucket_key, {})
             bucket.setdefault(cache_key, (uuid_obj, as_of))
@@ -255,9 +265,13 @@ class LinkResolver:
             as_of_dt = _to_dt(as_of)
             for proto in fetched:
                 uuid_obj = UUID(bytes=bytes(proto.uuid.raw_uuid))
+                # Key by the request's bucket, not the reply's as_of: the
+                # server may stamp a different valid-from time.
+                resolved[(uuid_obj, bucket_key)] = proto
                 _link_cache_mod.SECURITY.put(uuid_obj, proto, as_of_dt)
 
-        # Mutate each item in place.
+        # Mutate each item in place. A link the server didn't return is
+        # left exactly as it was.
         for item in items_list:
             if not item.proto.HasField("security"):
                 continue
@@ -265,9 +279,9 @@ class LinkResolver:
             if not sec.is_link:
                 continue
             uuid_obj = UUID(bytes=bytes(sec.uuid.raw_uuid))
-            resolved = _link_cache_mod.SECURITY.get(uuid_obj, _to_dt(_link_as_of(sec)))
-            if resolved is not None:
-                item.proto.security.CopyFrom(resolved)
+            hit = resolved.get((uuid_obj, _as_of_key(_link_as_of(sec))))
+            if hit is not None:
+                item.proto.security.CopyFrom(hit)
 
         return items_list
 
@@ -277,6 +291,8 @@ class LinkResolver:
         if not items_list:
             return items_list
 
+        # Same batch-local results map as resolve_securities.
+        resolved: dict[tuple[UUID, str], PortfolioProto] = {}
         buckets: dict[str, dict[str, tuple[UUID, Optional[LocalTimestampProto]]]] = {}
         for item in items_list:
             port = item.proto.portfolio if item.proto.HasField("portfolio") else None
@@ -284,9 +300,13 @@ class LinkResolver:
                 continue
             uuid_obj = UUID(bytes=bytes(port.uuid.raw_uuid))
             as_of = _link_as_of(port)
-            if _link_cache_mod.PORTFOLIO.get(uuid_obj, _to_dt(as_of)) is not None:
-                continue
             bucket_key = _as_of_key(as_of)
+            if (uuid_obj, bucket_key) in resolved:
+                continue
+            cached = _link_cache_mod.PORTFOLIO.get_exact(uuid_obj, _to_dt(as_of))
+            if cached is not None:
+                resolved[(uuid_obj, bucket_key)] = cached
+                continue
             cache_key = f"{uuid_obj}@{bucket_key}"
             bucket = buckets.setdefault(bucket_key, {})
             bucket.setdefault(cache_key, (uuid_obj, as_of))
@@ -298,6 +318,7 @@ class LinkResolver:
             as_of_dt = _to_dt(as_of)
             for proto in fetched:
                 uuid_obj = UUID(bytes=bytes(proto.uuid.raw_uuid))
+                resolved[(uuid_obj, bucket_key)] = proto
                 _link_cache_mod.PORTFOLIO.put(uuid_obj, proto, as_of_dt)
 
         for item in items_list:
@@ -307,9 +328,9 @@ class LinkResolver:
             if not port.is_link:
                 continue
             uuid_obj = UUID(bytes=bytes(port.uuid.raw_uuid))
-            resolved = _link_cache_mod.PORTFOLIO.get(uuid_obj, _to_dt(_link_as_of(port)))
-            if resolved is not None:
-                item.proto.portfolio.CopyFrom(resolved)
+            hit = resolved.get((uuid_obj, _as_of_key(_link_as_of(port))))
+            if hit is not None:
+                item.proto.portfolio.CopyFrom(hit)
 
         return items_list
 

@@ -15,7 +15,9 @@
 //! W4: the resolver no longer owns its own LRU. Cache reads/writes route
 //! through the process-wide [`crate::fintekkers::wrappers::util::link_cache`]
 //! singletons (`link_cache::security()` / `link_cache::portfolio()`).
-//! Storage and LRU eviction live in `link_cache`.
+//! Storage and LRU eviction live in `link_cache`. Bulk calls swap links
+//! from their own `(uuid, as_of)` results map; the cache is only an
+//! exact-match shortcut (`get_exact`).
 //!
 //! Time-travel: per the [`is_link_pattern.md`] addendum, when a link
 //! sub-message has `as_of` set the resolver fetches the version of the
@@ -34,6 +36,7 @@
 
 use async_trait::async_trait;
 use std::collections::HashMap;
+use std::sync::Arc;
 use uuid::Uuid;
 
 use crate::fintekkers::models::portfolio::PortfolioProto;
@@ -176,23 +179,17 @@ impl<S: SecurityFetcher, P: PortfolioFetcher> LinkResolver<S, P> {
         &self,
         prices: Vec<PriceProto>,
     ) -> Result<Vec<PriceProto>, LinkResolverError> {
-        self.ensure_securities_cached(&prices, |p| p.security.as_ref())
+        let resolved = self
+            .ensure_securities_cached(&prices, |p| p.security.as_ref())
             .await?;
 
         let mut out = Vec::with_capacity(prices.len());
         for mut p in prices {
-            if let Some(sec) = p.security.as_ref() {
-                if sec.is_link {
-                    if let Some(uuid_proto) = sec.uuid.as_ref() {
-                        if let Some(uuid) = uuid_from_proto(uuid_proto) {
-                            if let Some(resolved) =
-                                link_cache::security().get(uuid, sec.as_of.as_ref())
-                            {
-                                p.security = Some((*resolved).clone());
-                            }
-                        }
-                    }
-                }
+            let hit = p.security.as_ref().and_then(|sec| {
+                lookup_resolved(sec.is_link, sec.uuid.as_ref(), sec.as_of.as_ref(), &resolved)
+            });
+            if let Some(hit) = hit {
+                p.security = Some(hit);
             }
             out.push(p);
         }
@@ -203,23 +200,17 @@ impl<S: SecurityFetcher, P: PortfolioFetcher> LinkResolver<S, P> {
         &self,
         txns: Vec<TransactionProto>,
     ) -> Result<Vec<TransactionProto>, LinkResolverError> {
-        self.ensure_securities_cached(&txns, |t| t.security.as_ref())
+        let resolved = self
+            .ensure_securities_cached(&txns, |t| t.security.as_ref())
             .await?;
 
         let mut out = Vec::with_capacity(txns.len());
         for mut t in txns {
-            if let Some(sec) = t.security.as_ref() {
-                if sec.is_link {
-                    if let Some(uuid_proto) = sec.uuid.as_ref() {
-                        if let Some(uuid) = uuid_from_proto(uuid_proto) {
-                            if let Some(resolved) =
-                                link_cache::security().get(uuid, sec.as_of.as_ref())
-                            {
-                                t.security = Some((*resolved).clone());
-                            }
-                        }
-                    }
-                }
+            let hit = t.security.as_ref().and_then(|sec| {
+                lookup_resolved(sec.is_link, sec.uuid.as_ref(), sec.as_of.as_ref(), &resolved)
+            });
+            if let Some(hit) = hit {
+                t.security = Some(hit);
             }
             out.push(t);
         }
@@ -230,22 +221,15 @@ impl<S: SecurityFetcher, P: PortfolioFetcher> LinkResolver<S, P> {
         &self,
         txns: Vec<TransactionProto>,
     ) -> Result<Vec<TransactionProto>, LinkResolverError> {
-        self.ensure_portfolios_cached(&txns).await?;
+        let resolved = self.ensure_portfolios_cached(&txns).await?;
 
         let mut out = Vec::with_capacity(txns.len());
         for mut t in txns {
-            if let Some(port) = t.portfolio.as_ref() {
-                if port.is_link {
-                    if let Some(uuid_proto) = port.uuid.as_ref() {
-                        if let Some(uuid) = uuid_from_proto(uuid_proto) {
-                            if let Some(resolved) =
-                                link_cache::portfolio().get(uuid, port.as_of.as_ref())
-                            {
-                                t.portfolio = Some((*resolved).clone());
-                            }
-                        }
-                    }
-                }
+            let hit = t.portfolio.as_ref().and_then(|port| {
+                lookup_resolved(port.is_link, port.uuid.as_ref(), port.as_of.as_ref(), &resolved)
+            });
+            if let Some(hit) = hit {
+                t.portfolio = Some(hit);
             }
             out.push(t);
         }
@@ -254,11 +238,19 @@ impl<S: SecurityFetcher, P: PortfolioFetcher> LinkResolver<S, P> {
 
     // ---------- internals ----------
 
+    /// Buckets the link-mode securities by `as_of`, fires one `get_by_ids`
+    /// per bucket and writes the replies to `link_cache::security()`.
+    /// Returns this call's results keyed by `(uuid, bucket_key)`: exact
+    /// cache hits plus every proto the server returned. The swap reads
+    /// from this map, never back from the cache (single slot per uuid, so
+    /// the older of two vintages in one batch would be lost). A link the
+    /// server left out has no entry and stays as it is.
     async fn ensure_securities_cached<T>(
         &self,
         items: &[T],
         get_sec: impl Fn(&T) -> Option<&SecurityProto>,
-    ) -> Result<(), LinkResolverError> {
+    ) -> Result<ResolvedMap<SecurityProto>, LinkResolverError> {
+        let mut resolved: ResolvedMap<SecurityProto> = HashMap::new();
         // bucket_key → (proto for the bucket's as_of, dedup map of uuid → uuid)
         let mut buckets: HashMap<String, (Option<LocalTimestampProto>, HashMap<Uuid, Uuid>)> =
             HashMap::new();
@@ -276,17 +268,22 @@ impl<S: SecurityFetcher, P: PortfolioFetcher> LinkResolver<S, P> {
             let Some(uuid) = uuid_from_proto(uuid_proto) else {
                 continue;
             };
-            if link_cache::security().get(uuid, sec.as_of.as_ref()).is_some() {
+            let bk = bucket_key(sec.as_of.as_ref());
+            let key = (uuid, bk.clone());
+            if resolved.contains_key(&key) {
                 continue;
             }
-            let bk = bucket_key(sec.as_of.as_ref());
+            if let Some(cached) = link_cache::security().get_exact(uuid, sec.as_of.as_ref()) {
+                resolved.insert(key, cached);
+                continue;
+            }
             let entry = buckets
                 .entry(bk)
                 .or_insert_with(|| (sec.as_of.clone(), HashMap::new()));
             entry.1.entry(uuid).or_insert(uuid);
         }
 
-        for (_bk, (as_of, uuid_map)) in buckets {
+        for (bk, (as_of, uuid_map)) in buckets {
             let uuids: Vec<Uuid> = uuid_map.values().copied().collect();
             let fetched = self
                 .batch_fetch_securities(uuids, as_of.clone())
@@ -294,18 +291,23 @@ impl<S: SecurityFetcher, P: PortfolioFetcher> LinkResolver<S, P> {
             for proto in fetched {
                 if let Some(uuid_proto) = proto.uuid.as_ref() {
                     if let Some(uuid) = uuid_from_proto(uuid_proto) {
+                        // Key by the request's bucket, not the reply's as_of:
+                        // the server may stamp a different valid-from time.
+                        resolved.insert((uuid, bk.clone()), Arc::new(proto.clone()));
                         link_cache::security().put(uuid, proto, as_of.clone());
                     }
                 }
             }
         }
-        Ok(())
+        Ok(resolved)
     }
 
+    /// Portfolio counterpart to [`Self::ensure_securities_cached`].
     async fn ensure_portfolios_cached(
         &self,
         items: &[TransactionProto],
-    ) -> Result<(), LinkResolverError> {
+    ) -> Result<ResolvedMap<PortfolioProto>, LinkResolverError> {
+        let mut resolved: ResolvedMap<PortfolioProto> = HashMap::new();
         let mut buckets: HashMap<String, (Option<LocalTimestampProto>, HashMap<Uuid, Uuid>)> =
             HashMap::new();
 
@@ -322,17 +324,22 @@ impl<S: SecurityFetcher, P: PortfolioFetcher> LinkResolver<S, P> {
             let Some(uuid) = uuid_from_proto(uuid_proto) else {
                 continue;
             };
-            if link_cache::portfolio().get(uuid, port.as_of.as_ref()).is_some() {
+            let bk = bucket_key(port.as_of.as_ref());
+            let key = (uuid, bk.clone());
+            if resolved.contains_key(&key) {
                 continue;
             }
-            let bk = bucket_key(port.as_of.as_ref());
+            if let Some(cached) = link_cache::portfolio().get_exact(uuid, port.as_of.as_ref()) {
+                resolved.insert(key, cached);
+                continue;
+            }
             let entry = buckets
                 .entry(bk)
                 .or_insert_with(|| (port.as_of.clone(), HashMap::new()));
             entry.1.entry(uuid).or_insert(uuid);
         }
 
-        for (_bk, (as_of, uuid_map)) in buckets {
+        for (bk, (as_of, uuid_map)) in buckets {
             let uuids: Vec<Uuid> = uuid_map.values().copied().collect();
             let fetched = self
                 .batch_fetch_portfolios(uuids, as_of.clone())
@@ -340,12 +347,13 @@ impl<S: SecurityFetcher, P: PortfolioFetcher> LinkResolver<S, P> {
             for proto in fetched {
                 if let Some(uuid_proto) = proto.uuid.as_ref() {
                     if let Some(uuid) = uuid_from_proto(uuid_proto) {
+                        resolved.insert((uuid, bk.clone()), Arc::new(proto.clone()));
                         link_cache::portfolio().put(uuid, proto, as_of.clone());
                     }
                 }
             }
         }
-        Ok(())
+        Ok(resolved)
     }
 
     async fn batch_fetch_securities(
@@ -376,6 +384,26 @@ impl<S: SecurityFetcher, P: PortfolioFetcher> LinkResolver<S, P> {
 }
 
 // ---------- key + uuid helpers ----------
+
+/// One bulk call's results, keyed by `(uuid, bucket_key)`.
+type ResolvedMap<V> = HashMap<(Uuid, String), Arc<V>>;
+
+/// The resolved entity for a link sub-message, from this call's results.
+/// `None` when the sub-message is not a link or the server left it out.
+fn lookup_resolved<V: Clone>(
+    is_link: bool,
+    uuid_proto: Option<&UuidProto>,
+    as_of: Option<&LocalTimestampProto>,
+    resolved: &ResolvedMap<V>,
+) -> Option<V> {
+    if !is_link {
+        return None;
+    }
+    let uuid = uuid_from_proto(uuid_proto?)?;
+    resolved
+        .get(&(uuid, bucket_key(as_of)))
+        .map(|hit| (**hit).clone())
+}
 
 fn bucket_key(as_of: Option<&LocalTimestampProto>) -> String {
     use prost::Message;
@@ -962,6 +990,295 @@ mod tests {
         let cached = link_cache::security().get(uuid, Some(&as_of));
         assert!(cached.is_some(), "bulk resolve must populate link_cache::security()");
         assert_eq!(cached.unwrap().issuer_name, "BULK");
+        link_cache::security().evict(uuid);
+    }
+
+    // ---------- LM-680: one id linked at two as_of dates in one batch ----------
+
+    const T1: i64 = 1_700_000_000;
+    const T2: i64 = 1_800_000_000;
+
+    fn vintage_key(uuid: Uuid, secs: Option<i64>) -> String {
+        format!("{}|{:?}", uuid, secs)
+    }
+
+    /// Answers per (uuid, as_of seconds); a missing key is left out of the
+    /// reply. Logs each call's as_of seconds.
+    struct VintageSecurityFetcher {
+        store: HashMap<String, SecurityProto>,
+        log: StdMutex<Vec<Option<i64>>>,
+    }
+
+    #[async_trait]
+    impl SecurityFetcher for VintageSecurityFetcher {
+        async fn get_by_ids(
+            &self,
+            request: QuerySecurityRequestProto,
+        ) -> Result<QuerySecurityResponseProto, tonic::Status> {
+            let secs = request.as_of.as_ref().and_then(|a| a.timestamp.as_ref()).map(|t| t.seconds);
+            self.log.lock().unwrap().push(secs);
+            let security_response = request
+                .uu_ids
+                .iter()
+                .filter_map(|u| uuid_from_proto(u))
+                .filter_map(|u| self.store.get(&vintage_key(u, secs)).cloned())
+                .collect();
+            Ok(QuerySecurityResponseProto {
+                security_response,
+                ..Default::default()
+            })
+        }
+    }
+
+    struct VintagePortfolioFetcher {
+        store: HashMap<String, PortfolioProto>,
+        log: StdMutex<Vec<Option<i64>>>,
+    }
+
+    #[async_trait]
+    impl PortfolioFetcher for VintagePortfolioFetcher {
+        async fn get_by_ids(
+            &self,
+            request: QueryPortfolioRequestProto,
+        ) -> Result<QueryPortfolioResponseProto, tonic::Status> {
+            let secs = request.as_of.as_ref().and_then(|a| a.timestamp.as_ref()).map(|t| t.seconds);
+            self.log.lock().unwrap().push(secs);
+            let portfolio_response = request
+                .uu_ids
+                .iter()
+                .filter_map(|u| uuid_from_proto(u))
+                .filter_map(|u| self.store.get(&vintage_key(u, secs)).cloned())
+                .collect();
+            Ok(QueryPortfolioResponseProto {
+                portfolio_response,
+                ..Default::default()
+            })
+        }
+    }
+
+    fn vintage_resolver(
+        sec_store: HashMap<String, SecurityProto>,
+        port_store: HashMap<String, PortfolioProto>,
+    ) -> LinkResolver<VintageSecurityFetcher, VintagePortfolioFetcher> {
+        LinkResolver::new(
+            VintageSecurityFetcher {
+                store: sec_store,
+                log: StdMutex::new(vec![]),
+            },
+            VintagePortfolioFetcher {
+                store: port_store,
+                log: StdMutex::new(vec![]),
+            },
+        )
+    }
+
+    fn security_at(uuid: Uuid, name: &str, secs: i64) -> SecurityProto {
+        full_security_with_as_of(uuid, name, as_of_at(secs))
+    }
+
+    fn portfolio_at(uuid: Uuid, name: &str, secs: i64) -> PortfolioProto {
+        full_portfolio_with_as_of(uuid, name, as_of_at(secs))
+    }
+
+    fn security_link_txn(uuid: Uuid, secs: Option<i64>) -> TransactionProto {
+        TransactionProto {
+            uuid: Some(uuid_to_proto(Uuid::new_v4())),
+            security: Some(link_security(uuid, secs.map(as_of_at))),
+            ..Default::default()
+        }
+    }
+
+    fn portfolio_link_txn(uuid: Uuid, secs: i64) -> TransactionProto {
+        TransactionProto {
+            uuid: Some(uuid_to_proto(Uuid::new_v4())),
+            portfolio: Some(PortfolioProto {
+                uuid: Some(uuid_to_proto(uuid)),
+                is_link: true,
+                as_of: Some(as_of_at(secs)),
+                ..Default::default()
+            }),
+            ..Default::default()
+        }
+    }
+
+    fn secs_of(as_of: Option<&LocalTimestampProto>) -> Option<i64> {
+        as_of.and_then(|a| a.timestamp.as_ref()).map(|t| t.seconds)
+    }
+
+    fn two_date_securities(uuid: Uuid) -> HashMap<String, SecurityProto> {
+        let mut store = HashMap::new();
+        store.insert(vintage_key(uuid, Some(T1)), security_at(uuid, "OLD", T1));
+        store.insert(vintage_key(uuid, Some(T2)), security_at(uuid, "NEW", T2));
+        store
+    }
+
+    fn expected_name(secs: i64) -> &'static str {
+        if secs == T1 { "OLD" } else { "NEW" }
+    }
+
+    #[tokio::test]
+    async fn lm680_prices_linked_at_two_dates_resolve_each_at_its_own_date() {
+        for order in [[T1, T2], [T2, T1]] {
+            let uuid = Uuid::new_v4();
+            let resolver = vintage_resolver(two_date_securities(uuid), HashMap::new());
+
+            let out = resolver
+                .resolve_securities_on_prices(order.iter().map(|s| link_price(uuid, Some(as_of_at(*s)))).collect())
+                .await
+                .unwrap();
+
+            for (p, secs) in out.iter().zip(order) {
+                let sec = p.security.as_ref().unwrap();
+                assert!(!sec.is_link, "link at {} left unresolved", secs);
+                assert_eq!(sec.issuer_name, expected_name(secs));
+                assert_eq!(secs_of(sec.as_of.as_ref()), Some(secs));
+            }
+            assert_eq!(resolver.security_fetcher.log.lock().unwrap().len(), 2);
+            link_cache::security().evict(uuid);
+        }
+    }
+
+    #[tokio::test]
+    async fn lm680_transactions_linked_at_two_dates_resolve_each_at_its_own_date() {
+        for order in [[T1, T2], [T2, T1]] {
+            let uuid = Uuid::new_v4();
+            let resolver = vintage_resolver(two_date_securities(uuid), HashMap::new());
+
+            let out = resolver
+                .resolve_securities_on_transactions(order.iter().map(|s| security_link_txn(uuid, Some(*s))).collect())
+                .await
+                .unwrap();
+
+            for (t, secs) in out.iter().zip(order) {
+                let sec = t.security.as_ref().unwrap();
+                assert!(!sec.is_link, "link at {} left unresolved", secs);
+                assert_eq!(sec.issuer_name, expected_name(secs));
+                assert_eq!(secs_of(sec.as_of.as_ref()), Some(secs));
+            }
+            assert_eq!(resolver.security_fetcher.log.lock().unwrap().len(), 2);
+            link_cache::security().evict(uuid);
+        }
+    }
+
+    #[tokio::test]
+    async fn lm680_portfolios_linked_at_two_dates_resolve_each_at_its_own_date() {
+        for order in [[T1, T2], [T2, T1]] {
+            let uuid = Uuid::new_v4();
+            let mut store = HashMap::new();
+            store.insert(vintage_key(uuid, Some(T1)), portfolio_at(uuid, "OLD", T1));
+            store.insert(vintage_key(uuid, Some(T2)), portfolio_at(uuid, "NEW", T2));
+            let resolver = vintage_resolver(HashMap::new(), store);
+
+            let out = resolver
+                .resolve_portfolios_on_transactions(order.iter().map(|s| portfolio_link_txn(uuid, *s)).collect())
+                .await
+                .unwrap();
+
+            for (t, secs) in out.iter().zip(order) {
+                let port = t.portfolio.as_ref().unwrap();
+                assert!(!port.is_link, "link at {} left unresolved", secs);
+                assert_eq!(port.portfolio_name, expected_name(secs));
+                assert_eq!(secs_of(port.as_of.as_ref()), Some(secs));
+            }
+            assert_eq!(resolver.portfolio_fetcher.log.lock().unwrap().len(), 2);
+            link_cache::portfolio().evict(uuid);
+        }
+    }
+
+    #[tokio::test]
+    async fn lm680_security_the_server_leaves_out_comes_back_as_the_original_link() {
+        let a = Uuid::new_v4();
+        let b = Uuid::new_v4();
+        let mut store = HashMap::new();
+        store.insert(vintage_key(a, Some(T1)), security_at(a, "A1", T1));
+        store.insert(vintage_key(a, Some(T2)), security_at(a, "A2", T2));
+        let resolver = vintage_resolver(store, HashMap::new());
+
+        let input = vec![
+            security_link_txn(a, Some(T1)),
+            security_link_txn(b, Some(T1)),
+            security_link_txn(a, Some(T2)),
+        ];
+        let out = resolver
+            .resolve_securities_on_transactions(input.clone())
+            .await
+            .unwrap();
+
+        assert_eq!(out.len(), 3);
+        assert_eq!(out[1], input[1], "missing link must come back unchanged");
+        assert_eq!(out[0].security.as_ref().unwrap().issuer_name, "A1");
+        assert_eq!(out[2].security.as_ref().unwrap().issuer_name, "A2");
+        for (o, i) in out.iter().zip(&input) {
+            assert_eq!(o.uuid, i.uuid);
+        }
+        assert_eq!(resolver.security_fetcher.log.lock().unwrap().len(), 2);
+        link_cache::security().evict(a);
+        link_cache::security().evict(b);
+    }
+
+    #[tokio::test]
+    async fn lm680_portfolio_the_server_leaves_out_comes_back_as_the_original_link() {
+        let a = Uuid::new_v4();
+        let b = Uuid::new_v4();
+        let mut store = HashMap::new();
+        store.insert(vintage_key(a, Some(T1)), portfolio_at(a, "A1", T1));
+        store.insert(vintage_key(a, Some(T2)), portfolio_at(a, "A2", T2));
+        let resolver = vintage_resolver(HashMap::new(), store);
+
+        let input = vec![
+            portfolio_link_txn(a, T1),
+            portfolio_link_txn(b, T1),
+            portfolio_link_txn(a, T2),
+        ];
+        let out = resolver
+            .resolve_portfolios_on_transactions(input.clone())
+            .await
+            .unwrap();
+
+        assert_eq!(out.len(), 3);
+        assert_eq!(out[1], input[1]);
+        assert_eq!(out[0].portfolio.as_ref().unwrap().portfolio_name, "A1");
+        assert_eq!(out[2].portfolio.as_ref().unwrap().portfolio_name, "A2");
+        assert_eq!(resolver.portfolio_fetcher.log.lock().unwrap().len(), 2);
+        link_cache::portfolio().evict(a);
+        link_cache::portfolio().evict(b);
+    }
+
+    #[tokio::test]
+    async fn lm680_warm_cache_at_another_date_never_serves_that_date() {
+        let uuid = Uuid::new_v4();
+        link_cache::security().put(uuid, security_at(uuid, "NEW", T2), Some(as_of_at(T2)));
+        let resolver = vintage_resolver(two_date_securities(uuid), HashMap::new());
+
+        let out = resolver
+            .resolve_securities_on_prices(vec![
+                link_price(uuid, Some(as_of_at(T1))),
+                link_price(uuid, Some(as_of_at(T2))),
+            ])
+            .await
+            .unwrap();
+
+        assert_eq!(out[0].security.as_ref().unwrap().issuer_name, "OLD");
+        assert_eq!(out[1].security.as_ref().unwrap().issuer_name, "NEW");
+        assert_eq!(*resolver.security_fetcher.log.lock().unwrap(), vec![Some(T1)]);
+        link_cache::security().evict(uuid);
+    }
+
+    #[tokio::test]
+    async fn lm680_dateless_link_is_not_served_from_dated_cache_entry() {
+        let uuid = Uuid::new_v4();
+        link_cache::security().put(uuid, security_at(uuid, "DATED", T2), Some(as_of_at(T2)));
+        let mut store = HashMap::new();
+        store.insert(vintage_key(uuid, None), full_security(uuid, "LATEST"));
+        let resolver = vintage_resolver(store, HashMap::new());
+
+        let out = resolver
+            .resolve_securities_on_transactions(vec![security_link_txn(uuid, None)])
+            .await
+            .unwrap();
+
+        assert_eq!(out[0].security.as_ref().unwrap().issuer_name, "LATEST");
+        assert_eq!(*resolver.security_fetcher.log.lock().unwrap(), vec![None]);
         link_cache::security().evict(uuid);
     }
 }

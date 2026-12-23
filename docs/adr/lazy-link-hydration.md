@@ -137,6 +137,14 @@ public final class LinkCache<V extends HasAsOf> {
 
 The cache is **single-slot per UUID by design**. Vintage-precise queries that touch an asOf other than the most-recently-cached entry refetch every time — correct, and vintage queries are a minority code path. `null` requests are TTL-bounded to cap cross-process staleness without infra work.
 
+#### Bulk resolvers read the batch, not the cache (LM-680)
+
+Because the cache holds one vintage per UUID, a bulk `LinkResolver` call must never read its results back from it. If one batch links the same id at two `as_of` dates, newest-wins `put` keeps only the newer one, and the older link would silently stay unresolved. The bulk calls (`resolve_securities` / `resolve_portfolios`, `resolveSecurities` / `resolvePortfolios`, `resolveSecuritiesOnPrices` / `resolveSecuritiesOnTransactions` / `resolvePortfoliosOnTransactions`, and the Rust `resolve_*` methods) therefore build a results map for the call. The map is keyed by `(uuid, bucket key)`, where the bucket key is the request's `as_of` key (or `latest`), never the reply's `as_of`. Links are swapped from that map. A link the server does not return has no entry, so it comes back as the original link.
+
+The cache is still written after each `GetByIds`, so later calls benefit. Inside a batch it is only a shortcut, through `getExact` / `get_exact`. That read hits only when the stored `as_of` equals the requested one. A `null` read hits only an entry stored with `null`, still TTL-bounded, and never a dated entry. `getExact` is internal to the resolvers.
+
+`get` itself keeps the "latest acceptable" meaning for `null`. Making it strict would break lazy hydration: `fetchThrough` stores dateless links with `now()`, and the serializers prime the cache with dated entries. Every later `null` read would then miss. The cost of the stricter bulk read is an occasional extra RPC for dateless links, never a wrong vintage.
+
 #### Why not a typed `AsOfSpec` sum type?
 
 Considered (sealed interface with `Latest` singleton + `AtVintage(timestamp)` record), but adds API surface across all four languages and four wrappers. For v1 we accept `null` as a deliberate sentinel meaning "latest acceptable" — documented at the get/set boundaries. If the null overloading becomes a source of bugs in practice, a typed `AsOfSpec` is a clean follow-up that doesn't change the cache mechanics, only the API.

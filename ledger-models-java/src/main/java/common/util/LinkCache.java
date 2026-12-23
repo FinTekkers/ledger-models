@@ -5,11 +5,13 @@ import fintekkers.models.price.PriceProto;
 import fintekkers.models.security.SecurityProto;
 import fintekkers.models.transaction.TransactionProto;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZonedDateTime;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -67,6 +69,7 @@ public final class LinkCache<V> {
 
     private final Duration ttlForLatest;
     private final int maxEntries;
+    private final Clock clock;
     // accessOrder=true so .get() bumps recency; removeEldestEntry caps the
     // size automatically on .put(). Synchronized on this instance — simple
     // and correct; perf is good enough for the typical lazy-hydrate access
@@ -84,6 +87,11 @@ public final class LinkCache<V> {
     }
 
     public LinkCache(Duration ttlForLatest, int maxEntries) {
+        this(ttlForLatest, maxEntries, Clock.systemUTC());
+    }
+
+    /** Test seam: the clock that stamps entries and checks the TTL. */
+    LinkCache(Duration ttlForLatest, int maxEntries, Clock clock) {
         if (ttlForLatest == null || ttlForLatest.isNegative()) {
             throw new IllegalArgumentException(
                 "ttlForLatest must be non-null and non-negative; got " + ttlForLatest);
@@ -94,6 +102,7 @@ public final class LinkCache<V> {
         }
         this.ttlForLatest = ttlForLatest;
         this.maxEntries = maxEntries;
+        this.clock = clock;
         this.map = new LinkedHashMap<>(16, 0.75f, /* accessOrder = */ true) {
             @Override
             protected boolean removeEldestEntry(Map.Entry<UUID, CacheEntry<V>> eldest) {
@@ -114,13 +123,33 @@ public final class LinkCache<V> {
         CacheEntry<V> entry = map.get(id);
         if (entry == null) return null;
         if (requestedAsOf == null) {
-            if (Duration.between(entry.cachedAt, Instant.now()).compareTo(ttlForLatest) > 0) {
+            if (isPastTtl(entry)) {
                 return null;
             }
             return entry.value;
         }
         if (entry.asOf == null) return null;
         return entry.asOf.equals(requestedAsOf) ? entry.value : null;
+    }
+
+    /**
+     * Internal: for the bulk {@link LinkResolver} only. A hit needs the
+     * cached entry's asOf to equal {@code requestedAsOf}: a null read hits
+     * only an entry put with a null asOf (still TTL-bounded), never a dated
+     * entry. Unlike {@link #get(UUID, ZonedDateTime)}, it never serves one
+     * vintage for another. Counts toward {@link #lookupCount()}.
+     */
+    synchronized V getExact(UUID id, ZonedDateTime requestedAsOf) {
+        lookups++;
+        CacheEntry<V> entry = map.get(id);
+        if (entry == null) return null;
+        if (!Objects.equals(entry.asOf, requestedAsOf)) return null;
+        if (requestedAsOf == null && isPastTtl(entry)) return null;
+        return entry.value;
+    }
+
+    private boolean isPastTtl(CacheEntry<V> entry) {
+        return Duration.between(entry.cachedAt, clock.instant()).compareTo(ttlForLatest) > 0;
     }
 
     /**
@@ -139,7 +168,7 @@ public final class LinkCache<V> {
             // Recency bump only — older vintage doesn't displace newer cached entry.
             return;
         }
-        map.put(id, new CacheEntry<>(value, asOf, Instant.now()));
+        map.put(id, new CacheEntry<>(value, asOf, clock.instant()));
     }
 
     public synchronized void evict(UUID id) {

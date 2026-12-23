@@ -17,7 +17,8 @@ import { UUID } from '../models/utils/uuid';
  * through the process-wide `LinkCache.SECURITY` / `LinkCache.PORTFOLIO`
  * singletons. The resolver still does concurrent-call dedup (single
  * in-flight RPC per (uuid, as_of)) and bulk per-bucket batching; storage
- * and eviction live in LinkCache.
+ * and eviction live in LinkCache. Bulk calls swap links from their own
+ * (uuid, as_of) results map; LinkCache is only an exact-match shortcut.
  *
  * Two surface methods:
  *   - getSecurity(uuid) / getPortfolio(uuid): single-UUID resolution. Cached

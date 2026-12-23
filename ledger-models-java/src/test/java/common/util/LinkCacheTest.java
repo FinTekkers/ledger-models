@@ -4,7 +4,11 @@ import fintekkers.models.security.SecurityProto;
 import org.junit.jupiter.api.Test;
 import protos.serializers.util.proto.ProtoSerializationUtil;
 
+import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.util.UUID;
 
@@ -266,5 +270,67 @@ class LinkCacheTest {
     void ctor_zeroMaxEntries_throws() {
         assertThrows(IllegalArgumentException.class,
             () -> new LinkCache<SecurityProto>(Duration.ofSeconds(60), 0));
+    }
+
+    // ---------- getExact (bulk LinkResolver shortcut, LM-680) ----------
+
+    /** Settable clock: TTL cases without sleeping. */
+    private static final class MutableClock extends Clock {
+        Instant now = Instant.parse("2026-01-01T00:00:00Z");
+
+        @Override public ZoneId getZone() { return ZoneOffset.UTC; }
+        @Override public Clock withZone(ZoneId zone) { return this; }
+        @Override public Instant instant() { return now; }
+    }
+
+    @Test
+    void getExact_matchingAsOf_hits() {
+        LinkCache<SecurityProto> cache = new LinkCache<>();
+        UUID id = UUID.randomUUID();
+        ZonedDateTime t = ZonedDateTime.parse("2026-01-01T00:00:00Z");
+        SecurityProto v = secProto(id, t);
+        cache.put(id, v, t);
+        assertSame(v, cache.getExact(id, ZonedDateTime.parse("2026-01-01T00:00:00Z")));
+    }
+
+    @Test
+    void getExact_differentAsOf_misses() {
+        LinkCache<SecurityProto> cache = new LinkCache<>();
+        UUID id = UUID.randomUUID();
+        ZonedDateTime t = ZonedDateTime.parse("2026-01-01T00:00:00Z");
+        cache.put(id, secProto(id, t), t);
+        assertNull(cache.getExact(id, t.plusSeconds(10)));
+    }
+
+    @Test
+    void getExact_nullRead_missesDatedEntry() {
+        LinkCache<SecurityProto> cache = new LinkCache<>();
+        UUID id = UUID.randomUUID();
+        ZonedDateTime t = ZonedDateTime.parse("2026-01-01T00:00:00Z");
+        cache.put(id, secProto(id, t), t);
+        assertNotNull(cache.get(id, null), "get stays 'latest acceptable'");
+        assertNull(cache.getExact(id, null));
+    }
+
+    @Test
+    void getExact_datedRead_missesNullEntry() {
+        LinkCache<SecurityProto> cache = new LinkCache<>();
+        UUID id = UUID.randomUUID();
+        ZonedDateTime t = ZonedDateTime.parse("2026-01-01T00:00:00Z");
+        cache.put(id, secProto(id, t), null);
+        assertNull(cache.getExact(id, t));
+    }
+
+    @Test
+    void getExact_nullOnNull_respectsTtl() {
+        MutableClock clock = new MutableClock();
+        LinkCache<SecurityProto> cache = new LinkCache<>(Duration.ofSeconds(60), 10, clock);
+        UUID id = UUID.randomUUID();
+        SecurityProto v = secProto(id, ZonedDateTime.parse("2026-01-01T00:00:00Z"));
+        cache.put(id, v, null);
+        clock.now = clock.now.plusSeconds(60);
+        assertSame(v, cache.getExact(id, null), "within TTL");
+        clock.now = clock.now.plusMillis(1);
+        assertNull(cache.getExact(id, null), "past TTL");
     }
 }

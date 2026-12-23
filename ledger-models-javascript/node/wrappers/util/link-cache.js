@@ -71,6 +71,32 @@ class LinkCache {
         return entry.value;
     }
     /**
+     * @internal For the bulk LinkResolver only. Hits only when the cached
+     * entry's asOf equals `requestedAsOf`: a null read hits only an entry put
+     * with a null asOf (still TTL-bounded), never a dated entry. Unlike `get`,
+     * it never serves one vintage for another.
+     */
+    getExact(uuidKey, requestedAsOf) {
+        const entry = this.map.get(uuidKey);
+        if (!entry)
+            return undefined;
+        if (requestedAsOf == null) {
+            if (entry.asOf != null)
+                return undefined;
+            if (Date.now() - entry.cachedAtMs > this.ttlForLatestMs)
+                return undefined;
+        }
+        else {
+            if (entry.asOf == null)
+                return undefined;
+            if (!this._sameAsOf(entry.asOf, requestedAsOf))
+                return undefined;
+        }
+        this.map.delete(uuidKey);
+        this.map.set(uuidKey, entry);
+        return entry.value;
+    }
+    /**
      * Newest-wins write: if a cached entry for `uuidKey` already exists with
      * an asOf strictly after the incoming asOf, the write is ignored (but
      * recency is still bumped — the caller saw a fresh reference).
