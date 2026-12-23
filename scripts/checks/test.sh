@@ -262,6 +262,17 @@ echo "== removed PriceProto field 18 (LM-673)"
 scripts/checks/lm673-no-trade-time.sh
 scripts/checks/lm673-no-trade-time.test.sh
 
+echo "== dividend income, return of capital and EXCLUDED comments (LM-676)"
+# DIVIDEND_INCOME states the five-term total return and includes return of
+# capital; ADJUSTED_COST_BASIS says return of capital lowers basis, never
+# below zero, the excess is a taxable gain already counted as cash in
+# DIVIDEND_INCOME and not added to REALIZED_PROFIT_LOSS, and
+# UNADJUSTED_COST_BASIS is unchanged; the dividend and look-through ADRs have
+# their LM-676 sections; and no file the item touches holds a non-Treasury
+# CUSIP-shaped token.
+scripts/checks/lm676-proto-comments.sh
+scripts/checks/lm676-proto-comments.test.sh
+
 echo "== rust"
 (
   cd ledger-models-rust
