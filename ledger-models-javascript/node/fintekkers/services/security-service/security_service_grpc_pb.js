@@ -15,6 +15,8 @@ var fintekkers_requests_security_get_field_values_request_pb = require('../../..
 var fintekkers_requests_security_get_field_values_response_pb = require('../../../fintekkers/requests/security/get_field_values_response_pb.js');
 var fintekkers_requests_price_price_series_request_pb = require('../../../fintekkers/requests/price/price_series_request_pb.js');
 var fintekkers_requests_price_price_series_response_pb = require('../../../fintekkers/requests/price/price_series_response_pb.js');
+var fintekkers_requests_security_security_valuation_request_pb = require('../../../fintekkers/requests/security/security_valuation_request_pb.js');
+var fintekkers_requests_security_security_valuation_response_pb = require('../../../fintekkers/requests/security/security_valuation_response_pb.js');
 var fintekkers_requests_util_errors_summary_pb = require('../../../fintekkers/requests/util/errors/summary_pb.js');
 var fintekkers_requests_util_delete_request_pb = require('../../../fintekkers/requests/util/delete_request_pb.js');
 var google_protobuf_empty_pb = require('google-protobuf/google/protobuf/empty_pb.js');
@@ -160,6 +162,28 @@ function serialize_fintekkers_requests_security_QuerySecurityResponseProto(arg) 
 
 function deserialize_fintekkers_requests_security_QuerySecurityResponseProto(buffer_arg) {
   return fintekkers_requests_security_query_security_response_pb.QuerySecurityResponseProto.deserializeBinary(new Uint8Array(buffer_arg));
+}
+
+function serialize_fintekkers_requests_security_SecurityValuationRequestProto(arg) {
+  if (!(arg instanceof fintekkers_requests_security_security_valuation_request_pb.SecurityValuationRequestProto)) {
+    throw new Error('Expected argument of type fintekkers.requests.security.SecurityValuationRequestProto');
+  }
+  return Buffer.from(arg.serializeBinary());
+}
+
+function deserialize_fintekkers_requests_security_SecurityValuationRequestProto(buffer_arg) {
+  return fintekkers_requests_security_security_valuation_request_pb.SecurityValuationRequestProto.deserializeBinary(new Uint8Array(buffer_arg));
+}
+
+function serialize_fintekkers_requests_security_SecurityValuationResponseProto(arg) {
+  if (!(arg instanceof fintekkers_requests_security_security_valuation_response_pb.SecurityValuationResponseProto)) {
+    throw new Error('Expected argument of type fintekkers.requests.security.SecurityValuationResponseProto');
+  }
+  return Buffer.from(arg.serializeBinary());
+}
+
+function deserialize_fintekkers_requests_security_SecurityValuationResponseProto(buffer_arg) {
+  return fintekkers_requests_security_security_valuation_response_pb.SecurityValuationResponseProto.deserializeBinary(new Uint8Array(buffer_arg));
 }
 
 function serialize_fintekkers_requests_util_DeleteRequestProto(arg) {
@@ -352,6 +376,22 @@ getPriceSeries: {
     requestDeserialize: deserialize_fintekkers_requests_price_PriceSeriesRequestProto,
     responseSerialize: serialize_fintekkers_requests_price_PriceSeriesResponseProto,
     responseDeserialize: deserialize_fintekkers_requests_price_PriceSeriesResponseProto,
+  },
+  // LM-704: value one security at a date-time, whether or not anyone holds
+// it. See docs/adr/security_valuation_request.md. Unary. The stored
+// prices and market data are gathered and passed to
+// Valuation.RunValuation; this RPC does no maths of its own. The
+// response returns the stored prices used.
+getValuation: {
+    path: '/fintekkers.services.security_service.Security/GetValuation',
+    requestStream: false,
+    responseStream: false,
+    requestType: fintekkers_requests_security_security_valuation_request_pb.SecurityValuationRequestProto,
+    responseType: fintekkers_requests_security_security_valuation_response_pb.SecurityValuationResponseProto,
+    requestSerialize: serialize_fintekkers_requests_security_SecurityValuationRequestProto,
+    requestDeserialize: deserialize_fintekkers_requests_security_SecurityValuationRequestProto,
+    responseSerialize: serialize_fintekkers_requests_security_SecurityValuationResponseProto,
+    responseDeserialize: deserialize_fintekkers_requests_security_SecurityValuationResponseProto,
   },
 };
 

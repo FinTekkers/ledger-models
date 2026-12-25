@@ -286,6 +286,23 @@ def test_lm376_exemptions_skip_only_what_they_name(tmp_path):
     assert [h for h in skipped if counts(h, fixture, tmp_path)] == []
 
 
+def test_lm376_homonym_file_naming_security_valuation_request_still_skips(tmp_path):
+    # LM-704: SecurityValuationRequestProto shares the package file with
+    # CreateSecurityRequestProto; it is not ValuationRequestProto. A real
+    # ValuationRequestProto mention in the same file still counts.
+    homonym = tmp_path / HOMONYM_FILE
+    homonym.parent.mkdir(parents=True)
+    hit = f"{HOMONYM_FILE}:2: proto.{SECURITY}"
+    for text, counted in [
+        ("SecurityValuationRequestProto security_valuation_request", False),
+        ("ValuationRequestProto", True),
+        ("fintekkers.requests.valuation.valuation_request_pb2", True),
+        ("SecurityValuationRequestProto and ValuationRequestProto", True),
+    ]:
+        homonym.write_text(f"CreateSecurityRequestProto {text}\nproto.{SECURITY}\n")
+        assert counts(hit, LM376, tmp_path) is counted, text
+
+
 def test_lm376_lists_name_exact_files_only():
     assert "exempt_dirs" not in LM376 and "descriptor_suffixes" not in LM376
     assert set(LM376["exempt_files"]) == {

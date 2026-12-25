@@ -1,0 +1,24 @@
+{
+  "item": "LM-704",
+  "note": "Additions only. SecurityValuationRequestProto, SecurityValuationResponseProto and ObjectTypeProto 147-148. The response reuses ValuationResponseProto and PriceProto, and the request reuses MeasureProto, all unchanged. No existing field, enum value or RPC is renumbered, renamed, retyped or removed; Security.GetValuation is appended (RPCs are not wire keys here).",
+  "added_messages": [
+    ".fintekkers.requests.security.SecurityValuationRequestProto",
+    ".fintekkers.requests.security.SecurityValuationResponseProto"
+  ],
+  "added": [
+    {"message": ".fintekkers.requests.security.SecurityValuationRequestProto", "number": 1, "name": "object_type", "type": ".fintekkers.models.util.ObjectTypeProto"},
+    {"message": ".fintekkers.requests.security.SecurityValuationRequestProto", "number": 2, "name": "version", "type": ".fintekkers.models.util.VersionProto"},
+    {"message": ".fintekkers.requests.security.SecurityValuationRequestProto", "number": 10, "name": "security_id", "type": ".fintekkers.models.util.UUIDProto"},
+    {"message": ".fintekkers.requests.security.SecurityValuationRequestProto", "number": 11, "name": "asof_datetime", "type": ".fintekkers.models.util.LocalTimestampProto"},
+    {"message": ".fintekkers.requests.security.SecurityValuationRequestProto", "number": 12, "name": "measures", "type": ".fintekkers.models.position.MeasureProto", "repeated": true},
+    {"message": ".fintekkers.requests.security.SecurityValuationResponseProto", "number": 1, "name": "object_type", "type": ".fintekkers.models.util.ObjectTypeProto"},
+    {"message": ".fintekkers.requests.security.SecurityValuationResponseProto", "number": 2, "name": "version", "type": ".fintekkers.models.util.VersionProto"},
+    {"message": ".fintekkers.requests.security.SecurityValuationResponseProto", "number": 10, "name": "valuation", "type": ".fintekkers.requests.valuation.ValuationResponseProto"},
+    {"message": ".fintekkers.requests.security.SecurityValuationResponseProto", "number": 11, "name": "security_price", "type": ".fintekkers.models.price.PriceProto"},
+    {"message": ".fintekkers.requests.security.SecurityValuationResponseProto", "number": 12, "name": "underlier_price", "type": ".fintekkers.models.price.PriceProto"}
+  ],
+  "added_values": [
+    {"enum": ".fintekkers.models.util.ObjectTypeProto", "number": 147, "name": "OBJECT_TYPE_SECURITY_VALUATION_REQUEST"},
+    {"enum": ".fintekkers.models.util.ObjectTypeProto", "number": 148, "name": "OBJECT_TYPE_SECURITY_VALUATION_RESPONSE"}
+  ]
+}

@@ -109,6 +109,9 @@ public final class ObjectTypes {
         own(fintekkers.requests.price.PriceSeriesRequestProto.getDescriptor(), ObjectTypeProto.OBJECT_TYPE_PRICE_SERIES_REQUEST);
         own(fintekkers.requests.valuation.PriceSeriesInputProto.getDescriptor(), ObjectTypeProto.OBJECT_TYPE_PRICE_SERIES_INPUT);
         own(fintekkers.requests.price.PriceSeriesResponseProto.getDescriptor(), ObjectTypeProto.OBJECT_TYPE_PRICE_SERIES_RESPONSE);
+        // LM-704: Security.GetValuation request and response.
+        own(fintekkers.requests.security.SecurityValuationRequestProto.getDescriptor(), ObjectTypeProto.OBJECT_TYPE_SECURITY_VALUATION_REQUEST);
+        own(fintekkers.requests.security.SecurityValuationResponseProto.getDescriptor(), ObjectTypeProto.OBJECT_TYPE_SECURITY_VALUATION_RESPONSE);
     }
 
     private static void own(Descriptor d, ObjectTypeProto type) {

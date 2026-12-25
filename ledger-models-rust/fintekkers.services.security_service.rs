@@ -498,6 +498,45 @@ pub mod security_client {
                 );
             self.inner.unary(req, path, codec).await
         }
+        /// LM-704: value one security at a date-time, whether or not anyone holds
+        /// it. See docs/adr/security_valuation_request.md. Unary. The stored
+        /// prices and market data are gathered and passed to
+        /// Valuation.RunValuation; this RPC does no maths of its own. The
+        /// response returns the stored prices used.
+        pub async fn get_valuation(
+            &mut self,
+            request: impl tonic::IntoRequest<
+                super::super::super::requests::security::SecurityValuationRequestProto,
+            >,
+        ) -> std::result::Result<
+            tonic::Response<
+                super::super::super::requests::security::SecurityValuationResponseProto,
+            >,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::new(
+                        tonic::Code::Unknown,
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic::codec::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/fintekkers.services.security_service.Security/GetValuation",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "fintekkers.services.security_service.Security",
+                        "GetValuation",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
     }
 }
 /// Generated server implementations.
@@ -645,6 +684,22 @@ pub mod security_server {
         ) -> std::result::Result<
             tonic::Response<
                 super::super::super::requests::price::PriceSeriesResponseProto,
+            >,
+            tonic::Status,
+        >;
+        /// LM-704: value one security at a date-time, whether or not anyone holds
+        /// it. See docs/adr/security_valuation_request.md. Unary. The stored
+        /// prices and market data are gathered and passed to
+        /// Valuation.RunValuation; this RPC does no maths of its own. The
+        /// response returns the stored prices used.
+        async fn get_valuation(
+            &self,
+            request: tonic::Request<
+                super::super::super::requests::security::SecurityValuationRequestProto,
+            >,
+        ) -> std::result::Result<
+            tonic::Response<
+                super::super::super::requests::security::SecurityValuationResponseProto,
             >,
             tonic::Status,
         >;
@@ -1284,6 +1339,55 @@ pub mod security_server {
                     let fut = async move {
                         let inner = inner.0;
                         let method = GetPriceSeriesSvc(inner);
+                        let codec = tonic::codec::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/fintekkers.services.security_service.Security/GetValuation" => {
+                    #[allow(non_camel_case_types)]
+                    struct GetValuationSvc<T: Security>(pub Arc<T>);
+                    impl<
+                        T: Security,
+                    > tonic::server::UnaryService<
+                        super::super::super::requests::security::SecurityValuationRequestProto,
+                    > for GetValuationSvc<T> {
+                        type Response = super::super::super::requests::security::SecurityValuationResponseProto;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<
+                                super::super::super::requests::security::SecurityValuationRequestProto,
+                            >,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                (*inner).get_valuation(request).await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let inner = inner.0;
+                        let method = GetValuationSvc(inner);
                         let codec = tonic::codec::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(

@@ -275,3 +275,85 @@ pub struct QuerySecurityResponseProto {
     #[prost(string, tag = "50")]
     pub next_page_token: ::prost::alloc::string::String,
 }
+/// Request for Security.GetValuation (LM-704): value one security at one
+/// date-time, whether or not anyone holds it. ledger-service gathers the
+/// stored inputs (the security's price, its underlier's price, and the rest
+/// of an option's market data) and runs the valuation; the response is
+/// SecurityValuationResponseProto. See docs/adr/security_valuation_request.md.
+///
+/// INVALID_ARGUMENT when security_id is unset, asof_datetime is unset, or
+/// measures is empty or contains UNKNOWN_MEASURE. NOT_FOUND when security_id
+/// is not a known security. A missing or too-old stored price is not an
+/// error: the call returns OK and the response says which price is absent.
+#[allow(clippy::derive_partial_eq_without_eq)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct SecurityValuationRequestProto {
+    #[prost(enumeration = "super::super::models::util::ObjectTypeProto", tag = "1")]
+    pub object_type: i32,
+    #[prost(message, optional, tag = "2")]
+    pub version: ::core::option::Option<super::super::models::util::VersionProto>,
+    /// The security to value. Only its UUID. Required.
+    #[prost(message, optional, tag = "10")]
+    pub security_id: ::core::option::Option<super::super::models::util::UuidProto>,
+    /// The valuation date-time, and the knowledge time for every stored input
+    /// read: only prices and market data with an as_of at or before it are
+    /// used. The same meaning as asof_datetime on the Valuation.RunValuation
+    /// request. Not PriceSeriesRequestProto.as_of, which is a knowledge time
+    /// only. Required.
+    #[prost(message, optional, tag = "11")]
+    pub asof_datetime: ::core::option::Option<
+        super::super::models::util::LocalTimestampProto,
+    >,
+    /// The measures to compute, at least one, e.g. MARKET_VALUE, DELTA.
+    #[prost(
+        enumeration = "super::super::models::position::MeasureProto",
+        repeated,
+        tag = "12"
+    )]
+    pub measures: ::prost::alloc::vec::Vec<i32>,
+}
+/// Response of Security.GetValuation (LM-704): the valuation of one security
+/// at SecurityValuationRequestProto.asof_datetime, and the stored prices it
+/// used. See docs/adr/security_valuation_request.md.
+///
+/// A measure that cannot be computed (for example DELTA with no underlier
+/// price) is left out of valuation.measure_results and is named by a warning
+/// in valuation.summary.warnings. It is never returned as 0.
+#[allow(clippy::derive_partial_eq_without_eq)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct SecurityValuationResponseProto {
+    #[prost(enumeration = "super::super::models::util::ObjectTypeProto", tag = "1")]
+    pub object_type: i32,
+    #[prost(message, optional, tag = "2")]
+    pub version: ::core::option::Option<super::super::models::util::VersionProto>,
+    /// The valuation, as Valuation.RunValuation returns it: measure_results,
+    /// summary (the warnings), option_inputs_used and the other response
+    /// fields, with their own meanings. For the date in
+    /// option_inputs_used.price_date, see OptionInputsUsedProto.price_date.
+    /// The request echo in valuation (ValuationResponseProto field 20) is
+    /// unset: the request is the SecurityValuationRequestProto the caller sent.
+    #[prost(message, optional, tag = "10")]
+    pub valuation: ::core::option::Option<super::valuation::ValuationResponseProto>,
+    /// The stored price of the requested security that the valuation used.
+    /// security_price.as_of is the date of that stored price.
+    /// Unset when the security has no stored price at or before asof_datetime,
+    /// or when its latest such price is too old to use. An unset
+    /// security_price is named by a warning in valuation.summary.warnings.
+    /// The age limit is set by ledger-service, not by this contract.
+    /// security_price.security is a link: is_link = true and only uuid set,
+    /// never the full security.
+    #[prost(message, optional, tag = "11")]
+    pub security_price: ::core::option::Option<super::super::models::price::PriceProto>,
+    /// The stored price of the security's underlier that the valuation used.
+    /// underlier_price.as_of is the date of that stored price.
+    /// Unset when the underlier has no stored price at or before
+    /// asof_datetime, or when its latest such price is too old to use. An
+    /// unset underlier_price is named by a warning in
+    /// valuation.summary.warnings. Always unset, with no warning, for a
+    /// security that has no underlier. The age limit is set by ledger-service,
+    /// not by this contract.
+    /// underlier_price.security is a link to the underlier: is_link = true and
+    /// only uuid set, never the full security.
+    #[prost(message, optional, tag = "12")]
+    pub underlier_price: ::core::option::Option<super::super::models::price::PriceProto>,
+}

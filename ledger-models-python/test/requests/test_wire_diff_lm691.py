@@ -104,4 +104,14 @@ def test_no_service_or_rpc_changes(tmp_path):
         tar.extractall(tmp_path, filter="data")
     before = _services(wire_diff.compile_set(tmp_path / wire_diff.PROTOS))
     after = _services(wire_diff.compile_set(REPO_ROOT / wire_diff.PROTOS))
-    assert before and before == after
+    assert before and {**before, **LATER_RPCS} == after
+
+
+# RPCs added by later items, exactly as they ship; each item's own tests
+# check them. Every other RPC must equal main's.
+LATER_RPCS = {
+    # LM-704: Security.GetValuation (test_lm704_security_valuation.py).
+    "fintekkers.services.security_service.Security.GetValuation": (
+        ".fintekkers.requests.security.SecurityValuationRequestProto",
+        ".fintekkers.requests.security.SecurityValuationResponseProto", False, False),
+}

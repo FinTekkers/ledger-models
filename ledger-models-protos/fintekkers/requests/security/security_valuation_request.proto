@@ -1,0 +1,41 @@
+syntax = "proto3";
+
+package fintekkers.requests.security;
+
+import "fintekkers/models/position/measure.proto";
+import "fintekkers/models/util/local_timestamp.proto";
+import "fintekkers/models/util/object_type.proto";
+import "fintekkers/models/util/uuid.proto";
+import "fintekkers/models/util/version.proto";
+
+option java_multiple_files = true;
+
+option java_outer_classname = "SecurityValuationRequestProtos";
+
+// Request for Security.GetValuation (LM-704): value one security at one
+// date-time, whether or not anyone holds it. ledger-service gathers the
+// stored inputs (the security's price, its underlier's price, and the rest
+// of an option's market data) and runs the valuation; the response is
+// SecurityValuationResponseProto. See docs/adr/security_valuation_request.md.
+//
+// INVALID_ARGUMENT when security_id is unset, asof_datetime is unset, or
+// measures is empty or contains UNKNOWN_MEASURE. NOT_FOUND when security_id
+// is not a known security. A missing or too-old stored price is not an
+// error: the call returns OK and the response says which price is absent.
+message SecurityValuationRequestProto {
+  fintekkers.models.util.ObjectTypeProto object_type = 1;
+  fintekkers.models.util.VersionProto version = 2;
+
+  // The security to value. Only its UUID. Required.
+  fintekkers.models.util.UUIDProto security_id = 10;
+
+  // The valuation date-time, and the knowledge time for every stored input
+  // read: only prices and market data with an as_of at or before it are
+  // used. The same meaning as asof_datetime on the Valuation.RunValuation
+  // request. Not PriceSeriesRequestProto.as_of, which is a knowledge time
+  // only. Required.
+  fintekkers.models.util.LocalTimestampProto asof_datetime = 11;
+
+  // The measures to compute, at least one, e.g. MARKET_VALUE, DELTA.
+  repeated fintekkers.models.position.MeasureProto measures = 12;
+}

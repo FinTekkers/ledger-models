@@ -288,6 +288,14 @@ public enum ObjectTypeProto
    * <code>OBJECT_TYPE_PRICE_SERIES_RESPONSE = 146;</code>
    */
   OBJECT_TYPE_PRICE_SERIES_RESPONSE(146),
+  /**
+   * <code>OBJECT_TYPE_SECURITY_VALUATION_REQUEST = 147;</code>
+   */
+  OBJECT_TYPE_SECURITY_VALUATION_REQUEST(147),
+  /**
+   * <code>OBJECT_TYPE_SECURITY_VALUATION_RESPONSE = 148;</code>
+   */
+  OBJECT_TYPE_SECURITY_VALUATION_RESPONSE(148),
   UNRECOGNIZED(-1),
   ;
 
@@ -563,6 +571,14 @@ public enum ObjectTypeProto
    * <code>OBJECT_TYPE_PRICE_SERIES_RESPONSE = 146;</code>
    */
   public static final int OBJECT_TYPE_PRICE_SERIES_RESPONSE_VALUE = 146;
+  /**
+   * <code>OBJECT_TYPE_SECURITY_VALUATION_REQUEST = 147;</code>
+   */
+  public static final int OBJECT_TYPE_SECURITY_VALUATION_REQUEST_VALUE = 147;
+  /**
+   * <code>OBJECT_TYPE_SECURITY_VALUATION_RESPONSE = 148;</code>
+   */
+  public static final int OBJECT_TYPE_SECURITY_VALUATION_RESPONSE_VALUE = 148;
 
 
   public final int getNumber() {
@@ -655,6 +671,8 @@ public enum ObjectTypeProto
       case 144: return OBJECT_TYPE_PRICE_SERIES_REQUEST;
       case 145: return OBJECT_TYPE_PRICE_SERIES_INPUT;
       case 146: return OBJECT_TYPE_PRICE_SERIES_RESPONSE;
+      case 147: return OBJECT_TYPE_SECURITY_VALUATION_REQUEST;
+      case 148: return OBJECT_TYPE_SECURITY_VALUATION_RESPONSE;
       default: return null;
     }
   }

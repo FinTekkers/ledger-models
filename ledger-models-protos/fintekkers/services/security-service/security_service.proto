@@ -14,6 +14,8 @@ import "fintekkers/requests/security/get_field_values_request.proto";
 import "fintekkers/requests/security/get_field_values_response.proto";
 import "fintekkers/requests/price/price_series_request.proto";
 import "fintekkers/requests/price/price_series_response.proto";
+import "fintekkers/requests/security/security_valuation_request.proto";
+import "fintekkers/requests/security/security_valuation_response.proto";
 import "fintekkers/requests/util/errors/summary.proto";
 import "fintekkers/requests/util/delete_request.proto";
 import "google/protobuf/empty.proto";
@@ -53,4 +55,11 @@ service Security {
     // Valuation.RunPriceSeries, which computes the series; this RPC does no
     // maths of its own.
     rpc GetPriceSeries   (fintekkers.requests.price.PriceSeriesRequestProto) returns   (fintekkers.requests.price.PriceSeriesResponseProto);
+
+    // LM-704: value one security at a date-time, whether or not anyone holds
+    // it. See docs/adr/security_valuation_request.md. Unary. The stored
+    // prices and market data are gathered and passed to
+    // Valuation.RunValuation; this RPC does no maths of its own. The
+    // response returns the stored prices used.
+    rpc GetValuation   (fintekkers.requests.security.SecurityValuationRequestProto) returns   (fintekkers.requests.security.SecurityValuationResponseProto);
 }

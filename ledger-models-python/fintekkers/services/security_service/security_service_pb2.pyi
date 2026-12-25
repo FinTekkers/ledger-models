@@ -11,6 +11,8 @@ from fintekkers.requests.security import get_field_values_request_pb2 as _get_fi
 from fintekkers.requests.security import get_field_values_response_pb2 as _get_field_values_response_pb2
 from fintekkers.requests.price import price_series_request_pb2 as _price_series_request_pb2
 from fintekkers.requests.price import price_series_response_pb2 as _price_series_response_pb2
+from fintekkers.requests.security import security_valuation_request_pb2 as _security_valuation_request_pb2
+from fintekkers.requests.security import security_valuation_response_pb2 as _security_valuation_response_pb2
 from fintekkers.requests.util.errors import summary_pb2 as _summary_pb2
 from fintekkers.requests.util import delete_request_pb2 as _delete_request_pb2
 from google.protobuf import empty_pb2 as _empty_pb2
