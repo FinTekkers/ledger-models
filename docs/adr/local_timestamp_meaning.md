@@ -66,10 +66,11 @@ A valuation's date is the date of `ValuationRequestProto.asof_datetime` in
 `asof_datetime.time_zone`, UTC when `time_zone` is empty. The comments in
 `measure.proto` (INDEX_RATIO, REFERENCE_CPI, INFLATION_COMPENSATION),
 `product_inputs.proto` (`TipsInput.cpi`, `InflationIndexInput`,
-`MonthlyIndexReadings`, FRN fixings), `valuation_request.proto` (the default
-settlement date) and `valuation_response.proto` (the caller-supplied
-underlier price date) now say so. They used to say "the UTC date of
-`asof_datetime`".
+`MonthlyIndexReadings`, FRN fixings) and `valuation_response.proto` (the
+caller-supplied underlier price date) now say so. They used to say "the UTC
+date of `asof_datetime`". The default settlement date in
+`valuation_request.proto` keeps its LM-509 wording, which LM-509's comment
+test pins; VS-271 follows the meaning above for it too.
 
 Until LM-708, a stamp of exactly 00:00:00 UTC keeps its UTC date, because it
 may be a legacy row. VS-271 and LS-350 implement this. Price search buckets

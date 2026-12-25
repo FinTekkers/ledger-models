@@ -330,9 +330,8 @@ private static final long serialVersionUID = 0L;
    * date of this request: the date every settlement-dependent rule in
    * product_inputs.proto and measure.proto uses (accrued interest, the
    * settlement month of a TIPS reference CPI, the latest FRN fixing, and so on).
-   *   - Unset: the effective settlement date is the date of asof_datetime in
-   *     asof_datetime.time_zone (UTC when time_zone is empty; see
-   *     LocalTimestampProto), as before LM-509, and the response leaves settlement_date and
+   *   - Unset: the effective settlement date is the UTC date of asof_datetime,
+   *     exactly as before LM-509, and the response leaves settlement_date and
    *     measure_asof_date unset.
    *   - Set: the effective settlement date is trade_date plus
    *     settlement_lag_business_days business days on the calendar_id
@@ -358,9 +357,8 @@ private static final long serialVersionUID = 0L;
    * date of this request: the date every settlement-dependent rule in
    * product_inputs.proto and measure.proto uses (accrued interest, the
    * settlement month of a TIPS reference CPI, the latest FRN fixing, and so on).
-   *   - Unset: the effective settlement date is the date of asof_datetime in
-   *     asof_datetime.time_zone (UTC when time_zone is empty; see
-   *     LocalTimestampProto), as before LM-509, and the response leaves settlement_date and
+   *   - Unset: the effective settlement date is the UTC date of asof_datetime,
+   *     exactly as before LM-509, and the response leaves settlement_date and
    *     measure_asof_date unset.
    *   - Set: the effective settlement date is trade_date plus
    *     settlement_lag_business_days business days on the calendar_id
@@ -386,9 +384,8 @@ private static final long serialVersionUID = 0L;
    * date of this request: the date every settlement-dependent rule in
    * product_inputs.proto and measure.proto uses (accrued interest, the
    * settlement month of a TIPS reference CPI, the latest FRN fixing, and so on).
-   *   - Unset: the effective settlement date is the date of asof_datetime in
-   *     asof_datetime.time_zone (UTC when time_zone is empty; see
-   *     LocalTimestampProto), as before LM-509, and the response leaves settlement_date and
+   *   - Unset: the effective settlement date is the UTC date of asof_datetime,
+   *     exactly as before LM-509, and the response leaves settlement_date and
    *     measure_asof_date unset.
    *   - Set: the effective settlement date is trade_date plus
    *     settlement_lag_business_days business days on the calendar_id
@@ -1931,9 +1928,8 @@ private static final long serialVersionUID = 0L;
      * date of this request: the date every settlement-dependent rule in
      * product_inputs.proto and measure.proto uses (accrued interest, the
      * settlement month of a TIPS reference CPI, the latest FRN fixing, and so on).
-     *   - Unset: the effective settlement date is the date of asof_datetime in
-     *     asof_datetime.time_zone (UTC when time_zone is empty; see
-     *     LocalTimestampProto), as before LM-509, and the response leaves settlement_date and
+     *   - Unset: the effective settlement date is the UTC date of asof_datetime,
+     *     exactly as before LM-509, and the response leaves settlement_date and
      *     measure_asof_date unset.
      *   - Set: the effective settlement date is trade_date plus
      *     settlement_lag_business_days business days on the calendar_id
@@ -1958,9 +1954,8 @@ private static final long serialVersionUID = 0L;
      * date of this request: the date every settlement-dependent rule in
      * product_inputs.proto and measure.proto uses (accrued interest, the
      * settlement month of a TIPS reference CPI, the latest FRN fixing, and so on).
-     *   - Unset: the effective settlement date is the date of asof_datetime in
-     *     asof_datetime.time_zone (UTC when time_zone is empty; see
-     *     LocalTimestampProto), as before LM-509, and the response leaves settlement_date and
+     *   - Unset: the effective settlement date is the UTC date of asof_datetime,
+     *     exactly as before LM-509, and the response leaves settlement_date and
      *     measure_asof_date unset.
      *   - Set: the effective settlement date is trade_date plus
      *     settlement_lag_business_days business days on the calendar_id
@@ -1989,9 +1984,8 @@ private static final long serialVersionUID = 0L;
      * date of this request: the date every settlement-dependent rule in
      * product_inputs.proto and measure.proto uses (accrued interest, the
      * settlement month of a TIPS reference CPI, the latest FRN fixing, and so on).
-     *   - Unset: the effective settlement date is the date of asof_datetime in
-     *     asof_datetime.time_zone (UTC when time_zone is empty; see
-     *     LocalTimestampProto), as before LM-509, and the response leaves settlement_date and
+     *   - Unset: the effective settlement date is the UTC date of asof_datetime,
+     *     exactly as before LM-509, and the response leaves settlement_date and
      *     measure_asof_date unset.
      *   - Set: the effective settlement date is trade_date plus
      *     settlement_lag_business_days business days on the calendar_id
@@ -2025,9 +2019,8 @@ private static final long serialVersionUID = 0L;
      * date of this request: the date every settlement-dependent rule in
      * product_inputs.proto and measure.proto uses (accrued interest, the
      * settlement month of a TIPS reference CPI, the latest FRN fixing, and so on).
-     *   - Unset: the effective settlement date is the date of asof_datetime in
-     *     asof_datetime.time_zone (UTC when time_zone is empty; see
-     *     LocalTimestampProto), as before LM-509, and the response leaves settlement_date and
+     *   - Unset: the effective settlement date is the UTC date of asof_datetime,
+     *     exactly as before LM-509, and the response leaves settlement_date and
      *     measure_asof_date unset.
      *   - Set: the effective settlement date is trade_date plus
      *     settlement_lag_business_days business days on the calendar_id
@@ -2059,9 +2052,8 @@ private static final long serialVersionUID = 0L;
      * date of this request: the date every settlement-dependent rule in
      * product_inputs.proto and measure.proto uses (accrued interest, the
      * settlement month of a TIPS reference CPI, the latest FRN fixing, and so on).
-     *   - Unset: the effective settlement date is the date of asof_datetime in
-     *     asof_datetime.time_zone (UTC when time_zone is empty; see
-     *     LocalTimestampProto), as before LM-509, and the response leaves settlement_date and
+     *   - Unset: the effective settlement date is the UTC date of asof_datetime,
+     *     exactly as before LM-509, and the response leaves settlement_date and
      *     measure_asof_date unset.
      *   - Set: the effective settlement date is trade_date plus
      *     settlement_lag_business_days business days on the calendar_id
@@ -2098,9 +2090,8 @@ private static final long serialVersionUID = 0L;
      * date of this request: the date every settlement-dependent rule in
      * product_inputs.proto and measure.proto uses (accrued interest, the
      * settlement month of a TIPS reference CPI, the latest FRN fixing, and so on).
-     *   - Unset: the effective settlement date is the date of asof_datetime in
-     *     asof_datetime.time_zone (UTC when time_zone is empty; see
-     *     LocalTimestampProto), as before LM-509, and the response leaves settlement_date and
+     *   - Unset: the effective settlement date is the UTC date of asof_datetime,
+     *     exactly as before LM-509, and the response leaves settlement_date and
      *     measure_asof_date unset.
      *   - Set: the effective settlement date is trade_date plus
      *     settlement_lag_business_days business days on the calendar_id
@@ -2131,9 +2122,8 @@ private static final long serialVersionUID = 0L;
      * date of this request: the date every settlement-dependent rule in
      * product_inputs.proto and measure.proto uses (accrued interest, the
      * settlement month of a TIPS reference CPI, the latest FRN fixing, and so on).
-     *   - Unset: the effective settlement date is the date of asof_datetime in
-     *     asof_datetime.time_zone (UTC when time_zone is empty; see
-     *     LocalTimestampProto), as before LM-509, and the response leaves settlement_date and
+     *   - Unset: the effective settlement date is the UTC date of asof_datetime,
+     *     exactly as before LM-509, and the response leaves settlement_date and
      *     measure_asof_date unset.
      *   - Set: the effective settlement date is trade_date plus
      *     settlement_lag_business_days business days on the calendar_id
@@ -2159,9 +2149,8 @@ private static final long serialVersionUID = 0L;
      * date of this request: the date every settlement-dependent rule in
      * product_inputs.proto and measure.proto uses (accrued interest, the
      * settlement month of a TIPS reference CPI, the latest FRN fixing, and so on).
-     *   - Unset: the effective settlement date is the date of asof_datetime in
-     *     asof_datetime.time_zone (UTC when time_zone is empty; see
-     *     LocalTimestampProto), as before LM-509, and the response leaves settlement_date and
+     *   - Unset: the effective settlement date is the UTC date of asof_datetime,
+     *     exactly as before LM-509, and the response leaves settlement_date and
      *     measure_asof_date unset.
      *   - Set: the effective settlement date is trade_date plus
      *     settlement_lag_business_days business days on the calendar_id
@@ -2190,9 +2179,8 @@ private static final long serialVersionUID = 0L;
      * date of this request: the date every settlement-dependent rule in
      * product_inputs.proto and measure.proto uses (accrued interest, the
      * settlement month of a TIPS reference CPI, the latest FRN fixing, and so on).
-     *   - Unset: the effective settlement date is the date of asof_datetime in
-     *     asof_datetime.time_zone (UTC when time_zone is empty; see
-     *     LocalTimestampProto), as before LM-509, and the response leaves settlement_date and
+     *   - Unset: the effective settlement date is the UTC date of asof_datetime,
+     *     exactly as before LM-509, and the response leaves settlement_date and
      *     measure_asof_date unset.
      *   - Set: the effective settlement date is trade_date plus
      *     settlement_lag_business_days business days on the calendar_id
