@@ -40,20 +40,22 @@ DERIVED: PrepaymentSourceProto
 USER: PrepaymentSourceProto
 
 class ProductInput(_message.Message):
-    __slots__ = ("bond", "tips", "frn", "mbs", "equity", "cash")
+    __slots__ = ("bond", "tips", "frn", "mbs", "equity", "cash", "option")
     BOND_FIELD_NUMBER: _ClassVar[int]
     TIPS_FIELD_NUMBER: _ClassVar[int]
     FRN_FIELD_NUMBER: _ClassVar[int]
     MBS_FIELD_NUMBER: _ClassVar[int]
     EQUITY_FIELD_NUMBER: _ClassVar[int]
     CASH_FIELD_NUMBER: _ClassVar[int]
+    OPTION_FIELD_NUMBER: _ClassVar[int]
     bond: BondInput
     tips: TipsInput
     frn: FrnInput
     mbs: MbsInput
     equity: EquityInput
     cash: CashInput
-    def __init__(self, bond: _Optional[_Union[BondInput, _Mapping]] = ..., tips: _Optional[_Union[TipsInput, _Mapping]] = ..., frn: _Optional[_Union[FrnInput, _Mapping]] = ..., mbs: _Optional[_Union[MbsInput, _Mapping]] = ..., equity: _Optional[_Union[EquityInput, _Mapping]] = ..., cash: _Optional[_Union[CashInput, _Mapping]] = ...) -> None: ...
+    option: OptionInput
+    def __init__(self, bond: _Optional[_Union[BondInput, _Mapping]] = ..., tips: _Optional[_Union[TipsInput, _Mapping]] = ..., frn: _Optional[_Union[FrnInput, _Mapping]] = ..., mbs: _Optional[_Union[MbsInput, _Mapping]] = ..., equity: _Optional[_Union[EquityInput, _Mapping]] = ..., cash: _Optional[_Union[CashInput, _Mapping]] = ..., option: _Optional[_Union[OptionInput, _Mapping]] = ...) -> None: ...
 
 class BondInput(_message.Message):
     __slots__ = ("security", "clean_price", "yield_to_maturity", "benchmark_curve", "cost_basis", "yield_convention")
@@ -202,6 +204,14 @@ class EquityInput(_message.Message):
     def __init__(self, security: _Optional[_Union[_security_pb2.SecurityProto, _Mapping]] = ..., unit_price: _Optional[_Union[_decimal_value_pb2.DecimalValueProto, _Mapping]] = ...) -> None: ...
 
 class CashInput(_message.Message):
+    __slots__ = ("security", "unit_price")
+    SECURITY_FIELD_NUMBER: _ClassVar[int]
+    UNIT_PRICE_FIELD_NUMBER: _ClassVar[int]
+    security: _security_pb2.SecurityProto
+    unit_price: _decimal_value_pb2.DecimalValueProto
+    def __init__(self, security: _Optional[_Union[_security_pb2.SecurityProto, _Mapping]] = ..., unit_price: _Optional[_Union[_decimal_value_pb2.DecimalValueProto, _Mapping]] = ...) -> None: ...
+
+class OptionInput(_message.Message):
     __slots__ = ("security", "unit_price")
     SECURITY_FIELD_NUMBER: _ClassVar[int]
     UNIT_PRICE_FIELD_NUMBER: _ClassVar[int]

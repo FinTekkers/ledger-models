@@ -37,7 +37,7 @@ import { SecurityProto } from '../../../fintekkers/models/security/security_pb';
 import type { DecimalValueProto } from '../../../fintekkers/models/util/decimal_value_pb';
 import type { FieldViolationProto } from '../../../fintekkers/requests/util/errors/field_violation_pb';
 import {
-  BondInput, CashInput, EquityInput, FrnInput, InflationIndexInput, MbsInput, type PoolMonthProto,
+  BondInput, CashInput, EquityInput, FrnInput, InflationIndexInput, MbsInput, OptionInput, type PoolMonthProto,
   type PrepaymentAssumptionProto, PrepaymentConventionProto, PrepaymentSourceProto, ProductInput,
   ReferenceRateFixingProto, TipsInput, YieldCurveInput,
 } from '../../../fintekkers/requests/valuation/product_inputs_pb';
@@ -412,7 +412,7 @@ export interface MarketData {
  * The ProductInput for `security`, in the input type inputTypeFor picks.
  *
  * Sets the input type's security and puts the price's resolved value into
- * clean_price (bond, tips, frn, mbs) or unit_price (equity, cash). LM-508:
+ * clean_price (bond, tips, frn, mbs) or unit_price (equity, cash, option). LM-508:
  * the value is the PriceProto comment's order: price if set; else the bid/ask
  * midpoint when both are set; else the one side that is set, so a bid-only
  * quote is valued at its bid. Price, bid or ask is set as is; only the midpoint
@@ -504,6 +504,10 @@ function build(security: SecurityProto, price: PriceProto, marketData?: MarketDa
       break;
     case 'cash':
       out.setCash(new CashInput().setSecurity(security).setUnitPrice(p));
+      break;
+    case 'option':
+      // LM-686: unit_price per share; the multiplier stays on the security.
+      out.setOption(new OptionInput().setSecurity(security).setUnitPrice(p));
       break;
     default:
       throw new Error(`forSecurity has no builder for input type ${inputType}`);
@@ -610,6 +614,7 @@ function inputTypeOf(input: ProductInput): [string, { getSecurity(): SecurityPro
     case ProductInput.InputCase.MBS: return ['mbs', input.getMbs()!];
     case ProductInput.InputCase.EQUITY: return ['equity', input.getEquity()!];
     case ProductInput.InputCase.CASH: return ['cash', input.getCash()!];
+    case ProductInput.InputCase.OPTION: return ['option', input.getOption()!];
     default: return [undefined, undefined];
   }
 }

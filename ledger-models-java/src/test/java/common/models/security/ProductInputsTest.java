@@ -284,7 +284,7 @@ class ProductInputsTest {
 
     // ---------- LM-427: measuresForInputType ----------
 
-    private static final Set<String> INPUT_TYPES = Set.of("bond", "tips", "frn", "mbs", "equity", "cash");
+    private static final Set<String> INPUT_TYPES = Set.of("bond", "tips", "frn", "mbs", "equity", "cash", "option");
 
     private static JsonObject measuresFixture() throws IOException {
         return readJson(Path.of("..", "test-fixtures", "catalog", "measures-for-input-type.json"));
@@ -295,7 +295,7 @@ class ProductInputsTest {
     }
 
     @Test
-    void measuresFixtureListsTheSixInputTypesNoneEmpty() throws IOException {
+    void measuresFixtureListsTheSevenInputTypesNoneEmpty() throws IOException {
         JsonObject inputTypes = measuresFixture().getAsJsonObject("input_types");
         assertEquals(INPUT_TYPES, inputTypes.keySet());
         for (String inputType : INPUT_TYPES) assertFalse(inputTypes.getAsJsonArray(inputType).isEmpty(), inputType);
@@ -329,7 +329,8 @@ class ProductInputsTest {
         // LM-434: valuation-service computes it for tips (VS-155).
         List<String> others = new ArrayList<>(measuresFixture().getAsJsonObject("input_types").keySet());
         others.remove("tips");
-        assertEquals(5, others.size(), others.toString());
+        // 6 since LM-686 added option.
+        assertEquals(6, others.size(), others.toString());
         assertTrue(ProductInputs.measuresForInputType("tips").contains(MeasureProto.INFLATION_COMPENSATION));
         for (String inputType : others) {
             assertFalse(ProductInputs.measuresForInputType(inputType).contains(MeasureProto.INFLATION_COMPENSATION), inputType);

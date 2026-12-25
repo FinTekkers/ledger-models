@@ -656,6 +656,7 @@ NOT_BUILDERS = {
     "models.security.option_expiry.LotDirection": "enum of lot directions, not a message",
     "models.security.option_expiry.OptionExpiryState": "enum of expiry states, not a message",
     "models.security.option_expiry.OptionExpiryResult": "frozen holder of a state and a date; builds no proto",
+    "models.security.contract_multiplier.contract_multiplier": "returns a Decimal",
     "models.transaction_type.transaction_direction": "returns an int",
     "models.transaction_rules.validate": "validator; its FieldViolationProtos come from errors.violation (a builder) or copy security_rules'",
     "models.transaction_rules.require_valid": "validator; raises or returns None",

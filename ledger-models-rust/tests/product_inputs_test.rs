@@ -218,7 +218,7 @@ fn unmapped_maps_to_invalid_argument() {
 
 // ---------- LM-427: measures_for_input_type ----------
 
-const INPUT_TYPES: [&str; 6] = ["bond", "tips", "frn", "mbs", "equity", "cash"];
+const INPUT_TYPES: [&str; 7] = ["bond", "tips", "frn", "mbs", "equity", "cash", "option"];
 
 fn measures_fixture() -> Value {
     read_json("../test-fixtures/catalog/measures-for-input-type.json")
@@ -233,7 +233,7 @@ fn measure_names(input_type: &str) -> Vec<String> {
 }
 
 #[test]
-fn measures_fixture_lists_the_six_input_types_none_empty() {
+fn measures_fixture_lists_the_seven_input_types_none_empty() {
     let fixture = measures_fixture();
     let input_types = fixture["input_types"].as_object().expect("input_types");
     let mut keys: Vec<&str> = input_types.keys().map(String::as_str).collect();
@@ -290,7 +290,8 @@ fn inflation_compensation_is_tips_only() {
         .map(String::as_str)
         .filter(|input_type| *input_type != "tips")
         .collect();
-    assert_eq!(others.len(), 5, "{others:?}");
+    // 6 since LM-686 added option.
+    assert_eq!(others.len(), 6, "{others:?}");
     let name = "INFLATION_COMPENSATION".to_string();
     assert!(measure_names("tips").contains(&name), "tips lacks {name}");
     for input_type in others {

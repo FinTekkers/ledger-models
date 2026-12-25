@@ -96,7 +96,8 @@ describe('measuresForArm matches measuresForInputType', () => {
     });
     test('INFLATION_COMPENSATION for the tips arm only (LM-434, VS-155)', () => {
         const others = Object.keys(fixture.input_types).filter(arm => arm !== 'tips');
-        expect(others).toHaveLength(5);
+        // 6 since LM-686 added option.
+        expect(others).toHaveLength(6);
         expect((0, product_inputs_1.measuresForArm)('tips')).toContain(measure_pb_1.MeasureProto.INFLATION_COMPENSATION);
         for (const arm of others)
             expect((0, product_inputs_1.measuresForArm)(arm)).not.toContain(measure_pb_1.MeasureProto.INFLATION_COMPENSATION);
@@ -131,7 +132,8 @@ test('MissingMarketDataError.arm matches inputType', () => {
 // ---------- metric 3: the legacy keys load the same mapping ----------
 test('the legacy keys load the same mapping', () => {
     const root = readJson('ledger-models-protos', 'hierarchy.json');
-    expect(root.valuation_input_types.entries).toHaveLength(8);
+    // 9 since LM-686 added the OPTION entry.
+    expect(root.valuation_input_types.entries).toHaveLength(9);
     const current = (0, product_inputs_1.valuationInputTypesFromHierarchy)(root);
     const old = (0, product_inputs_1.valuationInputTypesFromHierarchy)(legacy(root));
     expect(old).toEqual(current);

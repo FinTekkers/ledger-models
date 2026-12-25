@@ -157,5 +157,35 @@ public interface ProductInputOrBuilder extends
    */
   fintekkers.requests.valuation.CashInputOrBuilder getCashOrBuilder();
 
+  /**
+   * <pre>
+   * Listed options priced per share (LM-686). The only option input type.
+   * See OptionInput.
+   * </pre>
+   *
+   * <code>.fintekkers.requests.valuation.OptionInput option = 16;</code>
+   * @return Whether the option field is set.
+   */
+  boolean hasOption();
+  /**
+   * <pre>
+   * Listed options priced per share (LM-686). The only option input type.
+   * See OptionInput.
+   * </pre>
+   *
+   * <code>.fintekkers.requests.valuation.OptionInput option = 16;</code>
+   * @return The option.
+   */
+  fintekkers.requests.valuation.OptionInput getOption();
+  /**
+   * <pre>
+   * Listed options priced per share (LM-686). The only option input type.
+   * See OptionInput.
+   * </pre>
+   *
+   * <code>.fintekkers.requests.valuation.OptionInput option = 16;</code>
+   */
+  fintekkers.requests.valuation.OptionInputOrBuilder getOptionOrBuilder();
+
   public fintekkers.requests.valuation.ProductInput.InputCase getInputCase();
 }

@@ -26,7 +26,8 @@ option java_outer_classname = "ProductInputProtos";
 //   13   mbs
 //   14   equity
 //   15   cash
-//   16+  other (money market, futures, scenario, krd, ...)
+//   16   option
+//   17+  other (money market, futures, scenario, krd, ...)
 //
 // The input types grouped by valuation engine: docs/adr/product_input_engine_input_types.md.
 // ═══════════════════════════════════════════════════════════════════════════
@@ -43,6 +44,9 @@ message ProductInput {
     EquityInput equity = 14;
     // Cash and money-market funds priced at NAV per unit. See CashInput.
     CashInput cash = 15;
+    // Listed options priced per share (LM-686). The only option input type.
+    // See OptionInput.
+    OptionInput option = 16;
   }
 }
 
@@ -680,6 +684,28 @@ message CashInput {
 
   // NAV per unit, in the security's currency (e.g. 1.00 for cash or a stable
   // NAV fund). Not a percentage of face.
+  fintekkers.models.util.DecimalValueProto unit_price = 2;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// OptionInput — valuation request for a listed option (LM-686).
+// The only option input type of ProductInput. Unit-priced: market value is
+//   MarketValue = unit_price x quantity x multiplier
+// where quantity is in contracts and multiplier is
+// contractMultiplier(security): OptionDetailsProto.multiplier, shares per
+// contract. The multiplier is read from the security, never sent here.
+// E.g. 10 Amazon 265 calls at 1.42, multiplier 100: 10 x 1.42 x 100 = 1,420.
+// Field numbers 3-19 are saved for later optional fields (VS-257).
+// 20 is saved for cost_basis, as on BondInput and TipsInput.
+// See docs/adr/option_contract.md.
+// ═══════════════════════════════════════════════════════════════════════════
+message OptionInput {
+  // The option security (e.g. EQUITY_VANILLA), with option_details set.
+  fintekkers.models.security.SecurityProto security = 1;
+
+  // Market price per share of the underlier, in the security's currency
+  // (e.g. 1.42 = 1.42 per share, 142 per 100-share contract). Never per
+  // contract, and not a percentage of face.
   fintekkers.models.util.DecimalValueProto unit_price = 2;
 }
 

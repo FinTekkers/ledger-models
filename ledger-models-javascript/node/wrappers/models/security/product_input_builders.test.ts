@@ -157,11 +157,12 @@ test.each(success.map((c) => [c.name, c] as const))('%s: forSecurity fields', (_
   expect(inputTypeFor(s)).toBe(c.input_type);
   const body = {
     bond: out.getBond(), tips: out.getTips(), frn: out.getFrn(), mbs: out.getMbs(), equity: out.getEquity(), cash: out.getCash(),
+    option: out.getOption(),
   }[c.input_type!]!;
   expect(body).toBeDefined();
   expect(hexOf(body.getSecurity()!)).toBe(hexOf(s));
   const fields = body as unknown as Record<string, unknown>;
-  if (c.input_type === 'equity' || c.input_type === 'cash') {
+  if (c.input_type === 'equity' || c.input_type === 'cash' || c.input_type === 'option') {
     expect(hexOf((fields.getUnitPrice as () => jspb.Message).call(body))).toBe(hexOf(p.getPrice()!));
     expect(fields.getCleanPrice).toBeUndefined();
   } else {

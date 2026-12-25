@@ -2,6 +2,8 @@ package common.models.taxLot;
 
 import common.models.errors.MissingCpiError;
 import common.models.errors.ModelValidationException;
+import common.models.security.ContractMultiplier;
+import fintekkers.models.security.SecurityProto;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -19,6 +21,8 @@ import java.util.Objects;
  *   - result = sum over the entries of (sale_price / d - lot_price / d) * matched_quantity, in exact decimals;
  *   - d = 100 for bonds (PriceBasis.PER_100_FACE), 1 for equities (PriceBasis.PER_UNIT). The caller picks it;
  *   - TIPS (ofTips): d = 100, and each side is scaled by the IndexRatio at its own settlement date;
+ *   - options (ofOption, LM-686): d = 1, prices per share, and the sum is scaled by
+ *     ContractMultiplier.contractMultiplier(security), so a caller never multiplies by the multiplier;
  *   - no entries gives exactly BigDecimal.ZERO;
  *   - no lot selection or matching: the entries are summed as given, in any order, with no sorting, netting or
  *     quantity checks.
@@ -80,6 +84,23 @@ public final class RealizedProfitLoss {
             total = total.add(entry.salePrice().subtract(entry.lotPrice()).multiply(entry.matchedQuantity()));
         }
         return total.divide(basis.divisor());
+    }
+
+    /**
+     * Options (LM-686): sum of (sale_price - lot_price) * matched_quantity * multiplier, with prices per share of
+     * the underlier, quantities in contracts and multiplier = {@link ContractMultiplier#contractMultiplier}.
+     * E.g. 4 contracts bought at 1.42 and sold at 2.00, multiplier 100: (2.00 - 1.42) * 4 * 100 = 232.
+     * Settlement dates are ignored. An empty list gives BigDecimal.ZERO; the security is still checked.
+     *
+     * @throws ModelValidationException on field option_details.multiplier when the option's multiplier is unset,
+     *                                  zero or negative
+     */
+    public static BigDecimal ofOption(List<Entry> entries, SecurityProto security) {
+        Objects.requireNonNull(entries, "entries");
+        Objects.requireNonNull(security, "security");
+        BigDecimal multiplier = ContractMultiplier.contractMultiplier(security);
+        if (entries.isEmpty()) return BigDecimal.ZERO;
+        return of(entries, PriceBasis.PER_UNIT).multiply(multiplier);
     }
 
     /**

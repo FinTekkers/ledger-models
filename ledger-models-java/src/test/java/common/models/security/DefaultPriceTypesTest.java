@@ -25,6 +25,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -131,6 +132,28 @@ class DefaultPriceTypesTest {
                     DefaultPriceTypes.defaultFor(DefaultPriceTypes.shippedDefaults(), e.getKey()).orElseThrow(),
                     e.getKey());
         }
+    }
+
+    /** LM-686 metric 5: OPTION is priced, maps to the option input type and defaults to ABSOLUTE. */
+    @Test
+    void optionIsPricedAndDefaultsToAbsolute() throws IOException {
+        JsonObject inputTypes = hierarchy().getAsJsonObject("valuation_input_types");
+        assertFalse(inputTypes.getAsJsonArray("unpriced").contains(new JsonPrimitive("OPTION")));
+        boolean optionEntry = false;
+        for (JsonElement e : inputTypes.getAsJsonArray("entries")) {
+            JsonObject entry = e.getAsJsonObject();
+            if (entry.get("node").getAsString().equals("OPTION") && entry.get("input_type").getAsString().equals("option")) {
+                optionEntry = true;
+            }
+        }
+        assertTrue(optionEntry, "no OPTION entry with input_type option");
+        assertEquals(PriceTypeProto.ABSOLUTE, DefaultPriceTypes.defaultFor(DefaultPriceTypes.shippedDefaults(), "OPTION").orElseThrow());
+        assertEquals(PriceTypeProto.ABSOLUTE,
+                DefaultPriceTypes.defaultFor(DefaultPriceTypes.shippedDefaults(), "EQUITY_VANILLA").orElseThrow());
+        assertEquals(PriceTypeProto.ABSOLUTE, DefaultPriceTypes.defaultFor(
+                SecurityProto.newBuilder().setProductType(ProductTypeProto.EQUITY_VANILLA).build()).orElseThrow());
+        assertEquals("option", ProductInputs.inputTypeFor(
+                SecurityProto.newBuilder().setProductType(ProductTypeProto.EQUITY_VANILLA).build()));
     }
 
     @Test

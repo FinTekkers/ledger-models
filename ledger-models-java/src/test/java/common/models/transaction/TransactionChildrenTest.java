@@ -8,6 +8,7 @@ import common.models.security.CashSecurity;
 import common.models.security.Security;
 import fintekkers.models.position.PositionStatusProto;
 import fintekkers.models.price.PriceTypeProto;
+import fintekkers.models.security.SecurityProto;
 import fintekkers.models.transaction.SettlementStatusProto;
 import fintekkers.models.transaction.TransactionProto;
 import fintekkers.models.transaction.TransactionTypeProto;
@@ -16,6 +17,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import protos.serializers.util.proto.ProtoSerializationUtil;
 import testutil.DummyEquityObjects;
+import testutil.Options;
 
 import java.math.BigDecimal;
 import java.nio.file.Files;
@@ -426,5 +428,39 @@ class TransactionChildrenTest {
             Transaction.addCashImpact(onCash);
             assertTrue(onCash.getChildTransactions().isEmpty(), type + " on cash has no cash child");
         }
+    }
+
+    /** LM-686: an option booked through the short-form constructor, which adds its cash child. */
+    private static Transaction optionTrade(SecurityProto option, TransactionType type, String quantity, String price) {
+        Security security = Security.fromProto(option);
+        Price p = new Price(UUID.randomUUID(), new BigDecimal(price), security, ZonedDateTime.now());
+        return new Transaction(
+                UUID.randomUUID(), DummyEquityObjects.getDummyPortfolio(), p,
+                LocalDate.now(), LocalDate.now().plusDays(1), new BigDecimal(quantity),
+                security, type, null, ZonedDateTime.now());
+    }
+
+    /** LM-686 metric 1: quantity x per-share price x contract multiplier for the Amazon 265 call. */
+    @Test
+    void amazonCall_cashLegIsScaledByTheContractMultiplier() {
+        Transaction buy = optionTrade(Options.amazonCall(), TransactionType.BUY, "10", "1.42");
+        assertEquals(TransactionType.WITHDRAWAL, buy.getCashTransaction().getTransactionType());
+        assertEquals(0, new BigDecimal("1420").compareTo(buy.getCashTransaction().getQuantity()),
+                buy.getCashTransaction().getQuantity().toPlainString());
+
+        Transaction sell = optionTrade(Options.amazonCall(), TransactionType.SELL, "4", "2.00");
+        assertEquals(TransactionType.DEPOSIT, sell.getCashTransaction().getTransactionType());
+        assertEquals(0, new BigDecimal("800").compareTo(sell.getCashTransaction().getQuantity()),
+                sell.getCashTransaction().getQuantity().toPlainString());
+    }
+
+    /** LM-686 metric 3: an option with no multiplier fails at the cash leg with the typed input error. */
+    @Test
+    void optionWithNoMultiplier_cashLegRaisesTheTypedInputError() {
+        SecurityProto noMultiplier = Options.option(Options.amazonCallDetails().clearMultiplier());
+        ModelValidationException e = assertThrows(ModelValidationException.class,
+                () -> optionTrade(noMultiplier, TransactionType.BUY, "10", "1.42"));
+        assertEquals(1, e.getViolations().size());
+        assertEquals("option_details.multiplier", e.getField());
     }
 }

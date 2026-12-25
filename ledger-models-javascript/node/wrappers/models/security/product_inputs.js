@@ -391,7 +391,7 @@ exports.shippedValuationArms = shippedValuationArms;
  * The ProductInput for `security`, in the input type inputTypeFor picks.
  *
  * Sets the input type's security and puts the price's resolved value into
- * clean_price (bond, tips, frn, mbs) or unit_price (equity, cash). LM-508:
+ * clean_price (bond, tips, frn, mbs) or unit_price (equity, cash, option). LM-508:
  * the value is the PriceProto comment's order: price if set; else the bid/ask
  * midpoint when both are set; else the one side that is set, so a bid-only
  * quote is valued at its bid. Price, bid or ask is set as is; only the midpoint
@@ -460,6 +460,10 @@ function build(security, price, marketData) {
             break;
         case 'cash':
             out.setCash(new product_inputs_pb_1.CashInput().setSecurity(security).setUnitPrice(p));
+            break;
+        case 'option':
+            // LM-686: unit_price per share; the multiplier stays on the security.
+            out.setOption(new product_inputs_pb_1.OptionInput().setSecurity(security).setUnitPrice(p));
             break;
         default:
             throw new Error(`forSecurity has no builder for input type ${inputType}`);
@@ -568,6 +572,7 @@ function inputTypeOf(input) {
         case product_inputs_pb_1.ProductInput.InputCase.MBS: return ['mbs', input.getMbs()];
         case product_inputs_pb_1.ProductInput.InputCase.EQUITY: return ['equity', input.getEquity()];
         case product_inputs_pb_1.ProductInput.InputCase.CASH: return ['cash', input.getCash()];
+        case product_inputs_pb_1.ProductInput.InputCase.OPTION: return ['option', input.getOption()];
         default: return [undefined, undefined];
     }
 }

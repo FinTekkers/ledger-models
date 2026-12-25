@@ -27,6 +27,7 @@ import fintekkers.requests.valuation.EquityInput;
 import fintekkers.requests.valuation.FrnInput;
 import fintekkers.requests.valuation.InflationIndexInput;
 import fintekkers.requests.valuation.MbsInput;
+import fintekkers.requests.valuation.OptionInput;
 import fintekkers.requests.valuation.PoolMonthProto;
 import fintekkers.requests.valuation.PrepaymentAssumptionProto;
 import fintekkers.requests.valuation.PrepaymentConventionProto;
@@ -311,7 +312,7 @@ public final class ProductInputs {
      * The {@code ProductInput} for {@code security}, in the input type {@link #inputTypeFor} picks.
      *
      * <p>Sets the input type's security and puts the price's resolved value
-     * into clean_price (bond, tips, frn, mbs) or unit_price (equity, cash).
+     * into clean_price (bond, tips, frn, mbs) or unit_price (equity, cash, option).
      * LM-508: the value is the PriceProto comment's order: price if set; else
      * the bid/ask midpoint when both are set; else the one side that is set,
      * so a bid-only quote is valued at its bid. Price, bid or ask is copied as
@@ -417,6 +418,13 @@ public final class ProductInputs {
                 CashInput.Builder b = CashInput.newBuilder().setSecurity(security);
                 if (p != null) b.setUnitPrice(p);
                 out.setCash(b);
+                break;
+            }
+            case "option": {
+                // LM-686: unit_price per share; the multiplier stays on the security.
+                OptionInput.Builder b = OptionInput.newBuilder().setSecurity(security);
+                if (p != null) b.setUnitPrice(p);
+                out.setOption(b);
                 break;
             }
             default:

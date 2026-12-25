@@ -219,7 +219,7 @@ def test_required_market_data_is_a_fresh_list():
 
 # ---------- LM-427: measures_for_input_type ----------
 
-INPUT_TYPES = {"bond", "tips", "frn", "mbs", "equity", "cash"}
+INPUT_TYPES = {"bond", "tips", "frn", "mbs", "equity", "cash", "option"}
 MEASURES_FIXTURE = json.loads(
     (_repo_root() / "test-fixtures" / "catalog" / "measures-for-input-type.json").read_text(encoding="utf-8"))
 
@@ -249,7 +249,8 @@ def test_measures_for_input_type_frn_and_tips():
 def test_inflation_compensation_is_tips_only():
     # LM-434: valuation-service computes it for tips (VS-155).
     others = set(MEASURES_FIXTURE["input_types"]) - {"tips"}
-    assert len(others) == 5
+    # 6 since LM-686 added option.
+    assert len(others) == 6
     assert "INFLATION_COMPENSATION" in _measure_names("tips")
     for input_type in others:
         assert "INFLATION_COMPENSATION" not in _measure_names(input_type), input_type

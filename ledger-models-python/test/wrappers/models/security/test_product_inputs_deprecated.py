@@ -101,7 +101,8 @@ def test_measures_for_arm_matches_measures_for_input_type(input_type):
 def test_measures_for_arm_inflation_compensation_tips_only():
     # LM-434: valuation-service computes it for tips (VS-155).
     others = set(MEASURES["input_types"]) - {"tips"}
-    assert len(others) == 5
+    # 6 since LM-686 added option.
+    assert len(others) == 6
     with pytest.deprecated_call(match="measures_for_input_type"):
         assert MeasureProto.INFLATION_COMPENSATION in measures_for_arm("tips")
     for arm in others:
@@ -144,7 +145,8 @@ def test_the_new_names_do_not_warn():
 
 def test_legacy_keys_load_the_same_mapping():
     root = _json("ledger-models-protos", "hierarchy.json")
-    assert len(root["valuation_input_types"]["entries"]) == 8
+    # 9 since LM-686 added the OPTION entry.
+    assert len(root["valuation_input_types"]["entries"]) == 9
     current = PI._ValuationInputTypes.from_hierarchy(root)
     legacy = PI._ValuationInputTypes.from_hierarchy(_legacy(root))
     assert current == legacy

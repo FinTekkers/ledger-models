@@ -240,6 +240,12 @@ pub struct PriceProto {
     /// The reported size, with a flag for capped sizes such as TRACE "1MM+".
     #[prost(message, optional, tag = "17")]
     pub trade_size: ::core::option::Option<TradeSizeProto>,
+    /// LM-686: free text naming where this price came from, e.g. a broker
+    /// ticket ID or an N-PORT filing accession number. Unset reads as unset,
+    /// never as "". It adds no source: hand quotes use QUOTE and N-PORT
+    /// values use EVALUATED in price_source. See docs/adr/option_contract.md.
+    #[prost(string, optional, tag = "19")]
+    pub source_reference: ::core::option::Option<::prost::alloc::string::String>,
 }
 /// One basis of one security's price series. Points ascend by date, at most
 /// one per date. It carries no security_id or as_of of its own: the

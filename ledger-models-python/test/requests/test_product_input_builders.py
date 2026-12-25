@@ -32,6 +32,7 @@ from fintekkers.models.security.security_pb2 import (
     FrnExtensionProto,
     IndexDetailsProto,
     MbsExtensionProto,
+    OptionDetailsProto,
     SecurityProto,
     TipsExtensionProto,
 )
@@ -81,7 +82,7 @@ from fintekkers.wrappers.services.valuation import ValuationService
 REPO = Path(__file__).resolve().parents[3]
 FIXTURES = REPO / "test-fixtures" / "product-inputs"
 MEASURES_JSON = REPO / "ledger-models-protos" / "catalog" / "measures.json"
-UNIT_PRICED = ("equity", "cash")
+UNIT_PRICED = ("equity", "cash", "option")
 
 
 def _load(path: Path) -> dict:
@@ -457,6 +458,10 @@ def _write_fixtures():
         "mbs": (mbs, _price(104, "101.5"), MarketData(), pool),
         "equity": (_security(5, ProductTypeProto.COMMON_STOCK), _price(105, "187.25"), MarketData(), None),
         "cash": (_security(6, ProductTypeProto.MONEY_MARKET_FUND), _price(106, "1.00"), MarketData(), None),
+        # LM-686: unit_price per share; the multiplier stays on the security.
+        "option": (_security(8, ProductTypeProto.EQUITY_VANILLA,
+                             option_details=OptionDetailsProto(multiplier=_dec("100"))),
+                   _price(109, "1.42"), MarketData(), None),
     }
     missing = {"type": "MissingMarketDataError", "input_type": "tips", "kind": "CPI_U", "field": "tips.cpi"}
     tips_price = _price(102, "101.5")

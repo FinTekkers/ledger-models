@@ -81,6 +81,12 @@ message PriceProto {
   reserved 18;
   reserved "trade_time";
 
+  // LM-686: free text naming where this price came from, e.g. a broker
+  // ticket ID or an N-PORT filing accession number. Unset reads as unset,
+  // never as "". It adds no source: hand quotes use QUOTE and N-PORT
+  // values use EVALUATED in price_source. See docs/adr/option_contract.md.
+  optional string source_reference = 19;
+
   /*
   TODO: Price types:
   1/ Absolute prices, such as equity prices; futures; fixed rate quotes; etc
