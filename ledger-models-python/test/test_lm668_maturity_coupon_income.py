@@ -13,6 +13,7 @@ import json
 from pathlib import Path
 
 import lm676_undo
+import lm689_undo
 import pytest
 
 from fintekkers.models.position import measure_pb2
@@ -53,8 +54,10 @@ def test_every_released_measure_keeps_its_number():
     for value in BASELINE["values"]:
         assert measure_pb2.MeasureProto.Value(value["name"]) == value["number"], value["name"]
     released = {v["number"] for v in BASELINE["values"]}
-    # LM-676 appended DIVIDEND_INCOME = 42 after these (lm676_undo).
+    # LM-676 appended DIVIDEND_INCOME = 42 after these (lm676_undo), and
+    # LM-689 the option measures 43-50 (lm689_undo).
     later = {n for n, _ in lm676_undo.added_values(".fintekkers.models.position.MeasureProto")}
+    later |= {n for n, _ in lm689_undo.added_values(".fintekkers.models.position.MeasureProto")}
     added = {number for number in measure_pb2.MeasureProto.values() if number not in released} - later
     assert added == set(NEW.values())
     # The gap at 6 and reserved 31 stay unused.

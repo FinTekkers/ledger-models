@@ -116,7 +116,25 @@ class MeasureTest {
         assertEquals(MeasureProto.COUPON_INCOME, MeasureProto.forNumber(41));
         // LM-676 appended DIVIDEND_INCOME = 42.
         assertEquals(MeasureProto.DIVIDEND_INCOME, MeasureProto.forNumber(42));
-        assertNull(MeasureProto.forNumber(43));
+        // LM-689 appended the eight option measures, 43 to 50.
+        assertEquals(MeasureProto.MODEL_PRICE, MeasureProto.forNumber(43));
+        assertEquals(MeasureProto.DELTA_SHARES, MeasureProto.forNumber(50));
+        assertNull(MeasureProto.forNumber(51));
+    }
+
+    @Test
+    void lm689OptionMeasuresResolveByNameAbove42() {
+        // LM-689 metric 1: each name resolves from the generated bindings to
+        // its number in measure.proto, after DIVIDEND_INCOME = 42, and has a
+        // Measure constant (PositionSerializer reads measures by name).
+        String[] names = {"MODEL_PRICE", "IMPLIED_VOLATILITY", "DELTA", "GAMMA", "VEGA", "THETA", "RHO",
+                "DELTA_SHARES"};
+        for (int i = 0; i < names.length; i++) {
+            int number = MeasureProto.valueOf(names[i]).getNumber();
+            assertEquals(43 + i, number, names[i]);
+            assertTrue(number > 42, names[i]);
+            assertEquals(names[i], Measure.valueOf(names[i]).name());
+        }
     }
 
     @Test
