@@ -78,8 +78,12 @@ public final class SecurityRules {
         return ProductHierarchy.isDescendantOf(inferProductType(proto), "BOND");
     }
 
-    /** Field paths that must be set on this security: bonds need face_value and issue_date. */
+    /**
+     * Field paths that must be set on this security: bonds need face_value and issue_date. An agency
+     * pool (MORTGAGE_BACKED) needs neither: its quantity is its face, and the SOMA feed has no dates (LM-694).
+     */
     public static List<String> requiredFields(SecurityProto proto) {
+        if (inferProductType(proto) == ProductTypeProto.MORTGAGE_BACKED) return List.of();
         return isBond(proto) ? List.of(FACE_VALUE, ISSUE_DATE) : List.of();
     }
 
