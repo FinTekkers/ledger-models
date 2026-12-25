@@ -6,7 +6,11 @@ return-of-capital rule. No other line changes, and no catalog entry changes.
 This takes it out. lm688_undo.undo_proto applies it first, so every earlier
 undo reaches it. It runs only when LM-690's text is present, so it can run
 twice on one text.
+
+The later LM-707 valuation-date rewording is undone first (lm707_undo).
 """
+import lm707_undo
+
 ADJUSTED_COST_BASIS_ADDED = """  //   Option exercise and assignment (LM-690; IRS Pub 550;
   //   docs/adr/option_events_and_position_effect.md): the option premium
   //   moves into the stock's cost or proceeds. The stock leg carries it as
@@ -26,5 +30,6 @@ ADJUSTED_COST_BASIS_ADDED = """  //   Option exercise and assignment (LM-690; IR
 
 def undo_proto(text: str) -> str:
     """measure.proto text with the ADJUSTED_COST_BASIS comment as before LM-690."""
+    text = lm707_undo.undo_proto(text)
     assert text.count(ADJUSTED_COST_BASIS_ADDED) <= 1, ADJUSTED_COST_BASIS_ADDED
     return text.replace(ADJUSTED_COST_BASIS_ADDED, "")
