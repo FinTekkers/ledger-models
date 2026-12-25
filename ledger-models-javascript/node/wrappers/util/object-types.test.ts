@@ -45,7 +45,11 @@ import MortgageBackedSecurity from '../models/security/MortgageBackedSecurity';
 import { Identifier } from '../models/security/identifier';
 import Portfolio from '../models/portfolio/portfolio';
 import Strategy from '../models/strategy/strategy';
-import Transaction from '../models/transaction/transaction';
+import Transaction, { addCashChild } from '../models/transaction/transaction';
+import { buildExerciseChildren } from '../models/transaction/exercise_children';
+import { OptionDetailsProto } from '../../fintekkers/models/security/security_pb';
+import { LocalDateProto } from '../../fintekkers/models/util/local_date_pb';
+import { encodeDecimal } from '../models/utils/decimal';
 import { TransactionType } from '../models/transaction/transaction_type';
 import { PositionFilter } from '../models/position/positionfilter';
 import { QueryPositionRequest } from '../requests/position/QueryPositionRequest';
@@ -277,6 +281,25 @@ const BUILDERS: Builder[] = [
   B('Transaction.addDerivedTransactions', T.OBJECT_TYPE_TRANSACTION, (c) => {
     const parent = transaction(c, bond(c));
     Transaction.addDerivedTransactions(parent, security(c));
+    return parent.getChildrenTransactions();
+  }),
+  B('transaction.addCashChild', T.OBJECT_TYPE_TRANSACTION, (c) => {
+    const parent = transaction(c);
+    addCashChild(security(c), parent, new TransactionType(TransactionTypeProto.WITHDRAWAL), new Decimal('1005'));
+    return parent.getChildrenTransactions();
+  }),
+  // LM-690: the stock and cash legs; the option and underlying are the caller's.
+  B('exercise_children.buildExerciseChildren', T.OBJECT_TYPE_TRANSACTION, (c) => {
+    const underlier = Security.create(c(new SecurityProto().setUuid(UUID.random().toUUIDProto())
+      .setProductType(ProductTypeProto.COMMON_STOCK)));
+    const parent = transaction(c, Security.create(c(new SecurityProto().setUuid(UUID.random().toUUIDProto())
+      .setProductType(ProductTypeProto.EQUITY_VANILLA).setOptionDetails(new OptionDetailsProto()
+        .setOptionType(OptionDetailsProto.OptionType.CALL).setStrike(encodeDecimal(parseDecimalString('100')))
+        .setMultiplier(encodeDecimal(parseDecimalString('100')))
+        .setExpiryDate(new LocalDateProto().setYear(2026).setMonth(10).setDay(16))
+        .setUnderlier(new SecurityProto().setIsLink(true).setUuid(underlier.proto.getUuid()))))));
+    parent.proto.setTransactionType(TransactionTypeProto.OPTION_EXERCISE).setQuantity(encodeDecimal(parseDecimalString('1')));
+    buildExerciseChildren(parent, underlier, new Decimal('200'), 1, 0, security(c));
     return parent.getChildrenTransactions();
   }),
   B('PriceService.validateCreateOrUpdate', T.OBJECT_TYPE_CREATE_PRICE_REQUEST,
