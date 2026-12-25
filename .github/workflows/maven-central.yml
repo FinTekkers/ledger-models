@@ -14,12 +14,6 @@ on:
         type: choice
         options: [status, publish]
         default: status
-  # TEMPORARY (LM-466 diagnostic): runs central-deployment once from the PR
-  # branch, since a dispatch needs this file on main. Remove before merge.
-  pull_request:
-    paths:
-      - .github/workflows/maven-central.yml
-      - scripts/ci/**
 
 defaults:
   run:
@@ -36,10 +30,10 @@ jobs:
       packages: write 
     steps:
     - uses: actions/checkout@v3
-    - uses: actions/setup-java@v3
+    - uses: actions/setup-java@v4
       with:
          java-version: '18'
-         distribution: 'adopt'
+         distribution: 'temurin'
     - name: Get git tag extension
       id: tag
       uses: dawidd6/action-get-tag@v1
@@ -121,8 +115,7 @@ jobs:
 
   # gh workflow run maven-central.yml -f deployment_id=<uuid> -f action=status
   central-deployment:
-    # TEMPORARY (LM-466): pull_request here goes with the trigger above.
-    if: github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -132,14 +125,9 @@ jobs:
     env:
       JRELEASER_DEPLOY_MAVEN_MAVENCENTRAL_SONATYPE_USERNAME: ${{ secrets.JRELEASER_DEPLOY_MAVEN_MAVENCENTRAL_SONATYPE_USERNAME }}
       JRELEASER_DEPLOY_MAVEN_MAVENCENTRAL_SONATYPE_PASSWORD: ${{ secrets.JRELEASER_DEPLOY_MAVEN_MAVENCENTRAL_SONATYPE_PASSWORD }}
-      # TEMPORARY (LM-466): the stuck v1.1.43 deployment, for the PR run only.
-      DEPLOYMENT_ID: ${{ inputs.deployment_id || '6700f128-f067-4d7d-8a0a-7b5a0b317a02' }}
-      ACTION: ${{ inputs.action || 'publish' }}
+      DEPLOYMENT_ID: ${{ inputs.deployment_id }}
+      ACTION: ${{ inputs.action }}
     steps:
     - uses: actions/checkout@v4
     - name: Central deployment ${{ env.ACTION }}
       run: scripts/ci/central-deployment.sh "$ACTION" "$DEPLOYMENT_ID"
-    # TEMPORARY (LM-466): a call that fails for sure, to show the printed body.
-    - name: Failed call example
-      if: always() && github.event_name == 'pull_request'
-      run: scripts/ci/central-deployment.sh status 00000000-0000-4000-8000-000000000000 || true
