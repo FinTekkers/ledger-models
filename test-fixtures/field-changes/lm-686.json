@@ -85,6 +85,14 @@
     {"number": 39, "name": "WEIGHTED_AVERAGE_LIFE"},
     {"number": 40, "name": "MATURITY_PROFIT_LOSS"},
     {"number": 41, "name": "COUPON_INCOME"},
-    {"number": 42, "name": "DIVIDEND_INCOME"}
+    {"number": 42, "name": "DIVIDEND_INCOME"},
+    {"number": 43, "name": "MODEL_PRICE"},
+    {"number": 44, "name": "IMPLIED_VOLATILITY"},
+    {"number": 45, "name": "DELTA"},
+    {"number": 46, "name": "GAMMA"},
+    {"number": 47, "name": "VEGA"},
+    {"number": 48, "name": "THETA"},
+    {"number": 49, "name": "RHO"},
+    {"number": 50, "name": "DELTA_SHARES"}
   ]
 }

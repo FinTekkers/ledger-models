@@ -214,7 +214,9 @@ class Position:
 
     @staticmethod
     def unpack_measure(measure_to_unpack: MeasureProto) -> DecimalValueProto:
-        if measure_to_unpack.measure == MeasureProto.DIRECTED_QUANTITY:
+        # Every measure is a decimal. An entry with no decimal is absent
+        # ("can't be calculated", see measure.proto): raise, never read it as 0.
+        if measure_to_unpack.HasField("measure_decimal_value"):
             return measure_to_unpack.measure_decimal_value
 
         raise ValueError(

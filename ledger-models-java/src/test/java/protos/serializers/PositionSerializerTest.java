@@ -131,6 +131,25 @@ class PositionSerializerTest {
     }
 
     @Test
+    public void lm689OptionMeasure_roundTripsAndAnUnsetOneStaysAbsent() {
+        // LM-689: a new option measure resolves through Measure.valueOf and
+        // keeps its sign; a DELTA entry with an unset decimal is skipped, never 0.
+        PositionProto proto = PositionSerializer.getInstance()
+                .serialize(measureOnlyPosition(Measure.DELTA_SHARES, new BigDecimal("-100"))).toBuilder()
+                .addMeasures(MeasureMapEntry.newBuilder()
+                        .setMeasure(MeasureProto.DELTA)
+                        .setMeasureDecimalValue(DecimalValueProto.newBuilder()))
+                .build();
+        Assertions.assertEquals(MeasureProto.DELTA_SHARES, proto.getMeasures(0).getMeasure());
+
+        Position copy = Assertions.assertDoesNotThrow(() -> PositionSerializer.getInstance().deserialize(proto));
+
+        Assertions.assertEquals(0, new BigDecimal("-100").compareTo(copy.getMeasure(Measure.DELTA_SHARES)));
+        Assertions.assertNull(copy.getMeasure(Measure.DELTA));
+        Assertions.assertFalse(copy.getMeasures().contains(Measure.DELTA));
+    }
+
+    @Test
     public void testConvertDisplayName() {
         String positionStatusEnumValue = Field.POSITION_STATUS.name();
         String positionStatusDisplayValue = PositionSerializer.convertToDisplayName(positionStatusEnumValue);

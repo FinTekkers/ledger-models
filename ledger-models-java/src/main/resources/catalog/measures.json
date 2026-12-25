@@ -829,6 +829,159 @@
       "implemented": false,
       "computed_by": "ledger-service",
       "depends_on": ["TAX_LOTS"]
+    },
+    {
+      "name": "MODEL_PRICE",
+      "enum_value": 43,
+      "display_name": "Model Price",
+      "description": "Model price (LM-689): the option's theoretical price from the option model, at the vol IMPLIED_VOLATILITY reports.",
+      "formula": "Option model price at IMPLIED_VOLATILITY, the underlying price, the rate, the strike and the time to expiry. See MeasureProto.MODEL_PRICE in measure.proto (the spec).",
+      "units": "Price per share, in the option's currency; >= 0",
+      "category": "valuation",
+      "applies_to": ["EQUITY_OPTION"],
+      "model_assumptions": [
+        "Per share: for one long option on one share of the underlying, not scaled by the contract multiplier or signed by the position",
+        "Vol: a vol supplied on the valuation request, else the vol solved from the option's market price. If IMPLIED_VOLATILITY is absent for any reason, this measure is absent too",
+        "Reasons: EXPIRED (valuation date at or after expiry), MISSING_INPUT (underlying price, rate, expiry or strike), NO_IMPLIED_VOLATILITY (IMPLIED_VOLATILITY is absent); the first that applies, in that order",
+        "Absent: can't be calculated, never 0, with one warning on PositionProto.warnings (code = the reason, measure = this measure)"
+      ],
+      "implemented": false,
+      "computed_by": "valuation-service",
+      "depends_on": ["SECURITY_TERMS", "YIELD_CURVE", "IMPLIED_VOLATILITY"]
+    },
+    {
+      "name": "IMPLIED_VOLATILITY",
+      "enum_value": 44,
+      "display_name": "Implied Volatility",
+      "description": "Implied volatility (LM-689): the annualised vol the option model uses: a vol supplied on the valuation request, else the vol at which the model price equals the option's market price.",
+      "formula": "The supplied vol, else sigma such that model price(sigma) = option market price. See MeasureProto.IMPLIED_VOLATILITY in measure.proto (the spec).",
+      "units": "Decimal fraction, annualised (0.25 = 25%); >= 0",
+      "category": "risk",
+      "applies_to": ["EQUITY_OPTION"],
+      "model_assumptions": [
+        "Supplied vol first; solved from the option's market price only when none is supplied",
+        "Reasons: EXPIRED (valuation date at or after expiry), MISSING_INPUT (underlying price, rate, expiry or strike, or, with no vol supplied, the option's market price), PRICE_BELOW_EXERCISE_VALUE (no vol supplied, market price below exercise value), NO_IMPLIED_VOLATILITY (no vol supplied and none solves for another reason); the first that applies, in that order",
+        "When absent, MODEL_PRICE and every Greek are absent too",
+        "Absent: can't be calculated, never 0, with one warning on PositionProto.warnings (code = the reason, measure = this measure)"
+      ],
+      "implemented": false,
+      "computed_by": "valuation-service",
+      "depends_on": ["SECURITY_TERMS", "YIELD_CURVE"]
+    },
+    {
+      "name": "DELTA",
+      "enum_value": 45,
+      "display_name": "Delta",
+      "description": "Delta (LM-689): the change in the option price per share for a 1 unit rise in the underlying price.",
+      "formula": "dV/dS per share, at IMPLIED_VOLATILITY. See MeasureProto.DELTA in measure.proto (the spec).",
+      "units": "Option price per share per 1 unit of underlying price; call 0 to 1, put -1 to 0",
+      "category": "risk",
+      "applies_to": ["EQUITY_OPTION"],
+      "model_assumptions": [
+        "Per share: for one long option on one share of the underlying, not scaled by the contract multiplier or signed by the position",
+        "Vol: a vol supplied on the valuation request, else the vol solved from the option's market price. If IMPLIED_VOLATILITY is absent for any reason, this measure is absent too",
+        "Reasons: EXPIRED (valuation date at or after expiry), MISSING_INPUT (underlying price, rate, expiry or strike), NO_IMPLIED_VOLATILITY (IMPLIED_VOLATILITY is absent); the first that applies, in that order",
+        "Absent: can't be calculated, never 0, with one warning on PositionProto.warnings (code = the reason, measure = this measure)"
+      ],
+      "implemented": false,
+      "computed_by": "valuation-service",
+      "depends_on": ["SECURITY_TERMS", "YIELD_CURVE", "IMPLIED_VOLATILITY"]
+    },
+    {
+      "name": "GAMMA",
+      "enum_value": 46,
+      "display_name": "Gamma",
+      "description": "Gamma (LM-689): the change in DELTA for a 1 unit rise in the underlying price.",
+      "formula": "d2V/dS2 per share, at IMPLIED_VOLATILITY. See MeasureProto.GAMMA in measure.proto (the spec).",
+      "units": "DELTA per 1 unit of underlying price, per share; >= 0",
+      "category": "risk",
+      "applies_to": ["EQUITY_OPTION"],
+      "model_assumptions": [
+        "Per share: for one long option on one share of the underlying, not scaled by the contract multiplier or signed by the position",
+        "Vol: a vol supplied on the valuation request, else the vol solved from the option's market price. If IMPLIED_VOLATILITY is absent for any reason, this measure is absent too",
+        "Reasons: EXPIRED (valuation date at or after expiry), MISSING_INPUT (underlying price, rate, expiry or strike), NO_IMPLIED_VOLATILITY (IMPLIED_VOLATILITY is absent); the first that applies, in that order",
+        "Absent: can't be calculated, never 0, with one warning on PositionProto.warnings (code = the reason, measure = this measure)"
+      ],
+      "implemented": false,
+      "computed_by": "valuation-service",
+      "depends_on": ["SECURITY_TERMS", "YIELD_CURVE", "IMPLIED_VOLATILITY"]
+    },
+    {
+      "name": "VEGA",
+      "enum_value": 47,
+      "display_name": "Vega",
+      "description": "Vega (LM-689): the change in the option price per share for a rise of 1 vol point (+0.01 in IMPLIED_VOLATILITY).",
+      "formula": "dV/dsigma * 0.01 per share. See MeasureProto.VEGA in measure.proto (the spec).",
+      "units": "Option price per share per 1 vol point (0.01); >= 0",
+      "category": "risk",
+      "applies_to": ["EQUITY_OPTION"],
+      "model_assumptions": [
+        "Per share: for one long option on one share of the underlying, not scaled by the contract multiplier or signed by the position",
+        "Vol: a vol supplied on the valuation request, else the vol solved from the option's market price. If IMPLIED_VOLATILITY is absent for any reason, this measure is absent too",
+        "Reasons: EXPIRED (valuation date at or after expiry), MISSING_INPUT (underlying price, rate, expiry or strike), NO_IMPLIED_VOLATILITY (IMPLIED_VOLATILITY is absent); the first that applies, in that order",
+        "Absent: can't be calculated, never 0, with one warning on PositionProto.warnings (code = the reason, measure = this measure)"
+      ],
+      "implemented": false,
+      "computed_by": "valuation-service",
+      "depends_on": ["SECURITY_TERMS", "YIELD_CURVE", "IMPLIED_VOLATILITY"]
+    },
+    {
+      "name": "THETA",
+      "enum_value": 48,
+      "display_name": "Theta",
+      "description": "Theta (LM-689): the change in the option price per share as 1 calendar day passes, everything else unchanged.",
+      "formula": "Change in V per share over 1 calendar day. See MeasureProto.THETA in measure.proto (the spec).",
+      "units": "Option price per share per calendar day; usually negative",
+      "category": "risk",
+      "applies_to": ["EQUITY_OPTION"],
+      "model_assumptions": [
+        "Per share: for one long option on one share of the underlying, not scaled by the contract multiplier or signed by the position",
+        "Per calendar day: not per trading day, not per year",
+        "Vol: a vol supplied on the valuation request, else the vol solved from the option's market price. If IMPLIED_VOLATILITY is absent for any reason, this measure is absent too",
+        "Reasons: EXPIRED (valuation date at or after expiry), MISSING_INPUT (underlying price, rate, expiry or strike), NO_IMPLIED_VOLATILITY (IMPLIED_VOLATILITY is absent); the first that applies, in that order",
+        "Absent: can't be calculated, never 0, with one warning on PositionProto.warnings (code = the reason, measure = this measure)"
+      ],
+      "implemented": false,
+      "computed_by": "valuation-service",
+      "depends_on": ["SECURITY_TERMS", "YIELD_CURVE", "IMPLIED_VOLATILITY"]
+    },
+    {
+      "name": "RHO",
+      "enum_value": 49,
+      "display_name": "Rho",
+      "description": "Rho (LM-689): the change in the option price per share for a rise of 1 percentage point (+0.01) in the interest rate.",
+      "formula": "dV/dr * 0.01 per share. See MeasureProto.RHO in measure.proto (the spec).",
+      "units": "Option price per share per 1 percentage point; call positive, put negative",
+      "category": "risk",
+      "applies_to": ["EQUITY_OPTION"],
+      "model_assumptions": [
+        "Per share: for one long option on one share of the underlying, not scaled by the contract multiplier or signed by the position",
+        "Vol: a vol supplied on the valuation request, else the vol solved from the option's market price. If IMPLIED_VOLATILITY is absent for any reason, this measure is absent too",
+        "Reasons: EXPIRED (valuation date at or after expiry), MISSING_INPUT (underlying price, rate, expiry or strike), NO_IMPLIED_VOLATILITY (IMPLIED_VOLATILITY is absent); the first that applies, in that order",
+        "Absent: can't be calculated, never 0, with one warning on PositionProto.warnings (code = the reason, measure = this measure)"
+      ],
+      "implemented": false,
+      "computed_by": "valuation-service",
+      "depends_on": ["SECURITY_TERMS", "YIELD_CURVE", "IMPLIED_VOLATILITY"]
+    },
+    {
+      "name": "DELTA_SHARES",
+      "enum_value": 50,
+      "display_name": "Delta Shares",
+      "description": "Delta shares (LM-689): the position's exposure in shares of the underlying.",
+      "formula": "DeltaShares = DELTA * signed contracts * contract multiplier; signed contracts is the directed quantity, negative for a short. Example: short 2 calls, multiplier 100, DELTA 0.5: -100. See MeasureProto.DELTA_SHARES in measure.proto (the spec).",
+      "units": "Shares of the underlying, signed by position: a short call is negative, a short put positive",
+      "category": "risk",
+      "applies_to": ["EQUITY_OPTION"],
+      "model_assumptions": [
+        "Signed by the position: a long call is positive, a long put negative; a short call is negative, a short put positive",
+        "Vol: a vol supplied on the valuation request, else the vol solved from the option's market price. If IMPLIED_VOLATILITY is absent for any reason, this measure is absent too",
+        "Reasons: those of DELTA, and MISSING_INPUT when the contract multiplier or the position quantity is missing; the first that applies, in the order EXPIRED, MISSING_INPUT, NO_IMPLIED_VOLATILITY",
+        "Absent: can't be calculated, never 0, with one warning on PositionProto.warnings (code = the reason, measure = this measure)"
+      ],
+      "implemented": false,
+      "computed_by": "valuation-service",
+      "depends_on": ["DELTA", "TAX_LOTS", "SECURITY_TERMS"]
     }
   ]
 }

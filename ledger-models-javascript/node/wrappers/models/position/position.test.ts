@@ -23,6 +23,19 @@ import { decodeDecimal, encodeDecimal, parseDecimalString, toCanonicalString } f
 import * as fs from 'fs';
 import * as path from 'path';
 
+test('LM-689: a missing option measure is never read as 0', () => {
+    const position = new Position(new PositionProto().setMeasuresList([
+        new MeasureMapEntry().setMeasure(MeasureProto.MODEL_PRICE)
+            .setMeasureDecimalValue(encodeDecimal(parseDecimalString("4.125"))),
+        // An entry with no decimal is absent, not 0.
+        new MeasureMapEntry().setMeasure(MeasureProto.DELTA),
+    ]));
+
+    expect(position.getMeasureValue(MeasureProto.MODEL_PRICE).toString()).toBe("4.125");
+    expect(() => position.getMeasureValue(MeasureProto.DELTA_SHARES)).toThrow();
+    expect(() => position.getMeasureValue(MeasureProto.DELTA)).toThrow();
+});
+
 test('test the enum Serialization', async () => {
     let isTrue = await testEnumSerialization();
     expect(isTrue).toBe(true);

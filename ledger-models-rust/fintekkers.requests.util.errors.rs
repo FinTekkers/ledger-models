@@ -160,6 +160,37 @@ pub enum ErrorCode {
     /// coupon frequency, dated date or maturity date a measure needs. That
     /// measure is absent, never 0, and measure is set to it.
     SecurityTermsIncomplete = 11,
+    /// On PositionProto.warnings (LM-689): the valuation date is at or after
+    /// the option's expiry. All eight option measures (MeasureProto
+    /// MODEL_PRICE to DELTA_SHARES) are absent, each with this warning. That
+    /// measure is absent, never 0, and measure is set to it.
+    Expired = 12,
+    /// On PositionProto.warnings (LM-689): an input an option measure needs is
+    /// missing: the underlying price, the rate, the expiry or the strike
+    /// (OptionDetailsProto.expiry_date, strike); for DELTA_SHARES also the
+    /// contract multiplier (OptionDetailsProto.multiplier) or the position
+    /// quantity; for IMPLIED_VOLATILITY with no vol supplied on the valuation
+    /// request, the option's market price. That measure is absent, never 0,
+    /// and measure is set to it.
+    MissingInput = 13,
+    /// On PositionProto.warnings (LM-689): no vol was supplied and the option's
+    /// market price is below its exercise (intrinsic) value, so no implied
+    /// volatility solves. Only on IMPLIED_VOLATILITY; the other option
+    /// measures then take NO_IMPLIED_VOLATILITY. That measure is absent, never
+    /// 0, and measure is set to it.
+    PriceBelowExerciseValue = 14,
+    /// On PositionProto.warnings (LM-689): the option model has no vol: none
+    /// was supplied on the valuation request and none could be solved. On
+    /// IMPLIED_VOLATILITY when no other reason applies, and on MODEL_PRICE and
+    /// every Greek whenever IMPLIED_VOLATILITY is absent and neither EXPIRED nor
+    /// MISSING_INPUT applies to them. That measure is absent, never 0, and
+    /// measure is set to it.
+    ///
+    /// Precedence (LM-689): one warning per absent option measure, the first
+    /// reason that applies in this order: EXPIRED, MISSING_INPUT,
+    /// PRICE_BELOW_EXERCISE_VALUE, NO_IMPLIED_VOLATILITY. See the reason table
+    /// in measure.proto.
+    NoImpliedVolatility = 15,
 }
 impl ErrorCode {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -180,6 +211,10 @@ impl ErrorCode {
             ErrorCode::FrnNoFixing => "FRN_NO_FIXING",
             ErrorCode::LotIncomplete => "LOT_INCOMPLETE",
             ErrorCode::SecurityTermsIncomplete => "SECURITY_TERMS_INCOMPLETE",
+            ErrorCode::Expired => "EXPIRED",
+            ErrorCode::MissingInput => "MISSING_INPUT",
+            ErrorCode::PriceBelowExerciseValue => "PRICE_BELOW_EXERCISE_VALUE",
+            ErrorCode::NoImpliedVolatility => "NO_IMPLIED_VOLATILITY",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -197,6 +232,10 @@ impl ErrorCode {
             "FRN_NO_FIXING" => Some(Self::FrnNoFixing),
             "LOT_INCOMPLETE" => Some(Self::LotIncomplete),
             "SECURITY_TERMS_INCOMPLETE" => Some(Self::SecurityTermsIncomplete),
+            "EXPIRED" => Some(Self::Expired),
+            "MISSING_INPUT" => Some(Self::MissingInput),
+            "PRICE_BELOW_EXERCISE_VALUE" => Some(Self::PriceBelowExerciseValue),
+            "NO_IMPLIED_VOLATILITY" => Some(Self::NoImpliedVolatility),
             _ => None,
         }
     }

@@ -159,6 +159,56 @@ public final class Error {
      * <code>SECURITY_TERMS_INCOMPLETE = 11;</code>
      */
     SECURITY_TERMS_INCOMPLETE(11),
+    /**
+     * <pre>
+     * On PositionProto.warnings (LM-689): the valuation date is at or after
+     * the option's expiry. All eight option measures (MeasureProto
+     * MODEL_PRICE to DELTA_SHARES) are absent, each with this warning. That
+     * measure is absent, never 0, and measure is set to it.
+     * </pre>
+     *
+     * <code>EXPIRED = 12;</code>
+     */
+    EXPIRED(12),
+    /**
+     * <pre>
+     * On PositionProto.warnings (LM-689): an input an option measure needs is
+     * missing: the underlying price, the rate, the expiry or the strike
+     * (OptionDetailsProto.expiry_date, strike); for DELTA_SHARES also the
+     * contract multiplier (OptionDetailsProto.multiplier) or the position
+     * quantity; for IMPLIED_VOLATILITY with no vol supplied on the valuation
+     * request, the option's market price. That measure is absent, never 0,
+     * and measure is set to it.
+     * </pre>
+     *
+     * <code>MISSING_INPUT = 13;</code>
+     */
+    MISSING_INPUT(13),
+    /**
+     * <pre>
+     * On PositionProto.warnings (LM-689): no vol was supplied and the option's
+     * market price is below its exercise (intrinsic) value, so no implied
+     * volatility solves. Only on IMPLIED_VOLATILITY; the other option
+     * measures then take NO_IMPLIED_VOLATILITY. That measure is absent, never
+     * 0, and measure is set to it.
+     * </pre>
+     *
+     * <code>PRICE_BELOW_EXERCISE_VALUE = 14;</code>
+     */
+    PRICE_BELOW_EXERCISE_VALUE(14),
+    /**
+     * <pre>
+     * On PositionProto.warnings (LM-689): the option model has no vol: none
+     * was supplied on the valuation request and none could be solved. On
+     * IMPLIED_VOLATILITY when no other reason applies, and on MODEL_PRICE and
+     * every Greek whenever IMPLIED_VOLATILITY is absent and neither EXPIRED nor
+     * MISSING_INPUT applies to them. That measure is absent, never 0, and
+     * measure is set to it.
+     * </pre>
+     *
+     * <code>NO_IMPLIED_VOLATILITY = 15;</code>
+     */
+    NO_IMPLIED_VOLATILITY(15),
     UNRECOGNIZED(-1),
     ;
 
@@ -296,6 +346,56 @@ public final class Error {
      * <code>SECURITY_TERMS_INCOMPLETE = 11;</code>
      */
     public static final int SECURITY_TERMS_INCOMPLETE_VALUE = 11;
+    /**
+     * <pre>
+     * On PositionProto.warnings (LM-689): the valuation date is at or after
+     * the option's expiry. All eight option measures (MeasureProto
+     * MODEL_PRICE to DELTA_SHARES) are absent, each with this warning. That
+     * measure is absent, never 0, and measure is set to it.
+     * </pre>
+     *
+     * <code>EXPIRED = 12;</code>
+     */
+    public static final int EXPIRED_VALUE = 12;
+    /**
+     * <pre>
+     * On PositionProto.warnings (LM-689): an input an option measure needs is
+     * missing: the underlying price, the rate, the expiry or the strike
+     * (OptionDetailsProto.expiry_date, strike); for DELTA_SHARES also the
+     * contract multiplier (OptionDetailsProto.multiplier) or the position
+     * quantity; for IMPLIED_VOLATILITY with no vol supplied on the valuation
+     * request, the option's market price. That measure is absent, never 0,
+     * and measure is set to it.
+     * </pre>
+     *
+     * <code>MISSING_INPUT = 13;</code>
+     */
+    public static final int MISSING_INPUT_VALUE = 13;
+    /**
+     * <pre>
+     * On PositionProto.warnings (LM-689): no vol was supplied and the option's
+     * market price is below its exercise (intrinsic) value, so no implied
+     * volatility solves. Only on IMPLIED_VOLATILITY; the other option
+     * measures then take NO_IMPLIED_VOLATILITY. That measure is absent, never
+     * 0, and measure is set to it.
+     * </pre>
+     *
+     * <code>PRICE_BELOW_EXERCISE_VALUE = 14;</code>
+     */
+    public static final int PRICE_BELOW_EXERCISE_VALUE_VALUE = 14;
+    /**
+     * <pre>
+     * On PositionProto.warnings (LM-689): the option model has no vol: none
+     * was supplied on the valuation request and none could be solved. On
+     * IMPLIED_VOLATILITY when no other reason applies, and on MODEL_PRICE and
+     * every Greek whenever IMPLIED_VOLATILITY is absent and neither EXPIRED nor
+     * MISSING_INPUT applies to them. That measure is absent, never 0, and
+     * measure is set to it.
+     * </pre>
+     *
+     * <code>NO_IMPLIED_VOLATILITY = 15;</code>
+     */
+    public static final int NO_IMPLIED_VOLATILITY_VALUE = 15;
 
 
     public final int getNumber() {
@@ -334,6 +434,10 @@ public final class Error {
         case 9: return FRN_NO_FIXING;
         case 10: return LOT_INCOMPLETE;
         case 11: return SECURITY_TERMS_INCOMPLETE;
+        case 12: return EXPIRED;
+        case 13: return MISSING_INPUT;
+        case 14: return PRICE_BELOW_EXERCISE_VALUE;
+        case 15: return NO_IMPLIED_VOLATILITY;
         default: return null;
       }
     }
@@ -2568,13 +2672,16 @@ public final class Error {
       ".fintekkers.requests.util.errors.Message" +
       "\0229\n\007measure\030\004 \001(\0162(.fintekkers.models.po" +
       "sition.MeasureProtoJ\004\010\003\020\004R\020position_warn" +
-      "ing*\206\002\n\tErrorCode\022\021\n\rUNKNOWN_ERROR\020\000\022\013\n\007" +
+      "ing*\341\002\n\tErrorCode\022\021\n\rUNKNOWN_ERROR\020\000\022\013\n\007" +
       "WARNING\020\001\022\035\n\031CALLABLE_WITHOUT_SCHEDULE\020\002" +
       "\022\034\n\030NO_CALL_AFTER_SETTLEMENT\020\003\022\017\n\013STALE_" +
       "PRICE\020\004\022\014\n\010NO_PRICE\020\005\022\r\n\tZERO_COST\020\006\022\027\n\023" +
       "UNSUPPORTED_IN_VIEW\020\007\022\017\n\013TIPS_NO_CPI\020\010\022\021" +
       "\n\rFRN_NO_FIXING\020\t\022\022\n\016LOT_INCOMPLETE\020\n\022\035\n" +
-      "\031SECURITY_TERMS_INCOMPLETE\020\013b\006proto3"
+      "\031SECURITY_TERMS_INCOMPLETE\020\013\022\013\n\007EXPIRED\020" +
+      "\014\022\021\n\rMISSING_INPUT\020\r\022\036\n\032PRICE_BELOW_EXER" +
+      "CISE_VALUE\020\016\022\031\n\025NO_IMPLIED_VOLATILITY\020\017b" +
+      "\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,

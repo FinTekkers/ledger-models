@@ -539,7 +539,11 @@ proto.fintekkers.requests.util.errors.ErrorCode = {
   TIPS_NO_CPI: 8,
   FRN_NO_FIXING: 9,
   LOT_INCOMPLETE: 10,
-  SECURITY_TERMS_INCOMPLETE: 11
+  SECURITY_TERMS_INCOMPLETE: 11,
+  EXPIRED: 12,
+  MISSING_INPUT: 13,
+  PRICE_BELOW_EXERCISE_VALUE: 14,
+  NO_IMPLIED_VOLATILITY: 15
 };
 
 goog.object.extend(exports, proto.fintekkers.requests.util.errors);

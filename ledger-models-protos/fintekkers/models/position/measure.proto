@@ -1789,4 +1789,134 @@ enum MeasureProto {
   // Applicability: COMMON_STOCK, PREFERRED_STOCK, ADR and ETF (STOCK).
   // Units: Dollars (or settlement currency), signed by position.
   DIVIDEND_INCOME = 42;
+
+  // Option measures (LM-689): MODEL_PRICE, IMPLIED_VOLATILITY, DELTA, GAMMA,
+  // VEGA, THETA, RHO and DELTA_SHARES. See docs/adr/option_measures.md.
+  // ledger-models only carries the results; valuation-service computes them.
+  //
+  // Shared rules for the eight:
+  // - Per share: every measure but DELTA_SHARES is for one long option on
+  //   one share of the underlying, in the option's currency. It is not
+  //   scaled by the contract multiplier or signed by the position.
+  // - The vol: the model uses a vol supplied on the valuation request, else
+  //   the vol solved from the option's market price. IMPLIED_VOLATILITY is
+  //   the vol it used.
+  // - Absent means "can't be calculated", never 0. An absent measure has
+  //   exactly one WarningProto on PositionProto.warnings, with code = the
+  //   reason and measure = that measure. The reasons are ErrorCode values,
+  //   defined in error.proto: EXPIRED, MISSING_INPUT,
+  //   PRICE_BELOW_EXERCISE_VALUE and NO_IMPLIED_VOLATILITY.
+  // - One reason per absent measure: the first that applies, in this order:
+  //   EXPIRED, MISSING_INPUT, PRICE_BELOW_EXERCISE_VALUE,
+  //   NO_IMPLIED_VOLATILITY.
+  //
+  // Reason table (owner ruling, 25 Dec 2026):
+  //   EXPIRED: the valuation date is at or after expiry. All eight are
+  //     absent, each with EXPIRED.
+  //   MISSING_INPUT: a measure is absent with MISSING_INPUT when an input it
+  //     needs itself is missing (see each measure and ErrorCode
+  //     MISSING_INPUT).
+  //   PRICE_BELOW_EXERCISE_VALUE: IMPLIED_VOLATILITY only. No vol was
+  //     supplied and the option's market price is below its exercise
+  //     (intrinsic) value, so no vol solves.
+  //   NO_IMPLIED_VOLATILITY: IMPLIED_VOLATILITY when no vol was supplied
+  //     and none could be solved for any other reason; and every other
+  //     measure when IMPLIED_VOLATILITY is absent.
+  //   If IMPLIED_VOLATILITY is absent for any reason, MODEL_PRICE and every
+  //   Greek (DELTA, GAMMA, VEGA, THETA, RHO, DELTA_SHARES) are absent too.
+  //   Each takes EXPIRED, or MISSING_INPUT when an input of its own is
+  //   missing, and otherwise NO_IMPLIED_VOLATILITY. So a market price below
+  //   exercise value with no supplied vol gives IMPLIED_VOLATILITY
+  //   PRICE_BELOW_EXERCISE_VALUE and the other seven NO_IMPLIED_VOLATILITY:
+  //   one warning per absent measure.
+  //
+  // Reasons each can carry:
+  //   IMPLIED_VOLATILITY: EXPIRED, MISSING_INPUT, PRICE_BELOW_EXERCISE_VALUE,
+  //     NO_IMPLIED_VOLATILITY.
+  //   The other seven: EXPIRED, MISSING_INPUT, NO_IMPLIED_VOLATILITY.
+  //
+  // Applicability (all eight): EQUITY_OPTION (the hierarchy.json node over
+  //   EQUITY_VANILLA).
+
+  // Model price (LM-689): the option's theoretical price from the option
+  // model, at the vol IMPLIED_VOLATILITY reports.
+  // Units: price per share, in the option's currency.
+  // Sign: >= 0.
+  // Absent: can't be calculated, never 0. Reasons: EXPIRED; MISSING_INPUT
+  //   (underlying price, rate, expiry or strike); NO_IMPLIED_VOLATILITY
+  //   (IMPLIED_VOLATILITY is absent).
+  MODEL_PRICE = 43;
+
+  // Implied volatility (LM-689): the annualised vol the option model uses, a
+  // vol supplied on the valuation request, else the vol at which the model
+  // price equals the option's market price.
+  // Units: a decimal fraction, annualised; 0.25 is 25%.
+  // Sign: >= 0.
+  // Absent: can't be calculated, never 0. Reasons: EXPIRED; MISSING_INPUT
+  //   (underlying price, rate, expiry or strike, or, with no vol supplied,
+  //   the option's market price); PRICE_BELOW_EXERCISE_VALUE (no vol
+  //   supplied, market price below exercise value); NO_IMPLIED_VOLATILITY
+  //   (no vol supplied and none solves for another reason). When it is
+  //   absent, MODEL_PRICE and every Greek are absent too.
+  IMPLIED_VOLATILITY = 44;
+
+  // Delta (LM-689): the change in the option price per share for a 1 unit
+  // (one currency unit) rise in the underlying price.
+  // Units: option price per share per 1 unit of underlying price.
+  // Sign: call 0 to 1, put -1 to 0. For one long option: not signed by the
+  //   position (DELTA_SHARES is).
+  // Absent: can't be calculated, never 0. Reasons: EXPIRED; MISSING_INPUT
+  //   (underlying price, rate, expiry or strike); NO_IMPLIED_VOLATILITY.
+  DELTA = 45;
+
+  // Gamma (LM-689): the change in DELTA for a 1 unit (one currency unit)
+  // rise in the underlying price.
+  // Units: DELTA per 1 unit of underlying price, per share.
+  // Sign: >= 0 for one long option.
+  // Absent: can't be calculated, never 0. Reasons: EXPIRED; MISSING_INPUT
+  //   (underlying price, rate, expiry or strike); NO_IMPLIED_VOLATILITY.
+  GAMMA = 46;
+
+  // Vega (LM-689): the change in the option price per share for a rise of
+  // 1 vol point (+0.01 in IMPLIED_VOLATILITY, e.g. 0.25 to 0.26).
+  // Units: option price per share per 1 vol point.
+  // Sign: >= 0 for one long option.
+  // Absent: can't be calculated, never 0. Reasons: EXPIRED; MISSING_INPUT
+  //   (underlying price, rate, expiry or strike); NO_IMPLIED_VOLATILITY.
+  VEGA = 47;
+
+  // Theta (LM-689): the change in the option price per share as 1 calendar
+  // day passes, everything else unchanged.
+  // Units: option price per share per calendar day (not per trading day,
+  //   not per year).
+  // Sign: usually negative for one long option (time decay); can be
+  //   positive, e.g. a deep in-the-money European put.
+  // Absent: can't be calculated, never 0. Reasons: EXPIRED; MISSING_INPUT
+  //   (underlying price, rate, expiry or strike); NO_IMPLIED_VOLATILITY.
+  THETA = 48;
+
+  // Rho (LM-689): the change in the option price per share for a rise of
+  // 1 percentage point (+0.01) in the interest rate.
+  // Units: option price per share per 1 percentage point.
+  // Sign: call positive, put negative, for one long option.
+  // Absent: can't be calculated, never 0. Reasons: EXPIRED; MISSING_INPUT
+  //   (underlying price, rate, expiry or strike); NO_IMPLIED_VOLATILITY.
+  RHO = 49;
+
+  // Delta shares (LM-689): the position's exposure in shares of the
+  // underlying.
+  // Formula:
+  //     DeltaShares = DELTA × signed contracts × contract multiplier
+  //   Signed contracts is the position's directed quantity: negative for a
+  //   short. The multiplier is OptionDetailsProto.multiplier (shares per
+  //   contract).
+  // Units: shares of the underlying.
+  // Sign: signed by the position. A long call is positive, a long put
+  //   negative; a short call is negative, a short put positive.
+  // Example: short 2 calls (contracts = -2), multiplier 100, DELTA 0.5:
+  //   0.5 × -2 × 100 = -100 shares.
+  // Absent: can't be calculated, never 0. Reasons: those of DELTA (EXPIRED;
+  //   MISSING_INPUT; NO_IMPLIED_VOLATILITY), and MISSING_INPUT when the
+  //   contract multiplier or the position quantity is missing.
+  DELTA_SHARES = 50;
 }

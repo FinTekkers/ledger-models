@@ -53,6 +53,17 @@ const strategy_allocation_pb_1 = require("../../../fintekkers/models/strategy/st
 const decimal_1 = require("../utils/decimal");
 const fs = __importStar(require("fs"));
 const path = __importStar(require("path"));
+test('LM-689: a missing option measure is never read as 0', () => {
+    const position = new position_1.Position(new position_pb_1.PositionProto().setMeasuresList([
+        new position_util_pb_1.MeasureMapEntry().setMeasure(measure_pb_1.MeasureProto.MODEL_PRICE)
+            .setMeasureDecimalValue((0, decimal_1.encodeDecimal)((0, decimal_1.parseDecimalString)("4.125"))),
+        // An entry with no decimal is absent, not 0.
+        new position_util_pb_1.MeasureMapEntry().setMeasure(measure_pb_1.MeasureProto.DELTA),
+    ]));
+    expect(position.getMeasureValue(measure_pb_1.MeasureProto.MODEL_PRICE).toString()).toBe("4.125");
+    expect(() => position.getMeasureValue(measure_pb_1.MeasureProto.DELTA_SHARES)).toThrow();
+    expect(() => position.getMeasureValue(measure_pb_1.MeasureProto.DELTA)).toThrow();
+});
 test('test the enum Serialization', () => __awaiter(void 0, void 0, void 0, function* () {
     let isTrue = yield testEnumSerialization();
     expect(isTrue).toBe(true);

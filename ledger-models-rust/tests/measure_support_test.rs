@@ -220,6 +220,7 @@ fn pre_lm529_answers_are_unchanged() {
         // LM-590 adds WEIGHTED_AVERAGE_LIFE; see weighted_average_life_supported_for_mbs_only.
         // LM-668 adds MATURITY_PROFIT_LOSS and COUPON_INCOME; see lm668_measures_not_implemented_on_bonds.
         // LM-676 adds DIVIDEND_INCOME; see lm676_dividend_income_not_implemented_on_stock.
+        // LM-689 adds the eight option measures; see lm689_option_measures_resolve_by_name_above_42.
         let added = [
             MeasureProto::TaxProfitLoss,
             MeasureProto::YieldToWorst,
@@ -232,6 +233,14 @@ fn pre_lm529_answers_are_unchanged() {
             MeasureProto::MaturityProfitLoss,
             MeasureProto::CouponIncome,
             MeasureProto::DividendIncome,
+            MeasureProto::ModelPrice,
+            MeasureProto::ImpliedVolatility,
+            MeasureProto::Delta,
+            MeasureProto::Gamma,
+            MeasureProto::Vega,
+            MeasureProto::Theta,
+            MeasureProto::Rho,
+            MeasureProto::DeltaShares,
         ];
         let measures = all_measures().into_iter().filter(|m| !added.contains(m)).count();
         assert_eq!(row.len(), measures, "{product}");
@@ -450,9 +459,9 @@ fn credit_spread_numbers_leave_existing_values_and_31_alone() {
     }
     assert_eq!(MeasureProto::from_i32(31), None);
     // LM-590 adds WEIGHTED_AVERAGE_LIFE = 39 after them, LM-668
-    // MATURITY_PROFIT_LOSS = 40 and COUPON_INCOME = 41, and LM-676
-    // DIVIDEND_INCOME = 42.
-    assert_eq!(all_measures().len(), PRE_LM584.len() + CREDIT_SPREADS.len() + 4);
+    // MATURITY_PROFIT_LOSS = 40 and COUPON_INCOME = 41, LM-676
+    // DIVIDEND_INCOME = 42, and LM-689 the eight option measures 43-50.
+    assert_eq!(all_measures().len(), PRE_LM584.len() + CREDIT_SPREADS.len() + 4 + LM689_OPTION_MEASURES.len());
 }
 
 /// LM-584 metric 3: no catalog entry covers CONVERTIBLE_BOND or COCO through
@@ -598,4 +607,28 @@ fn lm676_dividend_income_not_implemented_on_stock() {
         assert_eq!(measure_support(MeasureProto::DividendIncome, stock), Ok(MeasureSupport::NotImplemented), "{stock:?}");
     }
     assert_eq!(measure_support(MeasureProto::DividendIncome, ProductTypeProto::Tbill), Ok(MeasureSupport::NotApplicable));
+}
+
+/// LM-689: the option measures, in measure.proto order, written out (never
+/// read from the bindings).
+const LM689_OPTION_MEASURES: [(&str, i32); 8] = [
+    ("MODEL_PRICE", 43),
+    ("IMPLIED_VOLATILITY", 44),
+    ("DELTA", 45),
+    ("GAMMA", 46),
+    ("VEGA", 47),
+    ("THETA", 48),
+    ("RHO", 49),
+    ("DELTA_SHARES", 50),
+];
+
+/// LM-689 metric 1: each option measure resolves by name to its number in
+/// measure.proto, after DIVIDEND_INCOME = 42.
+#[test]
+fn lm689_option_measures_resolve_by_name_above_42() {
+    for (name, number) in LM689_OPTION_MEASURES {
+        let measure = MeasureProto::from_str_name(name).unwrap_or_else(|| panic!("{name} has no value"));
+        assert_eq!(measure as i32, number, "{name}");
+        assert!(number > 42, "{name}");
+    }
 }

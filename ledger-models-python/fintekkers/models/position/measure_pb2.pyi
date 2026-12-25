@@ -47,6 +47,14 @@ class MeasureProto(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
     MATURITY_PROFIT_LOSS: _ClassVar[MeasureProto]
     COUPON_INCOME: _ClassVar[MeasureProto]
     DIVIDEND_INCOME: _ClassVar[MeasureProto]
+    MODEL_PRICE: _ClassVar[MeasureProto]
+    IMPLIED_VOLATILITY: _ClassVar[MeasureProto]
+    DELTA: _ClassVar[MeasureProto]
+    GAMMA: _ClassVar[MeasureProto]
+    VEGA: _ClassVar[MeasureProto]
+    THETA: _ClassVar[MeasureProto]
+    RHO: _ClassVar[MeasureProto]
+    DELTA_SHARES: _ClassVar[MeasureProto]
 UNKNOWN_MEASURE: MeasureProto
 DIRECTED_QUANTITY: MeasureProto
 MARKET_VALUE: MeasureProto
@@ -88,3 +96,11 @@ WEIGHTED_AVERAGE_LIFE: MeasureProto
 MATURITY_PROFIT_LOSS: MeasureProto
 COUPON_INCOME: MeasureProto
 DIVIDEND_INCOME: MeasureProto
+MODEL_PRICE: MeasureProto
+IMPLIED_VOLATILITY: MeasureProto
+DELTA: MeasureProto
+GAMMA: MeasureProto
+VEGA: MeasureProto
+THETA: MeasureProto
+RHO: MeasureProto
+DELTA_SHARES: MeasureProto

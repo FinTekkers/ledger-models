@@ -8,12 +8,14 @@ line or entry changes. This removes them again. lm623_undo.undo_proto,
 lm621_undo.undo_error_proto and lm622_undo.undo_catalog apply these first, so
 every earlier undo reaches them. Each removal runs only when LM-668's text is
 present, so any of them can run twice on one text. The later LM-676 changes
-are undone first (lm676_undo), so callers pass the shipped texts.
+are undone first (lm676_undo), so callers pass the shipped texts; LM-689's
+ErrorCode values likewise (lm689_undo).
 """
 import json
 from pathlib import Path
 
 import lm676_undo
+import lm689_undo
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SPEC = json.loads((REPO_ROOT / "test-fixtures" / "field-changes" / "lm-668.json").read_text())
@@ -48,6 +50,7 @@ def undo_proto(text: str) -> str:
 
 def undo_error_proto(text: str) -> str:
     """error.proto text without LOT_INCOMPLETE and SECURITY_TERMS_INCOMPLETE."""
+    text = lm689_undo.undo_error_proto(text)
     assert text.count(ERROR_ADDED) <= 1
     return text.replace(ERROR_ADDED, "")
 
