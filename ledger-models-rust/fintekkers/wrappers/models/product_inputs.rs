@@ -1055,9 +1055,9 @@ mod tests {
         }
     }
 
-    // LM-691 metric 4: the option input type reaches every LM-689 measure. Once
-    // the catalog marks them implemented (valuation-service VS-262) they are
-    // returned; while implemented is false only MARKET_VALUE is.
+    // LM-691 metric 4: the option input type reaches every LM-689 measure. The
+    // shipped catalog marks them implemented (valuation-service VS-262), so
+    // they are returned; were implemented false, only MARKET_VALUE would be.
     #[test]
     fn option_input_type_reaches_the_lm689_measures() {
         let lm689 = [
@@ -1070,17 +1070,17 @@ mod tests {
             MeasureProto::Rho,
             MeasureProto::DeltaShares,
         ];
-        assert_eq!(measures_for_input_type_in(shipped_measures().unwrap(), "option").unwrap(), vec![MeasureProto::MarketValue]);
+        let mut expected = vec![MeasureProto::MarketValue];
+        expected.extend(lm689);
+        assert_eq!(measures_for_input_type_in(shipped_measures().unwrap(), "option").unwrap(), expected);
         let measures = catalog_with(|ms| {
             for m in ms.iter_mut() {
                 let name = m["name"].as_str().and_then(MeasureProto::from_str_name);
                 if name.is_some_and(|n| lm689.contains(&n)) {
-                    m["implemented"] = Value::Bool(true);
+                    m["implemented"] = Value::Bool(false);
                 }
             }
         });
-        let mut expected = vec![MeasureProto::MarketValue];
-        expected.extend(lm689);
-        assert_eq!(measures_for_input_type_in(&measures, "option").unwrap(), expected);
+        assert_eq!(measures_for_input_type_in(&measures, "option").unwrap(), vec![MeasureProto::MarketValue]);
     }
 }
