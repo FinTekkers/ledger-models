@@ -297,8 +297,9 @@ pub struct SecurityValuationRequestProto {
     pub security_id: ::core::option::Option<super::super::models::util::UuidProto>,
     /// The valuation date-time, and the knowledge time for every stored input
     /// read: only prices and market data with an as_of at or before it are
-    /// used. The same meaning as ValuationRequestProto.asof_datetime. Not
-    /// PriceSeriesRequestProto.as_of, which is a knowledge time only. Required.
+    /// used. The same meaning as asof_datetime on the Valuation.RunValuation
+    /// request. Not PriceSeriesRequestProto.as_of, which is a knowledge time
+    /// only. Required.
     #[prost(message, optional, tag = "11")]
     pub asof_datetime: ::core::option::Option<
         super::super::models::util::LocalTimestampProto,
@@ -329,8 +330,8 @@ pub struct SecurityValuationResponseProto {
     /// summary (the warnings), option_inputs_used and the other response
     /// fields, with their own meanings. For the date in
     /// option_inputs_used.price_date, see OptionInputsUsedProto.price_date.
-    /// valuation.valuation_request is unset: the request is the
-    /// SecurityValuationRequestProto the caller sent.
+    /// The request echo in valuation (ValuationResponseProto field 20) is
+    /// unset: the request is the SecurityValuationRequestProto the caller sent.
     #[prost(message, optional, tag = "10")]
     pub valuation: ::core::option::Option<super::valuation::ValuationResponseProto>,
     /// The stored price of the requested security that the valuation used.

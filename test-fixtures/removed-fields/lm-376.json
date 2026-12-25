@@ -21,7 +21,7 @@
   "homonyms": {
     "message": ".fintekkers.requests.security.CreateSecurityRequestProto",
     "field": "security_input",
-    "unless_file_mentions": "valuation_?request",
+    "unless_file_mentions": "(?<!security)(?<!security_)valuation_?request",
     "files": [
       "ledger-models-protos/fintekkers/requests/security/create_security_request.proto",
       "ledger-models-java/generated-src/main/java/fintekkers/requests/security/CreateSecurityRequestProto.java",

@@ -105,8 +105,8 @@ private static final long serialVersionUID = 0L;
    * summary (the warnings), option_inputs_used and the other response
    * fields, with their own meanings. For the date in
    * option_inputs_used.price_date, see OptionInputsUsedProto.price_date.
-   * valuation.valuation_request is unset: the request is the
-   * SecurityValuationRequestProto the caller sent.
+   * The request echo in valuation (ValuationResponseProto field 20) is
+   * unset: the request is the SecurityValuationRequestProto the caller sent.
    * </pre>
    *
    * <code>.fintekkers.requests.valuation.ValuationResponseProto valuation = 10;</code>
@@ -122,8 +122,8 @@ private static final long serialVersionUID = 0L;
    * summary (the warnings), option_inputs_used and the other response
    * fields, with their own meanings. For the date in
    * option_inputs_used.price_date, see OptionInputsUsedProto.price_date.
-   * valuation.valuation_request is unset: the request is the
-   * SecurityValuationRequestProto the caller sent.
+   * The request echo in valuation (ValuationResponseProto field 20) is
+   * unset: the request is the SecurityValuationRequestProto the caller sent.
    * </pre>
    *
    * <code>.fintekkers.requests.valuation.ValuationResponseProto valuation = 10;</code>
@@ -139,8 +139,8 @@ private static final long serialVersionUID = 0L;
    * summary (the warnings), option_inputs_used and the other response
    * fields, with their own meanings. For the date in
    * option_inputs_used.price_date, see OptionInputsUsedProto.price_date.
-   * valuation.valuation_request is unset: the request is the
-   * SecurityValuationRequestProto the caller sent.
+   * The request echo in valuation (ValuationResponseProto field 20) is
+   * unset: the request is the SecurityValuationRequestProto the caller sent.
    * </pre>
    *
    * <code>.fintekkers.requests.valuation.ValuationResponseProto valuation = 10;</code>
@@ -930,8 +930,8 @@ private static final long serialVersionUID = 0L;
      * summary (the warnings), option_inputs_used and the other response
      * fields, with their own meanings. For the date in
      * option_inputs_used.price_date, see OptionInputsUsedProto.price_date.
-     * valuation.valuation_request is unset: the request is the
-     * SecurityValuationRequestProto the caller sent.
+     * The request echo in valuation (ValuationResponseProto field 20) is
+     * unset: the request is the SecurityValuationRequestProto the caller sent.
      * </pre>
      *
      * <code>.fintekkers.requests.valuation.ValuationResponseProto valuation = 10;</code>
@@ -946,8 +946,8 @@ private static final long serialVersionUID = 0L;
      * summary (the warnings), option_inputs_used and the other response
      * fields, with their own meanings. For the date in
      * option_inputs_used.price_date, see OptionInputsUsedProto.price_date.
-     * valuation.valuation_request is unset: the request is the
-     * SecurityValuationRequestProto the caller sent.
+     * The request echo in valuation (ValuationResponseProto field 20) is
+     * unset: the request is the SecurityValuationRequestProto the caller sent.
      * </pre>
      *
      * <code>.fintekkers.requests.valuation.ValuationResponseProto valuation = 10;</code>
@@ -966,8 +966,8 @@ private static final long serialVersionUID = 0L;
      * summary (the warnings), option_inputs_used and the other response
      * fields, with their own meanings. For the date in
      * option_inputs_used.price_date, see OptionInputsUsedProto.price_date.
-     * valuation.valuation_request is unset: the request is the
-     * SecurityValuationRequestProto the caller sent.
+     * The request echo in valuation (ValuationResponseProto field 20) is
+     * unset: the request is the SecurityValuationRequestProto the caller sent.
      * </pre>
      *
      * <code>.fintekkers.requests.valuation.ValuationResponseProto valuation = 10;</code>
@@ -991,8 +991,8 @@ private static final long serialVersionUID = 0L;
      * summary (the warnings), option_inputs_used and the other response
      * fields, with their own meanings. For the date in
      * option_inputs_used.price_date, see OptionInputsUsedProto.price_date.
-     * valuation.valuation_request is unset: the request is the
-     * SecurityValuationRequestProto the caller sent.
+     * The request echo in valuation (ValuationResponseProto field 20) is
+     * unset: the request is the SecurityValuationRequestProto the caller sent.
      * </pre>
      *
      * <code>.fintekkers.requests.valuation.ValuationResponseProto valuation = 10;</code>
@@ -1014,8 +1014,8 @@ private static final long serialVersionUID = 0L;
      * summary (the warnings), option_inputs_used and the other response
      * fields, with their own meanings. For the date in
      * option_inputs_used.price_date, see OptionInputsUsedProto.price_date.
-     * valuation.valuation_request is unset: the request is the
-     * SecurityValuationRequestProto the caller sent.
+     * The request echo in valuation (ValuationResponseProto field 20) is
+     * unset: the request is the SecurityValuationRequestProto the caller sent.
      * </pre>
      *
      * <code>.fintekkers.requests.valuation.ValuationResponseProto valuation = 10;</code>
@@ -1042,8 +1042,8 @@ private static final long serialVersionUID = 0L;
      * summary (the warnings), option_inputs_used and the other response
      * fields, with their own meanings. For the date in
      * option_inputs_used.price_date, see OptionInputsUsedProto.price_date.
-     * valuation.valuation_request is unset: the request is the
-     * SecurityValuationRequestProto the caller sent.
+     * The request echo in valuation (ValuationResponseProto field 20) is
+     * unset: the request is the SecurityValuationRequestProto the caller sent.
      * </pre>
      *
      * <code>.fintekkers.requests.valuation.ValuationResponseProto valuation = 10;</code>
@@ -1064,8 +1064,8 @@ private static final long serialVersionUID = 0L;
      * summary (the warnings), option_inputs_used and the other response
      * fields, with their own meanings. For the date in
      * option_inputs_used.price_date, see OptionInputsUsedProto.price_date.
-     * valuation.valuation_request is unset: the request is the
-     * SecurityValuationRequestProto the caller sent.
+     * The request echo in valuation (ValuationResponseProto field 20) is
+     * unset: the request is the SecurityValuationRequestProto the caller sent.
      * </pre>
      *
      * <code>.fintekkers.requests.valuation.ValuationResponseProto valuation = 10;</code>
@@ -1081,8 +1081,8 @@ private static final long serialVersionUID = 0L;
      * summary (the warnings), option_inputs_used and the other response
      * fields, with their own meanings. For the date in
      * option_inputs_used.price_date, see OptionInputsUsedProto.price_date.
-     * valuation.valuation_request is unset: the request is the
-     * SecurityValuationRequestProto the caller sent.
+     * The request echo in valuation (ValuationResponseProto field 20) is
+     * unset: the request is the SecurityValuationRequestProto the caller sent.
      * </pre>
      *
      * <code>.fintekkers.requests.valuation.ValuationResponseProto valuation = 10;</code>
@@ -1101,8 +1101,8 @@ private static final long serialVersionUID = 0L;
      * summary (the warnings), option_inputs_used and the other response
      * fields, with their own meanings. For the date in
      * option_inputs_used.price_date, see OptionInputsUsedProto.price_date.
-     * valuation.valuation_request is unset: the request is the
-     * SecurityValuationRequestProto the caller sent.
+     * The request echo in valuation (ValuationResponseProto field 20) is
+     * unset: the request is the SecurityValuationRequestProto the caller sent.
      * </pre>
      *
      * <code>.fintekkers.requests.valuation.ValuationResponseProto valuation = 10;</code>

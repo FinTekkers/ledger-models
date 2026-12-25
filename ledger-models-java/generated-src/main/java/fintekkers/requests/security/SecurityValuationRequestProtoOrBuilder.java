@@ -64,8 +64,9 @@ public interface SecurityValuationRequestProtoOrBuilder extends
    * <pre>
    * The valuation date-time, and the knowledge time for every stored input
    * read: only prices and market data with an as_of at or before it are
-   * used. The same meaning as ValuationRequestProto.asof_datetime. Not
-   * PriceSeriesRequestProto.as_of, which is a knowledge time only. Required.
+   * used. The same meaning as asof_datetime on the Valuation.RunValuation
+   * request. Not PriceSeriesRequestProto.as_of, which is a knowledge time
+   * only. Required.
    * </pre>
    *
    * <code>.fintekkers.models.util.LocalTimestampProto asof_datetime = 11;</code>
@@ -76,8 +77,9 @@ public interface SecurityValuationRequestProtoOrBuilder extends
    * <pre>
    * The valuation date-time, and the knowledge time for every stored input
    * read: only prices and market data with an as_of at or before it are
-   * used. The same meaning as ValuationRequestProto.asof_datetime. Not
-   * PriceSeriesRequestProto.as_of, which is a knowledge time only. Required.
+   * used. The same meaning as asof_datetime on the Valuation.RunValuation
+   * request. Not PriceSeriesRequestProto.as_of, which is a knowledge time
+   * only. Required.
    * </pre>
    *
    * <code>.fintekkers.models.util.LocalTimestampProto asof_datetime = 11;</code>
@@ -88,8 +90,9 @@ public interface SecurityValuationRequestProtoOrBuilder extends
    * <pre>
    * The valuation date-time, and the knowledge time for every stored input
    * read: only prices and market data with an as_of at or before it are
-   * used. The same meaning as ValuationRequestProto.asof_datetime. Not
-   * PriceSeriesRequestProto.as_of, which is a knowledge time only. Required.
+   * used. The same meaning as asof_datetime on the Valuation.RunValuation
+   * request. Not PriceSeriesRequestProto.as_of, which is a knowledge time
+   * only. Required.
    * </pre>
    *
    * <code>.fintekkers.models.util.LocalTimestampProto asof_datetime = 11;</code>
