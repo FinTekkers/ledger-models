@@ -93,6 +93,32 @@ public final class FieldViolation {
      */
     com.google.protobuf.ByteString
         getMessageBytes();
+
+    /**
+     * <pre>
+     *Stable, machine-readable id of the rule that failed, upper snake case, e.g.
+     *"OPTION_MULTIPLIER_NOT_100" (LM-685). The same rule gives the same code in all
+     *four languages, so a service or UI may switch on it, unlike message. Empty for
+     *rules older than LM-685, which have no code yet. See docs/adr/option_contract.md.
+     * </pre>
+     *
+     * <code>string code = 4;</code>
+     * @return The code.
+     */
+    java.lang.String getCode();
+    /**
+     * <pre>
+     *Stable, machine-readable id of the rule that failed, upper snake case, e.g.
+     *"OPTION_MULTIPLIER_NOT_100" (LM-685). The same rule gives the same code in all
+     *four languages, so a service or UI may switch on it, unlike message. Empty for
+     *rules older than LM-685, which have no code yet. See docs/adr/option_contract.md.
+     * </pre>
+     *
+     * <code>string code = 4;</code>
+     * @return The bytes for code.
+     */
+    com.google.protobuf.ByteString
+        getCodeBytes();
   }
   /**
    * <pre>
@@ -118,6 +144,7 @@ public final class FieldViolation {
     private FieldViolationProto() {
       field_ = "";
       message_ = "";
+      code_ = "";
     }
 
     @java.lang.Override
@@ -286,6 +313,59 @@ public final class FieldViolation {
       }
     }
 
+    public static final int CODE_FIELD_NUMBER = 4;
+    @SuppressWarnings("serial")
+    private volatile java.lang.Object code_ = "";
+    /**
+     * <pre>
+     *Stable, machine-readable id of the rule that failed, upper snake case, e.g.
+     *"OPTION_MULTIPLIER_NOT_100" (LM-685). The same rule gives the same code in all
+     *four languages, so a service or UI may switch on it, unlike message. Empty for
+     *rules older than LM-685, which have no code yet. See docs/adr/option_contract.md.
+     * </pre>
+     *
+     * <code>string code = 4;</code>
+     * @return The code.
+     */
+    @java.lang.Override
+    public java.lang.String getCode() {
+      java.lang.Object ref = code_;
+      if (ref instanceof java.lang.String) {
+        return (java.lang.String) ref;
+      } else {
+        com.google.protobuf.ByteString bs = 
+            (com.google.protobuf.ByteString) ref;
+        java.lang.String s = bs.toStringUtf8();
+        code_ = s;
+        return s;
+      }
+    }
+    /**
+     * <pre>
+     *Stable, machine-readable id of the rule that failed, upper snake case, e.g.
+     *"OPTION_MULTIPLIER_NOT_100" (LM-685). The same rule gives the same code in all
+     *four languages, so a service or UI may switch on it, unlike message. Empty for
+     *rules older than LM-685, which have no code yet. See docs/adr/option_contract.md.
+     * </pre>
+     *
+     * <code>string code = 4;</code>
+     * @return The bytes for code.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getCodeBytes() {
+      java.lang.Object ref = code_;
+      if (ref instanceof java.lang.String) {
+        com.google.protobuf.ByteString b = 
+            com.google.protobuf.ByteString.copyFromUtf8(
+                (java.lang.String) ref);
+        code_ = b;
+        return b;
+      } else {
+        return (com.google.protobuf.ByteString) ref;
+      }
+    }
+
     private byte memoizedIsInitialized = -1;
     @java.lang.Override
     public final boolean isInitialized() {
@@ -309,6 +389,9 @@ public final class FieldViolation {
       if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(message_)) {
         com.google.protobuf.GeneratedMessageV3.writeString(output, 3, message_);
       }
+      if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(code_)) {
+        com.google.protobuf.GeneratedMessageV3.writeString(output, 4, code_);
+      }
       getUnknownFields().writeTo(output);
     }
 
@@ -327,6 +410,9 @@ public final class FieldViolation {
       }
       if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(message_)) {
         size += com.google.protobuf.GeneratedMessageV3.computeStringSize(3, message_);
+      }
+      if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(code_)) {
+        size += com.google.protobuf.GeneratedMessageV3.computeStringSize(4, code_);
       }
       size += getUnknownFields().getSerializedSize();
       memoizedSize = size;
@@ -352,6 +438,8 @@ public final class FieldViolation {
       }
       if (!getMessage()
           .equals(other.getMessage())) return false;
+      if (!getCode()
+          .equals(other.getCode())) return false;
       if (!getUnknownFields().equals(other.getUnknownFields())) return false;
       return true;
     }
@@ -371,6 +459,8 @@ public final class FieldViolation {
       }
       hash = (37 * hash) + MESSAGE_FIELD_NUMBER;
       hash = (53 * hash) + getMessage().hashCode();
+      hash = (37 * hash) + CODE_FIELD_NUMBER;
+      hash = (53 * hash) + getCode().hashCode();
       hash = (29 * hash) + getUnknownFields().hashCode();
       memoizedHashCode = hash;
       return hash;
@@ -516,6 +606,7 @@ public final class FieldViolation {
           objectIdBuilder_ = null;
         }
         message_ = "";
+        code_ = "";
         return this;
       }
 
@@ -559,6 +650,9 @@ public final class FieldViolation {
         }
         if (((from_bitField0_ & 0x00000004) != 0)) {
           result.message_ = message_;
+        }
+        if (((from_bitField0_ & 0x00000008) != 0)) {
+          result.code_ = code_;
         }
       }
 
@@ -619,6 +713,11 @@ public final class FieldViolation {
           bitField0_ |= 0x00000004;
           onChanged();
         }
+        if (!other.getCode().isEmpty()) {
+          code_ = other.code_;
+          bitField0_ |= 0x00000008;
+          onChanged();
+        }
         this.mergeUnknownFields(other.getUnknownFields());
         onChanged();
         return this;
@@ -662,6 +761,11 @@ public final class FieldViolation {
                 bitField0_ |= 0x00000004;
                 break;
               } // case 26
+              case 34: {
+                code_ = input.readStringRequireUtf8();
+                bitField0_ |= 0x00000008;
+                break;
+              } // case 34
               default: {
                 if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                   done = true; // was an endgroup tag
@@ -1041,6 +1145,113 @@ public final class FieldViolation {
         onChanged();
         return this;
       }
+
+      private java.lang.Object code_ = "";
+      /**
+       * <pre>
+       *Stable, machine-readable id of the rule that failed, upper snake case, e.g.
+       *"OPTION_MULTIPLIER_NOT_100" (LM-685). The same rule gives the same code in all
+       *four languages, so a service or UI may switch on it, unlike message. Empty for
+       *rules older than LM-685, which have no code yet. See docs/adr/option_contract.md.
+       * </pre>
+       *
+       * <code>string code = 4;</code>
+       * @return The code.
+       */
+      public java.lang.String getCode() {
+        java.lang.Object ref = code_;
+        if (!(ref instanceof java.lang.String)) {
+          com.google.protobuf.ByteString bs =
+              (com.google.protobuf.ByteString) ref;
+          java.lang.String s = bs.toStringUtf8();
+          code_ = s;
+          return s;
+        } else {
+          return (java.lang.String) ref;
+        }
+      }
+      /**
+       * <pre>
+       *Stable, machine-readable id of the rule that failed, upper snake case, e.g.
+       *"OPTION_MULTIPLIER_NOT_100" (LM-685). The same rule gives the same code in all
+       *four languages, so a service or UI may switch on it, unlike message. Empty for
+       *rules older than LM-685, which have no code yet. See docs/adr/option_contract.md.
+       * </pre>
+       *
+       * <code>string code = 4;</code>
+       * @return The bytes for code.
+       */
+      public com.google.protobuf.ByteString
+          getCodeBytes() {
+        java.lang.Object ref = code_;
+        if (ref instanceof String) {
+          com.google.protobuf.ByteString b = 
+              com.google.protobuf.ByteString.copyFromUtf8(
+                  (java.lang.String) ref);
+          code_ = b;
+          return b;
+        } else {
+          return (com.google.protobuf.ByteString) ref;
+        }
+      }
+      /**
+       * <pre>
+       *Stable, machine-readable id of the rule that failed, upper snake case, e.g.
+       *"OPTION_MULTIPLIER_NOT_100" (LM-685). The same rule gives the same code in all
+       *four languages, so a service or UI may switch on it, unlike message. Empty for
+       *rules older than LM-685, which have no code yet. See docs/adr/option_contract.md.
+       * </pre>
+       *
+       * <code>string code = 4;</code>
+       * @param value The code to set.
+       * @return This builder for chaining.
+       */
+      public Builder setCode(
+          java.lang.String value) {
+        if (value == null) { throw new NullPointerException(); }
+        code_ = value;
+        bitField0_ |= 0x00000008;
+        onChanged();
+        return this;
+      }
+      /**
+       * <pre>
+       *Stable, machine-readable id of the rule that failed, upper snake case, e.g.
+       *"OPTION_MULTIPLIER_NOT_100" (LM-685). The same rule gives the same code in all
+       *four languages, so a service or UI may switch on it, unlike message. Empty for
+       *rules older than LM-685, which have no code yet. See docs/adr/option_contract.md.
+       * </pre>
+       *
+       * <code>string code = 4;</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearCode() {
+        code_ = getDefaultInstance().getCode();
+        bitField0_ = (bitField0_ & ~0x00000008);
+        onChanged();
+        return this;
+      }
+      /**
+       * <pre>
+       *Stable, machine-readable id of the rule that failed, upper snake case, e.g.
+       *"OPTION_MULTIPLIER_NOT_100" (LM-685). The same rule gives the same code in all
+       *four languages, so a service or UI may switch on it, unlike message. Empty for
+       *rules older than LM-685, which have no code yet. See docs/adr/option_contract.md.
+       * </pre>
+       *
+       * <code>string code = 4;</code>
+       * @param value The bytes for code to set.
+       * @return This builder for chaining.
+       */
+      public Builder setCodeBytes(
+          com.google.protobuf.ByteString value) {
+        if (value == null) { throw new NullPointerException(); }
+        checkByteStringIsUtf8(value);
+        code_ = value;
+        bitField0_ |= 0x00000008;
+        onChanged();
+        return this;
+      }
       @java.lang.Override
       public final Builder setUnknownFields(
           final com.google.protobuf.UnknownFieldSet unknownFields) {
@@ -1122,9 +1333,10 @@ public final class FieldViolation {
       "\n5fintekkers/requests/util/errors/field_" +
       "violation.proto\022\037fintekkers.requests.uti" +
       "l.errors\032!fintekkers/models/util/uuid.pr" +
-      "oto\"k\n\023FieldViolationProto\022\r\n\005field\030\001 \001(" +
+      "oto\"y\n\023FieldViolationProto\022\r\n\005field\030\001 \001(" +
       "\t\0224\n\tobject_id\030\002 \001(\0132!.fintekkers.models" +
-      ".util.UUIDProto\022\017\n\007message\030\003 \001(\tb\006proto3"
+      ".util.UUIDProto\022\017\n\007message\030\003 \001(\t\022\014\n\004code" +
+      "\030\004 \001(\tb\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -1136,7 +1348,7 @@ public final class FieldViolation {
     internal_static_fintekkers_requests_util_errors_FieldViolationProto_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_fintekkers_requests_util_errors_FieldViolationProto_descriptor,
-        new java.lang.String[] { "Field", "ObjectId", "Message", });
+        new java.lang.String[] { "Field", "ObjectId", "Message", "Code", });
     fintekkers.models.util.Uuid.getDescriptor();
   }
 

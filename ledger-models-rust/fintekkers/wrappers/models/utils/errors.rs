@@ -122,7 +122,7 @@ mod tests {
     use super::*;
 
     fn violation(message: &str) -> FieldViolationProto {
-        FieldViolationProto { field: String::new(), object_id: None, message: message.to_string() }
+        FieldViolationProto { field: String::new(), object_id: None, message: message.to_string(), code: String::new() }
     }
 
     /// Display joins the violations, so callers need no formatter of their

@@ -45,9 +45,10 @@ def test_active_product_types_match_m1_spec_count():
     M1 of #257 locked in 26 active leaves; #274 Phase 2 promotes
     MORTGAGE_BACKED to active, taking the count to 27; LM-412 adds
     T_BILL_13_WEEK_SERIES, taking it to 28; LM-529 adds AGENCY, taking it
-    to 29; LM-536 adds FED_FUNDS_SERIES, taking it to 30."""
+    to 29; LM-536 adds FED_FUNDS_SERIES, taking it to 30; LM-685 promotes
+    EQUITY_VANILLA to active, taking it to 31."""
     active = PH.active_product_types()
-    assert len(active) == 30, f"expected 30 active leaves, got {len(active)}: {active}"
+    assert len(active) == 31, f"expected 31 active leaves, got {len(active)}: {active}"
 
 
 def test_active_product_types_include_known_m1_leaves():
@@ -113,7 +114,8 @@ def test_lm529_adds_agency_and_changes_no_existing_entry():
     """LM-529 guardrail 2: every hierarchy.json product_types entry and
     default_day_count mapping from main before LM-529 is unchanged; AGENCY is
     the only addition to each (and LM-536's FED_FUNDS_SERIES the only later
-    product type, LM-588's MORTGAGE_BACKED the only later day count)."""
+    product type, LM-685's EQUITY_VANILLA planned -> active the only later
+    status change, LM-588's MORTGAGE_BACKED the only later day count)."""
     root = next(p for p in Path(__file__).resolve().parents if (p / "ledger-models-protos" / "hierarchy.json").exists())
     before = json.loads((root / "test-fixtures" / "catalog" / "lm-529-before.json").read_text())
     after = json.loads((root / "ledger-models-protos" / "hierarchy.json").read_text())
@@ -121,7 +123,8 @@ def test_lm529_adds_agency_and_changes_no_existing_entry():
               "label": "Agency Debenture", "status": "active"}
     fed_funds = {"parent": "INDEX", "asset_class": "RATES", "instrument_type": "REFERENCE_INDEX",
                  "label": "Fed Funds Series", "status": "active"}
+    equity_vanilla = {**before["hierarchy_product_types"]["EQUITY_VANILLA"], "status": "active"}
     assert after["product_types"] == {**before["hierarchy_product_types"], "AGENCY": agency,
-                                      "FED_FUNDS_SERIES": fed_funds}
+                                      "FED_FUNDS_SERIES": fed_funds, "EQUITY_VANILLA": equity_vanilla}
     assert after["default_day_count"] == {**before["default_day_count"], "AGENCY": "THIRTY_360_US",
                                           "MORTGAGE_BACKED": "THIRTY_360_US"}

@@ -56,5 +56,5 @@ fn unset(field: &str) -> Error {
 }
 
 fn invalid(field: &str, message: String) -> Error {
-    Error::Validation(vec![FieldViolationProto { field: field.to_string(), object_id: None, message }])
+    Error::Validation(vec![FieldViolationProto { field: field.to_string(), object_id: None, message, code: String::new() }])
 }

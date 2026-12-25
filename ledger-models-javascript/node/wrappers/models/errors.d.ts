@@ -75,5 +75,9 @@ export declare class NoDefaultPriceTypeError extends ModelValidationError {
      */
     constructor(productType: string, objectId: UUID | undefined);
 }
-/** Builds one violation. `objectId` may be undefined when the input had no UUID. */
-export declare function violation(field: string, objectId: UUID | undefined, message: string): FieldViolationProto;
+/**
+ * Builds one violation. `objectId` may be undefined when the input had no UUID.
+ * `code` is the rule's stable id (FieldViolationProto.code, LM-685); empty for
+ * rules that have none.
+ */
+export declare function violation(field: string, objectId: UUID | undefined, message: string, code?: string): FieldViolationProto;

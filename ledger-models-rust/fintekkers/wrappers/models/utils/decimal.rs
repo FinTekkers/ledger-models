@@ -47,6 +47,7 @@ fn invalid(message: String) -> Error {
         field: String::new(),
         object_id: None,
         message,
+        code: String::new(),
     }])
 }
 

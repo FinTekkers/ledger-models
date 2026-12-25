@@ -44,7 +44,7 @@ class ProductClassBaselineTest {
     @Test
     void baselineCoversEveryProductType() throws IOException {
         JsonObject baseline = baseline();
-        assertEquals(31, baseline.size());
+        assertEquals(32, baseline.size()); // LM-685 adds EQUITY_VANILLA
         Set<String> want = Stream.of(ProductTypeProto.values())
                 .filter(t -> t != ProductTypeProto.UNRECOGNIZED)
                 .map(Enum::name)

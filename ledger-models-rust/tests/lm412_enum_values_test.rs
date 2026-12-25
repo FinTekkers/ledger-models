@@ -27,12 +27,14 @@ fn entries(section: &str) -> Vec<Value> {
 }
 
 /// (number, name) values later items added to `name`: LM-529's
-/// ProductTypeProto AGENCY = 11 and LM-536's FED_FUNDS_SERIES = 37
-/// (test-fixtures/field-changes/lm-529.json and lm-536.json).
+/// ProductTypeProto AGENCY = 11, LM-536's FED_FUNDS_SERIES = 37 and LM-685's
+/// EQUITY_VANILLA = 70 (test-fixtures/field-changes/lm-529.json, lm-536.json
+/// and lm-685.json).
 fn added_later(name: &str) -> BTreeSet<(i64, String)> {
     let paths = [
         concat!(env!("CARGO_MANIFEST_DIR"), "/../test-fixtures/field-changes/lm-529.json"),
         concat!(env!("CARGO_MANIFEST_DIR"), "/../test-fixtures/field-changes/lm-536.json"),
+        concat!(env!("CARGO_MANIFEST_DIR"), "/../test-fixtures/field-changes/lm-685.json"),
     ];
     paths
         .iter()

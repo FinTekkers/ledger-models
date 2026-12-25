@@ -57,14 +57,16 @@ test.each(Object.entries(FROZEN))('%s keeps number %d', (name, number) => {
     expect(Object.prototype.hasOwnProperty.call(VALUES, name)).toBe(true);
     expect(VALUES[name]).toBe(number);
 });
-// Guardrail 1: AGENCY (LM-529) and FED_FUNDS_SERIES (LM-536) are the only
-// values added, and no number has two names.
+// Guardrail 1: AGENCY (LM-529), FED_FUNDS_SERIES (LM-536) and EQUITY_VANILLA
+// (LM-685) are the only values added, and no number has two names.
 test('the enum is exactly the frozen values plus AGENCY and FED_FUNDS_SERIES', () => {
     expect(Object.keys(FROZEN)).not.toContain('AGENCY');
     expect(Object.keys(FROZEN)).not.toContain('FED_FUNDS_SERIES');
     expect(Object.values(FROZEN)).not.toContain(11);
     expect(Object.values(FROZEN)).not.toContain(37);
-    expect(Object.assign({}, VALUES)).toEqual(Object.assign(Object.assign({}, FROZEN), { AGENCY: 11, FED_FUNDS_SERIES: 37 }));
+    expect(Object.keys(FROZEN)).not.toContain('EQUITY_VANILLA');
+    expect(Object.values(FROZEN)).not.toContain(70);
+    expect(Object.assign({}, VALUES)).toEqual(Object.assign(Object.assign({}, FROZEN), { AGENCY: 11, FED_FUNDS_SERIES: 37, EQUITY_VANILLA: 70 }));
     const numbers = Object.values(VALUES);
     expect(new Set(numbers).size).toBe(numbers.length);
 });

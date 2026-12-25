@@ -107,7 +107,7 @@ impl ProtoSerializationUtil {
 }
 
 fn validation_error(field: String, message: String) -> Error {
-    Error::Validation(vec![FieldViolationProto { field, object_id: None, message }])
+    Error::Validation(vec![FieldViolationProto { field, object_id: None, message, code: String::new() }])
 }
 
 #[cfg(test)]
@@ -279,8 +279,8 @@ mod tests {
     #[test]
     fn in_field_prefixes_every_violation() {
         let err = Error::Validation(vec![
-            FieldViolationProto { field: String::new(), object_id: None, message: "a".to_string() },
-            FieldViolationProto { field: "coupon_rate".to_string(), object_id: None, message: "b".to_string() },
+            FieldViolationProto { field: String::new(), object_id: None, message: "a".to_string(), code: String::new() },
+            FieldViolationProto { field: "coupon_rate".to_string(), object_id: None, message: "b".to_string(), code: String::new() },
         ])
         .in_field("bond_details");
         let fields: Vec<&str> = err.violations().iter().map(|v| v.field.as_str()).collect();

@@ -53,17 +53,20 @@ fn frozen_values_keep_their_name_and_number() {
     }
 }
 
-// Guardrail 1: AGENCY (LM-529) and FED_FUNDS_SERIES (LM-536) are the only values added.
+// Guardrail 1: AGENCY (LM-529), FED_FUNDS_SERIES (LM-536) and EQUITY_VANILLA (LM-685) are the only values added.
 #[test]
 fn enum_is_exactly_the_frozen_values_plus_agency_and_fed_funds_series() {
     let frozen = frozen();
     assert!(!frozen.contains_key("AGENCY"));
     assert!(!frozen.contains_key("FED_FUNDS_SERIES"));
     assert!(!frozen.values().any(|n| *n == 11 || *n == 37), "11 or 37 was used before LM-529");
+    assert!(!frozen.contains_key("EQUITY_VANILLA"));
+    assert!(!frozen.values().any(|n| *n == 70), "70 was used before LM-685");
     let mut expected = frozen.clone();
     expected.insert("AGENCY".to_string(), 11);
     expected.insert("FED_FUNDS_SERIES".to_string(), 37);
-    // Every number prost knows, 0..=127 covers the whole enum (largest 61).
+    expected.insert("EQUITY_VANILLA".to_string(), 70);
+    // Every number prost knows, 0..=127 covers the whole enum (largest 70).
     let actual: BTreeMap<String, i32> = (0..=127)
         .filter_map(ProductTypeProto::from_i32)
         .map(|v| (v.as_str_name().to_string(), v as i32))

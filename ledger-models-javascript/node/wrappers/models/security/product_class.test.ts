@@ -109,7 +109,7 @@ test.each(GOLDEN.map(c => [c.name, c] as const))('golden %s', (_name, c) => {
 // ---------- metric 4: every mapped type, no throw ----------
 
 test('the map has a row for every ProductTypeProto leaf and nothing else', () => {
-  expect(productClassMap().size).toBe(30);
+  expect(productClassMap().size).toBe(31); // LM-685 adds EQUITY_VANILLA
   expect([...productClassMap().keys()].sort()).toEqual([...LEAVES].sort());
 });
 

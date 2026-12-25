@@ -110,7 +110,7 @@ test.each(GOLDEN.map(c => [c.name, c]))('golden %s', (_name, c) => {
 });
 // ---------- metric 4: every mapped type, no throw ----------
 test('the map has a row for every ProductTypeProto leaf and nothing else', () => {
-    expect((0, index_1.productClassMap)().size).toBe(30);
+    expect((0, index_1.productClassMap)().size).toBe(31); // LM-685 adds EQUITY_VANILLA
     expect([...(0, index_1.productClassMap)().keys()].sort()).toEqual([...LEAVES].sort());
 });
 test.each(LEAVES)('%s: getProductClass() does not throw', pt => {

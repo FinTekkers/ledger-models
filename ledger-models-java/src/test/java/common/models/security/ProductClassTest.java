@@ -95,7 +95,7 @@ class ProductClassTest {
     @Test
     void mapHasARowForEveryLeafAndNothingElse() throws IOException {
         Map<String, String> map = catalogMap();
-        assertEquals(30, map.size());
+        assertEquals(31, map.size()); // LM-685 adds EQUITY_VANILLA
         Set<String> want = leaves().stream().map(Enum::name).collect(Collectors.toCollection(TreeSet::new));
         assertEquals(want, new TreeSet<>(map.keySet()));
     }
@@ -115,7 +115,7 @@ class ProductClassTest {
 
     @Test
     void everyLeafResolvesWithoutThrowing() throws IOException {
-        assertEquals(30, catalogMap().size());
+        assertEquals(31, catalogMap().size()); // LM-685 adds EQUITY_VANILLA
         for (ProductTypeProto t : leaves()) {
             Object value = assertDoesNotThrow(() -> productClassOf(t), t.name());
             assertNotNull(value, t.name());

@@ -4,6 +4,7 @@ use crate::fintekkers::models::security::{
 use crate::fintekkers::models::security::security_proto::NonBondDetails;
 use crate::fintekkers::wrappers::models::call_schedule::CallScheduleEntry;
 use crate::fintekkers::wrappers::models::day_count::resolve_day_count;
+use crate::fintekkers::wrappers::models::option_rules;
 use crate::fintekkers::wrappers::models::product_class::{product_class_for, ProductClassError};
 use crate::fintekkers::wrappers::models::product_inputs::ProductInputError;
 use crate::fintekkers::models::security::bond::CallTypeProto;
@@ -413,6 +414,7 @@ impl SecurityWrapper {
                 message: "cannot set the call schedule on a link-mode security; \
                           set it on the full security"
                     .to_string(),
+                code: String::new(),
             }]));
         }
         self.proto
@@ -685,7 +687,8 @@ pub fn call_schedule_field(index: usize, leaf: &str) -> String {
 /// (docs/adr/typed-input-errors.md). Returns every field-level violation, or
 /// an empty Vec when valid. A link security returns an empty Vec: hydrate it
 /// first. Holds the TBILL coupon rule (LM-258) and the call-term rules
-/// (LM-552, docs/adr/call_schedule_validation.md); LM-255d adds the bond
+/// (LM-552, docs/adr/call_schedule_validation.md), and the option rules
+/// (LM-685, docs/adr/option_contract.md); LM-255d adds the bond
 /// rules Java already has. `SecurityWrapper::new` does not call this, so stored
 /// rows that break a rule still load; writers call it before saving.
 pub fn validate_security(proto: &SecurityProto) -> Vec<FieldViolationProto> {
@@ -696,6 +699,7 @@ pub fn validate_security(proto: &SecurityProto) -> Vec<FieldViolationProto> {
     tbill_coupon_violation(proto, id.as_ref())
         .into_iter()
         .chain(call_term_violations(proto, id.as_ref()))
+        .chain(option_rules::option_violations(proto, id.as_ref()))
         .collect()
 }
 
@@ -727,6 +731,7 @@ fn tbill_coupon_violation(proto: &SecurityProto, id: Option<&UuidProto>) -> Opti
         field: COUPON_RATE.to_string(),
         object_id: id.cloned(),
         message: format!("coupon_rate must be null or 0 for a TBILL: coupon_rate={}", coupon),
+        code: String::new(),
     })
 }
 
@@ -742,6 +747,7 @@ fn call_term_violations(proto: &SecurityProto, id: Option<&UuidProto>) -> Vec<Fi
         field,
         object_id: id.cloned(),
         message,
+        code: String::new(),
     };
 
     // R1: a schedule needs callable.

@@ -36,6 +36,14 @@ public class ModelValidationException extends IllegalArgumentException {
         return b.build();
     }
 
+    /**
+     * Builds one violation with the rule's stable {@code code}
+     * (FieldViolationProto.code, LM-685), e.g. {@code OPTION_MULTIPLIER_NOT_100}.
+     */
+    public static FieldViolationProto violation(String field, UUID objectId, String message, String code) {
+        return violation(field, objectId, message).toBuilder().setCode(code).build();
+    }
+
     /** Every violation, in the order found. Unmodifiable. */
     public List<FieldViolationProto> getViolations() {
         return violations;

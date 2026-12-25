@@ -131,11 +131,11 @@ If you change any of these manifests, run the language-specific dry-run (`cargo 
 The registry classifies **legal form**. It does not classify:
 
 - Economic substance / risk look-through (a bond ETF is `STOCK › ETF` even though its risk is fixed-income — see "Look-through" in [hierarchy-examples.md](./hierarchy-examples.md)).
-- Instrument-specific fields (coupon rate, maturity date, strike, expiry — those live on `SecurityProto` directly, not in the registry).
+- Instrument-specific fields (coupon rate, maturity date, strike, expiry — those live on the product's details message on `SecurityProto`, not in the registry: coupon rate and maturity date on `BondDetailsProto` (`SecurityProto.bond_details`), strike and expiry on `OptionDetailsProto` (`SecurityProto.option_details`, LM-685, see [docs/adr/option_contract.md](../docs/adr/option_contract.md))).
 - Auction status (on-the-run vs off-the-run — lives elsewhere).
 - Issuer or underlying identity (`AAPL` vs `MSFT` is a Security identity question, not a productType question).
 
-Adding any of those concerns to the registry is **not** a registry change. They belong on `SecurityProto` (instrument fields), in the position service (look-through), or in dedicated reference-data services (auction calendar, issuer master).
+Adding any of those concerns to the registry is **not** a registry change. They belong on the product's details message on `SecurityProto` (instrument fields, e.g. `bond_details` or `option_details`), in the position service (look-through), or in dedicated reference-data services (auction calendar, issuer master).
 
 ## Quick decision flow
 

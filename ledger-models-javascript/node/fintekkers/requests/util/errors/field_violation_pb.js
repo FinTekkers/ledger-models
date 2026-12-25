@@ -79,7 +79,8 @@ proto.fintekkers.requests.util.errors.FieldViolationProto.toObject = function(in
   var f, obj = {
     field: jspb.Message.getFieldWithDefault(msg, 1, ""),
     objectId: (f = msg.getObjectId()) && fintekkers_models_util_uuid_pb.UUIDProto.toObject(includeInstance, f),
-    message: jspb.Message.getFieldWithDefault(msg, 3, "")
+    message: jspb.Message.getFieldWithDefault(msg, 3, ""),
+    code: jspb.Message.getFieldWithDefault(msg, 4, "")
   };
 
   if (includeInstance) {
@@ -129,6 +130,10 @@ proto.fintekkers.requests.util.errors.FieldViolationProto.deserializeBinaryFromR
       var value = /** @type {string} */ (reader.readString());
       msg.setMessage(value);
       break;
+    case 4:
+      var value = /** @type {string} */ (reader.readString());
+      msg.setCode(value);
+      break;
     default:
       reader.skipField();
       break;
@@ -177,6 +182,13 @@ proto.fintekkers.requests.util.errors.FieldViolationProto.serializeBinaryToWrite
   if (f.length > 0) {
     writer.writeString(
       3,
+      f
+    );
+  }
+  f = message.getCode();
+  if (f.length > 0) {
+    writer.writeString(
+      4,
       f
     );
   }
@@ -253,6 +265,24 @@ proto.fintekkers.requests.util.errors.FieldViolationProto.prototype.getMessage =
  */
 proto.fintekkers.requests.util.errors.FieldViolationProto.prototype.setMessage = function(value) {
   return jspb.Message.setProto3StringField(this, 3, value);
+};
+
+
+/**
+ * optional string code = 4;
+ * @return {string}
+ */
+proto.fintekkers.requests.util.errors.FieldViolationProto.prototype.getCode = function() {
+  return /** @type {string} */ (jspb.Message.getFieldWithDefault(this, 4, ""));
+};
+
+
+/**
+ * @param {string} value
+ * @return {!proto.fintekkers.requests.util.errors.FieldViolationProto} returns this
+ */
+proto.fintekkers.requests.util.errors.FieldViolationProto.prototype.setCode = function(value) {
+  return jspb.Message.setProto3StringField(this, 4, value);
 };
 
 

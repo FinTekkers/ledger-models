@@ -61,6 +61,7 @@ private static final long serialVersionUID = 0L;
     EQUITY_DETAILS(204),
     CASH_DETAILS(205),
     FX_SPOT_DETAILS(206),
+    OPTION_DETAILS(208),
     NONBONDDETAILS_NOT_SET(0);
     private final int value;
     private NonBondDetailsCase(int value) {
@@ -82,6 +83,7 @@ private static final long serialVersionUID = 0L;
         case 204: return EQUITY_DETAILS;
         case 205: return CASH_DETAILS;
         case 206: return FX_SPOT_DETAILS;
+        case 208: return OPTION_DETAILS;
         case 0: return NONBONDDETAILS_NOT_SET;
         default: return null;
       }
@@ -933,6 +935,52 @@ private static final long serialVersionUID = 0L;
     return fintekkers.models.security.FxSpotDetailsProto.getDefaultInstance();
   }
 
+  public static final int OPTION_DETAILS_FIELD_NUMBER = 208;
+  /**
+   * <pre>
+   * Option contract terms (LM-685). Set when product_type == EQUITY_VANILLA.
+   * See docs/adr/option_contract.md.
+   * </pre>
+   *
+   * <code>.fintekkers.models.security.OptionDetailsProto option_details = 208;</code>
+   * @return Whether the optionDetails field is set.
+   */
+  @java.lang.Override
+  public boolean hasOptionDetails() {
+    return nonBondDetailsCase_ == 208;
+  }
+  /**
+   * <pre>
+   * Option contract terms (LM-685). Set when product_type == EQUITY_VANILLA.
+   * See docs/adr/option_contract.md.
+   * </pre>
+   *
+   * <code>.fintekkers.models.security.OptionDetailsProto option_details = 208;</code>
+   * @return The optionDetails.
+   */
+  @java.lang.Override
+  public fintekkers.models.security.OptionDetailsProto getOptionDetails() {
+    if (nonBondDetailsCase_ == 208) {
+       return (fintekkers.models.security.OptionDetailsProto) nonBondDetails_;
+    }
+    return fintekkers.models.security.OptionDetailsProto.getDefaultInstance();
+  }
+  /**
+   * <pre>
+   * Option contract terms (LM-685). Set when product_type == EQUITY_VANILLA.
+   * See docs/adr/option_contract.md.
+   * </pre>
+   *
+   * <code>.fintekkers.models.security.OptionDetailsProto option_details = 208;</code>
+   */
+  @java.lang.Override
+  public fintekkers.models.security.OptionDetailsProtoOrBuilder getOptionDetailsOrBuilder() {
+    if (nonBondDetailsCase_ == 208) {
+       return (fintekkers.models.security.OptionDetailsProto) nonBondDetails_;
+    }
+    return fintekkers.models.security.OptionDetailsProto.getDefaultInstance();
+  }
+
   public static final int MBS_EXTENSION_FIELD_NUMBER = 207;
   private fintekkers.models.security.MbsExtensionProto mbsExtension_;
   /**
@@ -1066,6 +1114,9 @@ private static final long serialVersionUID = 0L;
     if (mbsExtension_ != null) {
       output.writeMessage(207, getMbsExtension());
     }
+    if (nonBondDetailsCase_ == 208) {
+      output.writeMessage(208, (fintekkers.models.security.OptionDetailsProto) nonBondDetails_);
+    }
     getUnknownFields().writeTo(output);
   }
 
@@ -1168,6 +1219,10 @@ private static final long serialVersionUID = 0L;
       size += com.google.protobuf.CodedOutputStream
         .computeMessageSize(207, getMbsExtension());
     }
+    if (nonBondDetailsCase_ == 208) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeMessageSize(208, (fintekkers.models.security.OptionDetailsProto) nonBondDetails_);
+    }
     size += getUnknownFields().getSerializedSize();
     memoizedSize = size;
     return size;
@@ -1267,6 +1322,10 @@ private static final long serialVersionUID = 0L;
         if (!getFxSpotDetails()
             .equals(other.getFxSpotDetails())) return false;
         break;
+      case 208:
+        if (!getOptionDetails()
+            .equals(other.getOptionDetails())) return false;
+        break;
       case 0:
       default:
     }
@@ -1362,6 +1421,10 @@ private static final long serialVersionUID = 0L;
       case 206:
         hash = (37 * hash) + FX_SPOT_DETAILS_FIELD_NUMBER;
         hash = (53 * hash) + getFxSpotDetails().hashCode();
+        break;
+      case 208:
+        hash = (37 * hash) + OPTION_DETAILS_FIELD_NUMBER;
+        hash = (53 * hash) + getOptionDetails().hashCode();
         break;
       case 0:
       default:
@@ -1574,6 +1637,9 @@ private static final long serialVersionUID = 0L;
       if (fxSpotDetailsBuilder_ != null) {
         fxSpotDetailsBuilder_.clear();
       }
+      if (optionDetailsBuilder_ != null) {
+        optionDetailsBuilder_.clear();
+      }
       mbsExtension_ = null;
       if (mbsExtensionBuilder_ != null) {
         mbsExtensionBuilder_.dispose();
@@ -1706,7 +1772,7 @@ private static final long serialVersionUID = 0L;
             ? frnExtension_
             : frnExtensionBuilder_.build();
       }
-      if (((from_bitField0_ & 0x00800000) != 0)) {
+      if (((from_bitField0_ & 0x01000000) != 0)) {
         result.mbsExtension_ = mbsExtensionBuilder_ == null
             ? mbsExtension_
             : mbsExtensionBuilder_.build();
@@ -1731,6 +1797,10 @@ private static final long serialVersionUID = 0L;
       if (nonBondDetailsCase_ == 206 &&
           fxSpotDetailsBuilder_ != null) {
         result.nonBondDetails_ = fxSpotDetailsBuilder_.build();
+      }
+      if (nonBondDetailsCase_ == 208 &&
+          optionDetailsBuilder_ != null) {
+        result.nonBondDetails_ = optionDetailsBuilder_.build();
       }
     }
 
@@ -1905,6 +1975,10 @@ private static final long serialVersionUID = 0L;
         }
         case FX_SPOT_DETAILS: {
           mergeFxSpotDetails(other.getFxSpotDetails());
+          break;
+        }
+        case OPTION_DETAILS: {
+          mergeOptionDetails(other.getOptionDetails());
           break;
         }
         case NONBONDDETAILS_NOT_SET: {
@@ -2098,9 +2172,16 @@ private static final long serialVersionUID = 0L;
               input.readMessage(
                   getMbsExtensionFieldBuilder().getBuilder(),
                   extensionRegistry);
-              bitField0_ |= 0x00800000;
+              bitField0_ |= 0x01000000;
               break;
             } // case 1658
+            case 1666: {
+              input.readMessage(
+                  getOptionDetailsFieldBuilder().getBuilder(),
+                  extensionRegistry);
+              nonBondDetailsCase_ = 208;
+              break;
+            } // case 1666
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -5353,6 +5434,193 @@ private static final long serialVersionUID = 0L;
       return fxSpotDetailsBuilder_;
     }
 
+    private com.google.protobuf.SingleFieldBuilderV3<
+        fintekkers.models.security.OptionDetailsProto, fintekkers.models.security.OptionDetailsProto.Builder, fintekkers.models.security.OptionDetailsProtoOrBuilder> optionDetailsBuilder_;
+    /**
+     * <pre>
+     * Option contract terms (LM-685). Set when product_type == EQUITY_VANILLA.
+     * See docs/adr/option_contract.md.
+     * </pre>
+     *
+     * <code>.fintekkers.models.security.OptionDetailsProto option_details = 208;</code>
+     * @return Whether the optionDetails field is set.
+     */
+    @java.lang.Override
+    public boolean hasOptionDetails() {
+      return nonBondDetailsCase_ == 208;
+    }
+    /**
+     * <pre>
+     * Option contract terms (LM-685). Set when product_type == EQUITY_VANILLA.
+     * See docs/adr/option_contract.md.
+     * </pre>
+     *
+     * <code>.fintekkers.models.security.OptionDetailsProto option_details = 208;</code>
+     * @return The optionDetails.
+     */
+    @java.lang.Override
+    public fintekkers.models.security.OptionDetailsProto getOptionDetails() {
+      if (optionDetailsBuilder_ == null) {
+        if (nonBondDetailsCase_ == 208) {
+          return (fintekkers.models.security.OptionDetailsProto) nonBondDetails_;
+        }
+        return fintekkers.models.security.OptionDetailsProto.getDefaultInstance();
+      } else {
+        if (nonBondDetailsCase_ == 208) {
+          return optionDetailsBuilder_.getMessage();
+        }
+        return fintekkers.models.security.OptionDetailsProto.getDefaultInstance();
+      }
+    }
+    /**
+     * <pre>
+     * Option contract terms (LM-685). Set when product_type == EQUITY_VANILLA.
+     * See docs/adr/option_contract.md.
+     * </pre>
+     *
+     * <code>.fintekkers.models.security.OptionDetailsProto option_details = 208;</code>
+     */
+    public Builder setOptionDetails(fintekkers.models.security.OptionDetailsProto value) {
+      if (optionDetailsBuilder_ == null) {
+        if (value == null) {
+          throw new NullPointerException();
+        }
+        nonBondDetails_ = value;
+        onChanged();
+      } else {
+        optionDetailsBuilder_.setMessage(value);
+      }
+      nonBondDetailsCase_ = 208;
+      return this;
+    }
+    /**
+     * <pre>
+     * Option contract terms (LM-685). Set when product_type == EQUITY_VANILLA.
+     * See docs/adr/option_contract.md.
+     * </pre>
+     *
+     * <code>.fintekkers.models.security.OptionDetailsProto option_details = 208;</code>
+     */
+    public Builder setOptionDetails(
+        fintekkers.models.security.OptionDetailsProto.Builder builderForValue) {
+      if (optionDetailsBuilder_ == null) {
+        nonBondDetails_ = builderForValue.build();
+        onChanged();
+      } else {
+        optionDetailsBuilder_.setMessage(builderForValue.build());
+      }
+      nonBondDetailsCase_ = 208;
+      return this;
+    }
+    /**
+     * <pre>
+     * Option contract terms (LM-685). Set when product_type == EQUITY_VANILLA.
+     * See docs/adr/option_contract.md.
+     * </pre>
+     *
+     * <code>.fintekkers.models.security.OptionDetailsProto option_details = 208;</code>
+     */
+    public Builder mergeOptionDetails(fintekkers.models.security.OptionDetailsProto value) {
+      if (optionDetailsBuilder_ == null) {
+        if (nonBondDetailsCase_ == 208 &&
+            nonBondDetails_ != fintekkers.models.security.OptionDetailsProto.getDefaultInstance()) {
+          nonBondDetails_ = fintekkers.models.security.OptionDetailsProto.newBuilder((fintekkers.models.security.OptionDetailsProto) nonBondDetails_)
+              .mergeFrom(value).buildPartial();
+        } else {
+          nonBondDetails_ = value;
+        }
+        onChanged();
+      } else {
+        if (nonBondDetailsCase_ == 208) {
+          optionDetailsBuilder_.mergeFrom(value);
+        } else {
+          optionDetailsBuilder_.setMessage(value);
+        }
+      }
+      nonBondDetailsCase_ = 208;
+      return this;
+    }
+    /**
+     * <pre>
+     * Option contract terms (LM-685). Set when product_type == EQUITY_VANILLA.
+     * See docs/adr/option_contract.md.
+     * </pre>
+     *
+     * <code>.fintekkers.models.security.OptionDetailsProto option_details = 208;</code>
+     */
+    public Builder clearOptionDetails() {
+      if (optionDetailsBuilder_ == null) {
+        if (nonBondDetailsCase_ == 208) {
+          nonBondDetailsCase_ = 0;
+          nonBondDetails_ = null;
+          onChanged();
+        }
+      } else {
+        if (nonBondDetailsCase_ == 208) {
+          nonBondDetailsCase_ = 0;
+          nonBondDetails_ = null;
+        }
+        optionDetailsBuilder_.clear();
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * Option contract terms (LM-685). Set when product_type == EQUITY_VANILLA.
+     * See docs/adr/option_contract.md.
+     * </pre>
+     *
+     * <code>.fintekkers.models.security.OptionDetailsProto option_details = 208;</code>
+     */
+    public fintekkers.models.security.OptionDetailsProto.Builder getOptionDetailsBuilder() {
+      return getOptionDetailsFieldBuilder().getBuilder();
+    }
+    /**
+     * <pre>
+     * Option contract terms (LM-685). Set when product_type == EQUITY_VANILLA.
+     * See docs/adr/option_contract.md.
+     * </pre>
+     *
+     * <code>.fintekkers.models.security.OptionDetailsProto option_details = 208;</code>
+     */
+    @java.lang.Override
+    public fintekkers.models.security.OptionDetailsProtoOrBuilder getOptionDetailsOrBuilder() {
+      if ((nonBondDetailsCase_ == 208) && (optionDetailsBuilder_ != null)) {
+        return optionDetailsBuilder_.getMessageOrBuilder();
+      } else {
+        if (nonBondDetailsCase_ == 208) {
+          return (fintekkers.models.security.OptionDetailsProto) nonBondDetails_;
+        }
+        return fintekkers.models.security.OptionDetailsProto.getDefaultInstance();
+      }
+    }
+    /**
+     * <pre>
+     * Option contract terms (LM-685). Set when product_type == EQUITY_VANILLA.
+     * See docs/adr/option_contract.md.
+     * </pre>
+     *
+     * <code>.fintekkers.models.security.OptionDetailsProto option_details = 208;</code>
+     */
+    private com.google.protobuf.SingleFieldBuilderV3<
+        fintekkers.models.security.OptionDetailsProto, fintekkers.models.security.OptionDetailsProto.Builder, fintekkers.models.security.OptionDetailsProtoOrBuilder> 
+        getOptionDetailsFieldBuilder() {
+      if (optionDetailsBuilder_ == null) {
+        if (!(nonBondDetailsCase_ == 208)) {
+          nonBondDetails_ = fintekkers.models.security.OptionDetailsProto.getDefaultInstance();
+        }
+        optionDetailsBuilder_ = new com.google.protobuf.SingleFieldBuilderV3<
+            fintekkers.models.security.OptionDetailsProto, fintekkers.models.security.OptionDetailsProto.Builder, fintekkers.models.security.OptionDetailsProtoOrBuilder>(
+                (fintekkers.models.security.OptionDetailsProto) nonBondDetails_,
+                getParentForChildren(),
+                isClean());
+        nonBondDetails_ = null;
+      }
+      nonBondDetailsCase_ = 208;
+      onChanged();
+      return optionDetailsBuilder_;
+    }
+
     private fintekkers.models.security.MbsExtensionProto mbsExtension_;
     private com.google.protobuf.SingleFieldBuilderV3<
         fintekkers.models.security.MbsExtensionProto, fintekkers.models.security.MbsExtensionProto.Builder, fintekkers.models.security.MbsExtensionProtoOrBuilder> mbsExtensionBuilder_;
@@ -5368,7 +5636,7 @@ private static final long serialVersionUID = 0L;
      * @return Whether the mbsExtension field is set.
      */
     public boolean hasMbsExtension() {
-      return ((bitField0_ & 0x00800000) != 0);
+      return ((bitField0_ & 0x01000000) != 0);
     }
     /**
      * <pre>
@@ -5407,7 +5675,7 @@ private static final long serialVersionUID = 0L;
       } else {
         mbsExtensionBuilder_.setMessage(value);
       }
-      bitField0_ |= 0x00800000;
+      bitField0_ |= 0x01000000;
       onChanged();
       return this;
     }
@@ -5428,7 +5696,7 @@ private static final long serialVersionUID = 0L;
       } else {
         mbsExtensionBuilder_.setMessage(builderForValue.build());
       }
-      bitField0_ |= 0x00800000;
+      bitField0_ |= 0x01000000;
       onChanged();
       return this;
     }
@@ -5444,7 +5712,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder mergeMbsExtension(fintekkers.models.security.MbsExtensionProto value) {
       if (mbsExtensionBuilder_ == null) {
-        if (((bitField0_ & 0x00800000) != 0) &&
+        if (((bitField0_ & 0x01000000) != 0) &&
           mbsExtension_ != null &&
           mbsExtension_ != fintekkers.models.security.MbsExtensionProto.getDefaultInstance()) {
           getMbsExtensionBuilder().mergeFrom(value);
@@ -5454,7 +5722,7 @@ private static final long serialVersionUID = 0L;
       } else {
         mbsExtensionBuilder_.mergeFrom(value);
       }
-      bitField0_ |= 0x00800000;
+      bitField0_ |= 0x01000000;
       onChanged();
       return this;
     }
@@ -5469,7 +5737,7 @@ private static final long serialVersionUID = 0L;
      * <code>.fintekkers.models.security.MbsExtensionProto mbs_extension = 207;</code>
      */
     public Builder clearMbsExtension() {
-      bitField0_ = (bitField0_ & ~0x00800000);
+      bitField0_ = (bitField0_ & ~0x01000000);
       mbsExtension_ = null;
       if (mbsExtensionBuilder_ != null) {
         mbsExtensionBuilder_.dispose();
@@ -5489,7 +5757,7 @@ private static final long serialVersionUID = 0L;
      * <code>.fintekkers.models.security.MbsExtensionProto mbs_extension = 207;</code>
      */
     public fintekkers.models.security.MbsExtensionProto.Builder getMbsExtensionBuilder() {
-      bitField0_ |= 0x00800000;
+      bitField0_ |= 0x01000000;
       onChanged();
       return getMbsExtensionFieldBuilder().getBuilder();
     }

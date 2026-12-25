@@ -56,7 +56,8 @@ proto.fintekkers.models.security.ProductTypeProto = {
   CRYPTOCURRENCY: 50,
   STABLECOIN: 51,
   GOLD: 60,
-  SILVER: 61
+  SILVER: 61,
+  EQUITY_VANILLA: 70
 };
 
 goog.object.extend(exports, proto.fintekkers.models.security);

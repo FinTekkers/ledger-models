@@ -105,7 +105,7 @@ fn golden_cases_match() {
 #[test]
 fn map_has_a_row_for_every_leaf_and_nothing_else() {
     let map = product_class_map().expect("shipped map parses");
-    assert_eq!(map.len(), 30);
+    assert_eq!(map.len(), 31); // LM-685 adds EQUITY_VANILLA
     let mut keys: Vec<String> = map.keys().cloned().collect();
     keys.sort();
     let mut want = leaves();
@@ -116,7 +116,7 @@ fn map_has_a_row_for_every_leaf_and_nothing_else() {
 #[test]
 fn every_leaf_resolves() {
     let map = product_class_map().expect("shipped map parses");
-    assert_eq!(map.len(), 30);
+    assert_eq!(map.len(), 31); // LM-685 adds EQUITY_VANILLA
     for name in leaves() {
         let t = ProductTypeProto::from_str_name(&name).expect("leaf name");
         let dates = is_descendant_of(&name, "BOND").then_some(("2024-01-15", "2034-01-15"));

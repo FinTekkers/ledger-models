@@ -79,7 +79,7 @@ def test_golden_case(case):
 # ---------- metric 4: every mapped type, no raise ----------
 
 def test_map_has_a_row_for_every_leaf_and_nothing_else():
-    assert len(product_class_map()) == 30
+    assert len(product_class_map()) == 31  # LM-685 adds EQUITY_VANILLA
     assert sorted(product_class_map()) == sorted(LEAVES)
 
 

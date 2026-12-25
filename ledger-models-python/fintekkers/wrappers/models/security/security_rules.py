@@ -18,6 +18,7 @@ from fintekkers.models.security.security_pb2 import SecurityProto
 from fintekkers.models.util.local_date_pb2 import LocalDateProto
 from fintekkers.requests.util.errors.field_violation_pb2 import FieldViolationProto
 from fintekkers.wrappers.models.errors import ModelValidationError, violation
+from fintekkers.wrappers.models.security import option_rules
 from fintekkers.wrappers.models.util.decimal import decode_decimal, is_decimal_set
 
 COUPON_RATE = "bond_details.coupon_rate"
@@ -44,6 +45,8 @@ def validate(proto: SecurityProto) -> list[FieldViolationProto]:
     if coupon is not None:
         out.append(coupon)
     out.extend(_call_term_violations(proto, object_id))
+    # LM-685: options only (docs/adr/option_contract.md).
+    out.extend(option_rules.violations(proto, object_id))
     return out
 
 

@@ -17,6 +17,7 @@ from fintekkers.models.security.index import index_type_pb2 as _index_type_pb2
 from fintekkers.models.util import object_type_pb2 as _object_type_pb2
 from fintekkers.models.util import version_pb2 as _version_pb2
 from google.protobuf.internal import containers as _containers
+from google.protobuf.internal import enum_type_wrapper as _enum_type_wrapper
 from google.protobuf import descriptor as _descriptor
 from google.protobuf import message as _message
 from collections.abc import Iterable as _Iterable, Mapping as _Mapping
@@ -25,7 +26,7 @@ from typing import ClassVar as _ClassVar, Optional as _Optional, Union as _Union
 DESCRIPTOR: _descriptor.FileDescriptor
 
 class SecurityProto(_message.Message):
-    __slots__ = ("object_type", "version", "uuid", "as_of", "is_link", "valid_from", "valid_to", "product_type", "instrument_type", "legs", "asset_class", "issuer_name", "settlement_currency", "quantity_type", "description", "identifiers", "bond_details", "tips_extension", "frn_extension", "index_details", "equity_details", "cash_details", "fx_spot_details", "mbs_extension")
+    __slots__ = ("object_type", "version", "uuid", "as_of", "is_link", "valid_from", "valid_to", "product_type", "instrument_type", "legs", "asset_class", "issuer_name", "settlement_currency", "quantity_type", "description", "identifiers", "bond_details", "tips_extension", "frn_extension", "index_details", "equity_details", "cash_details", "fx_spot_details", "option_details", "mbs_extension")
     OBJECT_TYPE_FIELD_NUMBER: _ClassVar[int]
     VERSION_FIELD_NUMBER: _ClassVar[int]
     UUID_FIELD_NUMBER: _ClassVar[int]
@@ -49,6 +50,7 @@ class SecurityProto(_message.Message):
     EQUITY_DETAILS_FIELD_NUMBER: _ClassVar[int]
     CASH_DETAILS_FIELD_NUMBER: _ClassVar[int]
     FX_SPOT_DETAILS_FIELD_NUMBER: _ClassVar[int]
+    OPTION_DETAILS_FIELD_NUMBER: _ClassVar[int]
     MBS_EXTENSION_FIELD_NUMBER: _ClassVar[int]
     object_type: _object_type_pb2.ObjectTypeProto
     version: _version_pb2.VersionProto
@@ -73,8 +75,9 @@ class SecurityProto(_message.Message):
     equity_details: EquityDetailsProto
     cash_details: CashDetailsProto
     fx_spot_details: FxSpotDetailsProto
+    option_details: OptionDetailsProto
     mbs_extension: MbsExtensionProto
-    def __init__(self, object_type: _Optional[_Union[_object_type_pb2.ObjectTypeProto, str]] = ..., version: _Optional[_Union[_version_pb2.VersionProto, _Mapping]] = ..., uuid: _Optional[_Union[_uuid_pb2.UUIDProto, _Mapping]] = ..., as_of: _Optional[_Union[_local_timestamp_pb2.LocalTimestampProto, _Mapping]] = ..., is_link: bool = ..., valid_from: _Optional[_Union[_local_timestamp_pb2.LocalTimestampProto, _Mapping]] = ..., valid_to: _Optional[_Union[_local_timestamp_pb2.LocalTimestampProto, _Mapping]] = ..., product_type: _Optional[_Union[_product_type_pb2.ProductTypeProto, str]] = ..., instrument_type: _Optional[_Union[_instrument_type_pb2.InstrumentTypeProto, str]] = ..., legs: _Optional[_Iterable[_Union[SecurityProto, _Mapping]]] = ..., asset_class: _Optional[str] = ..., issuer_name: _Optional[str] = ..., settlement_currency: _Optional[_Union[SecurityProto, _Mapping]] = ..., quantity_type: _Optional[_Union[_security_quantity_type_pb2.SecurityQuantityTypeProto, str]] = ..., description: _Optional[str] = ..., identifiers: _Optional[_Iterable[_Union[_identifier_pb2.IdentifierProto, _Mapping]]] = ..., bond_details: _Optional[_Union[BondDetailsProto, _Mapping]] = ..., tips_extension: _Optional[_Union[TipsExtensionProto, _Mapping]] = ..., frn_extension: _Optional[_Union[FrnExtensionProto, _Mapping]] = ..., index_details: _Optional[_Union[IndexDetailsProto, _Mapping]] = ..., equity_details: _Optional[_Union[EquityDetailsProto, _Mapping]] = ..., cash_details: _Optional[_Union[CashDetailsProto, _Mapping]] = ..., fx_spot_details: _Optional[_Union[FxSpotDetailsProto, _Mapping]] = ..., mbs_extension: _Optional[_Union[MbsExtensionProto, _Mapping]] = ...) -> None: ...
+    def __init__(self, object_type: _Optional[_Union[_object_type_pb2.ObjectTypeProto, str]] = ..., version: _Optional[_Union[_version_pb2.VersionProto, _Mapping]] = ..., uuid: _Optional[_Union[_uuid_pb2.UUIDProto, _Mapping]] = ..., as_of: _Optional[_Union[_local_timestamp_pb2.LocalTimestampProto, _Mapping]] = ..., is_link: bool = ..., valid_from: _Optional[_Union[_local_timestamp_pb2.LocalTimestampProto, _Mapping]] = ..., valid_to: _Optional[_Union[_local_timestamp_pb2.LocalTimestampProto, _Mapping]] = ..., product_type: _Optional[_Union[_product_type_pb2.ProductTypeProto, str]] = ..., instrument_type: _Optional[_Union[_instrument_type_pb2.InstrumentTypeProto, str]] = ..., legs: _Optional[_Iterable[_Union[SecurityProto, _Mapping]]] = ..., asset_class: _Optional[str] = ..., issuer_name: _Optional[str] = ..., settlement_currency: _Optional[_Union[SecurityProto, _Mapping]] = ..., quantity_type: _Optional[_Union[_security_quantity_type_pb2.SecurityQuantityTypeProto, str]] = ..., description: _Optional[str] = ..., identifiers: _Optional[_Iterable[_Union[_identifier_pb2.IdentifierProto, _Mapping]]] = ..., bond_details: _Optional[_Union[BondDetailsProto, _Mapping]] = ..., tips_extension: _Optional[_Union[TipsExtensionProto, _Mapping]] = ..., frn_extension: _Optional[_Union[FrnExtensionProto, _Mapping]] = ..., index_details: _Optional[_Union[IndexDetailsProto, _Mapping]] = ..., equity_details: _Optional[_Union[EquityDetailsProto, _Mapping]] = ..., cash_details: _Optional[_Union[CashDetailsProto, _Mapping]] = ..., fx_spot_details: _Optional[_Union[FxSpotDetailsProto, _Mapping]] = ..., option_details: _Optional[_Union[OptionDetailsProto, _Mapping]] = ..., mbs_extension: _Optional[_Union[MbsExtensionProto, _Mapping]] = ...) -> None: ...
 
 class BondDetailsProto(_message.Message):
     __slots__ = ("coupon_rate", "coupon_type", "coupon_frequency", "dated_date", "face_value", "issue_date", "maturity_date", "issuance_info", "callable", "call_date", "day_count", "call_schedule")
@@ -177,3 +180,49 @@ class FxSpotDetailsProto(_message.Message):
     quote_currency: SecurityProto
     convention: str
     def __init__(self, base_currency: _Optional[_Union[SecurityProto, _Mapping]] = ..., quote_currency: _Optional[_Union[SecurityProto, _Mapping]] = ..., convention: _Optional[str] = ...) -> None: ...
+
+class OptionDetailsProto(_message.Message):
+    __slots__ = ("option_type", "strike", "expiry_date", "exercise_style", "multiplier", "settlement_type", "underlier", "root_symbol", "underlier_product_type")
+    class OptionType(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
+        __slots__ = ()
+        OPTION_TYPE_UNKNOWN: _ClassVar[OptionDetailsProto.OptionType]
+        CALL: _ClassVar[OptionDetailsProto.OptionType]
+        PUT: _ClassVar[OptionDetailsProto.OptionType]
+    OPTION_TYPE_UNKNOWN: OptionDetailsProto.OptionType
+    CALL: OptionDetailsProto.OptionType
+    PUT: OptionDetailsProto.OptionType
+    class ExerciseStyle(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
+        __slots__ = ()
+        EXERCISE_STYLE_UNKNOWN: _ClassVar[OptionDetailsProto.ExerciseStyle]
+        AMERICAN: _ClassVar[OptionDetailsProto.ExerciseStyle]
+        EUROPEAN: _ClassVar[OptionDetailsProto.ExerciseStyle]
+    EXERCISE_STYLE_UNKNOWN: OptionDetailsProto.ExerciseStyle
+    AMERICAN: OptionDetailsProto.ExerciseStyle
+    EUROPEAN: OptionDetailsProto.ExerciseStyle
+    class SettlementType(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
+        __slots__ = ()
+        SETTLEMENT_TYPE_UNKNOWN: _ClassVar[OptionDetailsProto.SettlementType]
+        PHYSICAL: _ClassVar[OptionDetailsProto.SettlementType]
+        CASH_SETTLED: _ClassVar[OptionDetailsProto.SettlementType]
+    SETTLEMENT_TYPE_UNKNOWN: OptionDetailsProto.SettlementType
+    PHYSICAL: OptionDetailsProto.SettlementType
+    CASH_SETTLED: OptionDetailsProto.SettlementType
+    OPTION_TYPE_FIELD_NUMBER: _ClassVar[int]
+    STRIKE_FIELD_NUMBER: _ClassVar[int]
+    EXPIRY_DATE_FIELD_NUMBER: _ClassVar[int]
+    EXERCISE_STYLE_FIELD_NUMBER: _ClassVar[int]
+    MULTIPLIER_FIELD_NUMBER: _ClassVar[int]
+    SETTLEMENT_TYPE_FIELD_NUMBER: _ClassVar[int]
+    UNDERLIER_FIELD_NUMBER: _ClassVar[int]
+    ROOT_SYMBOL_FIELD_NUMBER: _ClassVar[int]
+    UNDERLIER_PRODUCT_TYPE_FIELD_NUMBER: _ClassVar[int]
+    option_type: OptionDetailsProto.OptionType
+    strike: _decimal_value_pb2.DecimalValueProto
+    expiry_date: _local_date_pb2.LocalDateProto
+    exercise_style: OptionDetailsProto.ExerciseStyle
+    multiplier: _decimal_value_pb2.DecimalValueProto
+    settlement_type: OptionDetailsProto.SettlementType
+    underlier: SecurityProto
+    root_symbol: str
+    underlier_product_type: _product_type_pb2.ProductTypeProto
+    def __init__(self, option_type: _Optional[_Union[OptionDetailsProto.OptionType, str]] = ..., strike: _Optional[_Union[_decimal_value_pb2.DecimalValueProto, _Mapping]] = ..., expiry_date: _Optional[_Union[_local_date_pb2.LocalDateProto, _Mapping]] = ..., exercise_style: _Optional[_Union[OptionDetailsProto.ExerciseStyle, str]] = ..., multiplier: _Optional[_Union[_decimal_value_pb2.DecimalValueProto, _Mapping]] = ..., settlement_type: _Optional[_Union[OptionDetailsProto.SettlementType, str]] = ..., underlier: _Optional[_Union[SecurityProto, _Mapping]] = ..., root_symbol: _Optional[str] = ..., underlier_product_type: _Optional[_Union[_product_type_pb2.ProductTypeProto, str]] = ...) -> None: ...

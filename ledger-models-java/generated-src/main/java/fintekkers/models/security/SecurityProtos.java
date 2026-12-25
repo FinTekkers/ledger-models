@@ -59,6 +59,11 @@ public final class SecurityProtos {
   static final 
     com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
       internal_static_fintekkers_models_security_FxSpotDetailsProto_fieldAccessorTable;
+  static final com.google.protobuf.Descriptors.Descriptor
+    internal_static_fintekkers_models_security_OptionDetailsProto_descriptor;
+  static final 
+    com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
+      internal_static_fintekkers_models_security_OptionDetailsProto_fieldAccessorTable;
 
   public static com.google.protobuf.Descriptors.FileDescriptor
       getDescriptor() {
@@ -91,7 +96,7 @@ public final class SecurityProtos {
       "kers/models/security/index/index_type.pr" +
       "oto\032(fintekkers/models/util/object_type." +
       "proto\032$fintekkers/models/util/version.pr" +
-      "oto\"\275\013\n\rSecurityProto\022<\n\013object_type\030\001 \001" +
+      "oto\"\210\014\n\rSecurityProto\022<\n\013object_type\030\001 \001" +
       "(\0162\'.fintekkers.models.util.ObjectTypePr" +
       "oto\0225\n\007version\030\002 \001(\0132$.fintekkers.models" +
       ".util.VersionProto\022/\n\004uuid\030\005 \001(\0132!.finte" +
@@ -125,67 +130,90 @@ public final class SecurityProtos {
       "details\030\315\001 \001(\0132,.fintekkers.models.secur" +
       "ity.CashDetailsProtoH\000\022J\n\017fx_spot_detail" +
       "s\030\316\001 \001(\0132..fintekkers.models.security.Fx" +
-      "SpotDetailsProtoH\000\022E\n\rmbs_extension\030\317\001 \001" +
-      "(\0132-.fintekkers.models.security.MbsExten" +
-      "sionProtoB\022\n\020non_bond_detailsJ\004\010\017\020\020\"\231\006\n\020" +
-      "BondDetailsProto\022>\n\013coupon_rate\030\001 \001(\0132)." +
-      "fintekkers.models.util.DecimalValueProto" +
-      "\022@\n\013coupon_type\030\002 \001(\0162+.fintekkers.model" +
-      "s.security.CouponTypeProto\022J\n\020coupon_fre" +
-      "quency\030\003 \001(\01620.fintekkers.models.securit" +
-      "y.CouponFrequencyProto\022:\n\ndated_date\030\004 \001" +
-      "(\0132&.fintekkers.models.util.LocalDatePro" +
-      "to\022=\n\nface_value\030\005 \001(\0132).fintekkers.mode" +
-      "ls.util.DecimalValueProto\022:\n\nissue_date\030" +
-      "\006 \001(\0132&.fintekkers.models.util.LocalDate" +
-      "Proto\022=\n\rmaturity_date\030\007 \001(\0132&.fintekker" +
-      "s.models.util.LocalDateProto\022E\n\rissuance" +
-      "_info\030\010 \003(\0132..fintekkers.models.security" +
-      ".bond.IssuanceProto\022\020\n\010callable\030\t \001(\010\022=\n" +
-      "\tcall_date\030\n \001(\0132&.fintekkers.models.uti" +
-      "l.LocalDateProtoB\002\030\001\022K\n\tday_count\030\013 \001(\0162" +
-      "3.fintekkers.models.security.DayCountCon" +
-      "ventionProtoH\000\210\001\001\022N\n\rcall_schedule\030\014 \003(\013" +
-      "27.fintekkers.models.security.bond.CallS" +
-      "cheduleEntryProtoB\014\n\n_day_count\"\335\001\n\022Tips" +
-      "ExtensionProto\022;\n\010base_cpi\030\001 \001(\0132).finte" +
-      "kkers.models.util.DecimalValueProto\022:\n\ni" +
-      "ndex_date\030\002 \001(\0132&.fintekkers.models.util" +
-      ".LocalDateProto\022N\n\024inflation_index_type\030" +
-      "\003 \001(\01620.fintekkers.models.security.index" +
-      ".IndexTypeProto\"\351\001\n\021FrnExtensionProto\0229\n" +
-      "\006spread\030\001 \001(\0132).fintekkers.models.util.D" +
-      "ecimalValueProto\022N\n\024reference_rate_index" +
-      "\030\002 \001(\01620.fintekkers.models.security.inde" +
-      "x.IndexTypeProto\022I\n\017reset_frequency\030\003 \001(" +
-      "\01620.fintekkers.models.security.CouponFre" +
-      "quencyProto\"\270\004\n\021MbsExtensionProto\022\023\n\013poo" +
-      "l_number\030\001 \001(\t\022<\n\006agency\030\002 \001(\0162,.fintekk" +
-      "ers.models.security.bond.AgencyProto\0226\n\003" +
-      "wac\030\003 \001(\0132).fintekkers.models.util.Decim" +
-      "alValueProto\022\013\n\003wam\030\004 \001(\005\022D\n\021pass_throug" +
-      "h_rate\030\005 \001(\0132).fintekkers.models.util.De" +
-      "cimalValueProto\022A\n\016current_factor\030\006 \001(\0132" +
-      ").fintekkers.models.util.DecimalValuePro" +
-      "to\022F\n\023original_face_value\030\007 \001(\0132).fintek" +
-      "kers.models.util.DecimalValueProto\022>\n\013cu" +
-      "rrent_upb\030\010 \001(\0132).fintekkers.models.util" +
-      ".DecimalValueProto\022<\n\tpsa_speed\030\t \001(\0132)." +
-      "fintekkers.models.util.DecimalValueProto" +
-      "\022<\n\007program\030\n \001(\0162+.fintekkers.models.se" +
-      "curity.MbsProgramProto\"\232\001\n\021IndexDetailsP" +
-      "roto\022D\n\nindex_type\030\001 \001(\01620.fintekkers.mo" +
-      "dels.security.index.IndexTypeProto\022?\n\014co" +
-      "nstituents\030\002 \003(\0132).fintekkers.models.sec" +
-      "urity.SecurityProto\"V\n\022EquityDetailsProt" +
-      "o\022@\n\020first_trade_date\030\001 \001(\0132&.fintekkers" +
-      ".models.util.LocalDateProto\"#\n\020CashDetai" +
-      "lsProto\022\017\n\007cash_id\030\001 \001(\t\"\255\001\n\022FxSpotDetai" +
-      "lsProto\022@\n\rbase_currency\030\001 \001(\0132).fintekk" +
-      "ers.models.security.SecurityProto\022A\n\016quo" +
-      "te_currency\030\002 \001(\0132).fintekkers.models.se" +
-      "curity.SecurityProto\022\022\n\nconvention\030\003 \001(\t" +
-      "B\022B\016SecurityProtosP\001b\006proto3"
+      "SpotDetailsProtoH\000\022I\n\016option_details\030\320\001 " +
+      "\001(\0132..fintekkers.models.security.OptionD" +
+      "etailsProtoH\000\022E\n\rmbs_extension\030\317\001 \001(\0132-." +
+      "fintekkers.models.security.MbsExtensionP" +
+      "rotoB\022\n\020non_bond_detailsJ\004\010\017\020\020\"\231\006\n\020BondD" +
+      "etailsProto\022>\n\013coupon_rate\030\001 \001(\0132).finte" +
+      "kkers.models.util.DecimalValueProto\022@\n\013c" +
+      "oupon_type\030\002 \001(\0162+.fintekkers.models.sec" +
+      "urity.CouponTypeProto\022J\n\020coupon_frequenc" +
+      "y\030\003 \001(\01620.fintekkers.models.security.Cou" +
+      "ponFrequencyProto\022:\n\ndated_date\030\004 \001(\0132&." +
+      "fintekkers.models.util.LocalDateProto\022=\n" +
+      "\nface_value\030\005 \001(\0132).fintekkers.models.ut" +
+      "il.DecimalValueProto\022:\n\nissue_date\030\006 \001(\013" +
+      "2&.fintekkers.models.util.LocalDateProto" +
+      "\022=\n\rmaturity_date\030\007 \001(\0132&.fintekkers.mod" +
+      "els.util.LocalDateProto\022E\n\rissuance_info" +
+      "\030\010 \003(\0132..fintekkers.models.security.bond" +
+      ".IssuanceProto\022\020\n\010callable\030\t \001(\010\022=\n\tcall" +
+      "_date\030\n \001(\0132&.fintekkers.models.util.Loc" +
+      "alDateProtoB\002\030\001\022K\n\tday_count\030\013 \001(\01623.fin" +
+      "tekkers.models.security.DayCountConventi" +
+      "onProtoH\000\210\001\001\022N\n\rcall_schedule\030\014 \003(\01327.fi" +
+      "ntekkers.models.security.bond.CallSchedu" +
+      "leEntryProtoB\014\n\n_day_count\"\335\001\n\022TipsExten" +
+      "sionProto\022;\n\010base_cpi\030\001 \001(\0132).fintekkers" +
+      ".models.util.DecimalValueProto\022:\n\nindex_" +
+      "date\030\002 \001(\0132&.fintekkers.models.util.Loca" +
+      "lDateProto\022N\n\024inflation_index_type\030\003 \001(\016" +
+      "20.fintekkers.models.security.index.Inde" +
+      "xTypeProto\"\351\001\n\021FrnExtensionProto\0229\n\006spre" +
+      "ad\030\001 \001(\0132).fintekkers.models.util.Decima" +
+      "lValueProto\022N\n\024reference_rate_index\030\002 \001(" +
+      "\01620.fintekkers.models.security.index.Ind" +
+      "exTypeProto\022I\n\017reset_frequency\030\003 \001(\01620.f" +
+      "intekkers.models.security.CouponFrequenc" +
+      "yProto\"\270\004\n\021MbsExtensionProto\022\023\n\013pool_num" +
+      "ber\030\001 \001(\t\022<\n\006agency\030\002 \001(\0162,.fintekkers.m" +
+      "odels.security.bond.AgencyProto\0226\n\003wac\030\003" +
+      " \001(\0132).fintekkers.models.util.DecimalVal" +
+      "ueProto\022\013\n\003wam\030\004 \001(\005\022D\n\021pass_through_rat" +
+      "e\030\005 \001(\0132).fintekkers.models.util.Decimal" +
+      "ValueProto\022A\n\016current_factor\030\006 \001(\0132).fin" +
+      "tekkers.models.util.DecimalValueProto\022F\n" +
+      "\023original_face_value\030\007 \001(\0132).fintekkers." +
+      "models.util.DecimalValueProto\022>\n\013current" +
+      "_upb\030\010 \001(\0132).fintekkers.models.util.Deci" +
+      "malValueProto\022<\n\tpsa_speed\030\t \001(\0132).finte" +
+      "kkers.models.util.DecimalValueProto\022<\n\007p" +
+      "rogram\030\n \001(\0162+.fintekkers.models.securit" +
+      "y.MbsProgramProto\"\232\001\n\021IndexDetailsProto\022" +
+      "D\n\nindex_type\030\001 \001(\01620.fintekkers.models." +
+      "security.index.IndexTypeProto\022?\n\014constit" +
+      "uents\030\002 \003(\0132).fintekkers.models.security" +
+      ".SecurityProto\"V\n\022EquityDetailsProto\022@\n\020" +
+      "first_trade_date\030\001 \001(\0132&.fintekkers.mode" +
+      "ls.util.LocalDateProto\"#\n\020CashDetailsPro" +
+      "to\022\017\n\007cash_id\030\001 \001(\t\"\255\001\n\022FxSpotDetailsPro" +
+      "to\022@\n\rbase_currency\030\001 \001(\0132).fintekkers.m" +
+      "odels.security.SecurityProto\022A\n\016quote_cu" +
+      "rrency\030\002 \001(\0132).fintekkers.models.securit" +
+      "y.SecurityProto\022\022\n\nconvention\030\003 \001(\t\"\274\006\n\022" +
+      "OptionDetailsProto\022N\n\013option_type\030\001 \001(\0162" +
+      "9.fintekkers.models.security.OptionDetai" +
+      "lsProto.OptionType\0229\n\006strike\030\002 \001(\0132).fin" +
+      "tekkers.models.util.DecimalValueProto\022;\n" +
+      "\013expiry_date\030\003 \001(\0132&.fintekkers.models.u" +
+      "til.LocalDateProto\022T\n\016exercise_style\030\004 \001" +
+      "(\0162<.fintekkers.models.security.OptionDe" +
+      "tailsProto.ExerciseStyle\022=\n\nmultiplier\030\005" +
+      " \001(\0132).fintekkers.models.util.DecimalVal" +
+      "ueProto\022V\n\017settlement_type\030\006 \001(\0162=.finte" +
+      "kkers.models.security.OptionDetailsProto" +
+      ".SettlementType\022<\n\tunderlier\030\007 \001(\0132).fin" +
+      "tekkers.models.security.SecurityProto\022\023\n" +
+      "\013root_symbol\030\010 \001(\t\022L\n\026underlier_product_" +
+      "type\030\t \001(\0162,.fintekkers.models.security." +
+      "ProductTypeProto\"8\n\nOptionType\022\027\n\023OPTION" +
+      "_TYPE_UNKNOWN\020\000\022\010\n\004CALL\020\001\022\007\n\003PUT\020\002\"G\n\rEx" +
+      "erciseStyle\022\032\n\026EXERCISE_STYLE_UNKNOWN\020\000\022" +
+      "\014\n\010AMERICAN\020\001\022\014\n\010EUROPEAN\020\002\"M\n\016Settlemen" +
+      "tType\022\033\n\027SETTLEMENT_TYPE_UNKNOWN\020\000\022\014\n\010PH" +
+      "YSICAL\020\001\022\020\n\014CASH_SETTLED\020\002B\022B\016SecurityPr" +
+      "otosP\001b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -214,7 +242,7 @@ public final class SecurityProtos {
     internal_static_fintekkers_models_security_SecurityProto_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_fintekkers_models_security_SecurityProto_descriptor,
-        new java.lang.String[] { "ObjectType", "Version", "Uuid", "AsOf", "IsLink", "ValidFrom", "ValidTo", "ProductType", "InstrumentType", "Legs", "AssetClass", "IssuerName", "SettlementCurrency", "QuantityType", "Description", "Identifiers", "BondDetails", "TipsExtension", "FrnExtension", "IndexDetails", "EquityDetails", "CashDetails", "FxSpotDetails", "MbsExtension", "NonBondDetails", });
+        new java.lang.String[] { "ObjectType", "Version", "Uuid", "AsOf", "IsLink", "ValidFrom", "ValidTo", "ProductType", "InstrumentType", "Legs", "AssetClass", "IssuerName", "SettlementCurrency", "QuantityType", "Description", "Identifiers", "BondDetails", "TipsExtension", "FrnExtension", "IndexDetails", "EquityDetails", "CashDetails", "FxSpotDetails", "OptionDetails", "MbsExtension", "NonBondDetails", });
     internal_static_fintekkers_models_security_BondDetailsProto_descriptor =
       getDescriptor().getMessageTypes().get(1);
     internal_static_fintekkers_models_security_BondDetailsProto_fieldAccessorTable = new
@@ -263,6 +291,12 @@ public final class SecurityProtos {
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_fintekkers_models_security_FxSpotDetailsProto_descriptor,
         new java.lang.String[] { "BaseCurrency", "QuoteCurrency", "Convention", });
+    internal_static_fintekkers_models_security_OptionDetailsProto_descriptor =
+      getDescriptor().getMessageTypes().get(9);
+    internal_static_fintekkers_models_security_OptionDetailsProto_fieldAccessorTable = new
+      com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
+        internal_static_fintekkers_models_security_OptionDetailsProto_descriptor,
+        new java.lang.String[] { "OptionType", "Strike", "ExpiryDate", "ExerciseStyle", "Multiplier", "SettlementType", "Underlier", "RootSymbol", "UnderlierProductType", });
     fintekkers.models.util.DecimalValue.getDescriptor();
     fintekkers.models.util.LocalDate.getDescriptor();
     fintekkers.models.util.LocalTimestamp.getDescriptor();

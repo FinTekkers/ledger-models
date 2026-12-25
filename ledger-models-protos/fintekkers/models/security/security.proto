@@ -105,12 +105,15 @@ message SecurityProto {
   FrnExtensionProto frn_extension = 202;
 
   // Non-bond product details. These ARE mutually exclusive — Cash, Equity,
-  // Index, FxSpot have no shared shape — so a oneof fits.
+  // Index, FxSpot, Option have no shared shape — so a oneof fits.
   oneof non_bond_details {
     IndexDetailsProto index_details = 203;
     EquityDetailsProto equity_details = 204;
     CashDetailsProto cash_details = 205;
     FxSpotDetailsProto fx_spot_details = 206;
+    // Option contract terms (LM-685). Set when product_type == EQUITY_VANILLA.
+    // See docs/adr/option_contract.md.
+    OptionDetailsProto option_details = 208;
   }
 
   // Agency MBS pass-through extras. Populated when
@@ -282,4 +285,75 @@ message FxSpotDetailsProto {
   SecurityProto base_currency = 1;  //The currency being bought/sold (e.g. USD cash security). Must be a CashDetailsProto with is_link=true.
   SecurityProto quote_currency = 2; //The currency in which the price is expressed (e.g. GBP cash security). Must be a CashDetailsProto with is_link=true.
   string convention = 3;            //Quoting convention — always "UNITS_OF_QUOTE_PER_BASE" for spot FX (ISO standard)
+}
+
+// Listed option contract details (LM-685). Set when
+// product_type == EQUITY_VANILLA: a listed US option on one COMMON_STOCK, ADR
+// or ETF, e.g. the Amazon 265 call expiring 2026-10-16. See
+// docs/adr/option_contract.md.
+//
+// The security validators (Java SecurityRules.validate, Python
+// security_rules.validate, JS security_rules validate, Rust
+// validate_security) check these fields and build the OSI symbol from them:
+//   root_symbol padded right with spaces to 6 characters
+//   + expiry_date as YYMMDD
+//   + "C" for CALL or "P" for PUT
+//   + strike x 1000 as 8 digits, zero padded
+// e.g. "AMZN  261016C00265000". An IdentifierProto of type OSI on the
+// security must equal that symbol. Index (e.g. SPX), FX and adjusted options
+// are out of scope and refused by those rules with a code
+// (FieldViolationProto.code), not by EQUITY_VANILLA's status.
+//
+// The enums are nested: proto3 enum values share their parent's scope, and
+// CASH is already an InstrumentTypeProto value.
+message OptionDetailsProto {
+  enum OptionType {
+    OPTION_TYPE_UNKNOWN = 0;
+    CALL = 1; // The holder may buy the underlier at the strike.
+    PUT = 2;  // The holder may sell the underlier at the strike.
+  }
+  enum ExerciseStyle {
+    EXERCISE_STYLE_UNKNOWN = 0;
+    AMERICAN = 1; // Exercisable on any business day up to expiry_date. Listed US equity options.
+    EUROPEAN = 2; // Exercisable on expiry_date only.
+  }
+  enum SettlementType {
+    SETTLEMENT_TYPE_UNKNOWN = 0;
+    PHYSICAL = 1;     // Exercise delivers multiplier shares of the underlier. Listed US equity options.
+    CASH_SETTLED = 2; // Exercise pays the intrinsic value in cash.
+  }
+
+  OptionType option_type = 1;
+  // Strike price per share of the underlier, in the security's settlement
+  // currency: the price at which the holder may buy (CALL) or sell (PUT) one
+  // share. Per share, never per contract: the AMZN 265 call has strike 265,
+  // not 26500. A decimal, never a float, so the OSI strike digits are exact:
+  // greater than 0, at most 3 decimal places and below 100000 (OSI holds
+  // strike x 1000 in 8 digits).
+  fintekkers.models.util.DecimalValueProto strike = 2;
+  // The last day the option can be exercised; the OSI symbol's YYMMDD.
+  fintekkers.models.util.LocalDateProto expiry_date = 3;
+  ExerciseStyle exercise_style = 4;
+  // Contract multiplier in shares per contract: the number of shares of the
+  // underlier one contract delivers on exercise. A standard listed US equity
+  // option is 100 shares per contract; any other value is refused
+  // (OPTION_MULTIPLIER_NOT_100). Contract value = strike x multiplier, e.g.
+  // 265 x 100 = 26500 for the AMZN 265 call. A decimal, never a float.
+  fintekkers.models.util.DecimalValueProto multiplier = 5;
+  SettlementType settlement_type = 6;
+  // The underlier: a link (is_link = true, uuid and as_of only; see
+  // docs/adr/is_link_pattern.md). Resolve the full security via
+  // SecurityService.GetByIds. Its type is in underlier_product_type, never
+  // read from this link.
+  SecurityProto underlier = 7;
+  // OCC option root, 1 to 6 characters A-Z, e.g. "AMZN". Usually the
+  // underlier's ticker, but stored on the contract because a corporate
+  // action can change it: a trailing digit ("AMZN1") marks an adjusted,
+  // non-standard contract, which is refused (OPTION_ROOT_ADJUSTED).
+  string root_symbol = 8;
+  // The underlier's product_type, as declared by the writer, so the
+  // validators can check it without resolving the link (they make no calls).
+  // COMMON_STOCK, ADR or ETF; an INDEX descendant (e.g. SPX, EQUITY_INDEX),
+  // CURRENCY or FX_SPOT is refused. Unset (PRODUCT_TYPE_UNKNOWN) is refused.
+  ProductTypeProto underlier_product_type = 9;
 }

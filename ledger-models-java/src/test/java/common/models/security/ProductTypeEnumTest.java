@@ -67,7 +67,7 @@ class ProductTypeEnumTest {
         }
     }
 
-    /** Guardrail 1: AGENCY (LM-529) and FED_FUNDS_SERIES (LM-536) are the only values added. */
+    /** Guardrail 1: AGENCY (LM-529), FED_FUNDS_SERIES (LM-536) and EQUITY_VANILLA (LM-685) are the only values added. */
     @Test
     void enumIsExactlyTheFrozenValuesPlusAgencyAndFedFundsSeries() throws IOException {
         Map<String, Integer> expected = new TreeMap<>(frozen());
@@ -75,8 +75,11 @@ class ProductTypeEnumTest {
         assertFalse(expected.containsKey("FED_FUNDS_SERIES"));
         assertFalse(expected.containsValue(11), "11 was used before LM-529");
         assertFalse(expected.containsValue(37), "37 was used before LM-536");
+        assertFalse(expected.containsKey("EQUITY_VANILLA"));
+        assertFalse(expected.containsValue(70), "70 was used before LM-685");
         expected.put("AGENCY", 11);
         expected.put("FED_FUNDS_SERIES", 37);
+        expected.put("EQUITY_VANILLA", 70);
         Map<String, Integer> actual = new TreeMap<>();
         for (EnumValueDescriptor v : ProductTypeProto.getDescriptor().getValues()) actual.put(v.getName(), v.getNumber());
         assertEquals(expected, actual);

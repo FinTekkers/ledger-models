@@ -33,6 +33,7 @@ fn unset(uuid: Option<&UuidProto>, field: &str) -> Error {
         field: field.to_string(),
         object_id: object_id_of(uuid),
         message: format!("{} is required but unset", field),
+        code: String::new(),
     }])
 }
 
@@ -56,6 +57,7 @@ fn date_field(value: Option<&LocalDateProto>, field: &str) -> Result<Option<Naiv
                 field: field.to_string(),
                 object_id: None,
                 message: format!("invalid date {}-{}-{}", p.year, p.month, p.day),
+                code: String::new(),
             }])),
     }
 }
@@ -256,6 +258,7 @@ pub fn validate_dividend(proto: &DividendProto) -> Vec<FieldViolationProto> {
         field,
         object_id: id.clone(),
         message: message.to_string(),
+        code: String::new(),
     };
     let amount = readable(proto.amount.as_ref());
     if amount.is_none() {

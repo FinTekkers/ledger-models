@@ -1,5 +1,5 @@
 {
-  "_doc": "LM-634: Java Security.fromProto(proto).getField(PRODUCT_CLASS) for a bare SecurityProto with only product_type set (bond types also get issue 2024-01-15 / maturity 2034-01-15). Recorded by a throwaway JUnit test on main at 9725ce27; Java main sources and hierarchy.json are unchanged since release tag v1.1.123 (git diff v1.1.123 -- ledger-models-java/src/main ledger-models-protos/hierarchy.json is empty). Read by ProductClassBaselineTest. Do not regenerate it with newer code.",
+  "_doc": "LM-634: Java Security.fromProto(proto).getField(PRODUCT_CLASS) for a bare SecurityProto with only product_type set (bond types also get issue 2024-01-15 / maturity 2034-01-15). Recorded by a throwaway JUnit test on main at 9725ce27; Java main sources and hierarchy.json are unchanged since release tag v1.1.123 (git diff v1.1.123 -- ledger-models-java/src/main ledger-models-protos/hierarchy.json is empty). Read by ProductClassBaselineTest. Do not regenerate it with newer code. EQUITY_VANILLA (LM-685) did not exist at the release; its row is the generic Security every other non-specialised product type gets.",
   "release_tag": "v1.1.123",
   "product_class": {
     "PRODUCT_TYPE_UNKNOWN": "Security",
@@ -32,6 +32,7 @@
     "CRYPTOCURRENCY": "Security",
     "STABLECOIN": "Security",
     "GOLD": "Security",
-    "SILVER": "Security"
+    "SILVER": "Security",
+    "EQUITY_VANILLA": "Security"
   }
 }
