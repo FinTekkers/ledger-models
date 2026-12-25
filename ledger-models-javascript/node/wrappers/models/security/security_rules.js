@@ -6,6 +6,7 @@ const product_type_pb_1 = require("../../../fintekkers/models/security/product_t
 const errors_1 = require("../errors");
 const uuid_1 = require("../utils/uuid");
 const decimal_1 = require("../utils/decimal");
+const option_rules_1 = require("./option_rules");
 /**
  * Security input rules: JS counterpart of Java's SecurityRules
  * (docs/adr/typed-input-errors.md). Pure: proto in, violations out.
@@ -38,6 +39,8 @@ function validate(proto) {
     if (coupon)
         out.push(coupon);
     out.push(...callTermViolations(proto, id));
+    // LM-685: options only (docs/adr/option_contract.md).
+    out.push(...(0, option_rules_1.optionViolations)(proto, id));
     return out;
 }
 exports.validate = validate;

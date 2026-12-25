@@ -37,6 +37,7 @@ class ProductTypeProto(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
     STABLECOIN: _ClassVar[ProductTypeProto]
     GOLD: _ClassVar[ProductTypeProto]
     SILVER: _ClassVar[ProductTypeProto]
+    EQUITY_VANILLA: _ClassVar[ProductTypeProto]
 PRODUCT_TYPE_UNKNOWN: ProductTypeProto
 TBILL: ProductTypeProto
 TREASURY_NOTE: ProductTypeProto
@@ -68,3 +69,4 @@ CRYPTOCURRENCY: ProductTypeProto
 STABLECOIN: ProductTypeProto
 GOLD: ProductTypeProto
 SILVER: ProductTypeProto
+EQUITY_VANILLA: ProductTypeProto

@@ -127,5 +127,5 @@ fn iso(key: (u32, u32, u32)) -> String {
 }
 
 fn bad(message: String) -> ProductInputError {
-    ProductInputError::Validation(vec![FieldViolationProto { field: FIELD.to_string(), object_id: None, message }])
+    ProductInputError::Validation(vec![FieldViolationProto { field: FIELD.to_string(), object_id: None, message, code: String::new() }])
 }

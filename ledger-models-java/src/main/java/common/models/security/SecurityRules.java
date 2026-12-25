@@ -65,6 +65,7 @@ public final class SecurityRules {
                     case CASH_DETAILS:   productType = ProductTypeProto.CURRENCY; break;
                     case EQUITY_DETAILS: productType = ProductTypeProto.COMMON_STOCK; break;
                     case INDEX_DETAILS:  productType = ProductTypeProto.EQUITY_INDEX; break;
+                    case OPTION_DETAILS: productType = ProductTypeProto.EQUITY_VANILLA; break;
                     default: break;
                 }
             }
@@ -111,6 +112,8 @@ public final class SecurityRules {
         }
         // LM-552: any security with bond_details, like Python, JS and Rust.
         out.addAll(callTermViolations(proto, id));
+        // LM-685: options only (docs/adr/option_contract.md).
+        out.addAll(OptionRules.violations(proto, id));
         return out;
     }
 

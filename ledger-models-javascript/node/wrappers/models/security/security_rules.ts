@@ -6,6 +6,7 @@ import type { FieldViolationProto } from '../../../fintekkers/requests/util/erro
 import { ModelValidationError, violation } from '../errors';
 import { UUID } from '../utils/uuid';
 import { decodeDecimal, isUnsetDecimal, toCanonicalString, type CompactDecimal } from '../utils/decimal';
+import { optionViolations } from './option_rules';
 
 /**
  * Security input rules: JS counterpart of Java's SecurityRules
@@ -39,6 +40,8 @@ export function validate(proto: SecurityProto): FieldViolationProto[] {
     const coupon = tbillCouponViolation(proto, id);
     if (coupon) out.push(coupon);
     out.push(...callTermViolations(proto, id));
+    // LM-685: options only (docs/adr/option_contract.md).
+    out.push(...optionViolations(proto, id));
     return out;
 }
 

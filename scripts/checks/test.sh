@@ -267,6 +267,16 @@ echo "== no CUSIP in LM-676 files (LM-676)"
 scripts/checks/lm676-no-cusip.sh
 scripts/checks/lm676-no-cusip.test.sh
 
+echo "== option contract comments and docs (LM-685)"
+# OptionDetailsProto.strike is per share (never per contract), multiplier is
+# shares per contract, underlier_product_type is read without resolving the
+# link, FieldViolationProto.code is a stable rule id; the ADR has the
+# non_bond_details rationale and the underlier section; registry-versioning
+# puts strike and expiry on OptionDetailsProto; hierarchy-examples says SPX
+# index options are refused in step 1.
+scripts/checks/lm685-proto-comments.sh
+scripts/checks/lm685-proto-comments.test.sh
+
 echo "== rust"
 (
   cd ledger-models-rust

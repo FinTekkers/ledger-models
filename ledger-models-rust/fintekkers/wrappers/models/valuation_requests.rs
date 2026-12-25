@@ -51,6 +51,7 @@ pub fn settlement_convention(
             field: "settlement_convention.calendar_id".to_string(),
             object_id: None,
             message: "calendar_id is required".to_string(),
+            code: String::new(),
         }]));
     }
     Ok(SettlementConventionProto {

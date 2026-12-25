@@ -229,7 +229,8 @@
         "CRYPTOCURRENCY": "Security",
         "STABLECOIN": "Security",
         "GOLD": "Security",
-        "SILVER": "Security"
+        "SILVER": "Security",
+        "EQUITY_VANILLA": "Security"
       }
     },
     {

@@ -127,9 +127,11 @@ class InvalidRegistryError(RuntimeError):
     input never mistake a broken registry for it."""
 
 
-def violation(field: str, object_id: Optional[UUID], message: str) -> FieldViolationProto:
-    """Builds one violation. `object_id` may be None when the input had no UUID."""
-    v = FieldViolationProto(field=field, message=message)
+def violation(field: str, object_id: Optional[UUID], message: str, code: str = "") -> FieldViolationProto:
+    """Builds one violation. `object_id` may be None when the input had no UUID.
+    `code` is the rule's stable id (FieldViolationProto.code, LM-685); empty
+    for rules that have none."""
+    v = FieldViolationProto(field=field, message=message, code=code)
     if object_id is not None:
         v.object_id.CopyFrom(UUIDProto(raw_uuid=object_id.bytes))
     return v

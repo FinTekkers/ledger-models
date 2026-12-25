@@ -20,9 +20,9 @@ interface EnumValue {
 
 const fixturePath = path.resolve(__dirname, '../../../../../test-fixtures/field-changes/lm-412.json');
 const spec = JSON.parse(fs.readFileSync(fixturePath, 'utf8')) as { added_values: EnumValue[]; kept: EnumValue[] };
-// Values later items added: LM-529's ProductTypeProto AGENCY = 11 and LM-536's
-// FED_FUNDS_SERIES = 37.
-const addedLater = ['lm-529.json', 'lm-536.json'].flatMap((file) => {
+// Values later items added: LM-529's ProductTypeProto AGENCY = 11, LM-536's
+// FED_FUNDS_SERIES = 37 and LM-685's EQUITY_VANILLA = 70.
+const addedLater = ['lm-529.json', 'lm-536.json', 'lm-685.json'].flatMap((file) => {
     const laterPath = path.resolve(__dirname, '../../../../../test-fixtures/field-changes', file);
     return (JSON.parse(fs.readFileSync(laterPath, 'utf8')) as { added_values: EnumValue[] }).added_values;
 });

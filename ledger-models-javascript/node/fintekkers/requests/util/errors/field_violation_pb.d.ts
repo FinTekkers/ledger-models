@@ -17,6 +17,8 @@ export class FieldViolationProto extends jspb.Message {
     setObjectId(value?: fintekkers_models_util_uuid_pb.UUIDProto): FieldViolationProto;
     getMessage(): string;
     setMessage(value: string): FieldViolationProto;
+    getCode(): string;
+    setCode(value: string): FieldViolationProto;
 
     serializeBinary(): Uint8Array;
     toObject(includeInstance?: boolean): FieldViolationProto.AsObject;
@@ -33,5 +35,6 @@ export namespace FieldViolationProto {
         field: string,
         objectId?: fintekkers_models_util_uuid_pb.UUIDProto.AsObject,
         message: string,
+        code: string,
     }
 }

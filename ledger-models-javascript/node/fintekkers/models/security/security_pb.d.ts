@@ -115,6 +115,11 @@ export class SecurityProto extends jspb.Message {
     getFxSpotDetails(): FxSpotDetailsProto | undefined;
     setFxSpotDetails(value?: FxSpotDetailsProto): SecurityProto;
 
+    hasOptionDetails(): boolean;
+    clearOptionDetails(): void;
+    getOptionDetails(): OptionDetailsProto | undefined;
+    setOptionDetails(value?: OptionDetailsProto): SecurityProto;
+
     hasMbsExtension(): boolean;
     clearMbsExtension(): void;
     getMbsExtension(): MbsExtensionProto | undefined;
@@ -157,6 +162,7 @@ export namespace SecurityProto {
         equityDetails?: EquityDetailsProto.AsObject,
         cashDetails?: CashDetailsProto.AsObject,
         fxSpotDetails?: FxSpotDetailsProto.AsObject,
+        optionDetails?: OptionDetailsProto.AsObject,
         mbsExtension?: MbsExtensionProto.AsObject,
     }
 
@@ -166,6 +172,7 @@ export namespace SecurityProto {
         EQUITY_DETAILS = 204,
         CASH_DETAILS = 205,
         FX_SPOT_DETAILS = 206,
+        OPTION_DETAILS = 208,
     }
 
 }
@@ -472,4 +479,79 @@ export namespace FxSpotDetailsProto {
         quoteCurrency?: SecurityProto.AsObject,
         convention: string,
     }
+}
+
+export class OptionDetailsProto extends jspb.Message { 
+    getOptionType(): OptionDetailsProto.OptionType;
+    setOptionType(value: OptionDetailsProto.OptionType): OptionDetailsProto;
+
+    hasStrike(): boolean;
+    clearStrike(): void;
+    getStrike(): fintekkers_models_util_decimal_value_pb.DecimalValueProto | undefined;
+    setStrike(value?: fintekkers_models_util_decimal_value_pb.DecimalValueProto): OptionDetailsProto;
+
+    hasExpiryDate(): boolean;
+    clearExpiryDate(): void;
+    getExpiryDate(): fintekkers_models_util_local_date_pb.LocalDateProto | undefined;
+    setExpiryDate(value?: fintekkers_models_util_local_date_pb.LocalDateProto): OptionDetailsProto;
+    getExerciseStyle(): OptionDetailsProto.ExerciseStyle;
+    setExerciseStyle(value: OptionDetailsProto.ExerciseStyle): OptionDetailsProto;
+
+    hasMultiplier(): boolean;
+    clearMultiplier(): void;
+    getMultiplier(): fintekkers_models_util_decimal_value_pb.DecimalValueProto | undefined;
+    setMultiplier(value?: fintekkers_models_util_decimal_value_pb.DecimalValueProto): OptionDetailsProto;
+    getSettlementType(): OptionDetailsProto.SettlementType;
+    setSettlementType(value: OptionDetailsProto.SettlementType): OptionDetailsProto;
+
+    hasUnderlier(): boolean;
+    clearUnderlier(): void;
+    getUnderlier(): SecurityProto | undefined;
+    setUnderlier(value?: SecurityProto): OptionDetailsProto;
+    getRootSymbol(): string;
+    setRootSymbol(value: string): OptionDetailsProto;
+    getUnderlierProductType(): fintekkers_models_security_product_type_pb.ProductTypeProto;
+    setUnderlierProductType(value: fintekkers_models_security_product_type_pb.ProductTypeProto): OptionDetailsProto;
+
+    serializeBinary(): Uint8Array;
+    toObject(includeInstance?: boolean): OptionDetailsProto.AsObject;
+    static toObject(includeInstance: boolean, msg: OptionDetailsProto): OptionDetailsProto.AsObject;
+    static extensions: {[key: number]: jspb.ExtensionFieldInfo<jspb.Message>};
+    static extensionsBinary: {[key: number]: jspb.ExtensionFieldBinaryInfo<jspb.Message>};
+    static serializeBinaryToWriter(message: OptionDetailsProto, writer: jspb.BinaryWriter): void;
+    static deserializeBinary(bytes: Uint8Array): OptionDetailsProto;
+    static deserializeBinaryFromReader(message: OptionDetailsProto, reader: jspb.BinaryReader): OptionDetailsProto;
+}
+
+export namespace OptionDetailsProto {
+    export type AsObject = {
+        optionType: OptionDetailsProto.OptionType,
+        strike?: fintekkers_models_util_decimal_value_pb.DecimalValueProto.AsObject,
+        expiryDate?: fintekkers_models_util_local_date_pb.LocalDateProto.AsObject,
+        exerciseStyle: OptionDetailsProto.ExerciseStyle,
+        multiplier?: fintekkers_models_util_decimal_value_pb.DecimalValueProto.AsObject,
+        settlementType: OptionDetailsProto.SettlementType,
+        underlier?: SecurityProto.AsObject,
+        rootSymbol: string,
+        underlierProductType: fintekkers_models_security_product_type_pb.ProductTypeProto,
+    }
+
+    export enum OptionType {
+    OPTION_TYPE_UNKNOWN = 0,
+    CALL = 1,
+    PUT = 2,
+    }
+
+    export enum ExerciseStyle {
+    EXERCISE_STYLE_UNKNOWN = 0,
+    AMERICAN = 1,
+    EUROPEAN = 2,
+    }
+
+    export enum SettlementType {
+    SETTLEMENT_TYPE_UNKNOWN = 0,
+    PHYSICAL = 1,
+    CASH_SETTLED = 2,
+    }
+
 }

@@ -123,11 +123,16 @@ export class NoDefaultPriceTypeError extends ModelValidationError {
     }
 }
 
-/** Builds one violation. `objectId` may be undefined when the input had no UUID. */
-export function violation(field: string, objectId: UUID | undefined, message: string): FieldViolationProto {
+/**
+ * Builds one violation. `objectId` may be undefined when the input had no UUID.
+ * `code` is the rule's stable id (FieldViolationProto.code, LM-685); empty for
+ * rules that have none.
+ */
+export function violation(field: string, objectId: UUID | undefined, message: string, code = ''): FieldViolationProto {
     const v = new FieldViolationProto();
     v.setField(field);
     v.setMessage(message);
+    v.setCode(code);
     if (objectId) v.setObjectId(objectId.toUUIDProto());
     return v;
 }

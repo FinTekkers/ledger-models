@@ -534,6 +534,36 @@ public interface SecurityProtoOrBuilder extends
 
   /**
    * <pre>
+   * Option contract terms (LM-685). Set when product_type == EQUITY_VANILLA.
+   * See docs/adr/option_contract.md.
+   * </pre>
+   *
+   * <code>.fintekkers.models.security.OptionDetailsProto option_details = 208;</code>
+   * @return Whether the optionDetails field is set.
+   */
+  boolean hasOptionDetails();
+  /**
+   * <pre>
+   * Option contract terms (LM-685). Set when product_type == EQUITY_VANILLA.
+   * See docs/adr/option_contract.md.
+   * </pre>
+   *
+   * <code>.fintekkers.models.security.OptionDetailsProto option_details = 208;</code>
+   * @return The optionDetails.
+   */
+  fintekkers.models.security.OptionDetailsProto getOptionDetails();
+  /**
+   * <pre>
+   * Option contract terms (LM-685). Set when product_type == EQUITY_VANILLA.
+   * See docs/adr/option_contract.md.
+   * </pre>
+   *
+   * <code>.fintekkers.models.security.OptionDetailsProto option_details = 208;</code>
+   */
+  fintekkers.models.security.OptionDetailsProtoOrBuilder getOptionDetailsOrBuilder();
+
+  /**
+   * <pre>
    * Agency MBS pass-through extras. Populated when
    * product_type == MORTGAGE_BACKED. Co-exists with bond_details
    * (does NOT replace it) — pool-level coupon / face / maturity

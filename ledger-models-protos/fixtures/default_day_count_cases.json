@@ -31,6 +31,7 @@
     "CRYPTOCURRENCY":        "UNKNOWN_DAY_COUNT",
     "STABLECOIN":            "UNKNOWN_DAY_COUNT",
     "GOLD":                  "UNKNOWN_DAY_COUNT",
-    "SILVER":                "UNKNOWN_DAY_COUNT"
+    "SILVER":                "UNKNOWN_DAY_COUNT",
+    "EQUITY_VANILLA":        "UNKNOWN_DAY_COUNT"
   }
 }

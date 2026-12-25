@@ -43,6 +43,12 @@ pub struct FieldViolationProto {
     /// Human-readable English explanation for a developer. Not stable; do not parse it.
     #[prost(string, tag = "3")]
     pub message: ::prost::alloc::string::String,
+    /// Stable, machine-readable id of the rule that failed, upper snake case, e.g.
+    /// "OPTION_MULTIPLIER_NOT_100" (LM-685). The same rule gives the same code in all
+    /// four languages, so a service or UI may switch on it, unlike message. Empty for
+    /// rules older than LM-685, which have no code yet. See docs/adr/option_contract.md.
+    #[prost(string, tag = "4")]
+    pub code: ::prost::alloc::string::String,
 }
 /// An error is used for situations where a request cannot be processed successfully, either
 /// from a technical perspective or a business perspective.

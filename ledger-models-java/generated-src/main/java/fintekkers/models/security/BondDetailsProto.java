@@ -373,7 +373,7 @@ private static final long serialVersionUID = 0L;
    *
    * <code>.fintekkers.models.util.LocalDateProto call_date = 10 [deprecated = true];</code>
    * @deprecated fintekkers.models.security.BondDetailsProto.call_date is deprecated.
-   *     See fintekkers/models/security/security.proto;l=179
+   *     See fintekkers/models/security/security.proto;l=182
    * @return Whether the callDate field is set.
    */
   @java.lang.Override
@@ -396,7 +396,7 @@ private static final long serialVersionUID = 0L;
    *
    * <code>.fintekkers.models.util.LocalDateProto call_date = 10 [deprecated = true];</code>
    * @deprecated fintekkers.models.security.BondDetailsProto.call_date is deprecated.
-   *     See fintekkers/models/security/security.proto;l=179
+   *     See fintekkers/models/security/security.proto;l=182
    * @return The callDate.
    */
   @java.lang.Override
@@ -2548,7 +2548,7 @@ private static final long serialVersionUID = 0L;
      *
      * <code>.fintekkers.models.util.LocalDateProto call_date = 10 [deprecated = true];</code>
      * @deprecated fintekkers.models.security.BondDetailsProto.call_date is deprecated.
-     *     See fintekkers/models/security/security.proto;l=179
+     *     See fintekkers/models/security/security.proto;l=182
      * @return Whether the callDate field is set.
      */
     @java.lang.Deprecated public boolean hasCallDate() {
@@ -2570,7 +2570,7 @@ private static final long serialVersionUID = 0L;
      *
      * <code>.fintekkers.models.util.LocalDateProto call_date = 10 [deprecated = true];</code>
      * @deprecated fintekkers.models.security.BondDetailsProto.call_date is deprecated.
-     *     See fintekkers/models/security/security.proto;l=179
+     *     See fintekkers/models/security/security.proto;l=182
      * @return The callDate.
      */
     @java.lang.Deprecated public fintekkers.models.util.LocalDate.LocalDateProto getCallDate() {

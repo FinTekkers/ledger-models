@@ -146,6 +146,7 @@ impl ProductInputError {
                 field: NO_DEFAULT_PRICE_TYPE_FIELD.to_string(),
                 object_id: object_id.clone(),
                 message: self.to_string(),
+                code: String::new(),
             }],
             _ => vec![],
         }
@@ -181,6 +182,7 @@ impl MissingMarketDataError {
             field: self.field.clone(),
             object_id: self.object_id.clone(),
             message: self.to_string(),
+            code: String::new(),
         }
     }
 }
@@ -707,6 +709,7 @@ pub fn for_security_mbs(
                 "for_security_mbs needs a security the mbs input type values; product_type {} has input type {input_type}",
                 product_type_of(security)
             ),
+            code: String::new(),
         }]));
     }
     let mut out = build(security, price, market_data)?;
@@ -780,6 +783,7 @@ pub fn check_product_input_for(
             field: "product_input".to_string(),
             object_id: None,
             message: "no ProductInput input type is set".to_string(),
+            code: String::new(),
         }]));
     };
     let (input_type, security) = match input {
@@ -802,6 +806,7 @@ pub fn check_product_input_for(
                 resolved.input_type(),
                 product_type_of(&security)
             ),
+            code: String::new(),
         }]));
     }
     // LM-571: a price or a yield, never both; presence, not value, decides.
@@ -811,6 +816,7 @@ pub fn check_product_input_for(
                 field: "product_input.bond.yield_to_maturity".to_string(),
                 object_id,
                 message: "clean_price and yield_to_maturity are both set; send one".to_string(),
+                code: String::new(),
             }]));
         }
     }
@@ -847,7 +853,7 @@ fn decimal_set(d: &Option<DecimalValueProto>) -> bool {
 fn mbs_violations(mbs: &MbsInput, object_id: Option<UuidProto>, price_needed: bool) -> Vec<FieldViolationProto> {
     let mut out = Vec::new();
     let mut add = |field: String, message: String| {
-        out.push(FieldViolationProto { field, object_id: object_id.clone(), message })
+        out.push(FieldViolationProto { field, object_id: object_id.clone(), message, code: String::new() })
     };
     for (i, month) in mbs.history.iter().enumerate() {
         if month.month.is_none() {

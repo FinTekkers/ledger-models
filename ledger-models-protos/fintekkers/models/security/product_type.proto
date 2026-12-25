@@ -74,4 +74,12 @@ enum ProductTypeProto {
   // Commodity spot (60-69)
   GOLD   = 60;
   SILVER = 61;
+
+  // Derivatives (70-79)
+  // Listed US single-name or ETF option (LM-685): a call or put on one
+  // COMMON_STOCK, ADR or ETF, with the contract terms on
+  // SecurityProto.option_details. Index, FX and adjusted options are
+  // refused by the security validators, never by this value's status.
+  // See docs/adr/option_contract.md.
+  EQUITY_VANILLA = 70;
 }

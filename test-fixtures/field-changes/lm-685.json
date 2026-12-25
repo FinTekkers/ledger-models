@@ -1,0 +1,40 @@
+{
+  "item": "LM-685",
+  "note": "Additions only: message OptionDetailsProto (fields 1-9) with nested enums OptionType, ExerciseStyle and SettlementType, SecurityProto.option_details = 208 in oneof non_bond_details, ProductTypeProto EQUITY_VANILLA = 70 and FieldViolationProto.code = 4. Every number was unused (SecurityProto 207 is mbs_extension). Every existing field and value keeps its number, name and type.",
+  "added_messages": [
+    ".fintekkers.models.security.OptionDetailsProto"
+  ],
+  "added": [
+    {"message": ".fintekkers.models.security.SecurityProto", "number": 208, "name": "option_details", "type": ".fintekkers.models.security.OptionDetailsProto"},
+    {"message": ".fintekkers.models.security.OptionDetailsProto", "number": 1, "name": "option_type", "type": ".fintekkers.models.security.OptionDetailsProto.OptionType"},
+    {"message": ".fintekkers.models.security.OptionDetailsProto", "number": 2, "name": "strike", "type": ".fintekkers.models.util.DecimalValueProto"},
+    {"message": ".fintekkers.models.security.OptionDetailsProto", "number": 3, "name": "expiry_date", "type": ".fintekkers.models.util.LocalDateProto"},
+    {"message": ".fintekkers.models.security.OptionDetailsProto", "number": 4, "name": "exercise_style", "type": ".fintekkers.models.security.OptionDetailsProto.ExerciseStyle"},
+    {"message": ".fintekkers.models.security.OptionDetailsProto", "number": 5, "name": "multiplier", "type": ".fintekkers.models.util.DecimalValueProto"},
+    {"message": ".fintekkers.models.security.OptionDetailsProto", "number": 6, "name": "settlement_type", "type": ".fintekkers.models.security.OptionDetailsProto.SettlementType"},
+    {"message": ".fintekkers.models.security.OptionDetailsProto", "number": 7, "name": "underlier", "type": ".fintekkers.models.security.SecurityProto"},
+    {"message": ".fintekkers.models.security.OptionDetailsProto", "number": 8, "name": "root_symbol", "type": "string"},
+    {"message": ".fintekkers.models.security.OptionDetailsProto", "number": 9, "name": "underlier_product_type", "type": ".fintekkers.models.security.ProductTypeProto"},
+    {"message": ".fintekkers.requests.util.errors.FieldViolationProto", "number": 4, "name": "code", "type": "string"}
+  ],
+  "added_enums": [
+    {"enum": ".fintekkers.models.security.OptionDetailsProto.OptionType", "values": [
+      {"number": 0, "name": "OPTION_TYPE_UNKNOWN"},
+      {"number": 1, "name": "CALL"},
+      {"number": 2, "name": "PUT"}
+    ]},
+    {"enum": ".fintekkers.models.security.OptionDetailsProto.ExerciseStyle", "values": [
+      {"number": 0, "name": "EXERCISE_STYLE_UNKNOWN"},
+      {"number": 1, "name": "AMERICAN"},
+      {"number": 2, "name": "EUROPEAN"}
+    ]},
+    {"enum": ".fintekkers.models.security.OptionDetailsProto.SettlementType", "values": [
+      {"number": 0, "name": "SETTLEMENT_TYPE_UNKNOWN"},
+      {"number": 1, "name": "PHYSICAL"},
+      {"number": 2, "name": "CASH_SETTLED"}
+    ]}
+  ],
+  "added_values": [
+    {"enum": ".fintekkers.models.security.ProductTypeProto", "number": 70, "name": "EQUITY_VANILLA"}
+  ]
+}

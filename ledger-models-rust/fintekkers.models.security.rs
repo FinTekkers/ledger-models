@@ -126,6 +126,13 @@ pub enum ProductTypeProto {
     /// Commodity spot (60-69)
     Gold = 60,
     Silver = 61,
+    /// Derivatives (70-79)
+    /// Listed US single-name or ETF option (LM-685): a call or put on one
+    /// COMMON_STOCK, ADR or ETF, with the contract terms on
+    /// SecurityProto.option_details. Index, FX and adjusted options are
+    /// refused by the security validators, never by this value's status.
+    /// See docs/adr/option_contract.md.
+    EquityVanilla = 70,
 }
 impl ProductTypeProto {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -165,6 +172,7 @@ impl ProductTypeProto {
             ProductTypeProto::Stablecoin => "STABLECOIN",
             ProductTypeProto::Gold => "GOLD",
             ProductTypeProto::Silver => "SILVER",
+            ProductTypeProto::EquityVanilla => "EQUITY_VANILLA",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -201,6 +209,7 @@ impl ProductTypeProto {
             "STABLECOIN" => Some(Self::Stablecoin),
             "GOLD" => Some(Self::Gold),
             "SILVER" => Some(Self::Silver),
+            "EQUITY_VANILLA" => Some(Self::EquityVanilla),
             _ => None,
         }
     }
@@ -576,14 +585,14 @@ pub struct SecurityProto {
     #[prost(message, optional, tag = "207")]
     pub mbs_extension: ::core::option::Option<MbsExtensionProto>,
     /// Non-bond product details. These ARE mutually exclusive — Cash, Equity,
-    /// Index, FxSpot have no shared shape — so a oneof fits.
-    #[prost(oneof = "security_proto::NonBondDetails", tags = "203, 204, 205, 206")]
+    /// Index, FxSpot, Option have no shared shape — so a oneof fits.
+    #[prost(oneof = "security_proto::NonBondDetails", tags = "203, 204, 205, 206, 208")]
     pub non_bond_details: ::core::option::Option<security_proto::NonBondDetails>,
 }
 /// Nested message and enum types in `SecurityProto`.
 pub mod security_proto {
     /// Non-bond product details. These ARE mutually exclusive — Cash, Equity,
-    /// Index, FxSpot have no shared shape — so a oneof fits.
+    /// Index, FxSpot, Option have no shared shape — so a oneof fits.
     #[allow(clippy::derive_partial_eq_without_eq)]
     #[derive(Clone, PartialEq, ::prost::Oneof)]
     pub enum NonBondDetails {
@@ -595,6 +604,10 @@ pub mod security_proto {
         CashDetails(super::CashDetailsProto),
         #[prost(message, tag = "206")]
         FxSpotDetails(::prost::alloc::boxed::Box<super::FxSpotDetailsProto>),
+        /// Option contract terms (LM-685). Set when product_type == EQUITY_VANILLA.
+        /// See docs/adr/option_contract.md.
+        #[prost(message, tag = "208")]
+        OptionDetails(::prost::alloc::boxed::Box<super::OptionDetailsProto>),
     }
 }
 /// Bond security details: fixed-rate coupon bonds (US Treasuries, corporates, etc.)
@@ -823,6 +836,197 @@ pub struct FxSpotDetailsProto {
     /// Quoting convention — always "UNITS_OF_QUOTE_PER_BASE" for spot FX (ISO standard)
     #[prost(string, tag = "3")]
     pub convention: ::prost::alloc::string::String,
+}
+/// Listed option contract details (LM-685). Set when
+/// product_type == EQUITY_VANILLA: a listed US option on one COMMON_STOCK, ADR
+/// or ETF, e.g. the Amazon 265 call expiring 2026-10-16. See
+/// docs/adr/option_contract.md.
+///
+/// The security validators (Java SecurityRules.validate, Python
+/// security_rules.validate, JS security_rules validate, Rust
+/// validate_security) check these fields and build the OSI symbol from them:
+///    root_symbol padded right with spaces to 6 characters
+///    + expiry_date as YYMMDD
+///    + "C" for CALL or "P" for PUT
+///    + strike x 1000 as 8 digits, zero padded
+/// e.g. "AMZN  261016C00265000". An IdentifierProto of type OSI on the
+/// security must equal that symbol. Index (e.g. SPX), FX and adjusted options
+/// are out of scope and refused by those rules with a code
+/// (FieldViolationProto.code), not by EQUITY_VANILLA's status.
+///
+/// The enums are nested: proto3 enum values share their parent's scope, and
+/// CASH is already an InstrumentTypeProto value.
+#[allow(clippy::derive_partial_eq_without_eq)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct OptionDetailsProto {
+    #[prost(enumeration = "option_details_proto::OptionType", tag = "1")]
+    pub option_type: i32,
+    /// Strike price per share of the underlier, in the security's settlement
+    /// currency: the price at which the holder may buy (CALL) or sell (PUT) one
+    /// share. Per share, never per contract: the AMZN 265 call has strike 265,
+    /// not 26500. A decimal, never a float, so the OSI strike digits are exact:
+    /// greater than 0, at most 3 decimal places and below 100000 (OSI holds
+    /// strike x 1000 in 8 digits).
+    #[prost(message, optional, tag = "2")]
+    pub strike: ::core::option::Option<super::util::DecimalValueProto>,
+    /// The last day the option can be exercised; the OSI symbol's YYMMDD.
+    #[prost(message, optional, tag = "3")]
+    pub expiry_date: ::core::option::Option<super::util::LocalDateProto>,
+    #[prost(enumeration = "option_details_proto::ExerciseStyle", tag = "4")]
+    pub exercise_style: i32,
+    /// Contract multiplier in shares per contract: the number of shares of the
+    /// underlier one contract delivers on exercise. A standard listed US equity
+    /// option is 100 shares per contract; any other value is refused
+    /// (OPTION_MULTIPLIER_NOT_100). Contract value = strike x multiplier, e.g.
+    /// 265 x 100 = 26500 for the AMZN 265 call. A decimal, never a float.
+    #[prost(message, optional, tag = "5")]
+    pub multiplier: ::core::option::Option<super::util::DecimalValueProto>,
+    #[prost(enumeration = "option_details_proto::SettlementType", tag = "6")]
+    pub settlement_type: i32,
+    /// The underlier: a link (is_link = true, uuid and as_of only; see
+    /// docs/adr/is_link_pattern.md). Resolve the full security via
+    /// SecurityService.GetByIds. Its type is in underlier_product_type, never
+    /// read from this link.
+    #[prost(message, optional, boxed, tag = "7")]
+    pub underlier: ::core::option::Option<::prost::alloc::boxed::Box<SecurityProto>>,
+    /// OCC option root, 1 to 6 characters A-Z, e.g. "AMZN". Usually the
+    /// underlier's ticker, but stored on the contract because a corporate
+    /// action can change it: a trailing digit ("AMZN1") marks an adjusted,
+    /// non-standard contract, which is refused (OPTION_ROOT_ADJUSTED).
+    #[prost(string, tag = "8")]
+    pub root_symbol: ::prost::alloc::string::String,
+    /// The underlier's product_type, as declared by the writer, so the
+    /// validators can check it without resolving the link (they make no calls).
+    /// COMMON_STOCK, ADR or ETF; an INDEX descendant (e.g. SPX, EQUITY_INDEX),
+    /// CURRENCY or FX_SPOT is refused. Unset (PRODUCT_TYPE_UNKNOWN) is refused.
+    #[prost(enumeration = "ProductTypeProto", tag = "9")]
+    pub underlier_product_type: i32,
+}
+/// Nested message and enum types in `OptionDetailsProto`.
+pub mod option_details_proto {
+    #[derive(
+        Clone,
+        Copy,
+        Debug,
+        PartialEq,
+        Eq,
+        Hash,
+        PartialOrd,
+        Ord,
+        ::prost::Enumeration
+    )]
+    #[repr(i32)]
+    pub enum OptionType {
+        Unknown = 0,
+        /// The holder may buy the underlier at the strike.
+        Call = 1,
+        /// The holder may sell the underlier at the strike.
+        Put = 2,
+    }
+    impl OptionType {
+        /// String value of the enum field names used in the ProtoBuf definition.
+        ///
+        /// The values are not transformed in any way and thus are considered stable
+        /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+        pub fn as_str_name(&self) -> &'static str {
+            match self {
+                OptionType::Unknown => "OPTION_TYPE_UNKNOWN",
+                OptionType::Call => "CALL",
+                OptionType::Put => "PUT",
+            }
+        }
+        /// Creates an enum from field names used in the ProtoBuf definition.
+        pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+            match value {
+                "OPTION_TYPE_UNKNOWN" => Some(Self::Unknown),
+                "CALL" => Some(Self::Call),
+                "PUT" => Some(Self::Put),
+                _ => None,
+            }
+        }
+    }
+    #[derive(
+        Clone,
+        Copy,
+        Debug,
+        PartialEq,
+        Eq,
+        Hash,
+        PartialOrd,
+        Ord,
+        ::prost::Enumeration
+    )]
+    #[repr(i32)]
+    pub enum ExerciseStyle {
+        Unknown = 0,
+        /// Exercisable on any business day up to expiry_date. Listed US equity options.
+        American = 1,
+        /// Exercisable on expiry_date only.
+        European = 2,
+    }
+    impl ExerciseStyle {
+        /// String value of the enum field names used in the ProtoBuf definition.
+        ///
+        /// The values are not transformed in any way and thus are considered stable
+        /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+        pub fn as_str_name(&self) -> &'static str {
+            match self {
+                ExerciseStyle::Unknown => "EXERCISE_STYLE_UNKNOWN",
+                ExerciseStyle::American => "AMERICAN",
+                ExerciseStyle::European => "EUROPEAN",
+            }
+        }
+        /// Creates an enum from field names used in the ProtoBuf definition.
+        pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+            match value {
+                "EXERCISE_STYLE_UNKNOWN" => Some(Self::Unknown),
+                "AMERICAN" => Some(Self::American),
+                "EUROPEAN" => Some(Self::European),
+                _ => None,
+            }
+        }
+    }
+    #[derive(
+        Clone,
+        Copy,
+        Debug,
+        PartialEq,
+        Eq,
+        Hash,
+        PartialOrd,
+        Ord,
+        ::prost::Enumeration
+    )]
+    #[repr(i32)]
+    pub enum SettlementType {
+        Unknown = 0,
+        /// Exercise delivers multiplier shares of the underlier. Listed US equity options.
+        Physical = 1,
+        /// Exercise pays the intrinsic value in cash.
+        CashSettled = 2,
+    }
+    impl SettlementType {
+        /// String value of the enum field names used in the ProtoBuf definition.
+        ///
+        /// The values are not transformed in any way and thus are considered stable
+        /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+        pub fn as_str_name(&self) -> &'static str {
+            match self {
+                SettlementType::Unknown => "SETTLEMENT_TYPE_UNKNOWN",
+                SettlementType::Physical => "PHYSICAL",
+                SettlementType::CashSettled => "CASH_SETTLED",
+            }
+        }
+        /// Creates an enum from field names used in the ProtoBuf definition.
+        pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+            match value {
+                "SETTLEMENT_TYPE_UNKNOWN" => Some(Self::Unknown),
+                "PHYSICAL" => Some(Self::Physical),
+                "CASH_SETTLED" => Some(Self::CashSettled),
+                _ => None,
+            }
+        }
+    }
 }
 /// Asset class of a security, as a proto enum.
 ///

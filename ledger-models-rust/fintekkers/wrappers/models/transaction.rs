@@ -369,6 +369,7 @@ impl TransactionWrapper {
                 field: SETTLEMENT_STATUS.to_string(),
                 object_id: object_id_of(self.proto.uuid.as_ref()),
                 message: SETTLEMENT_STATUS_ON_LINK.to_string(),
+                code: String::new(),
             }]));
         }
         self.proto.settlement_status = status as i32;
@@ -515,6 +516,7 @@ pub fn validate_transition(prior: &TransactionProto, next: &TransactionProto) ->
         field: field.to_string(),
         object_id: id.clone(),
         message,
+        code: String::new(),
     };
     let mut out = Vec::new();
     // Raw numbers, so an unrecognised value is compared as Java compares it.
@@ -581,6 +583,7 @@ fn add_settlement_date_violation(proto: &TransactionProto, out: &mut Vec<FieldVi
         field: SETTLEMENT_DATE.to_string(),
         object_id: object_id_of(proto.uuid.as_ref()),
         message: SETTLEMENT_DATE_REQUIRED.to_string(),
+        code: String::new(),
     });
 }
 
@@ -601,6 +604,7 @@ fn add_fee_violation(proto: &TransactionProto, out: &mut Vec<FieldViolationProto
             field: SECURITY.to_string(),
             object_id: object_id_of(proto.uuid.as_ref()),
             message: FEE_NOT_CASH.to_string(),
+            code: String::new(),
         }),
         _ => {}
     }
@@ -634,6 +638,7 @@ fn add_child_violations(parent: &TransactionProto, prefix: &str, out: &mut Vec<F
                     message: format!(
                         "{SECOND_CASH_CHILD}: transaction {parent_id} already has cash child {first}; {child_id} is a second one"
                     ),
+                    code: String::new(),
                 }),
                 None => first_cash = Some(child_id.clone()),
             }
@@ -646,6 +651,7 @@ fn add_child_violations(parent: &TransactionProto, prefix: &str, out: &mut Vec<F
                     message: format!(
                         "{DUPLICATE_CHILD_ID}: transaction {parent_id} already has a child with id {child_id}"
                     ),
+                    code: String::new(),
                 });
             }
         }
@@ -676,6 +682,7 @@ fn add_paydown_violations(parent: &TransactionProto, prefix: &str, out: &mut Vec
                 message: format!(
                     "{PAYDOWN_OFFSET_EXTRA}: paydown {parent_id} already has offset {first}; {child_id} is a second one"
                 ),
+                code: String::new(),
             }),
             None => first_offset = Some(child_id.clone()),
         }
@@ -686,6 +693,7 @@ fn add_paydown_violations(parent: &TransactionProto, prefix: &str, out: &mut Vec
                 field: format!("{field}.{SECURITY}"),
                 object_id: parent_uuid.clone(),
                 message: format!("{PAYDOWN_OFFSET_NOT_CASH}: offset {child_id} of paydown {parent_id}"),
+                code: String::new(),
             });
         }
         if let Some(paydown) = &paydown_quantity {
@@ -698,6 +706,7 @@ fn add_paydown_violations(parent: &TransactionProto, prefix: &str, out: &mut Vec
                     message: format!(
                         "{PAYDOWN_OFFSET_QUANTITY}: offset {child_id} has {has}, paydown {parent_id} has {paydown}"
                     ),
+                    code: String::new(),
                 });
             }
         }
@@ -707,6 +716,7 @@ fn add_paydown_violations(parent: &TransactionProto, prefix: &str, out: &mut Vec
             field: format!("{prefix}{CHILD_TRANSACTIONS}"),
             object_id: parent_uuid,
             message: format!("{PAYDOWN_OFFSET_MISSING}: paydown {parent_id} has no PRINCIPAL_PAYDOWN_OFFSET child"),
+            code: String::new(),
         });
     }
 }
@@ -735,6 +745,7 @@ fn add_price_violation(proto: &TransactionProto, out: &mut Vec<FieldViolationPro
             field: format!("{PRICE_PREFIX}{PRICE_TYPE_FIELD}"),
             object_id: object_id_of(price.uuid.as_ref()),
             message: UNKNOWN_TRADE_PRICE_TYPE.to_string(),
+            code: String::new(),
         });
     }
 }

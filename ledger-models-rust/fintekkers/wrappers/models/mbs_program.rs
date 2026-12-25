@@ -90,7 +90,7 @@ fn bad(detail: String) -> ProductInputError {
 }
 
 fn invalid(field: &str, message: String) -> ProductInputError {
-    ProductInputError::Validation(vec![FieldViolationProto { field: field.to_string(), object_id: None, message }])
+    ProductInputError::Validation(vec![FieldViolationProto { field: field.to_string(), object_id: None, message, code: String::new() }])
 }
 
 /// Parses and checks an `mbs_program_conventions` section (as JSON text). A

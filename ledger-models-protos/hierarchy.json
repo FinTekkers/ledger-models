@@ -76,7 +76,7 @@
 
     "OPTION": { "parent": null, "abstract": true, "label": "Option" },
     "EQUITY_OPTION":     { "parent": "OPTION", "abstract": true, "label": "Equity Option" },
-    "EQUITY_VANILLA":    { "parent": "EQUITY_OPTION",    "asset_class": "EQUITY", "instrument_type": "DERIVATIVE", "label": "Equity Option (vanilla)",    "status": "planned" },
+    "EQUITY_VANILLA":    { "parent": "EQUITY_OPTION",    "asset_class": "EQUITY", "instrument_type": "DERIVATIVE", "label": "Equity Option (vanilla)",    "status": "active" },
     "FX_OPTION":         { "parent": "OPTION", "abstract": true, "label": "FX Option" },
     "FX_VANILLA":        { "parent": "FX_OPTION",        "asset_class": "FX",     "instrument_type": "DERIVATIVE", "label": "FX Vanilla Option",          "status": "planned" },
     "COMMODITY_OPTION":  { "parent": "OPTION", "abstract": true, "label": "Commodity Option" },

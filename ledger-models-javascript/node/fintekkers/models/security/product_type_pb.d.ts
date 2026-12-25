@@ -38,4 +38,5 @@ export enum ProductTypeProto {
     STABLECOIN = 51,
     GOLD = 60,
     SILVER = 61,
+    EQUITY_VANILLA = 70,
 }

@@ -25,7 +25,7 @@ _sym_db = _symbol_database.Default()
 from fintekkers.models.util import uuid_pb2 as fintekkers_dot_models_dot_util_dot_uuid__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n5fintekkers/requests/util/errors/field_violation.proto\x12\x1f\x66intekkers.requests.util.errors\x1a!fintekkers/models/util/uuid.proto\"k\n\x13\x46ieldViolationProto\x12\r\n\x05\x66ield\x18\x01 \x01(\t\x12\x34\n\tobject_id\x18\x02 \x01(\x0b\x32!.fintekkers.models.util.UUIDProto\x12\x0f\n\x07message\x18\x03 \x01(\tb\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n5fintekkers/requests/util/errors/field_violation.proto\x12\x1f\x66intekkers.requests.util.errors\x1a!fintekkers/models/util/uuid.proto\"y\n\x13\x46ieldViolationProto\x12\r\n\x05\x66ield\x18\x01 \x01(\t\x12\x34\n\tobject_id\x18\x02 \x01(\x0b\x32!.fintekkers.models.util.UUIDProto\x12\x0f\n\x07message\x18\x03 \x01(\t\x12\x0c\n\x04\x63ode\x18\x04 \x01(\tb\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -33,5 +33,5 @@ _builder.BuildTopDescriptorsAndMessages(DESCRIPTOR, 'fintekkers.requests.util.er
 if not _descriptor._USE_C_DESCRIPTORS:
   DESCRIPTOR._loaded_options = None
   _globals['_FIELDVIOLATIONPROTO']._serialized_start=125
-  _globals['_FIELDVIOLATIONPROTO']._serialized_end=232
+  _globals['_FIELDVIOLATIONPROTO']._serialized_end=246
 # @@protoc_insertion_point(module_scope)

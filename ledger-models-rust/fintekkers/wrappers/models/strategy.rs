@@ -87,6 +87,7 @@ pub fn validate_strategy(proto: &StrategyProto) -> Vec<FieldViolationProto> {
         field: field.to_string(),
         object_id: id.clone(),
         message: message.to_string(),
+        code: String::new(),
     };
     let mut out = Vec::new();
     if proto.uuid.is_none() {

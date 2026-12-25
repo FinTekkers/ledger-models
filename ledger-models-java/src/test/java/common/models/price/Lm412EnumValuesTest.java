@@ -32,11 +32,12 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 class Lm412EnumValuesTest {
 
     private static final Path FIELD_CHANGES = Path.of("..", "test-fixtures", "field-changes", "lm-412.json");
-    // Values later items added: LM-529's ProductTypeProto AGENCY = 11 and
-    // LM-536's FED_FUNDS_SERIES = 37.
+    // Values later items added: LM-529's ProductTypeProto AGENCY = 11,
+    // LM-536's FED_FUNDS_SERIES = 37 and LM-685's EQUITY_VANILLA = 70.
     private static final List<Path> LATER = List.of(
             Path.of("..", "test-fixtures", "field-changes", "lm-529.json"),
-            Path.of("..", "test-fixtures", "field-changes", "lm-536.json"));
+            Path.of("..", "test-fixtures", "field-changes", "lm-536.json"),
+            Path.of("..", "test-fixtures", "field-changes", "lm-685.json"));
 
     private static final Map<String, EnumDescriptor> ENUMS = Map.of(
             ".fintekkers.models.price.PriceTypeProto", PriceTypeProto.getDescriptor(),

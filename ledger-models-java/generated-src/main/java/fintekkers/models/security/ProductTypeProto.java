@@ -181,6 +181,19 @@ public enum ProductTypeProto
    * <code>SILVER = 61;</code>
    */
   SILVER(61),
+  /**
+   * <pre>
+   * Derivatives (70-79)
+   * Listed US single-name or ETF option (LM-685): a call or put on one
+   * COMMON_STOCK, ADR or ETF, with the contract terms on
+   * SecurityProto.option_details. Index, FX and adjusted options are
+   * refused by the security validators, never by this value's status.
+   * See docs/adr/option_contract.md.
+   * </pre>
+   *
+   * <code>EQUITY_VANILLA = 70;</code>
+   */
+  EQUITY_VANILLA(70),
   UNRECOGNIZED(-1),
   ;
 
@@ -337,6 +350,19 @@ public enum ProductTypeProto
    * <code>SILVER = 61;</code>
    */
   public static final int SILVER_VALUE = 61;
+  /**
+   * <pre>
+   * Derivatives (70-79)
+   * Listed US single-name or ETF option (LM-685): a call or put on one
+   * COMMON_STOCK, ADR or ETF, with the contract terms on
+   * SecurityProto.option_details. Index, FX and adjusted options are
+   * refused by the security validators, never by this value's status.
+   * See docs/adr/option_contract.md.
+   * </pre>
+   *
+   * <code>EQUITY_VANILLA = 70;</code>
+   */
+  public static final int EQUITY_VANILLA_VALUE = 70;
 
 
   public final int getNumber() {
@@ -394,6 +420,7 @@ public enum ProductTypeProto
       case 51: return STABLECOIN;
       case 60: return GOLD;
       case 61: return SILVER;
+      case 70: return EQUITY_VANILLA;
       default: return null;
     }
   }

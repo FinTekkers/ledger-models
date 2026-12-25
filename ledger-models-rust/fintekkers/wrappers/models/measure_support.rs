@@ -83,6 +83,7 @@ fn measure_support_in(
             field: "product_type".to_string(),
             object_id: None,
             message: format!("{leaf} is not a leaf product type in hierarchy.json"),
+            code: String::new(),
         }]));
     }
     let name = measure.as_str_name();

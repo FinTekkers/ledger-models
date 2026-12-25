@@ -165,6 +165,7 @@ impl PriceWrapper {
                     field: PRICE_FIELD.to_string(),
                     object_id: object_id_of(self.proto.uuid.as_ref()),
                     message: "one of price, bid or ask is required".to_string(),
+                    code: String::new(),
                 }]))
             }
         };
@@ -264,6 +265,7 @@ pub fn validate_price(proto: &PriceProto) -> Vec<FieldViolationProto> {
         field: field.to_string(),
         object_id: id.clone(),
         message: message.to_string(),
+        code: String::new(),
     };
     let mut out = Vec::new();
     let security_uuid = proto.security.as_ref().and_then(|s| s.uuid.as_ref());
@@ -490,6 +492,7 @@ impl PriceProtoBuilder {
                 field: PRICE_FIELD.to_string(),
                 object_id: None,
                 message: "one of price, bid or ask is required".to_string(),
+                code: String::new(),
             }]));
         }
         let valid_to = match self.valid_to {

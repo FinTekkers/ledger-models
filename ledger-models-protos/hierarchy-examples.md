@@ -8,7 +8,7 @@ This file ships alongside [`hierarchy.json`](./hierarchy.json) as the canonical 
 >
 > 1. The umbrella spec describes a 4-dimensional registry. M1 ships 3 of those dimensions (productType, asset_class, instrument_type). The fourth dimension — **index_type** (`single_name` vs `index`) — is intentionally deferred and will be added in a future milestone.
 > 2. **Option strategy productTypes are intentionally absent.** A butterfly, calendar spread, iron condor, etc. is a *shape* derived from leg composition, not a productType in its own right. Multi-leg packages are represented by a Security with `repeated SecurityProto legs` populated, where each leg uses the `is_link=true` pattern (uuid + as_of set, resolve via `SecurityService.GetByIds`). The strategy's productType is just the underlying vanilla productType.
-> 3. **`single_name` and `index` flavours collapse onto one leaf for now.** While the index_type dimension is deferred, leaves like `CDS` (which would split into single-name and index variants once index_type lands) cover both via the legs / underlying reference, and `EQUITY_VANILLA` covers both AAPL options and SPX index options.
+> 3. **`single_name` and `index` flavours collapse onto one leaf for now.** While the index_type dimension is deferred, leaves like `CDS` (which would split into single-name and index variants once index_type lands) cover both via the legs / underlying reference, `EQUITY_VANILLA` covers single-name stock options (AAPL) and ETF options (SPY) only. SPX and other index options are **refused** in step 1 (LM-685): the security validators return `OPTION_UNDERLIER_INDEX` for an option whose underlier is an `INDEX` descendant, while `EQUITY_VANILLA` stays `active`. See [docs/adr/option_contract.md](../docs/adr/option_contract.md).
 
 ---
 
@@ -59,9 +59,9 @@ Single-name CDS and CDX index swaps share the `CDS` leaf today — the distincti
 | .NDX (Nasdaq 100 cash index value) | INDEX › EQUITY_INDEX | EQUITY | REFERENCE_INDEX |
 | .RUT (Russell 2000 cash index value) | INDEX › EQUITY_INDEX | EQUITY | REFERENCE_INDEX |
 | ES Mar 2026 (E-mini S&P 500 future) *(planned)* | FUTURE › EQUITY_INDEX_FUTURE | EQUITY | DERIVATIVE |
-| AAPL 2026-03-21 $200 Call *(planned)* | OPTION › EQUITY_OPTION › EQUITY_VANILLA | EQUITY | DERIVATIVE |
-| TSLA 2026-04-18 $300 Put *(planned)* | OPTION › EQUITY_OPTION › EQUITY_VANILLA | EQUITY | DERIVATIVE |
-| SPX 2026-03-21 5500 Put *(planned)* | OPTION › EQUITY_OPTION › EQUITY_VANILLA | EQUITY | DERIVATIVE |
+| AAPL 2026-03-21 $200 Call | OPTION › EQUITY_OPTION › EQUITY_VANILLA | EQUITY | DERIVATIVE |
+| TSLA 2026-04-18 $300 Put | OPTION › EQUITY_OPTION › EQUITY_VANILLA | EQUITY | DERIVATIVE |
+| SPX 2026-03-21 5500 Put *(refused in step 1, LM-685: `OPTION_UNDERLIER_INDEX`)* | OPTION › EQUITY_OPTION › EQUITY_VANILLA | EQUITY | DERIVATIVE |
 | TRS on AAPL stock *(planned)* | SWAP › EQUITY_SWAP › TRS_EQUITY | EQUITY | DERIVATIVE |
 
 Multi-leg equity strategies (verticals, calendars, butterflies, condors, straddles, strangles, iron flies, iron condors, risk reversals, collars) are not standalone productTypes. They are represented by a Security whose `legs` field references the per-leg vanilla Security IDs. Querying "all equity option strategies" walks `legs` populated alongside `productType=EQUITY_VANILLA` (or future packaged-strategy types as exchanges list them).

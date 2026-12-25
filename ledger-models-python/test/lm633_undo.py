@@ -7,6 +7,7 @@ lm569_undo.undo_security_proto applies this first, so their tests still see
 security.proto as main had it before LM-633. Each swap is made only when its
 text is present, and never more than once.
 """
+import lm685_undo
 
 SECURITY_PROTO_SWAPS = [
     {
@@ -43,7 +44,9 @@ SECURITY_PROTO_SWAPS = [
 
 def undo_security_proto(text: str) -> str:
     """security.proto text with LM-633's comment and first_trade_date field
-    swapped back to main's."""
+    swapped back to main's. LM-685's later option additions are removed
+    first (lm685_undo)."""
+    text = lm685_undo.undo_security_proto(text)
     for swap in SECURITY_PROTO_SWAPS:
         count = text.count(swap["after"])
         assert count <= 1, swap["after"]
