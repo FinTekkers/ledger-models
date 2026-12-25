@@ -13,7 +13,18 @@ package fintekkers.requests.valuation;
  * contractMultiplier(security): OptionDetailsProto.multiplier, shares per
  * contract. The multiplier is read from the security, never sent here.
  * E.g. 10 Amazon 265 calls at 1.42, multiplier 100: 10 x 1.42 x 100 = 1,420.
+ * Market data (LM-691): underlier_price (3), rate_curve (4) and dividends (5)
+ * are optional and supplied by the caller in the request; valuation-service
+ * looks nothing up. Each is a message field, so unset means "not supplied",
+ * never 0 or an empty list. A caller that sets none of them (e.g. a
+ * quoted-price caller, LM-683) gets exactly the behaviour it had before
+ * LM-691. hierarchy.json lists their kinds (UNDERLIER_PRICE, RATE_CURVE,
+ * DIVIDENDS) under the option entry's accepts, never requires: no check
+ * fails when they are missing. The response reports what was used in
+ * ValuationResponseProto.option_inputs_used.
+ * See docs/adr/option_market_data_inputs.md.
  * Field numbers 3-19 are saved for later optional fields (VS-257).
+ * LM-691 takes 3-5; 6-19 are still free.
  * 20 is saved for cost_basis, as on BondInput and TipsInput.
  * See docs/adr/option_contract.md.
  * ═══════════════════════════════════════════════════════════════════════════
@@ -103,6 +114,8 @@ private static final long serialVersionUID = 0L;
    * Market price per share of the underlier, in the security's currency
    * (e.g. 1.42 = 1.42 per share, 142 per 100-share contract). Never per
    * contract, and not a percentage of face.
+   * LM-691: this is the option's own price (its premium); the underlier's
+   * spot price is underlier_price (3).
    * </pre>
    *
    * <code>.fintekkers.models.util.DecimalValueProto unit_price = 2;</code>
@@ -117,6 +130,8 @@ private static final long serialVersionUID = 0L;
    * Market price per share of the underlier, in the security's currency
    * (e.g. 1.42 = 1.42 per share, 142 per 100-share contract). Never per
    * contract, and not a percentage of face.
+   * LM-691: this is the option's own price (its premium); the underlier's
+   * spot price is underlier_price (3).
    * </pre>
    *
    * <code>.fintekkers.models.util.DecimalValueProto unit_price = 2;</code>
@@ -131,6 +146,8 @@ private static final long serialVersionUID = 0L;
    * Market price per share of the underlier, in the security's currency
    * (e.g. 1.42 = 1.42 per share, 142 per 100-share contract). Never per
    * contract, and not a percentage of face.
+   * LM-691: this is the option's own price (its premium); the underlier's
+   * spot price is underlier_price (3).
    * </pre>
    *
    * <code>.fintekkers.models.util.DecimalValueProto unit_price = 2;</code>
@@ -138,6 +155,150 @@ private static final long serialVersionUID = 0L;
   @java.lang.Override
   public fintekkers.models.util.DecimalValue.DecimalValueProtoOrBuilder getUnitPriceOrBuilder() {
     return unitPrice_ == null ? fintekkers.models.util.DecimalValue.DecimalValueProto.getDefaultInstance() : unitPrice_;
+  }
+
+  public static final int UNDERLIER_PRICE_FIELD_NUMBER = 3;
+  private fintekkers.models.util.DecimalValue.DecimalValueProto underlierPrice_;
+  /**
+   * <pre>
+   * LM-691: spot price of one share of the underlier, in the underlier's
+   * currency (e.g. 187.42 = 187.42 per share). Not the option's price
+   * (unit_price) and never per contract. Its date is the request's
+   * valuation date: see ValuationResponseProto.option_inputs_used.price_date.
+   * Unset means not supplied: valuation-service keeps its behaviour before
+   * LM-691. Never read as 0.
+   * </pre>
+   *
+   * <code>.fintekkers.models.util.DecimalValueProto underlier_price = 3;</code>
+   * @return Whether the underlierPrice field is set.
+   */
+  @java.lang.Override
+  public boolean hasUnderlierPrice() {
+    return underlierPrice_ != null;
+  }
+  /**
+   * <pre>
+   * LM-691: spot price of one share of the underlier, in the underlier's
+   * currency (e.g. 187.42 = 187.42 per share). Not the option's price
+   * (unit_price) and never per contract. Its date is the request's
+   * valuation date: see ValuationResponseProto.option_inputs_used.price_date.
+   * Unset means not supplied: valuation-service keeps its behaviour before
+   * LM-691. Never read as 0.
+   * </pre>
+   *
+   * <code>.fintekkers.models.util.DecimalValueProto underlier_price = 3;</code>
+   * @return The underlierPrice.
+   */
+  @java.lang.Override
+  public fintekkers.models.util.DecimalValue.DecimalValueProto getUnderlierPrice() {
+    return underlierPrice_ == null ? fintekkers.models.util.DecimalValue.DecimalValueProto.getDefaultInstance() : underlierPrice_;
+  }
+  /**
+   * <pre>
+   * LM-691: spot price of one share of the underlier, in the underlier's
+   * currency (e.g. 187.42 = 187.42 per share). Not the option's price
+   * (unit_price) and never per contract. Its date is the request's
+   * valuation date: see ValuationResponseProto.option_inputs_used.price_date.
+   * Unset means not supplied: valuation-service keeps its behaviour before
+   * LM-691. Never read as 0.
+   * </pre>
+   *
+   * <code>.fintekkers.models.util.DecimalValueProto underlier_price = 3;</code>
+   */
+  @java.lang.Override
+  public fintekkers.models.util.DecimalValue.DecimalValueProtoOrBuilder getUnderlierPriceOrBuilder() {
+    return underlierPrice_ == null ? fintekkers.models.util.DecimalValue.DecimalValueProto.getDefaultInstance() : underlierPrice_;
+  }
+
+  public static final int RATE_CURVE_FIELD_NUMBER = 4;
+  private fintekkers.requests.valuation.SecurityBasedCurveInput rateCurve_;
+  /**
+   * <pre>
+   * LM-691: the risk-free rate curve, as US Treasury benchmark securities and
+   * their clean prices (index US_TREASURY). Reuses SecurityBasedCurveInput as
+   * is: its bootstrap, interpolation and error rules apply unchanged.
+   * Unset means not supplied.
+   * </pre>
+   *
+   * <code>.fintekkers.requests.valuation.SecurityBasedCurveInput rate_curve = 4;</code>
+   * @return Whether the rateCurve field is set.
+   */
+  @java.lang.Override
+  public boolean hasRateCurve() {
+    return rateCurve_ != null;
+  }
+  /**
+   * <pre>
+   * LM-691: the risk-free rate curve, as US Treasury benchmark securities and
+   * their clean prices (index US_TREASURY). Reuses SecurityBasedCurveInput as
+   * is: its bootstrap, interpolation and error rules apply unchanged.
+   * Unset means not supplied.
+   * </pre>
+   *
+   * <code>.fintekkers.requests.valuation.SecurityBasedCurveInput rate_curve = 4;</code>
+   * @return The rateCurve.
+   */
+  @java.lang.Override
+  public fintekkers.requests.valuation.SecurityBasedCurveInput getRateCurve() {
+    return rateCurve_ == null ? fintekkers.requests.valuation.SecurityBasedCurveInput.getDefaultInstance() : rateCurve_;
+  }
+  /**
+   * <pre>
+   * LM-691: the risk-free rate curve, as US Treasury benchmark securities and
+   * their clean prices (index US_TREASURY). Reuses SecurityBasedCurveInput as
+   * is: its bootstrap, interpolation and error rules apply unchanged.
+   * Unset means not supplied.
+   * </pre>
+   *
+   * <code>.fintekkers.requests.valuation.SecurityBasedCurveInput rate_curve = 4;</code>
+   */
+  @java.lang.Override
+  public fintekkers.requests.valuation.SecurityBasedCurveInputOrBuilder getRateCurveOrBuilder() {
+    return rateCurve_ == null ? fintekkers.requests.valuation.SecurityBasedCurveInput.getDefaultInstance() : rateCurve_;
+  }
+
+  public static final int DIVIDENDS_FIELD_NUMBER = 5;
+  private fintekkers.requests.valuation.OptionDividendsInput dividends_;
+  /**
+   * <pre>
+   * LM-691: the dividends the caller expects the underlier to pay before the
+   * option's expiry. Unset means not supplied; set with an empty list means
+   * the caller expects none. The two are different.
+   * </pre>
+   *
+   * <code>.fintekkers.requests.valuation.OptionDividendsInput dividends = 5;</code>
+   * @return Whether the dividends field is set.
+   */
+  @java.lang.Override
+  public boolean hasDividends() {
+    return dividends_ != null;
+  }
+  /**
+   * <pre>
+   * LM-691: the dividends the caller expects the underlier to pay before the
+   * option's expiry. Unset means not supplied; set with an empty list means
+   * the caller expects none. The two are different.
+   * </pre>
+   *
+   * <code>.fintekkers.requests.valuation.OptionDividendsInput dividends = 5;</code>
+   * @return The dividends.
+   */
+  @java.lang.Override
+  public fintekkers.requests.valuation.OptionDividendsInput getDividends() {
+    return dividends_ == null ? fintekkers.requests.valuation.OptionDividendsInput.getDefaultInstance() : dividends_;
+  }
+  /**
+   * <pre>
+   * LM-691: the dividends the caller expects the underlier to pay before the
+   * option's expiry. Unset means not supplied; set with an empty list means
+   * the caller expects none. The two are different.
+   * </pre>
+   *
+   * <code>.fintekkers.requests.valuation.OptionDividendsInput dividends = 5;</code>
+   */
+  @java.lang.Override
+  public fintekkers.requests.valuation.OptionDividendsInputOrBuilder getDividendsOrBuilder() {
+    return dividends_ == null ? fintekkers.requests.valuation.OptionDividendsInput.getDefaultInstance() : dividends_;
   }
 
   private byte memoizedIsInitialized = -1;
@@ -160,6 +321,15 @@ private static final long serialVersionUID = 0L;
     if (unitPrice_ != null) {
       output.writeMessage(2, getUnitPrice());
     }
+    if (underlierPrice_ != null) {
+      output.writeMessage(3, getUnderlierPrice());
+    }
+    if (rateCurve_ != null) {
+      output.writeMessage(4, getRateCurve());
+    }
+    if (dividends_ != null) {
+      output.writeMessage(5, getDividends());
+    }
     getUnknownFields().writeTo(output);
   }
 
@@ -176,6 +346,18 @@ private static final long serialVersionUID = 0L;
     if (unitPrice_ != null) {
       size += com.google.protobuf.CodedOutputStream
         .computeMessageSize(2, getUnitPrice());
+    }
+    if (underlierPrice_ != null) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeMessageSize(3, getUnderlierPrice());
+    }
+    if (rateCurve_ != null) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeMessageSize(4, getRateCurve());
+    }
+    if (dividends_ != null) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeMessageSize(5, getDividends());
     }
     size += getUnknownFields().getSerializedSize();
     memoizedSize = size;
@@ -202,6 +384,21 @@ private static final long serialVersionUID = 0L;
       if (!getUnitPrice()
           .equals(other.getUnitPrice())) return false;
     }
+    if (hasUnderlierPrice() != other.hasUnderlierPrice()) return false;
+    if (hasUnderlierPrice()) {
+      if (!getUnderlierPrice()
+          .equals(other.getUnderlierPrice())) return false;
+    }
+    if (hasRateCurve() != other.hasRateCurve()) return false;
+    if (hasRateCurve()) {
+      if (!getRateCurve()
+          .equals(other.getRateCurve())) return false;
+    }
+    if (hasDividends() != other.hasDividends()) return false;
+    if (hasDividends()) {
+      if (!getDividends()
+          .equals(other.getDividends())) return false;
+    }
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -220,6 +417,18 @@ private static final long serialVersionUID = 0L;
     if (hasUnitPrice()) {
       hash = (37 * hash) + UNIT_PRICE_FIELD_NUMBER;
       hash = (53 * hash) + getUnitPrice().hashCode();
+    }
+    if (hasUnderlierPrice()) {
+      hash = (37 * hash) + UNDERLIER_PRICE_FIELD_NUMBER;
+      hash = (53 * hash) + getUnderlierPrice().hashCode();
+    }
+    if (hasRateCurve()) {
+      hash = (37 * hash) + RATE_CURVE_FIELD_NUMBER;
+      hash = (53 * hash) + getRateCurve().hashCode();
+    }
+    if (hasDividends()) {
+      hash = (37 * hash) + DIVIDENDS_FIELD_NUMBER;
+      hash = (53 * hash) + getDividends().hashCode();
     }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
@@ -326,7 +535,18 @@ private static final long serialVersionUID = 0L;
    * contractMultiplier(security): OptionDetailsProto.multiplier, shares per
    * contract. The multiplier is read from the security, never sent here.
    * E.g. 10 Amazon 265 calls at 1.42, multiplier 100: 10 x 1.42 x 100 = 1,420.
+   * Market data (LM-691): underlier_price (3), rate_curve (4) and dividends (5)
+   * are optional and supplied by the caller in the request; valuation-service
+   * looks nothing up. Each is a message field, so unset means "not supplied",
+   * never 0 or an empty list. A caller that sets none of them (e.g. a
+   * quoted-price caller, LM-683) gets exactly the behaviour it had before
+   * LM-691. hierarchy.json lists their kinds (UNDERLIER_PRICE, RATE_CURVE,
+   * DIVIDENDS) under the option entry's accepts, never requires: no check
+   * fails when they are missing. The response reports what was used in
+   * ValuationResponseProto.option_inputs_used.
+   * See docs/adr/option_market_data_inputs.md.
    * Field numbers 3-19 are saved for later optional fields (VS-257).
+   * LM-691 takes 3-5; 6-19 are still free.
    * 20 is saved for cost_basis, as on BondInput and TipsInput.
    * See docs/adr/option_contract.md.
    * ═══════════════════════════════════════════════════════════════════════════
@@ -375,6 +595,21 @@ private static final long serialVersionUID = 0L;
         unitPriceBuilder_.dispose();
         unitPriceBuilder_ = null;
       }
+      underlierPrice_ = null;
+      if (underlierPriceBuilder_ != null) {
+        underlierPriceBuilder_.dispose();
+        underlierPriceBuilder_ = null;
+      }
+      rateCurve_ = null;
+      if (rateCurveBuilder_ != null) {
+        rateCurveBuilder_.dispose();
+        rateCurveBuilder_ = null;
+      }
+      dividends_ = null;
+      if (dividendsBuilder_ != null) {
+        dividendsBuilder_.dispose();
+        dividendsBuilder_ = null;
+      }
       return this;
     }
 
@@ -417,6 +652,21 @@ private static final long serialVersionUID = 0L;
         result.unitPrice_ = unitPriceBuilder_ == null
             ? unitPrice_
             : unitPriceBuilder_.build();
+      }
+      if (((from_bitField0_ & 0x00000004) != 0)) {
+        result.underlierPrice_ = underlierPriceBuilder_ == null
+            ? underlierPrice_
+            : underlierPriceBuilder_.build();
+      }
+      if (((from_bitField0_ & 0x00000008) != 0)) {
+        result.rateCurve_ = rateCurveBuilder_ == null
+            ? rateCurve_
+            : rateCurveBuilder_.build();
+      }
+      if (((from_bitField0_ & 0x00000010) != 0)) {
+        result.dividends_ = dividendsBuilder_ == null
+            ? dividends_
+            : dividendsBuilder_.build();
       }
     }
 
@@ -470,6 +720,15 @@ private static final long serialVersionUID = 0L;
       if (other.hasUnitPrice()) {
         mergeUnitPrice(other.getUnitPrice());
       }
+      if (other.hasUnderlierPrice()) {
+        mergeUnderlierPrice(other.getUnderlierPrice());
+      }
+      if (other.hasRateCurve()) {
+        mergeRateCurve(other.getRateCurve());
+      }
+      if (other.hasDividends()) {
+        mergeDividends(other.getDividends());
+      }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
       return this;
@@ -510,6 +769,27 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000002;
               break;
             } // case 18
+            case 26: {
+              input.readMessage(
+                  getUnderlierPriceFieldBuilder().getBuilder(),
+                  extensionRegistry);
+              bitField0_ |= 0x00000004;
+              break;
+            } // case 26
+            case 34: {
+              input.readMessage(
+                  getRateCurveFieldBuilder().getBuilder(),
+                  extensionRegistry);
+              bitField0_ |= 0x00000008;
+              break;
+            } // case 34
+            case 42: {
+              input.readMessage(
+                  getDividendsFieldBuilder().getBuilder(),
+                  extensionRegistry);
+              bitField0_ |= 0x00000010;
+              break;
+            } // case 42
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -690,6 +970,8 @@ private static final long serialVersionUID = 0L;
      * Market price per share of the underlier, in the security's currency
      * (e.g. 1.42 = 1.42 per share, 142 per 100-share contract). Never per
      * contract, and not a percentage of face.
+     * LM-691: this is the option's own price (its premium); the underlier's
+     * spot price is underlier_price (3).
      * </pre>
      *
      * <code>.fintekkers.models.util.DecimalValueProto unit_price = 2;</code>
@@ -703,6 +985,8 @@ private static final long serialVersionUID = 0L;
      * Market price per share of the underlier, in the security's currency
      * (e.g. 1.42 = 1.42 per share, 142 per 100-share contract). Never per
      * contract, and not a percentage of face.
+     * LM-691: this is the option's own price (its premium); the underlier's
+     * spot price is underlier_price (3).
      * </pre>
      *
      * <code>.fintekkers.models.util.DecimalValueProto unit_price = 2;</code>
@@ -720,6 +1004,8 @@ private static final long serialVersionUID = 0L;
      * Market price per share of the underlier, in the security's currency
      * (e.g. 1.42 = 1.42 per share, 142 per 100-share contract). Never per
      * contract, and not a percentage of face.
+     * LM-691: this is the option's own price (its premium); the underlier's
+     * spot price is underlier_price (3).
      * </pre>
      *
      * <code>.fintekkers.models.util.DecimalValueProto unit_price = 2;</code>
@@ -742,6 +1028,8 @@ private static final long serialVersionUID = 0L;
      * Market price per share of the underlier, in the security's currency
      * (e.g. 1.42 = 1.42 per share, 142 per 100-share contract). Never per
      * contract, and not a percentage of face.
+     * LM-691: this is the option's own price (its premium); the underlier's
+     * spot price is underlier_price (3).
      * </pre>
      *
      * <code>.fintekkers.models.util.DecimalValueProto unit_price = 2;</code>
@@ -762,6 +1050,8 @@ private static final long serialVersionUID = 0L;
      * Market price per share of the underlier, in the security's currency
      * (e.g. 1.42 = 1.42 per share, 142 per 100-share contract). Never per
      * contract, and not a percentage of face.
+     * LM-691: this is the option's own price (its premium); the underlier's
+     * spot price is underlier_price (3).
      * </pre>
      *
      * <code>.fintekkers.models.util.DecimalValueProto unit_price = 2;</code>
@@ -787,6 +1077,8 @@ private static final long serialVersionUID = 0L;
      * Market price per share of the underlier, in the security's currency
      * (e.g. 1.42 = 1.42 per share, 142 per 100-share contract). Never per
      * contract, and not a percentage of face.
+     * LM-691: this is the option's own price (its premium); the underlier's
+     * spot price is underlier_price (3).
      * </pre>
      *
      * <code>.fintekkers.models.util.DecimalValueProto unit_price = 2;</code>
@@ -806,6 +1098,8 @@ private static final long serialVersionUID = 0L;
      * Market price per share of the underlier, in the security's currency
      * (e.g. 1.42 = 1.42 per share, 142 per 100-share contract). Never per
      * contract, and not a percentage of face.
+     * LM-691: this is the option's own price (its premium); the underlier's
+     * spot price is underlier_price (3).
      * </pre>
      *
      * <code>.fintekkers.models.util.DecimalValueProto unit_price = 2;</code>
@@ -820,6 +1114,8 @@ private static final long serialVersionUID = 0L;
      * Market price per share of the underlier, in the security's currency
      * (e.g. 1.42 = 1.42 per share, 142 per 100-share contract). Never per
      * contract, and not a percentage of face.
+     * LM-691: this is the option's own price (its premium); the underlier's
+     * spot price is underlier_price (3).
      * </pre>
      *
      * <code>.fintekkers.models.util.DecimalValueProto unit_price = 2;</code>
@@ -837,6 +1133,8 @@ private static final long serialVersionUID = 0L;
      * Market price per share of the underlier, in the security's currency
      * (e.g. 1.42 = 1.42 per share, 142 per 100-share contract). Never per
      * contract, and not a percentage of face.
+     * LM-691: this is the option's own price (its premium); the underlier's
+     * spot price is underlier_price (3).
      * </pre>
      *
      * <code>.fintekkers.models.util.DecimalValueProto unit_price = 2;</code>
@@ -853,6 +1151,561 @@ private static final long serialVersionUID = 0L;
         unitPrice_ = null;
       }
       return unitPriceBuilder_;
+    }
+
+    private fintekkers.models.util.DecimalValue.DecimalValueProto underlierPrice_;
+    private com.google.protobuf.SingleFieldBuilderV3<
+        fintekkers.models.util.DecimalValue.DecimalValueProto, fintekkers.models.util.DecimalValue.DecimalValueProto.Builder, fintekkers.models.util.DecimalValue.DecimalValueProtoOrBuilder> underlierPriceBuilder_;
+    /**
+     * <pre>
+     * LM-691: spot price of one share of the underlier, in the underlier's
+     * currency (e.g. 187.42 = 187.42 per share). Not the option's price
+     * (unit_price) and never per contract. Its date is the request's
+     * valuation date: see ValuationResponseProto.option_inputs_used.price_date.
+     * Unset means not supplied: valuation-service keeps its behaviour before
+     * LM-691. Never read as 0.
+     * </pre>
+     *
+     * <code>.fintekkers.models.util.DecimalValueProto underlier_price = 3;</code>
+     * @return Whether the underlierPrice field is set.
+     */
+    public boolean hasUnderlierPrice() {
+      return ((bitField0_ & 0x00000004) != 0);
+    }
+    /**
+     * <pre>
+     * LM-691: spot price of one share of the underlier, in the underlier's
+     * currency (e.g. 187.42 = 187.42 per share). Not the option's price
+     * (unit_price) and never per contract. Its date is the request's
+     * valuation date: see ValuationResponseProto.option_inputs_used.price_date.
+     * Unset means not supplied: valuation-service keeps its behaviour before
+     * LM-691. Never read as 0.
+     * </pre>
+     *
+     * <code>.fintekkers.models.util.DecimalValueProto underlier_price = 3;</code>
+     * @return The underlierPrice.
+     */
+    public fintekkers.models.util.DecimalValue.DecimalValueProto getUnderlierPrice() {
+      if (underlierPriceBuilder_ == null) {
+        return underlierPrice_ == null ? fintekkers.models.util.DecimalValue.DecimalValueProto.getDefaultInstance() : underlierPrice_;
+      } else {
+        return underlierPriceBuilder_.getMessage();
+      }
+    }
+    /**
+     * <pre>
+     * LM-691: spot price of one share of the underlier, in the underlier's
+     * currency (e.g. 187.42 = 187.42 per share). Not the option's price
+     * (unit_price) and never per contract. Its date is the request's
+     * valuation date: see ValuationResponseProto.option_inputs_used.price_date.
+     * Unset means not supplied: valuation-service keeps its behaviour before
+     * LM-691. Never read as 0.
+     * </pre>
+     *
+     * <code>.fintekkers.models.util.DecimalValueProto underlier_price = 3;</code>
+     */
+    public Builder setUnderlierPrice(fintekkers.models.util.DecimalValue.DecimalValueProto value) {
+      if (underlierPriceBuilder_ == null) {
+        if (value == null) {
+          throw new NullPointerException();
+        }
+        underlierPrice_ = value;
+      } else {
+        underlierPriceBuilder_.setMessage(value);
+      }
+      bitField0_ |= 0x00000004;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * LM-691: spot price of one share of the underlier, in the underlier's
+     * currency (e.g. 187.42 = 187.42 per share). Not the option's price
+     * (unit_price) and never per contract. Its date is the request's
+     * valuation date: see ValuationResponseProto.option_inputs_used.price_date.
+     * Unset means not supplied: valuation-service keeps its behaviour before
+     * LM-691. Never read as 0.
+     * </pre>
+     *
+     * <code>.fintekkers.models.util.DecimalValueProto underlier_price = 3;</code>
+     */
+    public Builder setUnderlierPrice(
+        fintekkers.models.util.DecimalValue.DecimalValueProto.Builder builderForValue) {
+      if (underlierPriceBuilder_ == null) {
+        underlierPrice_ = builderForValue.build();
+      } else {
+        underlierPriceBuilder_.setMessage(builderForValue.build());
+      }
+      bitField0_ |= 0x00000004;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * LM-691: spot price of one share of the underlier, in the underlier's
+     * currency (e.g. 187.42 = 187.42 per share). Not the option's price
+     * (unit_price) and never per contract. Its date is the request's
+     * valuation date: see ValuationResponseProto.option_inputs_used.price_date.
+     * Unset means not supplied: valuation-service keeps its behaviour before
+     * LM-691. Never read as 0.
+     * </pre>
+     *
+     * <code>.fintekkers.models.util.DecimalValueProto underlier_price = 3;</code>
+     */
+    public Builder mergeUnderlierPrice(fintekkers.models.util.DecimalValue.DecimalValueProto value) {
+      if (underlierPriceBuilder_ == null) {
+        if (((bitField0_ & 0x00000004) != 0) &&
+          underlierPrice_ != null &&
+          underlierPrice_ != fintekkers.models.util.DecimalValue.DecimalValueProto.getDefaultInstance()) {
+          getUnderlierPriceBuilder().mergeFrom(value);
+        } else {
+          underlierPrice_ = value;
+        }
+      } else {
+        underlierPriceBuilder_.mergeFrom(value);
+      }
+      bitField0_ |= 0x00000004;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * LM-691: spot price of one share of the underlier, in the underlier's
+     * currency (e.g. 187.42 = 187.42 per share). Not the option's price
+     * (unit_price) and never per contract. Its date is the request's
+     * valuation date: see ValuationResponseProto.option_inputs_used.price_date.
+     * Unset means not supplied: valuation-service keeps its behaviour before
+     * LM-691. Never read as 0.
+     * </pre>
+     *
+     * <code>.fintekkers.models.util.DecimalValueProto underlier_price = 3;</code>
+     */
+    public Builder clearUnderlierPrice() {
+      bitField0_ = (bitField0_ & ~0x00000004);
+      underlierPrice_ = null;
+      if (underlierPriceBuilder_ != null) {
+        underlierPriceBuilder_.dispose();
+        underlierPriceBuilder_ = null;
+      }
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * LM-691: spot price of one share of the underlier, in the underlier's
+     * currency (e.g. 187.42 = 187.42 per share). Not the option's price
+     * (unit_price) and never per contract. Its date is the request's
+     * valuation date: see ValuationResponseProto.option_inputs_used.price_date.
+     * Unset means not supplied: valuation-service keeps its behaviour before
+     * LM-691. Never read as 0.
+     * </pre>
+     *
+     * <code>.fintekkers.models.util.DecimalValueProto underlier_price = 3;</code>
+     */
+    public fintekkers.models.util.DecimalValue.DecimalValueProto.Builder getUnderlierPriceBuilder() {
+      bitField0_ |= 0x00000004;
+      onChanged();
+      return getUnderlierPriceFieldBuilder().getBuilder();
+    }
+    /**
+     * <pre>
+     * LM-691: spot price of one share of the underlier, in the underlier's
+     * currency (e.g. 187.42 = 187.42 per share). Not the option's price
+     * (unit_price) and never per contract. Its date is the request's
+     * valuation date: see ValuationResponseProto.option_inputs_used.price_date.
+     * Unset means not supplied: valuation-service keeps its behaviour before
+     * LM-691. Never read as 0.
+     * </pre>
+     *
+     * <code>.fintekkers.models.util.DecimalValueProto underlier_price = 3;</code>
+     */
+    public fintekkers.models.util.DecimalValue.DecimalValueProtoOrBuilder getUnderlierPriceOrBuilder() {
+      if (underlierPriceBuilder_ != null) {
+        return underlierPriceBuilder_.getMessageOrBuilder();
+      } else {
+        return underlierPrice_ == null ?
+            fintekkers.models.util.DecimalValue.DecimalValueProto.getDefaultInstance() : underlierPrice_;
+      }
+    }
+    /**
+     * <pre>
+     * LM-691: spot price of one share of the underlier, in the underlier's
+     * currency (e.g. 187.42 = 187.42 per share). Not the option's price
+     * (unit_price) and never per contract. Its date is the request's
+     * valuation date: see ValuationResponseProto.option_inputs_used.price_date.
+     * Unset means not supplied: valuation-service keeps its behaviour before
+     * LM-691. Never read as 0.
+     * </pre>
+     *
+     * <code>.fintekkers.models.util.DecimalValueProto underlier_price = 3;</code>
+     */
+    private com.google.protobuf.SingleFieldBuilderV3<
+        fintekkers.models.util.DecimalValue.DecimalValueProto, fintekkers.models.util.DecimalValue.DecimalValueProto.Builder, fintekkers.models.util.DecimalValue.DecimalValueProtoOrBuilder> 
+        getUnderlierPriceFieldBuilder() {
+      if (underlierPriceBuilder_ == null) {
+        underlierPriceBuilder_ = new com.google.protobuf.SingleFieldBuilderV3<
+            fintekkers.models.util.DecimalValue.DecimalValueProto, fintekkers.models.util.DecimalValue.DecimalValueProto.Builder, fintekkers.models.util.DecimalValue.DecimalValueProtoOrBuilder>(
+                getUnderlierPrice(),
+                getParentForChildren(),
+                isClean());
+        underlierPrice_ = null;
+      }
+      return underlierPriceBuilder_;
+    }
+
+    private fintekkers.requests.valuation.SecurityBasedCurveInput rateCurve_;
+    private com.google.protobuf.SingleFieldBuilderV3<
+        fintekkers.requests.valuation.SecurityBasedCurveInput, fintekkers.requests.valuation.SecurityBasedCurveInput.Builder, fintekkers.requests.valuation.SecurityBasedCurveInputOrBuilder> rateCurveBuilder_;
+    /**
+     * <pre>
+     * LM-691: the risk-free rate curve, as US Treasury benchmark securities and
+     * their clean prices (index US_TREASURY). Reuses SecurityBasedCurveInput as
+     * is: its bootstrap, interpolation and error rules apply unchanged.
+     * Unset means not supplied.
+     * </pre>
+     *
+     * <code>.fintekkers.requests.valuation.SecurityBasedCurveInput rate_curve = 4;</code>
+     * @return Whether the rateCurve field is set.
+     */
+    public boolean hasRateCurve() {
+      return ((bitField0_ & 0x00000008) != 0);
+    }
+    /**
+     * <pre>
+     * LM-691: the risk-free rate curve, as US Treasury benchmark securities and
+     * their clean prices (index US_TREASURY). Reuses SecurityBasedCurveInput as
+     * is: its bootstrap, interpolation and error rules apply unchanged.
+     * Unset means not supplied.
+     * </pre>
+     *
+     * <code>.fintekkers.requests.valuation.SecurityBasedCurveInput rate_curve = 4;</code>
+     * @return The rateCurve.
+     */
+    public fintekkers.requests.valuation.SecurityBasedCurveInput getRateCurve() {
+      if (rateCurveBuilder_ == null) {
+        return rateCurve_ == null ? fintekkers.requests.valuation.SecurityBasedCurveInput.getDefaultInstance() : rateCurve_;
+      } else {
+        return rateCurveBuilder_.getMessage();
+      }
+    }
+    /**
+     * <pre>
+     * LM-691: the risk-free rate curve, as US Treasury benchmark securities and
+     * their clean prices (index US_TREASURY). Reuses SecurityBasedCurveInput as
+     * is: its bootstrap, interpolation and error rules apply unchanged.
+     * Unset means not supplied.
+     * </pre>
+     *
+     * <code>.fintekkers.requests.valuation.SecurityBasedCurveInput rate_curve = 4;</code>
+     */
+    public Builder setRateCurve(fintekkers.requests.valuation.SecurityBasedCurveInput value) {
+      if (rateCurveBuilder_ == null) {
+        if (value == null) {
+          throw new NullPointerException();
+        }
+        rateCurve_ = value;
+      } else {
+        rateCurveBuilder_.setMessage(value);
+      }
+      bitField0_ |= 0x00000008;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * LM-691: the risk-free rate curve, as US Treasury benchmark securities and
+     * their clean prices (index US_TREASURY). Reuses SecurityBasedCurveInput as
+     * is: its bootstrap, interpolation and error rules apply unchanged.
+     * Unset means not supplied.
+     * </pre>
+     *
+     * <code>.fintekkers.requests.valuation.SecurityBasedCurveInput rate_curve = 4;</code>
+     */
+    public Builder setRateCurve(
+        fintekkers.requests.valuation.SecurityBasedCurveInput.Builder builderForValue) {
+      if (rateCurveBuilder_ == null) {
+        rateCurve_ = builderForValue.build();
+      } else {
+        rateCurveBuilder_.setMessage(builderForValue.build());
+      }
+      bitField0_ |= 0x00000008;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * LM-691: the risk-free rate curve, as US Treasury benchmark securities and
+     * their clean prices (index US_TREASURY). Reuses SecurityBasedCurveInput as
+     * is: its bootstrap, interpolation and error rules apply unchanged.
+     * Unset means not supplied.
+     * </pre>
+     *
+     * <code>.fintekkers.requests.valuation.SecurityBasedCurveInput rate_curve = 4;</code>
+     */
+    public Builder mergeRateCurve(fintekkers.requests.valuation.SecurityBasedCurveInput value) {
+      if (rateCurveBuilder_ == null) {
+        if (((bitField0_ & 0x00000008) != 0) &&
+          rateCurve_ != null &&
+          rateCurve_ != fintekkers.requests.valuation.SecurityBasedCurveInput.getDefaultInstance()) {
+          getRateCurveBuilder().mergeFrom(value);
+        } else {
+          rateCurve_ = value;
+        }
+      } else {
+        rateCurveBuilder_.mergeFrom(value);
+      }
+      bitField0_ |= 0x00000008;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * LM-691: the risk-free rate curve, as US Treasury benchmark securities and
+     * their clean prices (index US_TREASURY). Reuses SecurityBasedCurveInput as
+     * is: its bootstrap, interpolation and error rules apply unchanged.
+     * Unset means not supplied.
+     * </pre>
+     *
+     * <code>.fintekkers.requests.valuation.SecurityBasedCurveInput rate_curve = 4;</code>
+     */
+    public Builder clearRateCurve() {
+      bitField0_ = (bitField0_ & ~0x00000008);
+      rateCurve_ = null;
+      if (rateCurveBuilder_ != null) {
+        rateCurveBuilder_.dispose();
+        rateCurveBuilder_ = null;
+      }
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * LM-691: the risk-free rate curve, as US Treasury benchmark securities and
+     * their clean prices (index US_TREASURY). Reuses SecurityBasedCurveInput as
+     * is: its bootstrap, interpolation and error rules apply unchanged.
+     * Unset means not supplied.
+     * </pre>
+     *
+     * <code>.fintekkers.requests.valuation.SecurityBasedCurveInput rate_curve = 4;</code>
+     */
+    public fintekkers.requests.valuation.SecurityBasedCurveInput.Builder getRateCurveBuilder() {
+      bitField0_ |= 0x00000008;
+      onChanged();
+      return getRateCurveFieldBuilder().getBuilder();
+    }
+    /**
+     * <pre>
+     * LM-691: the risk-free rate curve, as US Treasury benchmark securities and
+     * their clean prices (index US_TREASURY). Reuses SecurityBasedCurveInput as
+     * is: its bootstrap, interpolation and error rules apply unchanged.
+     * Unset means not supplied.
+     * </pre>
+     *
+     * <code>.fintekkers.requests.valuation.SecurityBasedCurveInput rate_curve = 4;</code>
+     */
+    public fintekkers.requests.valuation.SecurityBasedCurveInputOrBuilder getRateCurveOrBuilder() {
+      if (rateCurveBuilder_ != null) {
+        return rateCurveBuilder_.getMessageOrBuilder();
+      } else {
+        return rateCurve_ == null ?
+            fintekkers.requests.valuation.SecurityBasedCurveInput.getDefaultInstance() : rateCurve_;
+      }
+    }
+    /**
+     * <pre>
+     * LM-691: the risk-free rate curve, as US Treasury benchmark securities and
+     * their clean prices (index US_TREASURY). Reuses SecurityBasedCurveInput as
+     * is: its bootstrap, interpolation and error rules apply unchanged.
+     * Unset means not supplied.
+     * </pre>
+     *
+     * <code>.fintekkers.requests.valuation.SecurityBasedCurveInput rate_curve = 4;</code>
+     */
+    private com.google.protobuf.SingleFieldBuilderV3<
+        fintekkers.requests.valuation.SecurityBasedCurveInput, fintekkers.requests.valuation.SecurityBasedCurveInput.Builder, fintekkers.requests.valuation.SecurityBasedCurveInputOrBuilder> 
+        getRateCurveFieldBuilder() {
+      if (rateCurveBuilder_ == null) {
+        rateCurveBuilder_ = new com.google.protobuf.SingleFieldBuilderV3<
+            fintekkers.requests.valuation.SecurityBasedCurveInput, fintekkers.requests.valuation.SecurityBasedCurveInput.Builder, fintekkers.requests.valuation.SecurityBasedCurveInputOrBuilder>(
+                getRateCurve(),
+                getParentForChildren(),
+                isClean());
+        rateCurve_ = null;
+      }
+      return rateCurveBuilder_;
+    }
+
+    private fintekkers.requests.valuation.OptionDividendsInput dividends_;
+    private com.google.protobuf.SingleFieldBuilderV3<
+        fintekkers.requests.valuation.OptionDividendsInput, fintekkers.requests.valuation.OptionDividendsInput.Builder, fintekkers.requests.valuation.OptionDividendsInputOrBuilder> dividendsBuilder_;
+    /**
+     * <pre>
+     * LM-691: the dividends the caller expects the underlier to pay before the
+     * option's expiry. Unset means not supplied; set with an empty list means
+     * the caller expects none. The two are different.
+     * </pre>
+     *
+     * <code>.fintekkers.requests.valuation.OptionDividendsInput dividends = 5;</code>
+     * @return Whether the dividends field is set.
+     */
+    public boolean hasDividends() {
+      return ((bitField0_ & 0x00000010) != 0);
+    }
+    /**
+     * <pre>
+     * LM-691: the dividends the caller expects the underlier to pay before the
+     * option's expiry. Unset means not supplied; set with an empty list means
+     * the caller expects none. The two are different.
+     * </pre>
+     *
+     * <code>.fintekkers.requests.valuation.OptionDividendsInput dividends = 5;</code>
+     * @return The dividends.
+     */
+    public fintekkers.requests.valuation.OptionDividendsInput getDividends() {
+      if (dividendsBuilder_ == null) {
+        return dividends_ == null ? fintekkers.requests.valuation.OptionDividendsInput.getDefaultInstance() : dividends_;
+      } else {
+        return dividendsBuilder_.getMessage();
+      }
+    }
+    /**
+     * <pre>
+     * LM-691: the dividends the caller expects the underlier to pay before the
+     * option's expiry. Unset means not supplied; set with an empty list means
+     * the caller expects none. The two are different.
+     * </pre>
+     *
+     * <code>.fintekkers.requests.valuation.OptionDividendsInput dividends = 5;</code>
+     */
+    public Builder setDividends(fintekkers.requests.valuation.OptionDividendsInput value) {
+      if (dividendsBuilder_ == null) {
+        if (value == null) {
+          throw new NullPointerException();
+        }
+        dividends_ = value;
+      } else {
+        dividendsBuilder_.setMessage(value);
+      }
+      bitField0_ |= 0x00000010;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * LM-691: the dividends the caller expects the underlier to pay before the
+     * option's expiry. Unset means not supplied; set with an empty list means
+     * the caller expects none. The two are different.
+     * </pre>
+     *
+     * <code>.fintekkers.requests.valuation.OptionDividendsInput dividends = 5;</code>
+     */
+    public Builder setDividends(
+        fintekkers.requests.valuation.OptionDividendsInput.Builder builderForValue) {
+      if (dividendsBuilder_ == null) {
+        dividends_ = builderForValue.build();
+      } else {
+        dividendsBuilder_.setMessage(builderForValue.build());
+      }
+      bitField0_ |= 0x00000010;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * LM-691: the dividends the caller expects the underlier to pay before the
+     * option's expiry. Unset means not supplied; set with an empty list means
+     * the caller expects none. The two are different.
+     * </pre>
+     *
+     * <code>.fintekkers.requests.valuation.OptionDividendsInput dividends = 5;</code>
+     */
+    public Builder mergeDividends(fintekkers.requests.valuation.OptionDividendsInput value) {
+      if (dividendsBuilder_ == null) {
+        if (((bitField0_ & 0x00000010) != 0) &&
+          dividends_ != null &&
+          dividends_ != fintekkers.requests.valuation.OptionDividendsInput.getDefaultInstance()) {
+          getDividendsBuilder().mergeFrom(value);
+        } else {
+          dividends_ = value;
+        }
+      } else {
+        dividendsBuilder_.mergeFrom(value);
+      }
+      bitField0_ |= 0x00000010;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * LM-691: the dividends the caller expects the underlier to pay before the
+     * option's expiry. Unset means not supplied; set with an empty list means
+     * the caller expects none. The two are different.
+     * </pre>
+     *
+     * <code>.fintekkers.requests.valuation.OptionDividendsInput dividends = 5;</code>
+     */
+    public Builder clearDividends() {
+      bitField0_ = (bitField0_ & ~0x00000010);
+      dividends_ = null;
+      if (dividendsBuilder_ != null) {
+        dividendsBuilder_.dispose();
+        dividendsBuilder_ = null;
+      }
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * LM-691: the dividends the caller expects the underlier to pay before the
+     * option's expiry. Unset means not supplied; set with an empty list means
+     * the caller expects none. The two are different.
+     * </pre>
+     *
+     * <code>.fintekkers.requests.valuation.OptionDividendsInput dividends = 5;</code>
+     */
+    public fintekkers.requests.valuation.OptionDividendsInput.Builder getDividendsBuilder() {
+      bitField0_ |= 0x00000010;
+      onChanged();
+      return getDividendsFieldBuilder().getBuilder();
+    }
+    /**
+     * <pre>
+     * LM-691: the dividends the caller expects the underlier to pay before the
+     * option's expiry. Unset means not supplied; set with an empty list means
+     * the caller expects none. The two are different.
+     * </pre>
+     *
+     * <code>.fintekkers.requests.valuation.OptionDividendsInput dividends = 5;</code>
+     */
+    public fintekkers.requests.valuation.OptionDividendsInputOrBuilder getDividendsOrBuilder() {
+      if (dividendsBuilder_ != null) {
+        return dividendsBuilder_.getMessageOrBuilder();
+      } else {
+        return dividends_ == null ?
+            fintekkers.requests.valuation.OptionDividendsInput.getDefaultInstance() : dividends_;
+      }
+    }
+    /**
+     * <pre>
+     * LM-691: the dividends the caller expects the underlier to pay before the
+     * option's expiry. Unset means not supplied; set with an empty list means
+     * the caller expects none. The two are different.
+     * </pre>
+     *
+     * <code>.fintekkers.requests.valuation.OptionDividendsInput dividends = 5;</code>
+     */
+    private com.google.protobuf.SingleFieldBuilderV3<
+        fintekkers.requests.valuation.OptionDividendsInput, fintekkers.requests.valuation.OptionDividendsInput.Builder, fintekkers.requests.valuation.OptionDividendsInputOrBuilder> 
+        getDividendsFieldBuilder() {
+      if (dividendsBuilder_ == null) {
+        dividendsBuilder_ = new com.google.protobuf.SingleFieldBuilderV3<
+            fintekkers.requests.valuation.OptionDividendsInput, fintekkers.requests.valuation.OptionDividendsInput.Builder, fintekkers.requests.valuation.OptionDividendsInputOrBuilder>(
+                getDividends(),
+                getParentForChildren(),
+                isClean());
+        dividends_ = null;
+      }
+      return dividendsBuilder_;
     }
     @java.lang.Override
     public final Builder setUnknownFields(

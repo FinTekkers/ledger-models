@@ -61,7 +61,8 @@ const ENTRY_KEY: &str = "input_type";
 const LEGACY_SECTION: &str = "valuation_arms";
 const LEGACY_ENTRY_KEY: &str = "arm";
 
-/// The closed `requires` vocabulary: market data an input type needs beyond the price.
+/// The closed `requires` vocabulary: market data an input type needs beyond the
+/// price, or takes without requiring it (an entry's `accepts` list, LM-691).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum MarketDataKind {
     /// CPI-U index readings (TIPS inflation accrual).
@@ -76,6 +77,12 @@ pub enum MarketDataKind {
     /// An MBS pool's prepayment speed, `MbsInput.prepayment` (LM-590).
     /// Supplied through [`for_security_mbs`], not [`MarketData`].
     PrepaymentAssumption,
+    /// The underlier's spot price per share, `OptionInput.underlier_price` (LM-691).
+    UnderlierPrice,
+    /// The Treasury rate curve, `OptionInput.rate_curve` (LM-691).
+    RateCurve,
+    /// The dividends expected before expiry, `OptionInput.dividends` (LM-691).
+    Dividends,
 }
 
 impl MarketDataKind {
@@ -87,6 +94,9 @@ impl MarketDataKind {
             MarketDataKind::FrnCurve => "FRN_CURVE",
             MarketDataKind::MbsPoolHistory => "MBS_POOL_HISTORY",
             MarketDataKind::PrepaymentAssumption => "PREPAYMENT_ASSUMPTION",
+            MarketDataKind::UnderlierPrice => "UNDERLIER_PRICE",
+            MarketDataKind::RateCurve => "RATE_CURVE",
+            MarketDataKind::Dividends => "DIVIDENDS",
         }
     }
 
@@ -97,6 +107,9 @@ impl MarketDataKind {
             "FRN_CURVE" => Some(MarketDataKind::FrnCurve),
             "MBS_POOL_HISTORY" => Some(MarketDataKind::MbsPoolHistory),
             "PREPAYMENT_ASSUMPTION" => Some(MarketDataKind::PrepaymentAssumption),
+            "UNDERLIER_PRICE" => Some(MarketDataKind::UnderlierPrice),
+            "RATE_CURVE" => Some(MarketDataKind::RateCurve),
+            "DIVIDENDS" => Some(MarketDataKind::Dividends),
             _ => None,
         }
     }
@@ -232,14 +245,18 @@ impl From<ProductInputError> for Status {
     }
 }
 
-/// One resolved input type and the market data it requires, in file order.
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// One resolved input type, the market data it requires and the market data it
+/// accepts but never requires (LM-691), each in file order. Build one with
+/// `..Default::default()` so a later field does not break the literal.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct InputTypeEntry {
     /// The `ProductInput.input` field, e.g. `tips`. Read it with
     /// [`Self::input_type`]; the field keeps its old name for one release (LM-418).
     #[deprecated(note = "use input_type()")]
     pub arm: String,
     pub requires: Vec<MarketDataKind>,
+    /// Taken but never required (LM-691); empty when the entry has no `accepts`.
+    pub accepts: Vec<MarketDataKind>,
 }
 
 impl InputTypeEntry {
@@ -379,16 +396,12 @@ pub fn parse_valuation_input_types(json: &str) -> Result<ValuationInputTypes, Pr
         if !input_types.contains(input_type) {
             return Err(bad(format!("input_type '{input_type}' is not a ProductInput.input field")));
         }
-        let requires = strings_of(body, "requires")?
-            .into_iter()
-            .map(|r| {
-                MarketDataKind::from_str_name(r).ok_or_else(|| {
-                    bad(format!(
-                        "requires value '{r}' is not one of CPI_U, FRN_FIXINGS, FRN_CURVE, MBS_POOL_HISTORY, PREPAYMENT_ASSUMPTION"
-                    ))
-                })
-            })
-            .collect::<Result<Vec<_>, _>>()?;
+        let requires = market_data_kinds(body, "requires")?;
+        // LM-691: optional, never enforced; missing reads as empty.
+        let accepts = if body.contains_key("accepts") { market_data_kinds(body, "accepts")? } else { Vec::new() };
+        if let Some(both) = accepts.iter().find(|k| requires.contains(k)) {
+            return Err(bad(format!("node {node} lists {} in both requires and accepts", both.as_str_name())));
+        }
         let coupons: Vec<Option<String>> = if body.contains_key("coupon_types") {
             strings_of(body, "coupon_types")?
                 .into_iter()
@@ -407,7 +420,11 @@ pub fn parse_valuation_input_types(json: &str) -> Result<ValuationInputTypes, Pr
                 return Err(bad(format!("duplicate entry for node {node}{suffix}")));
             }
             #[allow(deprecated)]
-            let entry = InputTypeEntry { arm: input_type.to_string(), requires: requires.clone() };
+            let entry = InputTypeEntry {
+                arm: input_type.to_string(),
+                requires: requires.clone(),
+                accepts: accepts.clone(),
+            };
             by_coupon.insert(coupon, entry);
         }
     }
@@ -423,6 +440,21 @@ pub fn parse_valuation_input_types(json: &str) -> Result<ValuationInputTypes, Pr
         unpriced.insert(node.to_string());
     }
     Ok(ValuationInputTypes { entries, unpriced })
+}
+
+/// The [`MarketDataKind`]s named by `body[key]` (`requires` or `accepts`).
+fn market_data_kinds(body: &Map<String, Value>, key: &str) -> Result<Vec<MarketDataKind>, ProductInputError> {
+    strings_of(body, key)?
+        .into_iter()
+        .map(|r| {
+            MarketDataKind::from_str_name(r).ok_or_else(|| {
+                bad(format!(
+                    "{key} value '{r}' is not one of CPI_U, FRN_FIXINGS, FRN_CURVE, MBS_POOL_HISTORY, \
+                     PREPAYMENT_ASSUMPTION, UNDERLIER_PRICE, RATE_CURVE, DIVIDENDS"
+                ))
+            })
+        })
+        .collect()
 }
 
 /// The key that names an entry's input type: `input_type`, or for one release
@@ -512,6 +544,15 @@ pub fn arm_for(security: &SecurityProto) -> Result<&'static str, ProductInputErr
 /// Market data the security's input type needs, in file order; empty when none.
 pub fn required_market_data(security: &SecurityProto) -> Result<Vec<MarketDataKind>, ProductInputError> {
     resolve(security).map(|a| a.requires.clone())
+}
+
+/// LM-691: every kind of market data the security's input type can take: its
+/// `requires` list, then its `accepts` list, each in file order. Only `requires`
+/// is enforced: [`check_product_input`] and [`for_security`] never fail for a
+/// missing `accepts` kind. For an option this is `UnderlierPrice`, `RateCurve`
+/// and `Dividends`.
+pub fn market_data_for(security: &SecurityProto) -> Result<Vec<MarketDataKind>, ProductInputError> {
+    resolve(security).map(|a| a.requires.iter().chain(&a.accepts).copied().collect())
 }
 
 /// The measures valuation-service computes for `input_type` (e.g. `"frn"`), in
@@ -750,7 +791,9 @@ fn build(security: &SecurityProto, price: &PriceProto, market_data: &MarketData)
         "equity" => Input::Equity(EquityInput { security: security_field, unit_price: price_field }),
         "cash" => Input::Cash(CashInput { security: security_field, unit_price: price_field }),
         // LM-686: unit_price per share; the multiplier stays on the security.
-        "option" => Input::Option(OptionInput { security: security_field, unit_price: price_field }),
+        "option" => {
+            Input::Option(OptionInput { security: security_field, unit_price: price_field, ..Default::default() })
+        }
         other => return Err(bad(format!("for_security has no builder for input type {other}"))),
     };
     Ok(ProductInput { input: Some(input) })
@@ -910,12 +953,16 @@ fn field_of(kind: MarketDataKind) -> &'static str {
         MarketDataKind::FrnCurve => "curve",
         MarketDataKind::MbsPoolHistory => "history",
         MarketDataKind::PrepaymentAssumption => "prepayment",
+        MarketDataKind::UnderlierPrice => "underlier_price",
+        MarketDataKind::RateCurve => "rate_curve",
+        MarketDataKind::Dividends => "dividends",
     }
 }
 
 /// Whether `product_input` holds `kind`. A cpi with neither readings nor
 /// reference_cpi does not count. A set prepayment counts, valid or not:
-/// [`check_product_input`] then checks its fields (LM-590).
+/// [`check_product_input`] then checks its fields (LM-590). A dividends wrapper
+/// with no entries counts: the caller expects none (LM-691).
 fn has(product_input: &ProductInput, kind: MarketDataKind) -> bool {
     match (&product_input.input, kind) {
         (Some(Input::Tips(t)), MarketDataKind::CpiU) => t.cpi.as_ref().is_some_and(|c| c.cpi.is_some()),
@@ -923,6 +970,9 @@ fn has(product_input: &ProductInput, kind: MarketDataKind) -> bool {
         (Some(Input::Frn(f)), MarketDataKind::FrnCurve) => f.curve.is_some(),
         (Some(Input::Mbs(m)), MarketDataKind::MbsPoolHistory) => !m.history.is_empty(),
         (Some(Input::Mbs(m)), MarketDataKind::PrepaymentAssumption) => m.prepayment.is_some(),
+        (Some(Input::Option(o)), MarketDataKind::UnderlierPrice) => o.underlier_price.is_some(),
+        (Some(Input::Option(o)), MarketDataKind::RateCurve) => o.rate_curve.is_some(),
+        (Some(Input::Option(o)), MarketDataKind::Dividends) => o.dividends.is_some(),
         _ => false,
     }
 }
@@ -930,6 +980,7 @@ fn has(product_input: &ProductInput, kind: MarketDataKind) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::fintekkers::requests::valuation::{OptionDividendsInput, SecurityBasedCurveInput};
 
     /// The embedded catalog, with `edit` applied.
     fn catalog_with(edit: impl FnOnce(&mut Vec<Value>)) -> Vec<Value> {
@@ -962,5 +1013,74 @@ mod tests {
             assert!(!measures_for_input_type_in(shipped_measures().unwrap(), input_type).unwrap().contains(&MeasureProto::ParYield));
             assert!(measures_for_input_type_in(&measures, input_type).unwrap().contains(&MeasureProto::ParYield), "{input_type}");
         }
+    }
+
+    /// Every [`MarketDataKind`]. The match fails to compile when a variant is added.
+    fn all_kinds() -> [MarketDataKind; 8] {
+        use MarketDataKind::*;
+        let all = [CpiU, FrnFixings, FrnCurve, MbsPoolHistory, PrepaymentAssumption, UnderlierPrice, RateCurve, Dividends];
+        for kind in all {
+            match kind {
+                CpiU | FrnFixings | FrnCurve | MbsPoolHistory | PrepaymentAssumption | UnderlierPrice | RateCurve
+                | Dividends => {}
+            }
+        }
+        all
+    }
+
+    fn option_input(option: OptionInput) -> ProductInput {
+        ProductInput { input: Some(Input::Option(option)) }
+    }
+
+    // LM-691 metric 3: every kind has a field and a presence rule; none panics.
+    #[test]
+    fn every_kind_has_a_field_and_a_presence_rule() {
+        let none = option_input(OptionInput::default());
+        let all = option_input(OptionInput {
+            underlier_price: Some(DecimalValueProto::default()),
+            rate_curve: Some(SecurityBasedCurveInput::default()),
+            dividends: Some(OptionDividendsInput::default()),
+            ..Default::default()
+        });
+        for kind in all_kinds() {
+            assert!(!field_of(kind).is_empty(), "{kind:?}");
+            assert_eq!(MarketDataKind::from_str_name(kind.as_str_name()), Some(kind));
+            assert!(!has(&none, kind), "{kind:?}");
+        }
+        assert_eq!(field_of(MarketDataKind::UnderlierPrice), "underlier_price");
+        assert_eq!(field_of(MarketDataKind::RateCurve), "rate_curve");
+        assert_eq!(field_of(MarketDataKind::Dividends), "dividends");
+        for kind in [MarketDataKind::UnderlierPrice, MarketDataKind::RateCurve, MarketDataKind::Dividends] {
+            assert!(has(&all, kind), "{kind:?}");
+        }
+    }
+
+    // LM-691 metric 4: the option input type reaches every LM-689 measure. The
+    // shipped catalog marks them implemented (valuation-service VS-262), so
+    // they are returned; were implemented false, only MARKET_VALUE would be.
+    #[test]
+    fn option_input_type_reaches_the_lm689_measures() {
+        let lm689 = [
+            MeasureProto::ModelPrice,
+            MeasureProto::ImpliedVolatility,
+            MeasureProto::Delta,
+            MeasureProto::Gamma,
+            MeasureProto::Vega,
+            MeasureProto::Theta,
+            MeasureProto::Rho,
+            MeasureProto::DeltaShares,
+        ];
+        let mut expected = vec![MeasureProto::MarketValue];
+        expected.extend(lm689);
+        assert_eq!(measures_for_input_type_in(shipped_measures().unwrap(), "option").unwrap(), expected);
+        let measures = catalog_with(|ms| {
+            for m in ms.iter_mut() {
+                let name = m["name"].as_str().and_then(MeasureProto::from_str_name);
+                if name.is_some_and(|n| lm689.contains(&n)) {
+                    m["implemented"] = Value::Bool(false);
+                }
+            }
+        });
+        assert_eq!(measures_for_input_type_in(&measures, "option").unwrap(), vec![MeasureProto::MarketValue]);
     }
 }

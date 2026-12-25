@@ -1,0 +1,20 @@
+{
+  "item": "LM-691",
+  "note": "Additions only: OptionInput.underlier_price = 3, rate_curve = 4 (the existing SecurityBasedCurveInput) and dividends = 5; messages OptionDividendsInput (repeated dividends = 1) and OptionDividendInput (dividend = 1, the existing DividendProto; projected = 2); message OptionInputsUsedProto (repeated dividends = 1, price_date = 2) and ValuationResponseProto.option_inputs_used = 100. OptionInput 3-5 were saved for VS-257's optional fields; ValuationResponseProto 100 is the next ten after psa_speed_used = 90. No ProductInput.input case, no DividendProto field and no service or RPC is added or changed.",
+  "added_messages": [
+    ".fintekkers.requests.valuation.OptionDividendsInput",
+    ".fintekkers.requests.valuation.OptionDividendInput",
+    ".fintekkers.requests.valuation.OptionInputsUsedProto"
+  ],
+  "added": [
+    {"message": ".fintekkers.requests.valuation.OptionInput", "number": 3, "name": "underlier_price", "type": ".fintekkers.models.util.DecimalValueProto"},
+    {"message": ".fintekkers.requests.valuation.OptionInput", "number": 4, "name": "rate_curve", "type": ".fintekkers.requests.valuation.SecurityBasedCurveInput"},
+    {"message": ".fintekkers.requests.valuation.OptionInput", "number": 5, "name": "dividends", "type": ".fintekkers.requests.valuation.OptionDividendsInput"},
+    {"message": ".fintekkers.requests.valuation.OptionDividendsInput", "number": 1, "name": "dividends", "type": "repeated .fintekkers.requests.valuation.OptionDividendInput"},
+    {"message": ".fintekkers.requests.valuation.OptionDividendInput", "number": 1, "name": "dividend", "type": ".fintekkers.models.security.corporate_action.DividendProto"},
+    {"message": ".fintekkers.requests.valuation.OptionDividendInput", "number": 2, "name": "projected", "type": "bool"},
+    {"message": ".fintekkers.requests.valuation.OptionInputsUsedProto", "number": 1, "name": "dividends", "type": "repeated .fintekkers.requests.valuation.OptionDividendInput"},
+    {"message": ".fintekkers.requests.valuation.OptionInputsUsedProto", "number": 2, "name": "price_date", "type": ".fintekkers.models.util.LocalDateProto"},
+    {"message": ".fintekkers.requests.valuation.ValuationResponseProto", "number": 100, "name": "option_inputs_used", "type": ".fintekkers.requests.valuation.OptionInputsUsedProto"}
+  ]
+}

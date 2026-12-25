@@ -47,17 +47,29 @@ import { allProductTypes, descendantsOf, parentOf } from './product_hierarchy';
 import { resolvedPriceDecimal } from '../price/Price';
 import { isUnsetDecimal } from '../utils/decimal';
 
-/** The closed requires vocabulary: market data an input type needs beyond the price. */
-export type MarketDataKind = 'CPI_U' | 'FRN_FIXINGS' | 'FRN_CURVE' | 'MBS_POOL_HISTORY' | 'PREPAYMENT_ASSUMPTION';
+/**
+ * The closed requires vocabulary: market data an input type needs beyond the
+ * price, or takes without requiring it (an entry's accepts list, LM-691).
+ */
+export type MarketDataKind =
+  | 'CPI_U' | 'FRN_FIXINGS' | 'FRN_CURVE' | 'MBS_POOL_HISTORY' | 'PREPAYMENT_ASSUMPTION'
+  | 'UNDERLIER_PRICE' | 'RATE_CURVE' | 'DIVIDENDS';
 
 /**
  * MBS_POOL_HISTORY (MbsInput.history) and PREPAYMENT_ASSUMPTION
  * (MbsInput.prepayment) are LM-590's; they come from forSecurity's mbs
- * argument, not MarketData.
+ * argument, not MarketData. UNDERLIER_PRICE, RATE_CURVE and DIVIDENDS are
+ * OptionInput's underlier_price, rate_curve and dividends (LM-691), listed in
+ * the option entry's accepts, never requires. Exported for tests.
  */
-const MARKET_DATA_KINDS: ReadonlyArray<string> = [
+export const MARKET_DATA_KINDS: ReadonlyArray<MarketDataKind> = [
   'CPI_U', 'FRN_FIXINGS', 'FRN_CURVE', 'MBS_POOL_HISTORY', 'PREPAYMENT_ASSUMPTION',
+  'UNDERLIER_PRICE', 'RATE_CURVE', 'DIVIDENDS',
 ];
+
+function isMarketDataKind(value: string): value is MarketDataKind {
+  return (MARKET_DATA_KINDS as ReadonlyArray<string>).includes(value);
+}
 
 /** Map key for a node's entry with no coupon_types. */
 const ANY_COUPON = '';
@@ -73,6 +85,8 @@ interface InputTypeEntry {
   /** @deprecated Use inputType. Removed in a later release (LM-418). */
   readonly arm: string;
   readonly requires: ReadonlyArray<MarketDataKind>;
+  /** Taken but never required (LM-691); empty when the entry has no accepts. */
+  readonly accepts: ReadonlyArray<MarketDataKind>;
 }
 
 function hasOwn(o: object, key: string): boolean {
@@ -168,12 +182,11 @@ export function parseValuationInputTypes(section: unknown): ValuationInputTypes 
     if (!productTypes.has(node)) throw bad(`node '${node}' is not in product_types`);
     const inputType = stringOf(body, inputTypeKey(body));
     if (!inputTypes.has(inputType)) throw bad(`input_type '${inputType}' is not a ProductInput.input field`);
-    const requires = stringsOf(body, 'requires').map(r => {
-      if (!MARKET_DATA_KINDS.includes(r)) {
-        throw bad(`requires value '${r}' is not one of ${MARKET_DATA_KINDS.join(', ')}`);
-      }
-      return r as MarketDataKind;
-    });
+    const requires = marketDataKinds(body, 'requires');
+    // LM-691: optional, never enforced; missing reads as empty.
+    const accepts = hasOwn(body, 'accepts') ? marketDataKinds(body, 'accepts') : [];
+    const both = accepts.find(k => requires.includes(k));
+    if (both !== undefined) throw bad(`node ${node} lists ${both} in both requires and accepts`);
     let coupons = [ANY_COUPON];
     if (hasOwn(body, 'coupon_types')) {
       coupons = stringsOf(body, 'coupon_types');
@@ -190,6 +203,7 @@ export function parseValuationInputTypes(section: unknown): ValuationInputTypes 
       inputType,
       get arm(): string { return inputType; },
       requires: Object.freeze(requires),
+      accepts: Object.freeze(accepts),
     });
     for (const c of coupons) {
       if (byCoupon.has(c)) throw bad(`duplicate entry for node ${node}${c ? `, coupon_type ${c}` : ''}`);
@@ -204,6 +218,14 @@ export function parseValuationInputTypes(section: unknown): ValuationInputTypes 
     unpriced.add(node);
   }
   return new ValuationInputTypes(entries, unpriced);
+}
+
+/** The MarketDataKinds named by body[key] (requires or accepts). */
+function marketDataKinds(body: Record<string, unknown>, key: string): MarketDataKind[] {
+  return stringsOf(body, key).map(r => {
+    if (!isMarketDataKind(r)) throw bad(`${key} value '${r}' is not one of ${MARKET_DATA_KINDS.join(', ')}`);
+    return r;
+  });
 }
 
 /**
@@ -265,6 +287,18 @@ export function armFor(security: SecurityProto): string {
 /** Market data the security's input type needs, in file order. A fresh array; empty when none. */
 export function requiredMarketData(security: SecurityProto): MarketDataKind[] {
   return [...shippedValuationInputTypes().require(productTypeOf(security), couponTypeOf(security)).requires];
+}
+
+/**
+ * LM-691: every kind of market data the security's input type can take: its
+ * requires list, then its accepts list, each in file order. Only requires is
+ * enforced: checkProductInput and forSecurity never throw for a missing
+ * accepts kind. For an option this is UNDERLIER_PRICE, RATE_CURVE and
+ * DIVIDENDS. A fresh array.
+ */
+export function marketDataFor(security: SecurityProto): MarketDataKind[] {
+  const entry = shippedValuationInputTypes().require(productTypeOf(security), couponTypeOf(security));
+  return [...entry.requires, ...entry.accepts];
 }
 
 /**
@@ -619,17 +653,19 @@ function inputTypeOf(input: ProductInput): [string, { getSecurity(): SecurityPro
   }
 }
 
-/** The ProductInput input type field (and MarketData field) that holds each kind. */
-const FIELD_OF: Readonly<Record<MarketDataKind, string>> = {
+/** The ProductInput input type field (and MarketData field) that holds each kind. Exported for tests. */
+export const FIELD_OF: Readonly<Record<MarketDataKind, string>> = {
   CPI_U: 'cpi', FRN_FIXINGS: 'fixings', FRN_CURVE: 'curve', MBS_POOL_HISTORY: 'history', PREPAYMENT_ASSUMPTION: 'prepayment',
+  UNDERLIER_PRICE: 'underlier_price', RATE_CURVE: 'rate_curve', DIVIDENDS: 'dividends',
 };
 
 /**
  * Whether `input` holds `kind`. A cpi with neither readings nor reference_cpi
  * does not count. A set prepayment counts, valid or not: checkProductInput then
- * checks its fields (LM-590).
+ * checks its fields (LM-590). A dividends wrapper with no entries counts: the
+ * caller expects none (LM-691). Exported for tests.
  */
-function has(input: ProductInput, kind: MarketDataKind): boolean {
+export function has(input: ProductInput, kind: MarketDataKind): boolean {
   switch (kind) {
     case 'CPI_U': {
       const cpi = input.getTips()?.getCpi();
@@ -639,6 +675,9 @@ function has(input: ProductInput, kind: MarketDataKind): boolean {
     case 'FRN_CURVE': return input.getFrn()?.hasCurve() ?? false;
     case 'MBS_POOL_HISTORY': return (input.getMbs()?.getHistoryList().length ?? 0) > 0;
     case 'PREPAYMENT_ASSUMPTION': return input.getMbs()?.hasPrepayment() ?? false;
+    case 'UNDERLIER_PRICE': return input.getOption()?.hasUnderlierPrice() ?? false;
+    case 'RATE_CURVE': return input.getOption()?.hasRateCurve() ?? false;
+    case 'DIVIDENDS': return input.getOption()?.hasDividends() ?? false;
   }
 }
 

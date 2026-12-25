@@ -670,6 +670,7 @@ NOT_BUILDERS = {
     "models.security.product_inputs.input_type_for": "registry lookup; returns a ProductInput input type name",
     "models.security.product_inputs.arm_for": "deprecated alias of input_type_for (LM-418)",
     "models.security.product_inputs.required_market_data": "registry lookup; returns MarketDataKind values",
+    "models.security.product_inputs.market_data_for": "registry lookup; returns MarketDataKind values (LM-691)",
     "models.security.product_inputs.measures_for_input_type": "catalog lookup; returns MeasureProto enum values",
     "models.security.product_inputs.measures_for_arm": "deprecated alias of measures_for_input_type (LM-418)",
     "models.security.product_inputs.MarketDataKind": "str enum of market-data kinds, not a message",

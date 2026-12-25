@@ -94,25 +94,35 @@ public final class ProductInputs {
     private static final String LEGACY_SECTION = "valuation_arms";
     private static final String LEGACY_ENTRY_KEY = "arm";
 
-    /** One resolved input type and the market data it requires, in file order. */
+    /**
+     * One resolved input type, the market data it requires and the market data
+     * it accepts but never requires (LM-691), each in file order.
+     */
     static final class InputTypeEntry {
         final String inputType;
         final List<MarketDataKind> requires;
+        final List<MarketDataKind> accepts;
 
         InputTypeEntry(String inputType, List<MarketDataKind> requires) {
+            this(inputType, requires, List.of());
+        }
+
+        InputTypeEntry(String inputType, List<MarketDataKind> requires, List<MarketDataKind> accepts) {
             this.inputType = inputType;
             this.requires = requires;
+            this.accepts = accepts;
         }
 
         @Override
         public boolean equals(Object o) {
             return o instanceof InputTypeEntry && inputType.equals(((InputTypeEntry) o).inputType)
-                    && requires.equals(((InputTypeEntry) o).requires);
+                    && requires.equals(((InputTypeEntry) o).requires)
+                    && accepts.equals(((InputTypeEntry) o).accepts);
         }
 
         @Override
         public int hashCode() {
-            return Objects.hash(inputType, requires);
+            return Objects.hash(inputType, requires, accepts);
         }
     }
 
@@ -203,6 +213,22 @@ public final class ProductInputs {
     /** Market data the security's input type needs, in file order. Unmodifiable; empty when none. */
     public static List<MarketDataKind> requiredMarketData(SecurityProto security) {
         return Shipped.INPUT_TYPES.require(productTypeOf(security), couponTypeOf(security)).requires;
+    }
+
+    /**
+     * LM-691: every kind of market data the security's input type can take: its
+     * {@code requires} list, then its {@code accepts} list, each in file order.
+     * Only {@code requires} is enforced: {@link #checkProductInput} and
+     * {@link #forSecurity} never fail for a missing {@code accepts} kind. For
+     * an option this is UNDERLIER_PRICE, RATE_CURVE and DIVIDENDS. Unmodifiable.
+     *
+     * @throws UnmappedProductTypeError when the security's type has no input type
+     */
+    public static List<MarketDataKind> marketDataFor(SecurityProto security) {
+        InputTypeEntry e = Shipped.INPUT_TYPES.require(productTypeOf(security), couponTypeOf(security));
+        List<MarketDataKind> out = new ArrayList<>(e.requires);
+        out.addAll(e.accepts);
+        return Collections.unmodifiableList(out);
     }
 
     /**
@@ -566,13 +592,16 @@ public final class ProductInputs {
     }
 
     /** The ProductInput input type's field (and {@link MarketData} field) that holds {@code kind}. */
-    private static String fieldOf(MarketDataKind kind) {
+    static String fieldOf(MarketDataKind kind) {
         switch (kind) {
             case CPI_U: return "cpi";
             case FRN_FIXINGS: return "fixings";
             case FRN_CURVE: return "curve";
             case MBS_POOL_HISTORY: return "history";
             case PREPAYMENT_ASSUMPTION: return "prepayment";
+            case UNDERLIER_PRICE: return "underlier_price";
+            case RATE_CURVE: return "rate_curve";
+            case DIVIDENDS: return "dividends";
             default: throw new IllegalStateException("no field for market data " + kind);
         }
     }
@@ -580,9 +609,10 @@ public final class ProductInputs {
     /**
      * Whether {@code in} holds {@code kind}. A cpi with neither readings nor
      * reference_cpi does not count. A set prepayment counts, valid or not:
-     * {@link #checkProductInput} then checks its fields (LM-590).
+     * {@link #checkProductInput} then checks its fields (LM-590). A dividends
+     * wrapper with no entries counts: the caller expects none (LM-691).
      */
-    private static boolean has(ProductInput in, MarketDataKind kind) {
+    static boolean has(ProductInput in, MarketDataKind kind) {
         switch (kind) {
             case CPI_U:
                 return in.hasTips() && in.getTips().getCpi().getCpiCase() != InflationIndexInput.CpiCase.CPI_NOT_SET;
@@ -594,6 +624,12 @@ public final class ProductInputs {
                 return in.hasMbs() && in.getMbs().getHistoryCount() > 0;
             case PREPAYMENT_ASSUMPTION:
                 return in.hasMbs() && in.getMbs().hasPrepayment();
+            case UNDERLIER_PRICE:
+                return in.hasOption() && in.getOption().hasUnderlierPrice();
+            case RATE_CURVE:
+                return in.hasOption() && in.getOption().hasRateCurve();
+            case DIVIDENDS:
+                return in.hasOption() && in.getOption().hasDividends();
             default:
                 throw new IllegalStateException("no presence rule for market data " + kind);
         }
@@ -705,8 +741,21 @@ public final class ProductInputs {
                 throw new IllegalStateException(bad("input_type '" + inputType + "' is not a ProductInput.input field"));
             }
             List<MarketDataKind> requires = new ArrayList<>();
-            for (JsonElement r : array(e, "requires")) requires.add(marketDataKind(string(r, "requires")));
-            InputTypeEntry value = new InputTypeEntry(inputType, Collections.unmodifiableList(requires));
+            for (JsonElement r : array(e, "requires")) requires.add(marketDataKind(string(r, "requires"), "requires"));
+            // LM-691: optional, never enforced; missing reads as empty.
+            List<MarketDataKind> accepts = new ArrayList<>();
+            if (e.has("accepts")) {
+                for (JsonElement a : array(e, "accepts")) {
+                    MarketDataKind kind = marketDataKind(string(a, "accepts"), "accepts");
+                    if (requires.contains(kind)) {
+                        throw new IllegalStateException(bad("node " + node + " lists " + kind
+                                + " in both requires and accepts"));
+                    }
+                    accepts.add(kind);
+                }
+            }
+            InputTypeEntry value = new InputTypeEntry(inputType, Collections.unmodifiableList(requires),
+                    Collections.unmodifiableList(accepts));
 
             List<String> coupons = new ArrayList<>();
             if (e.has("coupon_types")) {
@@ -761,11 +810,11 @@ public final class ProductInputs {
         }
     }
 
-    private static MarketDataKind marketDataKind(String value) {
+    private static MarketDataKind marketDataKind(String value, String key) {
         try {
             return MarketDataKind.valueOf(value);
         } catch (IllegalArgumentException ex) {
-            throw new IllegalStateException(bad("requires value '" + value
+            throw new IllegalStateException(bad(key + " value '" + value
                     + "' is not one of " + Arrays.toString(MarketDataKind.values())), ex);
         }
     }

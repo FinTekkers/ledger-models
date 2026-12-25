@@ -30,7 +30,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.checkProductInput = exports.forSecurity = exports.shippedValuationArms = exports.parseValuationArms = exports.ValuationArms = exports.measuresForArmIn = exports.lineage = exports.notImplementedForAny = exports.appliesToAny = exports.shippedMeasures = exports.measuresForInputTypeIn = exports.measuresForArm = exports.measuresForInputType = exports.requiredMarketData = exports.armFor = exports.inputTypeFor = exports.shippedValuationInputTypes = exports.valuationInputTypesFromHierarchy = exports.parseValuationInputTypes = exports.ValuationInputTypes = void 0;
+exports.has = exports.FIELD_OF = exports.checkProductInput = exports.forSecurity = exports.shippedValuationArms = exports.parseValuationArms = exports.ValuationArms = exports.measuresForArmIn = exports.lineage = exports.notImplementedForAny = exports.appliesToAny = exports.shippedMeasures = exports.measuresForInputTypeIn = exports.measuresForArm = exports.measuresForInputType = exports.marketDataFor = exports.requiredMarketData = exports.armFor = exports.inputTypeFor = exports.shippedValuationInputTypes = exports.valuationInputTypesFromHierarchy = exports.parseValuationInputTypes = exports.ValuationInputTypes = exports.MARKET_DATA_KINDS = void 0;
 const hierarchy_json_1 = __importDefault(require("../../../../hierarchy.json"));
 const measures_json_1 = __importDefault(require("../../../../catalog/measures.json"));
 const measure_pb_1 = require("../../../fintekkers/models/position/measure_pb");
@@ -47,11 +47,17 @@ const decimal_1 = require("../utils/decimal");
 /**
  * MBS_POOL_HISTORY (MbsInput.history) and PREPAYMENT_ASSUMPTION
  * (MbsInput.prepayment) are LM-590's; they come from forSecurity's mbs
- * argument, not MarketData.
+ * argument, not MarketData. UNDERLIER_PRICE, RATE_CURVE and DIVIDENDS are
+ * OptionInput's underlier_price, rate_curve and dividends (LM-691), listed in
+ * the option entry's accepts, never requires. Exported for tests.
  */
-const MARKET_DATA_KINDS = [
+exports.MARKET_DATA_KINDS = [
     'CPI_U', 'FRN_FIXINGS', 'FRN_CURVE', 'MBS_POOL_HISTORY', 'PREPAYMENT_ASSUMPTION',
+    'UNDERLIER_PRICE', 'RATE_CURVE', 'DIVIDENDS',
 ];
+function isMarketDataKind(value) {
+    return exports.MARKET_DATA_KINDS.includes(value);
+}
 /** Map key for a node's entry with no coupon_types. */
 const ANY_COUPON = '';
 const SECTION = 'valuation_input_types';
@@ -152,12 +158,12 @@ function parseValuationInputTypes(section) {
         const inputType = stringOf(body, inputTypeKey(body));
         if (!inputTypes.has(inputType))
             throw bad(`input_type '${inputType}' is not a ProductInput.input field`);
-        const requires = stringsOf(body, 'requires').map(r => {
-            if (!MARKET_DATA_KINDS.includes(r)) {
-                throw bad(`requires value '${r}' is not one of ${MARKET_DATA_KINDS.join(', ')}`);
-            }
-            return r;
-        });
+        const requires = marketDataKinds(body, 'requires');
+        // LM-691: optional, never enforced; missing reads as empty.
+        const accepts = hasOwn(body, 'accepts') ? marketDataKinds(body, 'accepts') : [];
+        const both = accepts.find(k => requires.includes(k));
+        if (both !== undefined)
+            throw bad(`node ${node} lists ${both} in both requires and accepts`);
         let coupons = [ANY_COUPON];
         if (hasOwn(body, 'coupon_types')) {
             coupons = stringsOf(body, 'coupon_types');
@@ -175,6 +181,7 @@ function parseValuationInputTypes(section) {
             inputType,
             get arm() { return inputType; },
             requires: Object.freeze(requires),
+            accepts: Object.freeze(accepts),
         });
         for (const c of coupons) {
             if (byCoupon.has(c))
@@ -193,6 +200,14 @@ function parseValuationInputTypes(section) {
     return new ValuationInputTypes(entries, unpriced);
 }
 exports.parseValuationInputTypes = parseValuationInputTypes;
+/** The MarketDataKinds named by body[key] (requires or accepts). */
+function marketDataKinds(body, key) {
+    return stringsOf(body, key).map(r => {
+        if (!isMarketDataKind(r))
+            throw bad(`${key} value '${r}' is not one of ${exports.MARKET_DATA_KINDS.join(', ')}`);
+        return r;
+    });
+}
 /**
  * The key that names an entry's input type: input_type, or for one release
  * the legacy arm (LM-418). An entry with both throws.
@@ -253,6 +268,18 @@ function requiredMarketData(security) {
     return [...shippedValuationInputTypes().require(productTypeOf(security), couponTypeOf(security)).requires];
 }
 exports.requiredMarketData = requiredMarketData;
+/**
+ * LM-691: every kind of market data the security's input type can take: its
+ * requires list, then its accepts list, each in file order. Only requires is
+ * enforced: checkProductInput and forSecurity never throw for a missing
+ * accepts kind. For an option this is UNDERLIER_PRICE, RATE_CURVE and
+ * DIVIDENDS. A fresh array.
+ */
+function marketDataFor(security) {
+    const entry = shippedValuationInputTypes().require(productTypeOf(security), couponTypeOf(security));
+    return [...entry.requires, ...entry.accepts];
+}
+exports.marketDataFor = marketDataFor;
 /**
  * The measures valuation-service computes for `inputType` (e.g. 'frn'), in catalog
  * order: entries of the bundled catalog/measures.json with computed_by
@@ -504,7 +531,7 @@ function checkProductInput(productInput, measures = []) {
     }
     for (const kind of resolved.requires) {
         if (!has(productInput, kind))
-            throw new errors_1.MissingMarketDataError(inputType, kind, `${inputType}.${FIELD_OF[kind]}`, uuidOf(security));
+            throw new errors_1.MissingMarketDataError(inputType, kind, `${inputType}.${exports.FIELD_OF[kind]}`, uuidOf(security));
     }
     const mbs = productInput.getMbs();
     if (mbs) {
@@ -576,17 +603,19 @@ function inputTypeOf(input) {
         default: return [undefined, undefined];
     }
 }
-/** The ProductInput input type field (and MarketData field) that holds each kind. */
-const FIELD_OF = {
+/** The ProductInput input type field (and MarketData field) that holds each kind. Exported for tests. */
+exports.FIELD_OF = {
     CPI_U: 'cpi', FRN_FIXINGS: 'fixings', FRN_CURVE: 'curve', MBS_POOL_HISTORY: 'history', PREPAYMENT_ASSUMPTION: 'prepayment',
+    UNDERLIER_PRICE: 'underlier_price', RATE_CURVE: 'rate_curve', DIVIDENDS: 'dividends',
 };
 /**
  * Whether `input` holds `kind`. A cpi with neither readings nor reference_cpi
  * does not count. A set prepayment counts, valid or not: checkProductInput then
- * checks its fields (LM-590).
+ * checks its fields (LM-590). A dividends wrapper with no entries counts: the
+ * caller expects none (LM-691). Exported for tests.
  */
 function has(input, kind) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q;
     switch (kind) {
         case 'CPI_U': {
             const cpi = (_a = input.getTips()) === null || _a === void 0 ? void 0 : _a.getCpi();
@@ -596,8 +625,12 @@ function has(input, kind) {
         case 'FRN_CURVE': return (_e = (_d = input.getFrn()) === null || _d === void 0 ? void 0 : _d.hasCurve()) !== null && _e !== void 0 ? _e : false;
         case 'MBS_POOL_HISTORY': return ((_g = (_f = input.getMbs()) === null || _f === void 0 ? void 0 : _f.getHistoryList().length) !== null && _g !== void 0 ? _g : 0) > 0;
         case 'PREPAYMENT_ASSUMPTION': return (_j = (_h = input.getMbs()) === null || _h === void 0 ? void 0 : _h.hasPrepayment()) !== null && _j !== void 0 ? _j : false;
+        case 'UNDERLIER_PRICE': return (_l = (_k = input.getOption()) === null || _k === void 0 ? void 0 : _k.hasUnderlierPrice()) !== null && _l !== void 0 ? _l : false;
+        case 'RATE_CURVE': return (_o = (_m = input.getOption()) === null || _m === void 0 ? void 0 : _m.hasRateCurve()) !== null && _o !== void 0 ? _o : false;
+        case 'DIVIDENDS': return (_q = (_p = input.getOption()) === null || _p === void 0 ? void 0 : _p.hasDividends()) !== null && _q !== void 0 ? _q : false;
     }
 }
+exports.has = has;
 function uuidOf(security) {
     var _a;
     const raw = (_a = security.getUuid()) === null || _a === void 0 ? void 0 : _a.getRawUuid_asU8();

@@ -132,7 +132,7 @@ fn the_section_aliases_match_the_new_names() {
     let entry: &Arm = shipped.resolve("TIPS", "FIXED").expect("tips");
     assert_eq!(entry.input_type(), "tips");
     assert_eq!(entry.arm, entry.input_type());
-    let built = InputTypeEntry { arm: "frn".to_string(), requires: vec![MarketDataKind::FrnFixings] };
+    let built = InputTypeEntry { arm: "frn".to_string(), requires: vec![MarketDataKind::FrnFixings], ..Default::default() };
     assert_eq!(built.input_type(), "frn");
 }
 

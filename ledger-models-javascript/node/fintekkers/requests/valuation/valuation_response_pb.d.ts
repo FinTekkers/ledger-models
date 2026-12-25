@@ -10,6 +10,7 @@ import * as fintekkers_models_security_bond_call_schedule_pb from "../../../fint
 import * as fintekkers_models_util_decimal_value_pb from "../../../fintekkers/models/util/decimal_value_pb";
 import * as fintekkers_models_util_local_date_pb from "../../../fintekkers/models/util/local_date_pb";
 import * as fintekkers_models_valuation_cashflow_pb from "../../../fintekkers/models/valuation/cashflow_pb";
+import * as fintekkers_requests_valuation_product_inputs_pb from "../../../fintekkers/requests/valuation/product_inputs_pb";
 import * as fintekkers_requests_valuation_valuation_request_pb from "../../../fintekkers/requests/valuation/valuation_request_pb";
 import * as fintekkers_requests_util_errors_summary_pb from "../../../fintekkers/requests/util/errors/summary_pb";
 import * as fintekkers_models_util_object_type_pb from "../../../fintekkers/models/util/object_type_pb";
@@ -85,6 +86,34 @@ export namespace LotCostBasisProto {
     }
 }
 
+export class OptionInputsUsedProto extends jspb.Message { 
+    clearDividendsList(): void;
+    getDividendsList(): Array<fintekkers_requests_valuation_product_inputs_pb.OptionDividendInput>;
+    setDividendsList(value: Array<fintekkers_requests_valuation_product_inputs_pb.OptionDividendInput>): OptionInputsUsedProto;
+    addDividends(value?: fintekkers_requests_valuation_product_inputs_pb.OptionDividendInput, index?: number): fintekkers_requests_valuation_product_inputs_pb.OptionDividendInput;
+
+    hasPriceDate(): boolean;
+    clearPriceDate(): void;
+    getPriceDate(): fintekkers_models_util_local_date_pb.LocalDateProto | undefined;
+    setPriceDate(value?: fintekkers_models_util_local_date_pb.LocalDateProto): OptionInputsUsedProto;
+
+    serializeBinary(): Uint8Array;
+    toObject(includeInstance?: boolean): OptionInputsUsedProto.AsObject;
+    static toObject(includeInstance: boolean, msg: OptionInputsUsedProto): OptionInputsUsedProto.AsObject;
+    static extensions: {[key: number]: jspb.ExtensionFieldInfo<jspb.Message>};
+    static extensionsBinary: {[key: number]: jspb.ExtensionFieldBinaryInfo<jspb.Message>};
+    static serializeBinaryToWriter(message: OptionInputsUsedProto, writer: jspb.BinaryWriter): void;
+    static deserializeBinary(bytes: Uint8Array): OptionInputsUsedProto;
+    static deserializeBinaryFromReader(message: OptionInputsUsedProto, reader: jspb.BinaryReader): OptionInputsUsedProto;
+}
+
+export namespace OptionInputsUsedProto {
+    export type AsObject = {
+        dividendsList: Array<fintekkers_requests_valuation_product_inputs_pb.OptionDividendInput.AsObject>,
+        priceDate?: fintekkers_models_util_local_date_pb.LocalDateProto.AsObject,
+    }
+}
+
 export class ValuationResponseProto extends jspb.Message { 
     getObjectType(): fintekkers_models_util_object_type_pb.ObjectTypeProto;
     setObjectType(value: fintekkers_models_util_object_type_pb.ObjectTypeProto): ValuationResponseProto;
@@ -140,6 +169,11 @@ export class ValuationResponseProto extends jspb.Message {
     getPsaSpeedUsed(): fintekkers_models_util_decimal_value_pb.DecimalValueProto | undefined;
     setPsaSpeedUsed(value?: fintekkers_models_util_decimal_value_pb.DecimalValueProto): ValuationResponseProto;
 
+    hasOptionInputsUsed(): boolean;
+    clearOptionInputsUsed(): void;
+    getOptionInputsUsed(): OptionInputsUsedProto | undefined;
+    setOptionInputsUsed(value?: OptionInputsUsedProto): ValuationResponseProto;
+
     serializeBinary(): Uint8Array;
     toObject(includeInstance?: boolean): ValuationResponseProto.AsObject;
     static toObject(includeInstance: boolean, msg: ValuationResponseProto): ValuationResponseProto.AsObject;
@@ -164,5 +198,6 @@ export namespace ValuationResponseProto {
         yieldToWorstDate?: fintekkers_models_util_local_date_pb.LocalDateProto.AsObject,
         lotCostBasisList: Array<LotCostBasisProto.AsObject>,
         psaSpeedUsed?: fintekkers_models_util_decimal_value_pb.DecimalValueProto.AsObject,
+        optionInputsUsed?: OptionInputsUsedProto.AsObject,
     }
 }

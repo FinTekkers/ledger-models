@@ -1,5 +1,6 @@
 from fintekkers.models.portfolio import amortisation_elections_pb2 as _amortisation_elections_pb2
 from fintekkers.models.position import tax_lot_pb2 as _tax_lot_pb2
+from fintekkers.models.security.corporate_action import dividend_pb2 as _dividend_pb2
 from fintekkers.models.security import mbs_program_pb2 as _mbs_program_pb2
 from fintekkers.models.security import security_pb2 as _security_pb2
 from fintekkers.models.security.index import index_type_pb2 as _index_type_pb2
@@ -212,12 +213,32 @@ class CashInput(_message.Message):
     def __init__(self, security: _Optional[_Union[_security_pb2.SecurityProto, _Mapping]] = ..., unit_price: _Optional[_Union[_decimal_value_pb2.DecimalValueProto, _Mapping]] = ...) -> None: ...
 
 class OptionInput(_message.Message):
-    __slots__ = ("security", "unit_price")
+    __slots__ = ("security", "unit_price", "underlier_price", "rate_curve", "dividends")
     SECURITY_FIELD_NUMBER: _ClassVar[int]
     UNIT_PRICE_FIELD_NUMBER: _ClassVar[int]
+    UNDERLIER_PRICE_FIELD_NUMBER: _ClassVar[int]
+    RATE_CURVE_FIELD_NUMBER: _ClassVar[int]
+    DIVIDENDS_FIELD_NUMBER: _ClassVar[int]
     security: _security_pb2.SecurityProto
     unit_price: _decimal_value_pb2.DecimalValueProto
-    def __init__(self, security: _Optional[_Union[_security_pb2.SecurityProto, _Mapping]] = ..., unit_price: _Optional[_Union[_decimal_value_pb2.DecimalValueProto, _Mapping]] = ...) -> None: ...
+    underlier_price: _decimal_value_pb2.DecimalValueProto
+    rate_curve: SecurityBasedCurveInput
+    dividends: OptionDividendsInput
+    def __init__(self, security: _Optional[_Union[_security_pb2.SecurityProto, _Mapping]] = ..., unit_price: _Optional[_Union[_decimal_value_pb2.DecimalValueProto, _Mapping]] = ..., underlier_price: _Optional[_Union[_decimal_value_pb2.DecimalValueProto, _Mapping]] = ..., rate_curve: _Optional[_Union[SecurityBasedCurveInput, _Mapping]] = ..., dividends: _Optional[_Union[OptionDividendsInput, _Mapping]] = ...) -> None: ...
+
+class OptionDividendsInput(_message.Message):
+    __slots__ = ("dividends",)
+    DIVIDENDS_FIELD_NUMBER: _ClassVar[int]
+    dividends: _containers.RepeatedCompositeFieldContainer[OptionDividendInput]
+    def __init__(self, dividends: _Optional[_Iterable[_Union[OptionDividendInput, _Mapping]]] = ...) -> None: ...
+
+class OptionDividendInput(_message.Message):
+    __slots__ = ("dividend", "projected")
+    DIVIDEND_FIELD_NUMBER: _ClassVar[int]
+    PROJECTED_FIELD_NUMBER: _ClassVar[int]
+    dividend: _dividend_pb2.DividendProto
+    projected: bool
+    def __init__(self, dividend: _Optional[_Union[_dividend_pb2.DividendProto, _Mapping]] = ..., projected: bool = ...) -> None: ...
 
 class YieldCurveInput(_message.Message):
     __slots__ = ("index", "reference_date", "points")
