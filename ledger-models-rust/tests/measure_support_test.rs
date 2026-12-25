@@ -150,6 +150,18 @@ fn option_supports_market_value_only() {
     );
 }
 
+// LM-691: the catalog marks the LM-689 option measures implemented
+// (valuation-service VS-262), so EQUITY_VANILLA is Supported; stock stays
+// NotApplicable.
+#[test]
+fn lm689_option_measures_supported_on_equity_vanilla() {
+    for (name, _) in LM689_OPTION_MEASURES {
+        let measure = MeasureProto::from_str_name(name).expect(name);
+        assert_eq!(measure_support(measure, ProductTypeProto::EquityVanilla), Ok(MeasureSupport::Supported), "{name}");
+        assert_eq!(measure_support(measure, ProductTypeProto::CommonStock), Ok(MeasureSupport::NotApplicable), "{name}");
+    }
+}
+
 // LM-635: valuation-service VS-251 returns the MBS pool schedule.
 #[test]
 fn mbs_supports_present_value_cashflows() {

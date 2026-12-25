@@ -724,6 +724,56 @@ private static final long serialVersionUID = 0L;
     return psaSpeedUsed_ == null ? fintekkers.models.util.DecimalValue.DecimalValueProto.getDefaultInstance() : psaSpeedUsed_;
   }
 
+  public static final int OPTION_INPUTS_USED_FIELD_NUMBER = 100;
+  private fintekkers.requests.valuation.OptionInputsUsedProto optionInputsUsed_;
+  /**
+   * <pre>
+   * The market data an option valuation used (LM-691). Set on every
+   * valuation of the option input type (ProductInput.option), with an empty
+   * dividends list when the request sent none. Always unset for every other
+   * input type. Tag 100 is the next ten after psa_speed_used = 90, leaving
+   * 91-99 free, as this message steps by ten.
+   * </pre>
+   *
+   * <code>.fintekkers.requests.valuation.OptionInputsUsedProto option_inputs_used = 100;</code>
+   * @return Whether the optionInputsUsed field is set.
+   */
+  @java.lang.Override
+  public boolean hasOptionInputsUsed() {
+    return optionInputsUsed_ != null;
+  }
+  /**
+   * <pre>
+   * The market data an option valuation used (LM-691). Set on every
+   * valuation of the option input type (ProductInput.option), with an empty
+   * dividends list when the request sent none. Always unset for every other
+   * input type. Tag 100 is the next ten after psa_speed_used = 90, leaving
+   * 91-99 free, as this message steps by ten.
+   * </pre>
+   *
+   * <code>.fintekkers.requests.valuation.OptionInputsUsedProto option_inputs_used = 100;</code>
+   * @return The optionInputsUsed.
+   */
+  @java.lang.Override
+  public fintekkers.requests.valuation.OptionInputsUsedProto getOptionInputsUsed() {
+    return optionInputsUsed_ == null ? fintekkers.requests.valuation.OptionInputsUsedProto.getDefaultInstance() : optionInputsUsed_;
+  }
+  /**
+   * <pre>
+   * The market data an option valuation used (LM-691). Set on every
+   * valuation of the option input type (ProductInput.option), with an empty
+   * dividends list when the request sent none. Always unset for every other
+   * input type. Tag 100 is the next ten after psa_speed_used = 90, leaving
+   * 91-99 free, as this message steps by ten.
+   * </pre>
+   *
+   * <code>.fintekkers.requests.valuation.OptionInputsUsedProto option_inputs_used = 100;</code>
+   */
+  @java.lang.Override
+  public fintekkers.requests.valuation.OptionInputsUsedProtoOrBuilder getOptionInputsUsedOrBuilder() {
+    return optionInputsUsed_ == null ? fintekkers.requests.valuation.OptionInputsUsedProto.getDefaultInstance() : optionInputsUsed_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -773,6 +823,9 @@ private static final long serialVersionUID = 0L;
     }
     if (psaSpeedUsed_ != null) {
       output.writeMessage(90, getPsaSpeedUsed());
+    }
+    if (optionInputsUsed_ != null) {
+      output.writeMessage(100, getOptionInputsUsed());
     }
     getUnknownFields().writeTo(output);
   }
@@ -830,6 +883,10 @@ private static final long serialVersionUID = 0L;
     if (psaSpeedUsed_ != null) {
       size += com.google.protobuf.CodedOutputStream
         .computeMessageSize(90, getPsaSpeedUsed());
+    }
+    if (optionInputsUsed_ != null) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeMessageSize(100, getOptionInputsUsed());
     }
     size += getUnknownFields().getSerializedSize();
     memoizedSize = size;
@@ -890,6 +947,11 @@ private static final long serialVersionUID = 0L;
       if (!getPsaSpeedUsed()
           .equals(other.getPsaSpeedUsed())) return false;
     }
+    if (hasOptionInputsUsed() != other.hasOptionInputsUsed()) return false;
+    if (hasOptionInputsUsed()) {
+      if (!getOptionInputsUsed()
+          .equals(other.getOptionInputsUsed())) return false;
+    }
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -946,6 +1008,10 @@ private static final long serialVersionUID = 0L;
     if (hasPsaSpeedUsed()) {
       hash = (37 * hash) + PSA_SPEED_USED_FIELD_NUMBER;
       hash = (53 * hash) + getPsaSpeedUsed().hashCode();
+    }
+    if (hasOptionInputsUsed()) {
+      hash = (37 * hash) + OPTION_INPUTS_USED_FIELD_NUMBER;
+      hash = (53 * hash) + getOptionInputsUsed().hashCode();
     }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
@@ -1140,6 +1206,11 @@ private static final long serialVersionUID = 0L;
         psaSpeedUsedBuilder_.dispose();
         psaSpeedUsedBuilder_ = null;
       }
+      optionInputsUsed_ = null;
+      if (optionInputsUsedBuilder_ != null) {
+        optionInputsUsedBuilder_.dispose();
+        optionInputsUsedBuilder_ = null;
+      }
       return this;
     }
 
@@ -1250,6 +1321,11 @@ private static final long serialVersionUID = 0L;
         result.psaSpeedUsed_ = psaSpeedUsedBuilder_ == null
             ? psaSpeedUsed_
             : psaSpeedUsedBuilder_.build();
+      }
+      if (((from_bitField0_ & 0x00001000) != 0)) {
+        result.optionInputsUsed_ = optionInputsUsedBuilder_ == null
+            ? optionInputsUsed_
+            : optionInputsUsedBuilder_.build();
       }
     }
 
@@ -1425,6 +1501,9 @@ private static final long serialVersionUID = 0L;
       if (other.hasPsaSpeedUsed()) {
         mergePsaSpeedUsed(other.getPsaSpeedUsed());
       }
+      if (other.hasOptionInputsUsed()) {
+        mergeOptionInputsUsed(other.getOptionInputsUsed());
+      }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
       return this;
@@ -1557,6 +1636,13 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000800;
               break;
             } // case 722
+            case 802: {
+              input.readMessage(
+                  getOptionInputsUsedFieldBuilder().getBuilder(),
+                  extensionRegistry);
+              bitField0_ |= 0x00001000;
+              break;
+            } // case 802
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -4471,6 +4557,197 @@ private static final long serialVersionUID = 0L;
         psaSpeedUsed_ = null;
       }
       return psaSpeedUsedBuilder_;
+    }
+
+    private fintekkers.requests.valuation.OptionInputsUsedProto optionInputsUsed_;
+    private com.google.protobuf.SingleFieldBuilderV3<
+        fintekkers.requests.valuation.OptionInputsUsedProto, fintekkers.requests.valuation.OptionInputsUsedProto.Builder, fintekkers.requests.valuation.OptionInputsUsedProtoOrBuilder> optionInputsUsedBuilder_;
+    /**
+     * <pre>
+     * The market data an option valuation used (LM-691). Set on every
+     * valuation of the option input type (ProductInput.option), with an empty
+     * dividends list when the request sent none. Always unset for every other
+     * input type. Tag 100 is the next ten after psa_speed_used = 90, leaving
+     * 91-99 free, as this message steps by ten.
+     * </pre>
+     *
+     * <code>.fintekkers.requests.valuation.OptionInputsUsedProto option_inputs_used = 100;</code>
+     * @return Whether the optionInputsUsed field is set.
+     */
+    public boolean hasOptionInputsUsed() {
+      return ((bitField0_ & 0x00001000) != 0);
+    }
+    /**
+     * <pre>
+     * The market data an option valuation used (LM-691). Set on every
+     * valuation of the option input type (ProductInput.option), with an empty
+     * dividends list when the request sent none. Always unset for every other
+     * input type. Tag 100 is the next ten after psa_speed_used = 90, leaving
+     * 91-99 free, as this message steps by ten.
+     * </pre>
+     *
+     * <code>.fintekkers.requests.valuation.OptionInputsUsedProto option_inputs_used = 100;</code>
+     * @return The optionInputsUsed.
+     */
+    public fintekkers.requests.valuation.OptionInputsUsedProto getOptionInputsUsed() {
+      if (optionInputsUsedBuilder_ == null) {
+        return optionInputsUsed_ == null ? fintekkers.requests.valuation.OptionInputsUsedProto.getDefaultInstance() : optionInputsUsed_;
+      } else {
+        return optionInputsUsedBuilder_.getMessage();
+      }
+    }
+    /**
+     * <pre>
+     * The market data an option valuation used (LM-691). Set on every
+     * valuation of the option input type (ProductInput.option), with an empty
+     * dividends list when the request sent none. Always unset for every other
+     * input type. Tag 100 is the next ten after psa_speed_used = 90, leaving
+     * 91-99 free, as this message steps by ten.
+     * </pre>
+     *
+     * <code>.fintekkers.requests.valuation.OptionInputsUsedProto option_inputs_used = 100;</code>
+     */
+    public Builder setOptionInputsUsed(fintekkers.requests.valuation.OptionInputsUsedProto value) {
+      if (optionInputsUsedBuilder_ == null) {
+        if (value == null) {
+          throw new NullPointerException();
+        }
+        optionInputsUsed_ = value;
+      } else {
+        optionInputsUsedBuilder_.setMessage(value);
+      }
+      bitField0_ |= 0x00001000;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * The market data an option valuation used (LM-691). Set on every
+     * valuation of the option input type (ProductInput.option), with an empty
+     * dividends list when the request sent none. Always unset for every other
+     * input type. Tag 100 is the next ten after psa_speed_used = 90, leaving
+     * 91-99 free, as this message steps by ten.
+     * </pre>
+     *
+     * <code>.fintekkers.requests.valuation.OptionInputsUsedProto option_inputs_used = 100;</code>
+     */
+    public Builder setOptionInputsUsed(
+        fintekkers.requests.valuation.OptionInputsUsedProto.Builder builderForValue) {
+      if (optionInputsUsedBuilder_ == null) {
+        optionInputsUsed_ = builderForValue.build();
+      } else {
+        optionInputsUsedBuilder_.setMessage(builderForValue.build());
+      }
+      bitField0_ |= 0x00001000;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * The market data an option valuation used (LM-691). Set on every
+     * valuation of the option input type (ProductInput.option), with an empty
+     * dividends list when the request sent none. Always unset for every other
+     * input type. Tag 100 is the next ten after psa_speed_used = 90, leaving
+     * 91-99 free, as this message steps by ten.
+     * </pre>
+     *
+     * <code>.fintekkers.requests.valuation.OptionInputsUsedProto option_inputs_used = 100;</code>
+     */
+    public Builder mergeOptionInputsUsed(fintekkers.requests.valuation.OptionInputsUsedProto value) {
+      if (optionInputsUsedBuilder_ == null) {
+        if (((bitField0_ & 0x00001000) != 0) &&
+          optionInputsUsed_ != null &&
+          optionInputsUsed_ != fintekkers.requests.valuation.OptionInputsUsedProto.getDefaultInstance()) {
+          getOptionInputsUsedBuilder().mergeFrom(value);
+        } else {
+          optionInputsUsed_ = value;
+        }
+      } else {
+        optionInputsUsedBuilder_.mergeFrom(value);
+      }
+      bitField0_ |= 0x00001000;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * The market data an option valuation used (LM-691). Set on every
+     * valuation of the option input type (ProductInput.option), with an empty
+     * dividends list when the request sent none. Always unset for every other
+     * input type. Tag 100 is the next ten after psa_speed_used = 90, leaving
+     * 91-99 free, as this message steps by ten.
+     * </pre>
+     *
+     * <code>.fintekkers.requests.valuation.OptionInputsUsedProto option_inputs_used = 100;</code>
+     */
+    public Builder clearOptionInputsUsed() {
+      bitField0_ = (bitField0_ & ~0x00001000);
+      optionInputsUsed_ = null;
+      if (optionInputsUsedBuilder_ != null) {
+        optionInputsUsedBuilder_.dispose();
+        optionInputsUsedBuilder_ = null;
+      }
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * The market data an option valuation used (LM-691). Set on every
+     * valuation of the option input type (ProductInput.option), with an empty
+     * dividends list when the request sent none. Always unset for every other
+     * input type. Tag 100 is the next ten after psa_speed_used = 90, leaving
+     * 91-99 free, as this message steps by ten.
+     * </pre>
+     *
+     * <code>.fintekkers.requests.valuation.OptionInputsUsedProto option_inputs_used = 100;</code>
+     */
+    public fintekkers.requests.valuation.OptionInputsUsedProto.Builder getOptionInputsUsedBuilder() {
+      bitField0_ |= 0x00001000;
+      onChanged();
+      return getOptionInputsUsedFieldBuilder().getBuilder();
+    }
+    /**
+     * <pre>
+     * The market data an option valuation used (LM-691). Set on every
+     * valuation of the option input type (ProductInput.option), with an empty
+     * dividends list when the request sent none. Always unset for every other
+     * input type. Tag 100 is the next ten after psa_speed_used = 90, leaving
+     * 91-99 free, as this message steps by ten.
+     * </pre>
+     *
+     * <code>.fintekkers.requests.valuation.OptionInputsUsedProto option_inputs_used = 100;</code>
+     */
+    public fintekkers.requests.valuation.OptionInputsUsedProtoOrBuilder getOptionInputsUsedOrBuilder() {
+      if (optionInputsUsedBuilder_ != null) {
+        return optionInputsUsedBuilder_.getMessageOrBuilder();
+      } else {
+        return optionInputsUsed_ == null ?
+            fintekkers.requests.valuation.OptionInputsUsedProto.getDefaultInstance() : optionInputsUsed_;
+      }
+    }
+    /**
+     * <pre>
+     * The market data an option valuation used (LM-691). Set on every
+     * valuation of the option input type (ProductInput.option), with an empty
+     * dividends list when the request sent none. Always unset for every other
+     * input type. Tag 100 is the next ten after psa_speed_used = 90, leaving
+     * 91-99 free, as this message steps by ten.
+     * </pre>
+     *
+     * <code>.fintekkers.requests.valuation.OptionInputsUsedProto option_inputs_used = 100;</code>
+     */
+    private com.google.protobuf.SingleFieldBuilderV3<
+        fintekkers.requests.valuation.OptionInputsUsedProto, fintekkers.requests.valuation.OptionInputsUsedProto.Builder, fintekkers.requests.valuation.OptionInputsUsedProtoOrBuilder> 
+        getOptionInputsUsedFieldBuilder() {
+      if (optionInputsUsedBuilder_ == null) {
+        optionInputsUsedBuilder_ = new com.google.protobuf.SingleFieldBuilderV3<
+            fintekkers.requests.valuation.OptionInputsUsedProto, fintekkers.requests.valuation.OptionInputsUsedProto.Builder, fintekkers.requests.valuation.OptionInputsUsedProtoOrBuilder>(
+                getOptionInputsUsed(),
+                getParentForChildren(),
+                isClean());
+        optionInputsUsed_ = null;
+      }
+      return optionInputsUsedBuilder_;
     }
     @java.lang.Override
     public final Builder setUnknownFields(

@@ -146,7 +146,9 @@ def test_source_reference_comment_names_quote_and_evaluated():
 def test_option_input_is_the_only_option_input_type():
     oneof = ProductInput.DESCRIPTOR.oneofs_by_name["input"]
     assert [f.name for f in oneof.fields if f.message_type is OptionInput.DESCRIPTOR] == ["option"]
-    assert {f.number: f.name for f in OptionInput.DESCRIPTOR.fields} == {1: "security", 2: "unit_price"}
+    # LM-691 adds 3-5 (the numbers saved for VS-257); 1 and 2 are LM-686's, unchanged.
+    assert {f.number: f.name for f in OptionInput.DESCRIPTOR.fields} == {
+        1: "security", 2: "unit_price", 3: "underlier_price", 4: "rate_curve", 5: "dividends"}
 
 
 def _comment_above(path: Path, declaration: str) -> list:

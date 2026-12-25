@@ -80,7 +80,8 @@ _LEGACY_ENTRY_KEY = "arm"
 
 
 class MarketDataKind(str, Enum):
-    """The closed requires vocabulary: market data an input type needs beyond the price."""
+    """The closed requires vocabulary: market data an input type needs beyond the
+    price, or takes without requiring it (an entry's accepts list, LM-691)."""
 
     CPI_U = "CPI_U"
     FRN_FIXINGS = "FRN_FIXINGS"
@@ -89,11 +90,18 @@ class MarketDataKind(str, Enum):
     # for_security_mbs, not MarketData.
     MBS_POOL_HISTORY = "MBS_POOL_HISTORY"
     PREPAYMENT_ASSUMPTION = "PREPAYMENT_ASSUMPTION"
+    # LM-691: OptionInput.underlier_price, rate_curve and dividends. Listed in
+    # the option entry's accepts, never requires.
+    UNDERLIER_PRICE = "UNDERLIER_PRICE"
+    RATE_CURVE = "RATE_CURVE"
+    DIVIDENDS = "DIVIDENDS"
 
 
 class _InputTypeEntry(NamedTuple):
     input_type: str
     requires: Tuple[MarketDataKind, ...]
+    # LM-691: taken but never required; empty when the entry has no accepts.
+    accepts: Tuple[MarketDataKind, ...] = ()
 
 
 class _ValuationInputTypes:
@@ -180,6 +188,17 @@ def arm_for(security: SecurityProto) -> str:
 def required_market_data(security: SecurityProto) -> List[MarketDataKind]:
     """Market data the security's input type needs, in file order. A fresh list; empty when none."""
     return list(_shipped().require(_product_type_of(security), _coupon_type_of(security)).requires)
+
+
+def market_data_for(security: SecurityProto) -> List[MarketDataKind]:
+    """LM-691: every kind of market data the security's input type can take:
+    its requires list, then its accepts list, each in file order. Only requires
+    is enforced: check_product_input and for_security never fail for a missing
+    accepts kind. For an option this is UNDERLIER_PRICE, RATE_CURVE and
+    DIVIDENDS. A fresh list. Raises UnmappedProductTypeError when the
+    security's type has no input type."""
+    entry = _shipped().require(_product_type_of(security), _coupon_type_of(security))
+    return list(entry.requires) + list(entry.accepts)
 
 
 def measures_for_input_type(input_type: str) -> List[int]:
@@ -547,13 +566,17 @@ _FIELD_OF = {
     MarketDataKind.FRN_CURVE: "curve",
     MarketDataKind.MBS_POOL_HISTORY: "history",
     MarketDataKind.PREPAYMENT_ASSUMPTION: "prepayment",
+    MarketDataKind.UNDERLIER_PRICE: "underlier_price",
+    MarketDataKind.RATE_CURVE: "rate_curve",
+    MarketDataKind.DIVIDENDS: "dividends",
 }
 
 
 def _has(product_input: ProductInput, kind: MarketDataKind) -> bool:
     """Whether `product_input` holds `kind`. A cpi with neither readings nor
     reference_cpi does not count. A set prepayment counts, valid or not:
-    check_product_input then checks its fields (LM-590)."""
+    check_product_input then checks its fields (LM-590). A dividends wrapper
+    with no entries counts: the caller expects none (LM-691)."""
     if kind == MarketDataKind.CPI_U:
         return product_input.HasField("tips") and product_input.tips.cpi.WhichOneof("cpi") is not None
     if kind == MarketDataKind.FRN_FIXINGS:
@@ -564,6 +587,8 @@ def _has(product_input: ProductInput, kind: MarketDataKind) -> bool:
         return product_input.HasField("mbs") and len(product_input.mbs.history) > 0
     if kind == MarketDataKind.PREPAYMENT_ASSUMPTION:
         return product_input.HasField("mbs") and product_input.mbs.HasField("prepayment")
+    if kind in (MarketDataKind.UNDERLIER_PRICE, MarketDataKind.RATE_CURVE, MarketDataKind.DIVIDENDS):
+        return product_input.HasField("option") and product_input.option.HasField(_FIELD_OF[kind])
     raise InvalidRegistryError(f"no presence rule for market data {kind}")
 
 
@@ -647,6 +672,14 @@ def _parse_valuation_input_types(section: Dict[str, Any]) -> _ValuationInputType
             if value not in kinds:
                 raise _bad(f"requires value '{value}' is not one of {', '.join(kinds)}")
             requires.append(kinds[value])
+        # LM-691: optional, never enforced; missing reads as empty.
+        accepts = []
+        for value in _strings(body, "accepts") if "accepts" in body else []:
+            if value not in kinds:
+                raise _bad(f"accepts value '{value}' is not one of {', '.join(kinds)}")
+            if kinds[value] in requires:
+                raise _bad(f"node {node} lists {value} in both requires and accepts")
+            accepts.append(kinds[value])
         coupons: List[Optional[str]] = [None]
         if "coupon_types" in body:
             coupons = list(_strings(body, "coupon_types"))
@@ -657,7 +690,7 @@ def _parse_valuation_input_types(section: Dict[str, Any]) -> _ValuationInputType
         for c in coupons:
             if c in by_coupon:
                 raise _bad(f"duplicate entry for node {node}" + (f", coupon_type {c}" if c else ""))
-            by_coupon[c] = _InputTypeEntry(input_type, tuple(requires))
+            by_coupon[c] = _InputTypeEntry(input_type, tuple(requires), tuple(accepts))
 
     unpriced: Set[str] = set()
     for node in _strings(section, "unpriced"):

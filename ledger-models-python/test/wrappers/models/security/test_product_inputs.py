@@ -173,7 +173,8 @@ def test_shipped_requires_in_vocabulary():
     assert values
     vocabulary = {"CPI_U", "FRN_FIXINGS", "FRN_CURVE", "MBS_POOL_HISTORY", "PREPAYMENT_ASSUMPTION"}
     assert set(values) <= vocabulary
-    assert {k.value for k in PI.MarketDataKind} == vocabulary
+    # LM-691: the option accepts kinds join the vocabulary but are never in a requires list.
+    assert {k.value for k in PI.MarketDataKind} == vocabulary | {"UNDERLIER_PRICE", "RATE_CURVE", "DIVIDENDS"}
 
 
 def test_parse_rejects_unknown_requires():

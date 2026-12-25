@@ -1102,6 +1102,25 @@ def lm688(key: str, old, new, head: dict) -> bool:
     return old is None and key in LM688 and new == LM688[key]
 
 
+LM691_SPEC = json.loads((REPO / "test-fixtures/field-changes/lm-691.json").read_text())
+LM691 = {
+    **{f"message {m}": "message" for m in LM691_SPEC["added_messages"]},
+    **{f"field {f['message']} = {f['number']}": f"{f['type']} {f['name']}" for f in LM691_SPEC["added"]},
+}
+
+
+def lm691(key: str, old, new, head: dict) -> bool:
+    """LM-691: OptionInput.underlier_price = 3, rate_curve = 4
+    (SecurityBasedCurveInput) and dividends = 5 (OptionDividendsInput);
+    messages OptionDividendsInput, OptionDividendInput (DividendProto
+    dividend = 1, bool projected = 2) and OptionInputsUsedProto; and
+    ValuationResponseProto.option_inputs_used = 100 added. Additions of exactly
+    these only, with exactly these types: no ProductInput.input case, no
+    DividendProto field, and every existing field keeps its number, name and
+    type."""
+    return old is None and key in LM691 and new == LM691[key]
+
+
 LM699_SPEC = json.loads((REPO / "test-fixtures/field-changes/lm-699.json").read_text())
 LM699 = {
     **{f"field {f['message']} = {f['number']}": f"{f['type']} {f['name']}" for f in LM699_SPEC["added"]},
@@ -1135,7 +1154,7 @@ ALLOWED = [lm318, lm332, lm343, lm348, lm349, lm344, lm365, lm367, lm364, lm382,
            lm522, lm529, lm531, lm532, lm536, lm540, lm520, lm551, lm574, lm585, lm584,
            lm588, lm591, lm587, lm590, lm571, lm592, lm597, price_used_removal,
            position_warnings_on_position, lm621, lm633, lm644, lm652, lm654, lm667, lm668, lm673, lm676, lm685,
-           lm689, lm686, lm688, lm699, lm690]
+           lm689, lm686, lm688, lm691, lm699, lm690]
 
 
 def main() -> int:

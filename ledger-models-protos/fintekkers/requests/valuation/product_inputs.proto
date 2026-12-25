@@ -4,6 +4,7 @@ package fintekkers.requests.valuation;
 
 import "fintekkers/models/portfolio/amortisation_elections.proto";
 import "fintekkers/models/position/tax_lot.proto";
+import "fintekkers/models/security/corporate_action/dividend.proto";
 import "fintekkers/models/security/mbs_program.proto";
 import "fintekkers/models/security/security.proto";
 import "fintekkers/models/security/index/index_type.proto";
@@ -695,7 +696,20 @@ message CashInput {
 // contractMultiplier(security): OptionDetailsProto.multiplier, shares per
 // contract. The multiplier is read from the security, never sent here.
 // E.g. 10 Amazon 265 calls at 1.42, multiplier 100: 10 x 1.42 x 100 = 1,420.
+//
+// Market data (LM-691): underlier_price (3), rate_curve (4) and dividends (5)
+// are optional and supplied by the caller in the request; valuation-service
+// looks nothing up. Each is a message field, so unset means "not supplied",
+// never 0 or an empty list. A caller that sets none of them (e.g. a
+// quoted-price caller, LM-683) gets exactly the behaviour it had before
+// LM-691. hierarchy.json lists their kinds (UNDERLIER_PRICE, RATE_CURVE,
+// DIVIDENDS) under the option entry's accepts, never requires: no check
+// fails when they are missing. The response reports what was used in
+// ValuationResponseProto.option_inputs_used.
+// See docs/adr/option_market_data_inputs.md.
+//
 // Field numbers 3-19 are saved for later optional fields (VS-257).
+// LM-691 takes 3-5; 6-19 are still free.
 // 20 is saved for cost_basis, as on BondInput and TipsInput.
 // See docs/adr/option_contract.md.
 // ═══════════════════════════════════════════════════════════════════════════
@@ -706,7 +720,60 @@ message OptionInput {
   // Market price per share of the underlier, in the security's currency
   // (e.g. 1.42 = 1.42 per share, 142 per 100-share contract). Never per
   // contract, and not a percentage of face.
+  // LM-691: this is the option's own price (its premium); the underlier's
+  // spot price is underlier_price (3).
   fintekkers.models.util.DecimalValueProto unit_price = 2;
+
+  // LM-691: spot price of one share of the underlier, in the underlier's
+  // currency (e.g. 187.42 = 187.42 per share). Not the option's price
+  // (unit_price) and never per contract. Its date is the request's
+  // valuation date: see ValuationResponseProto.option_inputs_used.price_date.
+  // Unset means not supplied: valuation-service keeps its behaviour before
+  // LM-691. Never read as 0.
+  fintekkers.models.util.DecimalValueProto underlier_price = 3;
+
+  // LM-691: the risk-free rate curve, as US Treasury benchmark securities and
+  // their clean prices (index US_TREASURY). Reuses SecurityBasedCurveInput as
+  // is: its bootstrap, interpolation and error rules apply unchanged.
+  // Unset means not supplied.
+  SecurityBasedCurveInput rate_curve = 4;
+
+  // LM-691: the dividends the caller expects the underlier to pay before the
+  // option's expiry. Unset means not supplied; set with an empty list means
+  // the caller expects none. The two are different.
+  OptionDividendsInput dividends = 5;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// OptionDividendsInput — the list for OptionInput.dividends (LM-691).
+// A wrapper so the list has presence: OptionInput.dividends unset means not
+// supplied; set with no entries means none expected before expiry.
+// See docs/adr/option_market_data_inputs.md.
+// ═══════════════════════════════════════════════════════════════════════════
+message OptionDividendsInput {
+  // In ascending dividend.ex_date order.
+  repeated OptionDividendInput dividends = 1;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// OptionDividendInput — one dividend an option valuation uses (LM-691).
+// Wraps DividendProto; it does not copy it. DividendProto keeps its own
+// meaning (a corporate-action record; absent means unknown), unchanged.
+// The fields a valuation reads are dividend.ex_date and dividend.amount (cash
+// per share, gross, in settlement_currency); other fields may be unset.
+// Also used in ValuationResponseProto.option_inputs_used.
+// ═══════════════════════════════════════════════════════════════════════════
+message OptionDividendInput {
+  // The dividend, as DividendProto defines it.
+  fintekkers.models.security.corporate_action.DividendProto dividend = 1;
+
+  // true: projected. The issuer has not announced this dividend; the caller
+  // estimates its ex_date and amount (e.g. from the last regular dividend).
+  // false (the default): announced. The issuer has declared it, as a stored
+  // DividendProto record is.
+  // Only valuation requests and responses carry this flag; a stored
+  // DividendProto never does.
+  bool projected = 2;
 }
 
 // ═══════════════════════════════════════════════════════════════════════════

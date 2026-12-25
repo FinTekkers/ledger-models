@@ -90,6 +90,8 @@ unchanged and no existing entry changes.
 `OPTION` would pull in FX, commodity and bond options, which have no shares.
 With `implemented: false`, `measure_support` answers `NOT_IMPLEMENTED` for
 `EQUITY_VANILLA` and `NOT_APPLICABLE` elsewhere.
+LM-691 sets `implemented: true` on all eight (for VS-262), so `measure_support`
+now answers `SUPPORTED` for `EQUITY_VANILLA`; see `option_market_data_inputs.md`.
 
 ## Alternatives rejected
 

@@ -7,6 +7,7 @@ import "fintekkers/models/security/bond/call_schedule.proto";
 import "fintekkers/models/util/decimal_value.proto";
 import "fintekkers/models/util/local_date.proto";
 import "fintekkers/models/valuation/cashflow.proto";
+import "fintekkers/requests/valuation/product_inputs.proto";
 import "fintekkers/requests/valuation/valuation_request.proto";
 import "fintekkers/requests/util/errors/summary.proto";
 import "fintekkers/models/util/object_type.proto";
@@ -54,6 +55,26 @@ message LotCostBasisProto {
   // UNADJUSTED_COST_BASIS measure: that passes through the input price when
   // one is sent, and only otherwise weights the open lots' prices (LM-572).
   fintekkers.models.util.DecimalValueProto unadjusted_cost_basis = 3;
+}
+
+// What an option valuation used (LM-691): ValuationResponseProto.option_inputs_used.
+// See docs/adr/option_market_data_inputs.md.
+message OptionInputsUsedProto {
+  // Each dividend the valuation used, in ascending dividend.ex_date order,
+  // with the projected flag as the caller sent it on OptionInput.dividends.
+  // Empty when the request sent no dividends (OptionInput.dividends unset or
+  // set with no entries).
+  repeated OptionDividendInput dividends = 1;
+
+  // The date of the underlier price or quote the valuation used.
+  //   - A caller-supplied price (OptionInput.underlier_price): the request's
+  //     valuation date, the UTC date of ValuationRequestProto.asof_datetime.
+  //     OptionInput has no field for a caller's own price date yet; if one is
+  //     added, its date is used instead.
+  //   - No caller-supplied price (the LM-683 quoted-price path): the date of
+  //     the quote used.
+  //   - Unset when no underlier price or quote was used.
+  fintekkers.models.util.LocalDateProto price_date = 2;
 }
 
 message ValuationResponseProto {
@@ -136,6 +157,13 @@ message ValuationResponseProto {
   // VS-71). Always unset for products other than MBS.
   // See docs/adr/mbs_prepayment_inputs.md.
   fintekkers.models.util.DecimalValueProto psa_speed_used = 90;
+
+  // The market data an option valuation used (LM-691). Set on every
+  // valuation of the option input type (ProductInput.option), with an empty
+  // dividends list when the request sent none. Always unset for every other
+  // input type. Tag 100 is the next ten after psa_speed_used = 90, leaving
+  // 91-99 free, as this message steps by ten.
+  OptionInputsUsedProto option_inputs_used = 100;
 }
 
 

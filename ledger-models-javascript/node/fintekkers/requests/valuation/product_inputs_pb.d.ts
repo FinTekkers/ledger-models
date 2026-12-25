@@ -7,6 +7,7 @@
 import * as jspb from "google-protobuf";
 import * as fintekkers_models_portfolio_amortisation_elections_pb from "../../../fintekkers/models/portfolio/amortisation_elections_pb";
 import * as fintekkers_models_position_tax_lot_pb from "../../../fintekkers/models/position/tax_lot_pb";
+import * as fintekkers_models_security_corporate_action_dividend_pb from "../../../fintekkers/models/security/corporate_action/dividend_pb";
 import * as fintekkers_models_security_mbs_program_pb from "../../../fintekkers/models/security/mbs_program_pb";
 import * as fintekkers_models_security_security_pb from "../../../fintekkers/models/security/security_pb";
 import * as fintekkers_models_security_index_index_type_pb from "../../../fintekkers/models/security/index/index_type_pb";
@@ -603,6 +604,21 @@ export class OptionInput extends jspb.Message {
     getUnitPrice(): fintekkers_models_util_decimal_value_pb.DecimalValueProto | undefined;
     setUnitPrice(value?: fintekkers_models_util_decimal_value_pb.DecimalValueProto): OptionInput;
 
+    hasUnderlierPrice(): boolean;
+    clearUnderlierPrice(): void;
+    getUnderlierPrice(): fintekkers_models_util_decimal_value_pb.DecimalValueProto | undefined;
+    setUnderlierPrice(value?: fintekkers_models_util_decimal_value_pb.DecimalValueProto): OptionInput;
+
+    hasRateCurve(): boolean;
+    clearRateCurve(): void;
+    getRateCurve(): SecurityBasedCurveInput | undefined;
+    setRateCurve(value?: SecurityBasedCurveInput): OptionInput;
+
+    hasDividends(): boolean;
+    clearDividends(): void;
+    getDividends(): OptionDividendsInput | undefined;
+    setDividends(value?: OptionDividendsInput): OptionInput;
+
     serializeBinary(): Uint8Array;
     toObject(includeInstance?: boolean): OptionInput.AsObject;
     static toObject(includeInstance: boolean, msg: OptionInput): OptionInput.AsObject;
@@ -617,6 +633,57 @@ export namespace OptionInput {
     export type AsObject = {
         security?: fintekkers_models_security_security_pb.SecurityProto.AsObject,
         unitPrice?: fintekkers_models_util_decimal_value_pb.DecimalValueProto.AsObject,
+        underlierPrice?: fintekkers_models_util_decimal_value_pb.DecimalValueProto.AsObject,
+        rateCurve?: SecurityBasedCurveInput.AsObject,
+        dividends?: OptionDividendsInput.AsObject,
+    }
+}
+
+export class OptionDividendsInput extends jspb.Message { 
+    clearDividendsList(): void;
+    getDividendsList(): Array<OptionDividendInput>;
+    setDividendsList(value: Array<OptionDividendInput>): OptionDividendsInput;
+    addDividends(value?: OptionDividendInput, index?: number): OptionDividendInput;
+
+    serializeBinary(): Uint8Array;
+    toObject(includeInstance?: boolean): OptionDividendsInput.AsObject;
+    static toObject(includeInstance: boolean, msg: OptionDividendsInput): OptionDividendsInput.AsObject;
+    static extensions: {[key: number]: jspb.ExtensionFieldInfo<jspb.Message>};
+    static extensionsBinary: {[key: number]: jspb.ExtensionFieldBinaryInfo<jspb.Message>};
+    static serializeBinaryToWriter(message: OptionDividendsInput, writer: jspb.BinaryWriter): void;
+    static deserializeBinary(bytes: Uint8Array): OptionDividendsInput;
+    static deserializeBinaryFromReader(message: OptionDividendsInput, reader: jspb.BinaryReader): OptionDividendsInput;
+}
+
+export namespace OptionDividendsInput {
+    export type AsObject = {
+        dividendsList: Array<OptionDividendInput.AsObject>,
+    }
+}
+
+export class OptionDividendInput extends jspb.Message { 
+
+    hasDividend(): boolean;
+    clearDividend(): void;
+    getDividend(): fintekkers_models_security_corporate_action_dividend_pb.DividendProto | undefined;
+    setDividend(value?: fintekkers_models_security_corporate_action_dividend_pb.DividendProto): OptionDividendInput;
+    getProjected(): boolean;
+    setProjected(value: boolean): OptionDividendInput;
+
+    serializeBinary(): Uint8Array;
+    toObject(includeInstance?: boolean): OptionDividendInput.AsObject;
+    static toObject(includeInstance: boolean, msg: OptionDividendInput): OptionDividendInput.AsObject;
+    static extensions: {[key: number]: jspb.ExtensionFieldInfo<jspb.Message>};
+    static extensionsBinary: {[key: number]: jspb.ExtensionFieldBinaryInfo<jspb.Message>};
+    static serializeBinaryToWriter(message: OptionDividendInput, writer: jspb.BinaryWriter): void;
+    static deserializeBinary(bytes: Uint8Array): OptionDividendInput;
+    static deserializeBinaryFromReader(message: OptionDividendInput, reader: jspb.BinaryReader): OptionDividendInput;
+}
+
+export namespace OptionDividendInput {
+    export type AsObject = {
+        dividend?: fintekkers_models_security_corporate_action_dividend_pb.DividendProto.AsObject,
+        projected: boolean,
     }
 }
 

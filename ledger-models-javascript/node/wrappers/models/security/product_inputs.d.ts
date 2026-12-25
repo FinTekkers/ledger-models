@@ -31,13 +31,26 @@ import type { PriceProto } from '../../../fintekkers/models/price/price_pb';
 import { SecurityProto } from '../../../fintekkers/models/security/security_pb';
 import type { DecimalValueProto } from '../../../fintekkers/models/util/decimal_value_pb';
 import { InflationIndexInput, type PoolMonthProto, type PrepaymentAssumptionProto, ProductInput, ReferenceRateFixingProto, YieldCurveInput } from '../../../fintekkers/requests/valuation/product_inputs_pb';
-/** The closed requires vocabulary: market data an input type needs beyond the price. */
-export type MarketDataKind = 'CPI_U' | 'FRN_FIXINGS' | 'FRN_CURVE' | 'MBS_POOL_HISTORY' | 'PREPAYMENT_ASSUMPTION';
+/**
+ * The closed requires vocabulary: market data an input type needs beyond the
+ * price, or takes without requiring it (an entry's accepts list, LM-691).
+ */
+export type MarketDataKind = 'CPI_U' | 'FRN_FIXINGS' | 'FRN_CURVE' | 'MBS_POOL_HISTORY' | 'PREPAYMENT_ASSUMPTION' | 'UNDERLIER_PRICE' | 'RATE_CURVE' | 'DIVIDENDS';
+/**
+ * MBS_POOL_HISTORY (MbsInput.history) and PREPAYMENT_ASSUMPTION
+ * (MbsInput.prepayment) are LM-590's; they come from forSecurity's mbs
+ * argument, not MarketData. UNDERLIER_PRICE, RATE_CURVE and DIVIDENDS are
+ * OptionInput's underlier_price, rate_curve and dividends (LM-691), listed in
+ * the option entry's accepts, never requires. Exported for tests.
+ */
+export declare const MARKET_DATA_KINDS: ReadonlyArray<MarketDataKind>;
 interface InputTypeEntry {
     readonly inputType: string;
     /** @deprecated Use inputType. Removed in a later release (LM-418). */
     readonly arm: string;
     readonly requires: ReadonlyArray<MarketDataKind>;
+    /** Taken but never required (LM-691); empty when the entry has no accepts. */
+    readonly accepts: ReadonlyArray<MarketDataKind>;
 }
 /** A parsed, checked valuation_input_types section. */
 export declare class ValuationInputTypes {
@@ -73,6 +86,14 @@ export declare function inputTypeFor(security: SecurityProto): string;
 export declare function armFor(security: SecurityProto): string;
 /** Market data the security's input type needs, in file order. A fresh array; empty when none. */
 export declare function requiredMarketData(security: SecurityProto): MarketDataKind[];
+/**
+ * LM-691: every kind of market data the security's input type can take: its
+ * requires list, then its accepts list, each in file order. Only requires is
+ * enforced: checkProductInput and forSecurity never throw for a missing
+ * accepts kind. For an option this is UNDERLIER_PRICE, RATE_CURVE and
+ * DIVIDENDS. A fresh array.
+ */
+export declare function marketDataFor(security: SecurityProto): MarketDataKind[];
 /**
  * The measures valuation-service computes for `inputType` (e.g. 'frn'), in catalog
  * order: entries of the bundled catalog/measures.json with computed_by
@@ -199,4 +220,13 @@ export interface MbsInputs {
  * Omitted or empty keeps the price rule.
  */
 export declare function checkProductInput(productInput: ProductInput, measures?: readonly MeasureProto[]): void;
+/** The ProductInput input type field (and MarketData field) that holds each kind. Exported for tests. */
+export declare const FIELD_OF: Readonly<Record<MarketDataKind, string>>;
+/**
+ * Whether `input` holds `kind`. A cpi with neither readings nor reference_cpi
+ * does not count. A set prepayment counts, valid or not: checkProductInput then
+ * checks its fields (LM-590). A dividends wrapper with no entries counts: the
+ * caller expects none (LM-691). Exported for tests.
+ */
+export declare function has(input: ProductInput, kind: MarketDataKind): boolean;
 export {};

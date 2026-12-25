@@ -845,7 +845,7 @@
         "Reasons: EXPIRED (valuation date at or after expiry), MISSING_INPUT (underlying price, rate, expiry or strike), NO_IMPLIED_VOLATILITY (IMPLIED_VOLATILITY is absent); the first that applies, in that order",
         "Absent: can't be calculated, never 0, with one warning on PositionProto.warnings (code = the reason, measure = this measure)"
       ],
-      "implemented": false,
+      "implemented": true,
       "computed_by": "valuation-service",
       "depends_on": ["SECURITY_TERMS", "YIELD_CURVE", "IMPLIED_VOLATILITY"]
     },
@@ -864,7 +864,7 @@
         "When absent, MODEL_PRICE and every Greek are absent too",
         "Absent: can't be calculated, never 0, with one warning on PositionProto.warnings (code = the reason, measure = this measure)"
       ],
-      "implemented": false,
+      "implemented": true,
       "computed_by": "valuation-service",
       "depends_on": ["SECURITY_TERMS", "YIELD_CURVE"]
     },
@@ -883,7 +883,7 @@
         "Reasons: EXPIRED (valuation date at or after expiry), MISSING_INPUT (underlying price, rate, expiry or strike), NO_IMPLIED_VOLATILITY (IMPLIED_VOLATILITY is absent); the first that applies, in that order",
         "Absent: can't be calculated, never 0, with one warning on PositionProto.warnings (code = the reason, measure = this measure)"
       ],
-      "implemented": false,
+      "implemented": true,
       "computed_by": "valuation-service",
       "depends_on": ["SECURITY_TERMS", "YIELD_CURVE", "IMPLIED_VOLATILITY"]
     },
@@ -902,7 +902,7 @@
         "Reasons: EXPIRED (valuation date at or after expiry), MISSING_INPUT (underlying price, rate, expiry or strike), NO_IMPLIED_VOLATILITY (IMPLIED_VOLATILITY is absent); the first that applies, in that order",
         "Absent: can't be calculated, never 0, with one warning on PositionProto.warnings (code = the reason, measure = this measure)"
       ],
-      "implemented": false,
+      "implemented": true,
       "computed_by": "valuation-service",
       "depends_on": ["SECURITY_TERMS", "YIELD_CURVE", "IMPLIED_VOLATILITY"]
     },
@@ -921,7 +921,7 @@
         "Reasons: EXPIRED (valuation date at or after expiry), MISSING_INPUT (underlying price, rate, expiry or strike), NO_IMPLIED_VOLATILITY (IMPLIED_VOLATILITY is absent); the first that applies, in that order",
         "Absent: can't be calculated, never 0, with one warning on PositionProto.warnings (code = the reason, measure = this measure)"
       ],
-      "implemented": false,
+      "implemented": true,
       "computed_by": "valuation-service",
       "depends_on": ["SECURITY_TERMS", "YIELD_CURVE", "IMPLIED_VOLATILITY"]
     },
@@ -941,7 +941,7 @@
         "Reasons: EXPIRED (valuation date at or after expiry), MISSING_INPUT (underlying price, rate, expiry or strike), NO_IMPLIED_VOLATILITY (IMPLIED_VOLATILITY is absent); the first that applies, in that order",
         "Absent: can't be calculated, never 0, with one warning on PositionProto.warnings (code = the reason, measure = this measure)"
       ],
-      "implemented": false,
+      "implemented": true,
       "computed_by": "valuation-service",
       "depends_on": ["SECURITY_TERMS", "YIELD_CURVE", "IMPLIED_VOLATILITY"]
     },
@@ -960,7 +960,7 @@
         "Reasons: EXPIRED (valuation date at or after expiry), MISSING_INPUT (underlying price, rate, expiry or strike), NO_IMPLIED_VOLATILITY (IMPLIED_VOLATILITY is absent); the first that applies, in that order",
         "Absent: can't be calculated, never 0, with one warning on PositionProto.warnings (code = the reason, measure = this measure)"
       ],
-      "implemented": false,
+      "implemented": true,
       "computed_by": "valuation-service",
       "depends_on": ["SECURITY_TERMS", "YIELD_CURVE", "IMPLIED_VOLATILITY"]
     },
@@ -979,7 +979,7 @@
         "Reasons: those of DELTA, and MISSING_INPUT when the contract multiplier or the position quantity is missing; the first that applies, in the order EXPIRED, MISSING_INPUT, NO_IMPLIED_VOLATILITY",
         "Absent: can't be calculated, never 0, with one warning on PositionProto.warnings (code = the reason, measure = this measure)"
       ],
-      "implemented": false,
+      "implemented": true,
       "computed_by": "valuation-service",
       "depends_on": ["DELTA", "TAX_LOTS", "SECURITY_TERMS"]
     }

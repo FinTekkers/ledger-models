@@ -211,7 +211,10 @@ class ProductInputsTest {
             }
         }
         assertTrue(seen > 0, "no requires values in the shipped section");
-        assertEquals(allowed, Stream.of(MarketDataKind.values()).map(Enum::name).collect(Collectors.toSet()));
+        // LM-691: the option accepts kinds join the vocabulary but are never in a requires list.
+        Set<String> vocabulary = new HashSet<>(allowed);
+        vocabulary.addAll(Set.of("UNDERLIER_PRICE", "RATE_CURVE", "DIVIDENDS"));
+        assertEquals(vocabulary, Stream.of(MarketDataKind.values()).map(Enum::name).collect(Collectors.toSet()));
     }
 
     /** LM-590 metric 4: the mbs row requires the pool history and the prepayment assumption. */

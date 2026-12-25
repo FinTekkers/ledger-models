@@ -924,7 +924,20 @@ pub struct CashInput {
 /// contractMultiplier(security): OptionDetailsProto.multiplier, shares per
 /// contract. The multiplier is read from the security, never sent here.
 /// E.g. 10 Amazon 265 calls at 1.42, multiplier 100: 10 x 1.42 x 100 = 1,420.
+///
+/// Market data (LM-691): underlier_price (3), rate_curve (4) and dividends (5)
+/// are optional and supplied by the caller in the request; valuation-service
+/// looks nothing up. Each is a message field, so unset means "not supplied",
+/// never 0 or an empty list. A caller that sets none of them (e.g. a
+/// quoted-price caller, LM-683) gets exactly the behaviour it had before
+/// LM-691. hierarchy.json lists their kinds (UNDERLIER_PRICE, RATE_CURVE,
+/// DIVIDENDS) under the option entry's accepts, never requires: no check
+/// fails when they are missing. The response reports what was used in
+/// ValuationResponseProto.option_inputs_used.
+/// See docs/adr/option_market_data_inputs.md.
+///
 /// Field numbers 3-19 are saved for later optional fields (VS-257).
+/// LM-691 takes 3-5; 6-19 are still free.
 /// 20 is saved for cost_basis, as on BondInput and TipsInput.
 /// See docs/adr/option_contract.md.
 /// ═══════════════════════════════════════════════════════════════════════════
@@ -937,10 +950,71 @@ pub struct OptionInput {
     /// Market price per share of the underlier, in the security's currency
     /// (e.g. 1.42 = 1.42 per share, 142 per 100-share contract). Never per
     /// contract, and not a percentage of face.
+    /// LM-691: this is the option's own price (its premium); the underlier's
+    /// spot price is underlier_price (3).
     #[prost(message, optional, tag = "2")]
     pub unit_price: ::core::option::Option<
         super::super::models::util::DecimalValueProto,
     >,
+    /// LM-691: spot price of one share of the underlier, in the underlier's
+    /// currency (e.g. 187.42 = 187.42 per share). Not the option's price
+    /// (unit_price) and never per contract. Its date is the request's
+    /// valuation date: see ValuationResponseProto.option_inputs_used.price_date.
+    /// Unset means not supplied: valuation-service keeps its behaviour before
+    /// LM-691. Never read as 0.
+    #[prost(message, optional, tag = "3")]
+    pub underlier_price: ::core::option::Option<
+        super::super::models::util::DecimalValueProto,
+    >,
+    /// LM-691: the risk-free rate curve, as US Treasury benchmark securities and
+    /// their clean prices (index US_TREASURY). Reuses SecurityBasedCurveInput as
+    /// is: its bootstrap, interpolation and error rules apply unchanged.
+    /// Unset means not supplied.
+    #[prost(message, optional, tag = "4")]
+    pub rate_curve: ::core::option::Option<SecurityBasedCurveInput>,
+    /// LM-691: the dividends the caller expects the underlier to pay before the
+    /// option's expiry. Unset means not supplied; set with an empty list means
+    /// the caller expects none. The two are different.
+    #[prost(message, optional, tag = "5")]
+    pub dividends: ::core::option::Option<OptionDividendsInput>,
+}
+/// ═══════════════════════════════════════════════════════════════════════════
+/// OptionDividendsInput — the list for OptionInput.dividends (LM-691).
+/// A wrapper so the list has presence: OptionInput.dividends unset means not
+/// supplied; set with no entries means none expected before expiry.
+/// See docs/adr/option_market_data_inputs.md.
+/// ═══════════════════════════════════════════════════════════════════════════
+#[allow(clippy::derive_partial_eq_without_eq)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct OptionDividendsInput {
+    /// In ascending dividend.ex_date order.
+    #[prost(message, repeated, tag = "1")]
+    pub dividends: ::prost::alloc::vec::Vec<OptionDividendInput>,
+}
+/// ═══════════════════════════════════════════════════════════════════════════
+/// OptionDividendInput — one dividend an option valuation uses (LM-691).
+/// Wraps DividendProto; it does not copy it. DividendProto keeps its own
+/// meaning (a corporate-action record; absent means unknown), unchanged.
+/// The fields a valuation reads are dividend.ex_date and dividend.amount (cash
+/// per share, gross, in settlement_currency); other fields may be unset.
+/// Also used in ValuationResponseProto.option_inputs_used.
+/// ═══════════════════════════════════════════════════════════════════════════
+#[allow(clippy::derive_partial_eq_without_eq)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct OptionDividendInput {
+    /// The dividend, as DividendProto defines it.
+    #[prost(message, optional, tag = "1")]
+    pub dividend: ::core::option::Option<
+        super::super::models::security::corporate_action::DividendProto,
+    >,
+    /// true: projected. The issuer has not announced this dividend; the caller
+    /// estimates its ex_date and amount (e.g. from the last regular dividend).
+    /// false (the default): announced. The issuer has declared it, as a stored
+    /// DividendProto record is.
+    /// Only valuation requests and responses carry this flag; a stored
+    /// DividendProto never does.
+    #[prost(bool, tag = "2")]
+    pub projected: bool,
 }
 /// ═══════════════════════════════════════════════════════════════════════════
 /// YieldCurveInput — a term structure of continuously compounded zero rates.
@@ -1322,6 +1396,28 @@ pub struct LotCostBasisProto {
         super::super::models::util::DecimalValueProto,
     >,
 }
+/// What an option valuation used (LM-691): ValuationResponseProto.option_inputs_used.
+/// See docs/adr/option_market_data_inputs.md.
+#[allow(clippy::derive_partial_eq_without_eq)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct OptionInputsUsedProto {
+    /// Each dividend the valuation used, in ascending dividend.ex_date order,
+    /// with the projected flag as the caller sent it on OptionInput.dividends.
+    /// Empty when the request sent no dividends (OptionInput.dividends unset or
+    /// set with no entries).
+    #[prost(message, repeated, tag = "1")]
+    pub dividends: ::prost::alloc::vec::Vec<OptionDividendInput>,
+    /// The date of the underlier price or quote the valuation used.
+    ///    - A caller-supplied price (OptionInput.underlier_price): the request's
+    ///      valuation date, the UTC date of ValuationRequestProto.asof_datetime.
+    ///      OptionInput has no field for a caller's own price date yet; if one is
+    ///      added, its date is used instead.
+    ///    - No caller-supplied price (the LM-683 quoted-price path): the date of
+    ///      the quote used.
+    ///    - Unset when no underlier price or quote was used.
+    #[prost(message, optional, tag = "2")]
+    pub price_date: ::core::option::Option<super::super::models::util::LocalDateProto>,
+}
 #[allow(clippy::derive_partial_eq_without_eq)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ValuationResponseProto {
@@ -1418,4 +1514,11 @@ pub struct ValuationResponseProto {
     pub psa_speed_used: ::core::option::Option<
         super::super::models::util::DecimalValueProto,
     >,
+    /// The market data an option valuation used (LM-691). Set on every
+    /// valuation of the option input type (ProductInput.option), with an empty
+    /// dividends list when the request sent none. Always unset for every other
+    /// input type. Tag 100 is the next ten after psa_speed_used = 90, leaving
+    /// 91-99 free, as this message steps by ten.
+    #[prost(message, optional, tag = "100")]
+    pub option_inputs_used: ::core::option::Option<OptionInputsUsedProto>,
 }
