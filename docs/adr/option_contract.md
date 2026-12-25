@@ -103,6 +103,29 @@ An adjusted root (`AMZN1`) still builds (`AMZN1 261016C00265000`); validation re
 
 `test-fixtures/golden/lm-685.json` holds every case, with its expected codes, fields and OSI symbols typed in by hand. The Java, Python, JS and Rust suites each load it (failing, never skipping, when it is missing), check the case counts, round-trip each security through bytes and call the public validator, and assert the exact `{code, field}` list in order with a non-empty message. Each binding also checks that every code it defines has a case.
 
+### Expiry states (LM-687)
+
+`OptionExpiry.classify` (Java `OptionExpiry.classify`, Python `option_expiry.classify`, JS `option_expiry` `classify`, Rust `option_expiry::classify`) says what happened to an option lot on its `expiry_date`. Its inputs are the `OptionDetailsProto`, the lot direction (`LONG` or `SHORT`), the underlier's **raw traded close** on `expiry_date` (absent when there is none) and `eventRecorded`, a boolean. It returns one of four states, always with the option's `expiry_date`. The checks run in this order:
+
+| Order | State | When |
+|---|---|---|
+| 1 | `EVENT_RECORDED` | `eventRecorded` is true. The close is ignored, even when it is absent. |
+| 2 | `CLOSE_MISSING` | No close. Never a result computed from 0 or from an earlier close. |
+| 3 | `IN_THE_MONEY` | A `CALL` with close > strike, or a `PUT` with close < strike. |
+| 4 | `OUT_OF_THE_MONEY` | Anything else. At the money (close = strike) counts here. |
+
+- **Exact decimals.** Strike and close are compared as exact decimals in every binding (`BigDecimal.compareTo`, Python `Decimal`, BigInt maths on the unscaled values in JS and Rust), so `100` equals `100.00` and a close of `1.10000000000000001` is above a strike of `1.1`. A float close is refused: Python raises `ModelValidationError` on a `float` (or any non-`Decimal`), and JS takes a decimal.js `Decimal`, never a `number`.
+- **Raw close only.** The parameter is named `rawClose` / `raw_close`: the raw traded close, never an adjusted one. A pure function cannot tell the two apart, so the callers (ledger-service LS-332 and LS-331) pick the raw close.
+- **`eventRecorded` is a boolean set by the caller** from stored transactions. There is no event model yet: LM-688 adds the expiry, exercise and assignment transaction types.
+- **Direction does not change the state today.** It is a required input so LM-684 reuses `OptionExpiry.classify` for short lots.
+- **Pure.** It reads no store, calls no service and reads no clock.
+- **Typed input errors.** An unset or invalid `option_type`, `strike` or `expiry_date` raises the binding's input error naming the field (`option_details.strike`, ...): Java `ModelValidationException`, Python and JS `ModelValidationError`, Rust `OptionExpiryError`.
+- The state is a language-native enum, not a proto enum: no request or response carries it yet. A service that needs it on the wire adds a proto enum then.
+
+**No trade after expiry.** The transaction validators (Java `TransactionRules.validate`, Python `transaction_rules.validate`, JS `transaction_rules` `validate`, Rust `validate_transaction`) refuse a top-level transaction whose `trade_date` is after its inline security's `option_details.expiry_date`: one violation on `trade_date`, `object_id` the transaction's UUID, message `trade_date is after the option's expiry_date`, code `OPTION_TRADE_AFTER_EXPIRY`. A trade dated `expiry_date` passes. The dates are compared as calendar dates (year, month, day), never as timestamps or JS `Date`s, so no time zone moves the boundary. A link security is not checked (the validators never resolve links; the ledger resolves it first), nor is a security with no `option_details` or a transaction with no `trade_date`.
+
+`test-fixtures/golden/lm-687.json` holds the cases for both rules; all four suites run every case, check the case counts, fail on an unknown state name and fail on a decimal written as a JSON number.
+
 ## Consequences
 
 - Wire changes are additive only (`wire-diff.py` rule `lm685`): `SecurityProto.option_details = 208`, `OptionDetailsProto` fields 1-9 and its three enums, `ProductTypeProto.EQUITY_VANILLA = 70` and `FieldViolationProto.code = 4`. Never reuse 208, 70 or `code = 4`; reserve them if they are ever removed.

@@ -6,11 +6,13 @@ import common.models.price.PriceRules;
 import common.models.security.SecurityRules;
 import fintekkers.models.price.PriceProto;
 import fintekkers.models.price.PriceTypeProto;
+import fintekkers.models.security.OptionDetailsProto;
 import fintekkers.models.security.ProductTypeProto;
 import fintekkers.models.security.SecurityProto;
 import fintekkers.models.transaction.SettlementStatusProto;
 import fintekkers.models.transaction.TransactionProto;
 import fintekkers.models.transaction.TransactionTypeProto;
+import fintekkers.models.util.LocalDate.LocalDateProto;
 import fintekkers.models.util.Uuid.UUIDProto;
 import fintekkers.requests.util.errors.FieldViolation.FieldViolationProto;
 import protos.serializers.util.proto.ProtoSerializationUtil;
@@ -70,6 +72,13 @@ import java.util.UUID;
  * from a stored transaction to its update. {@code object_id} is the
  * transaction's UUID.
  *
+ * <p>Trade after expiry (LM-687; see docs/adr/option_contract.md): a top-level
+ * {@code trade_date} after the inline security's {@code option_details.expiry_date}
+ * gives one violation on {@code trade_date}, code {@link #OPTION_TRADE_AFTER_EXPIRY},
+ * {@code object_id} the transaction's UUID. A trade on expiry_date passes. The dates
+ * are compared as calendar dates (year, month, day). It is skipped when the security
+ * is a link or has no option_details, or when either date is unset.
+ *
  * <p>Pure: a link security is not fetched, so it yields no violations and a
  * child whose security is a link is not counted as cash. Hydrate the
  * transaction first to have its security checked.
@@ -115,6 +124,10 @@ public final class TransactionRules {
     public static final String SETTLEMENT_STATUS_MOVE_NOT_ALLOWED = "settlement_status move not allowed";
     /** Message prefix when a transaction type has no cash child rule, the same in Java and JS. */
     public static final String NO_CASH_CHILD_RULE = "no cash child rule for";
+    /** Field name, message and code of the trade-after-expiry violation (LM-687), the same in every language. */
+    public static final String TRADE_DATE = "trade_date";
+    public static final String TRADE_AFTER_EXPIRY = "trade_date is after the option's expiry_date";
+    public static final String OPTION_TRADE_AFTER_EXPIRY = "OPTION_TRADE_AFTER_EXPIRY";
 
     private TransactionRules() {}
 
@@ -131,6 +144,7 @@ public final class TransactionRules {
         addPriceViolation(proto, out);
         addSettlementDateViolation(proto, out);
         addFeeViolation(proto, out);
+        addTradeAfterExpiryViolation(proto, out);
         return out;
     }
 
@@ -213,6 +227,27 @@ public final class TransactionRules {
         if (!proto.hasSecurity() || proto.getSecurity().getIsLink() || isCash(proto)) return;
         out.add(ModelValidationException.violation(SECURITY,
                 idOf(proto.hasUuid() ? proto.getUuid() : null), FEE_NOT_CASH));
+    }
+
+    /**
+     * LM-687: no trade after the option's expiry_date. A link security is not checked, as it cannot be
+     * fetched here; dates are compared as calendar dates, never as timestamps.
+     */
+    private static void addTradeAfterExpiryViolation(TransactionProto proto, List<FieldViolationProto> out) {
+        if (!proto.hasSecurity() || proto.getSecurity().getIsLink() || !proto.getSecurity().hasOptionDetails()) return;
+        OptionDetailsProto option = proto.getSecurity().getOptionDetails();
+        if (!option.hasExpiryDate() || !proto.hasTradeDate()) return;
+        if (compareDates(proto.getTradeDate(), option.getExpiryDate()) <= 0) return;
+        out.add(ModelValidationException.violation(TRADE_DATE,
+                idOf(proto.hasUuid() ? proto.getUuid() : null), TRADE_AFTER_EXPIRY, OPTION_TRADE_AFTER_EXPIRY));
+    }
+
+    /** Calendar order of two dates by year, then month, then day. */
+    private static int compareDates(LocalDateProto a, LocalDateProto b) {
+        int cmp = Integer.compareUnsigned(a.getYear(), b.getYear());
+        if (cmp == 0) cmp = Integer.compareUnsigned(a.getMonth(), b.getMonth());
+        if (cmp == 0) cmp = Integer.compareUnsigned(a.getDay(), b.getDay());
+        return cmp;
     }
 
     /** Throws {@link ModelValidationException} carrying every violation if {@link #validate} finds any. */

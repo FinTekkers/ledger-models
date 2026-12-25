@@ -11,6 +11,7 @@ pub mod issuance;
 pub mod mbs_program;
 pub mod measure_support;
 pub mod mortgage_backed_security;
+pub mod option_expiry;
 pub mod option_rules;
 pub mod portfolio;
 pub mod position;

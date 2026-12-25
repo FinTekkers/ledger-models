@@ -41,6 +41,13 @@ move from a stored transaction to its update. object_id is the
 transaction's UUID. The field names and messages are Java's, character for
 character.
 
+Trade after expiry (LM-687; see docs/adr/option_contract.md): a top-level
+trade_date after the inline security's option_details.expiry_date gives one
+violation on `trade_date`, code OPTION_TRADE_AFTER_EXPIRY, object_id the
+transaction's UUID. A trade on expiry_date passes. The dates are compared as
+calendar dates (year, month, day). It is skipped when the security is a link
+or has no option_details, or when either date is unset.
+
 The Transaction wrapper does not call these rules,
 so stored rows that break them still load; writers such as loaders call
 `validate` / `require_valid` before sending.
@@ -55,6 +62,7 @@ from fintekkers.models.security.product_type_pb2 import ProductTypeProto
 from fintekkers.models.transaction.settlement_status_pb2 import SettlementStatusProto
 from fintekkers.models.transaction.transaction_pb2 import TransactionProto
 from fintekkers.models.transaction.transaction_type_pb2 import TransactionTypeProto
+from fintekkers.models.util.local_date_pb2 import LocalDateProto
 from fintekkers.models.util.uuid_pb2 import UUIDProto
 from fintekkers.requests.util.errors.field_violation_pb2 import FieldViolationProto
 from fintekkers.wrappers.models import price_rules
@@ -84,6 +92,10 @@ SETTLED_TO_PENDING = "a SETTLED transaction cannot move back to PENDING"
 CANCELLED_FROZEN = "a cancelled transaction cannot change its settlement_status or is_cancelled"
 # Message prefix for any other status move the proto comments do not allow, e.g. back to UNSPECIFIED.
 SETTLEMENT_STATUS_MOVE_NOT_ALLOWED = "settlement_status move not allowed"
+# Trade after expiry (LM-687), the same in every language.
+TRADE_DATE = "trade_date"
+TRADE_AFTER_EXPIRY = "trade_date is after the option's expiry_date"
+OPTION_TRADE_AFTER_EXPIRY = "OPTION_TRADE_AFTER_EXPIRY"
 
 
 def validate(proto: TransactionProto) -> list[FieldViolationProto]:
@@ -100,6 +112,7 @@ def validate(proto: TransactionProto) -> list[FieldViolationProto]:
     _add_price_violation(proto, out)
     _add_settlement_date_violation(proto, out)
     _add_fee_violation(proto, out)
+    _add_trade_after_expiry_violation(proto, out)
     return out
 
 
@@ -191,6 +204,26 @@ def _add_fee_violation(proto: TransactionProto, out: list[FieldViolationProto]) 
     if not proto.HasField("security") or proto.security.is_link or _is_cash(proto):
         return
     out.append(violation(SECURITY, _id_of(proto.uuid), FEE_NOT_CASH))
+
+
+def _add_trade_after_expiry_violation(proto: TransactionProto, out: list[FieldViolationProto]) -> None:
+    """LM-687: no trade after the option's expiry_date. A link security is not checked, as it cannot be
+    fetched here; dates are compared as calendar dates, never as timestamps."""
+    if not proto.HasField("security") or proto.security.is_link:
+        return
+    if proto.security.WhichOneof("non_bond_details") != "option_details":
+        return
+    option = proto.security.option_details
+    if not option.HasField("expiry_date") or not proto.HasField("trade_date"):
+        return
+    if _date_key(proto.trade_date) <= _date_key(option.expiry_date):
+        return
+    out.append(violation(TRADE_DATE, _id_of(proto.uuid), TRADE_AFTER_EXPIRY, OPTION_TRADE_AFTER_EXPIRY))
+
+
+def _date_key(d: LocalDateProto) -> tuple[int, int, int]:
+    """Calendar order of a date: year, then month, then day."""
+    return (d.year, d.month, d.day)
 
 
 def _add_child_violations(parent: TransactionProto, prefix: str, out: list[FieldViolationProto]) -> None:
