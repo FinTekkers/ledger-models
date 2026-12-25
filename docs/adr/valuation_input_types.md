@@ -30,6 +30,7 @@ LM-408 gave every product valuation-service prices a typed `ProductInput` input 
 - `coupon_types` (optional) narrows an entry to those `CouponTypeProto` names.
 - `input_type` is a field name of the `ProductInput.input` oneof.
 - `requires` lists the market data the input type needs beyond the price. It is a closed vocabulary: `CPI_U`, `FRN_FIXINGS`, `FRN_CURVE`, and since LM-590 `MBS_POOL_HISTORY` and `PREPAYMENT_ASSUMPTION` (`mbs` requires both; see [`mbs_pool_history_and_prepayment.md`](mbs_pool_history_and_prepayment.md)).
+- `accepts` (optional, LM-691, `schema_version` 1.8) lists market data the input type takes but never requires, from the same vocabulary. Only `requires` is enforced: `checkProductInput` and `forSecurity` never fail for a missing `accepts` kind. `marketDataFor` (Python and Rust `market_data_for`) returns `requires` then `accepts`. The option entry accepts `UNDERLIER_PRICE`, `RATE_CURVE` and `DIVIDENDS`; see [`option_market_data_inputs.md`](option_market_data_inputs.md).
 - `unpriced` lists nodes that have no input type. Unlike an unmapped node, it stops the walk, so an unpriced leaf never inherits an ancestor's input type.
 
 There is no mapping table in any binding. Each binding has the three market-data names as a closed type (Java and Python `MarketDataKind` enums, a TS union, a Rust enum): a vocabulary, not a mapping.
@@ -55,7 +56,7 @@ Every binding checks the section once, on first use, and fails the load if:
 - a `node` or `unpriced` value is not in `product_types`;
 - an `input_type` is not a field of the `ProductInput.input` oneof, read from the generated descriptor (Java `Descriptors`, Python `DESCRIPTOR`, JS `ProductInput.InputCase`, Rust the embedded `FileDescriptorSet` decoded with `prost-types`, so `prost-reflect` stays behind `test-utils`);
 - a `coupon_types` value is not a `CouponTypeProto` name;
-- a `requires` value is not `CPI_U`, `FRN_FIXINGS`, `FRN_CURVE`, `MBS_POOL_HISTORY` or `PREPAYMENT_ASSUMPTION`;
+- a `requires` or `accepts` value is not a `MarketDataKind` (`CPI_U`, `FRN_FIXINGS`, `FRN_CURVE`, `MBS_POOL_HISTORY`, `PREPAYMENT_ASSUMPTION`, and since LM-691 `UNDERLIER_PRICE`, `RATE_CURVE`, `DIVIDENDS`), or a kind is in both lists of one entry;
 - a (`node`, coupon) pair appears twice, or a node is both mapped and `unpriced`.
 
 A broken registry is a different error from an unmapped type: Java `IllegalStateException`, Python `InvalidRegistryError` (a `RuntimeError`, not a `ValueError`), JS `Error`, Rust `ProductInputError::InvalidRegistry`. Rust returns it as an `Err`; it never panics.

@@ -128,6 +128,7 @@ fn option_input_round_trips() {
         input: Some(Input::Option(OptionInput {
             security: Some(amazon_call(Some(decimal("100")))),
             unit_price: Some(decimal("1.42")),
+            ..Default::default()
         })),
     };
     let back = ProductInput::decode(input.encode_to_vec().as_slice()).unwrap();

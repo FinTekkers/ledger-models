@@ -24,6 +24,7 @@ _sym_db = _symbol_database.Default()
 
 from fintekkers.models.portfolio import amortisation_elections_pb2 as fintekkers_dot_models_dot_portfolio_dot_amortisation__elections__pb2
 from fintekkers.models.position import tax_lot_pb2 as fintekkers_dot_models_dot_position_dot_tax__lot__pb2
+from fintekkers.models.security.corporate_action import dividend_pb2 as fintekkers_dot_models_dot_security_dot_corporate__action_dot_dividend__pb2
 from fintekkers.models.security import mbs_program_pb2 as fintekkers_dot_models_dot_security_dot_mbs__program__pb2
 from fintekkers.models.security import security_pb2 as fintekkers_dot_models_dot_security_dot_security__pb2
 from fintekkers.models.security.index import index_type_pb2 as fintekkers_dot_models_dot_security_dot_index_dot_index__type__pb2
@@ -31,7 +32,7 @@ from fintekkers.models.util import decimal_value_pb2 as fintekkers_dot_models_do
 from fintekkers.models.util import local_date_pb2 as fintekkers_dot_models_dot_util_dot_local__date__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n2fintekkers/requests/valuation/product_inputs.proto\x12\x1d\x66intekkers.requests.valuation\x1a\x38\x66intekkers/models/portfolio/amortisation_elections.proto\x1a(fintekkers/models/position/tax_lot.proto\x1a,fintekkers/models/security/mbs_program.proto\x1a)fintekkers/models/security/security.proto\x1a\x31\x66intekkers/models/security/index/index_type.proto\x1a*fintekkers/models/util/decimal_value.proto\x1a\'fintekkers/models/util/local_date.proto\"\xb1\x03\n\x0cProductInput\x12\x38\n\x04\x62ond\x18\x01 \x01(\x0b\x32(.fintekkers.requests.valuation.BondInputH\x00\x12\x38\n\x04tips\x18\x02 \x01(\x0b\x32(.fintekkers.requests.valuation.TipsInputH\x00\x12\x36\n\x03\x66rn\x18\x08 \x01(\x0b\x32\'.fintekkers.requests.valuation.FrnInputH\x00\x12\x36\n\x03mbs\x18\r \x01(\x0b\x32\'.fintekkers.requests.valuation.MbsInputH\x00\x12<\n\x06\x65quity\x18\x0e \x01(\x0b\x32*.fintekkers.requests.valuation.EquityInputH\x00\x12\x38\n\x04\x63\x61sh\x18\x0f \x01(\x0b\x32(.fintekkers.requests.valuation.CashInputH\x00\x12<\n\x06option\x18\x10 \x01(\x0b\x32*.fintekkers.requests.valuation.OptionInputH\x00\x42\x07\n\x05input\"\xcc\x03\n\tBondInput\x12;\n\x08security\x18\x01 \x01(\x0b\x32).fintekkers.models.security.SecurityProto\x12>\n\x0b\x63lean_price\x18\x02 \x01(\x0b\x32).fintekkers.models.util.DecimalValueProto\x12I\n\x11yield_to_maturity\x18\x03 \x01(\x0b\x32).fintekkers.models.util.DecimalValueProtoH\x00\x88\x01\x01\x12O\n\x0f\x62\x65nchmark_curve\x18\n \x01(\x0b\x32\x36.fintekkers.requests.valuation.SecurityBasedCurveInput\x12\x41\n\ncost_basis\x18\x14 \x01(\x0b\x32-.fintekkers.requests.valuation.CostBasisInput\x12M\n\x10yield_convention\x18\x1e \x01(\x0e\x32\x33.fintekkers.requests.valuation.YieldConventionProtoB\x14\n\x12_yield_to_maturity\"\x8a\x03\n\tTipsInput\x12;\n\x08security\x18\x01 \x01(\x0b\x32).fintekkers.models.security.SecurityProto\x12>\n\x0b\x63lean_price\x18\x02 \x01(\x0b\x32).fintekkers.models.util.DecimalValueProto\x12?\n\x03\x63pi\x18\x04 \x01(\x0b\x32\x32.fintekkers.requests.valuation.InflationIndexInput\x12N\n\x16\x61ssumed_inflation_rate\x18\x05 \x01(\x0b\x32).fintekkers.models.util.DecimalValueProtoH\x00\x88\x01\x01\x12\x41\n\ncost_basis\x18\x14 \x01(\x0b\x32-.fintekkers.requests.valuation.CostBasisInputB\x19\n\x17_assumed_inflation_rateJ\x04\x08\x03\x10\x04R\x0b\x63urrent_cpi\"\xb2\x01\n\x0e\x43ostBasisInput\x12J\n\telections\x18\x01 \x01(\x0b\x32\x37.fintekkers.models.portfolio.AmortisationElectionsProto\x12\x35\n\x04lots\x18\x02 \x03(\x0b\x32\'.fintekkers.models.position.TaxLotProto\x12\x1d\n\x15include_lot_breakdown\x18\x03 \x01(\x08\"\xe3\x01\n\x13InflationIndexInput\x12\x38\n\x05index\x18\x01 \x01(\x0b\x32).fintekkers.models.security.SecurityProto\x12G\n\x08readings\x18\x02 \x01(\x0b\x32\x33.fintekkers.requests.valuation.MonthlyIndexReadingsH\x00\x12\x42\n\rreference_cpi\x18\x03 \x01(\x0b\x32).fintekkers.models.util.DecimalValueProtoH\x00\x42\x05\n\x03\x63pi\"\\\n\x14MonthlyIndexReadings\x12\x44\n\x08readings\x18\x01 \x03(\x0b\x32\x32.fintekkers.requests.valuation.MonthlyIndexReading\"l\n\x13MonthlyIndexReading\x12\x0c\n\x04year\x18\x01 \x01(\x05\x12\r\n\x05month\x18\x02 \x01(\x05\x12\x38\n\x05value\x18\x03 \x01(\x0b\x32).fintekkers.models.util.DecimalValueProto\"\xd3\x02\n\x08\x46rnInput\x12;\n\x08security\x18\x01 \x01(\x0b\x32).fintekkers.models.security.SecurityProto\x12>\n\x0b\x63lean_price\x18\x02 \x01(\x0b\x32).fintekkers.models.util.DecimalValueProto\x12=\n\x05\x63urve\x18\n \x01(\x0b\x32..fintekkers.requests.valuation.YieldCurveInput\x12H\n\x07\x66ixings\x18\x0b \x03(\x0b\x32\x37.fintekkers.requests.valuation.ReferenceRateFixingProto\x12\x41\n\ncost_basis\x18\x14 \x01(\x0b\x32-.fintekkers.requests.valuation.CostBasisInput\"\xd6\x02\n\x18ReferenceRateFixingProto\x12?\n\x05index\x18\x01 \x01(\x0e\x32\x30.fintekkers.models.security.index.IndexTypeProto\x12;\n\x0b\x66ixing_date\x18\x02 \x01(\x0b\x32&.fintekkers.models.util.LocalDateProto\x12\x37\n\x04rate\x18\x03 \x01(\x0b\x32).fintekkers.models.util.DecimalValueProto\x12\x42\n\x12\x62ill_maturity_date\x18\x04 \x01(\x0b\x32&.fintekkers.models.util.LocalDateProto\x12?\n\x0f\x62ill_issue_date\x18\x05 \x01(\x0b\x32&.fintekkers.models.util.LocalDateProto\"\xd4\x04\n\x08MbsInput\x12;\n\x08security\x18\x01 \x01(\x0b\x32).fintekkers.models.security.SecurityProto\x12>\n\x0b\x63lean_price\x18\x02 \x01(\x0b\x32).fintekkers.models.util.DecimalValueProto\x12>\n\x07history\x18\n \x03(\x0b\x32-.fintekkers.requests.valuation.PoolMonthProto\x12L\n\nprepayment\x18\x0b \x01(\x0b\x32\x38.fintekkers.requests.valuation.PrepaymentAssumptionProto\x12\x44\n\x11pass_through_rate\x18\x0c \x01(\x0b\x32).fintekkers.models.util.DecimalValueProto\x12\x1f\n\x12payment_delay_days\x18\r \x01(\x05H\x00\x88\x01\x01\x12<\n\x07program\x18\x0e \x01(\x0e\x32+.fintekkers.models.security.MbsProgramProto\x12>\n\x0bmodel_yield\x18\x0f \x01(\x0b\x32).fintekkers.models.util.DecimalValueProto\x12\x41\n\ncost_basis\x18\x14 \x01(\x0b\x32-.fintekkers.requests.valuation.CostBasisInputB\x15\n\x13_payment_delay_days\"\xc8\x01\n\x0ePoolMonthProto\x12\x35\n\x05month\x18\x01 \x01(\x0b\x32&.fintekkers.models.util.LocalDateProto\x12\x39\n\x06\x66\x61\x63tor\x18\x02 \x01(\x0b\x32).fintekkers.models.util.DecimalValueProto\x12\x36\n\x03\x63pr\x18\x03 \x01(\x0b\x32).fintekkers.models.util.DecimalValueProto\x12\x0c\n\x04wala\x18\x04 \x01(\x05\"\xe9\x01\n\x19PrepaymentAssumptionProto\x12L\n\nconvention\x18\x01 \x01(\x0e\x32\x38.fintekkers.requests.valuation.PrepaymentConventionProto\x12\x38\n\x05speed\x18\x02 \x01(\x0b\x32).fintekkers.models.util.DecimalValueProto\x12\x44\n\x06source\x18\x03 \x01(\x0e\x32\x34.fintekkers.requests.valuation.PrepaymentSourceProto\"\x89\x01\n\x0b\x45quityInput\x12;\n\x08security\x18\x01 \x01(\x0b\x32).fintekkers.models.security.SecurityProto\x12=\n\nunit_price\x18\x02 \x01(\x0b\x32).fintekkers.models.util.DecimalValueProto\"\x87\x01\n\tCashInput\x12;\n\x08security\x18\x01 \x01(\x0b\x32).fintekkers.models.security.SecurityProto\x12=\n\nunit_price\x18\x02 \x01(\x0b\x32).fintekkers.models.util.DecimalValueProto\"\x89\x01\n\x0bOptionInput\x12;\n\x08security\x18\x01 \x01(\x0b\x32).fintekkers.models.security.SecurityProto\x12=\n\nunit_price\x18\x02 \x01(\x0b\x32).fintekkers.models.util.DecimalValueProto\"\xcd\x01\n\x0fYieldCurveInput\x12?\n\x05index\x18\x01 \x01(\x0e\x32\x30.fintekkers.models.security.index.IndexTypeProto\x12>\n\x0ereference_date\x18\x02 \x01(\x0b\x32&.fintekkers.models.util.LocalDateProto\x12\x39\n\x06points\x18\x03 \x03(\x0b\x32).fintekkers.requests.valuation.CurvePoint\"\x7f\n\nCurvePoint\x12\x38\n\x05tenor\x18\x01 \x01(\x0b\x32).fintekkers.models.util.DecimalValueProto\x12\x37\n\x04rate\x18\x02 \x01(\x0b\x32).fintekkers.models.util.DecimalValueProto\"\xdd\x01\n\x17SecurityBasedCurveInput\x12?\n\x05index\x18\x01 \x01(\x0e\x32\x30.fintekkers.models.security.index.IndexTypeProto\x12>\n\x0ereference_date\x18\x02 \x01(\x0b\x32&.fintekkers.models.util.LocalDateProto\x12\x41\n\x06points\x18\x03 \x03(\x0b\x32\x31.fintekkers.requests.valuation.SecurityCurvePoint\"\x91\x01\n\x12SecurityCurvePoint\x12;\n\x08security\x18\x01 \x01(\x0b\x32).fintekkers.models.security.SecurityProto\x12>\n\x0b\x63lean_price\x18\x02 \x01(\x0b\x32).fintekkers.models.util.DecimalValueProto*2\n\x14YieldConventionProto\x12\x0e\n\nCOMPOUNDED\x10\x00\x12\n\n\x06STREET\x10\x01*P\n\x19PrepaymentConventionProto\x12!\n\x1dUNKNOWN_PREPAYMENT_CONVENTION\x10\x00\x12\x07\n\x03PSA\x10\x01\x12\x07\n\x03\x43PR\x10\x02*M\n\x15PrepaymentSourceProto\x12\x1d\n\x19UNKNOWN_PREPAYMENT_SOURCE\x10\x00\x12\x0b\n\x07\x44\x45RIVED\x10\x01\x12\x08\n\x04USER\x10\x02\x42\x16\x42\x12ProductInputProtosP\x01\x62\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n2fintekkers/requests/valuation/product_inputs.proto\x12\x1d\x66intekkers.requests.valuation\x1a\x38\x66intekkers/models/portfolio/amortisation_elections.proto\x1a(fintekkers/models/position/tax_lot.proto\x1a:fintekkers/models/security/corporate_action/dividend.proto\x1a,fintekkers/models/security/mbs_program.proto\x1a)fintekkers/models/security/security.proto\x1a\x31\x66intekkers/models/security/index/index_type.proto\x1a*fintekkers/models/util/decimal_value.proto\x1a\'fintekkers/models/util/local_date.proto\"\xb1\x03\n\x0cProductInput\x12\x38\n\x04\x62ond\x18\x01 \x01(\x0b\x32(.fintekkers.requests.valuation.BondInputH\x00\x12\x38\n\x04tips\x18\x02 \x01(\x0b\x32(.fintekkers.requests.valuation.TipsInputH\x00\x12\x36\n\x03\x66rn\x18\x08 \x01(\x0b\x32\'.fintekkers.requests.valuation.FrnInputH\x00\x12\x36\n\x03mbs\x18\r \x01(\x0b\x32\'.fintekkers.requests.valuation.MbsInputH\x00\x12<\n\x06\x65quity\x18\x0e \x01(\x0b\x32*.fintekkers.requests.valuation.EquityInputH\x00\x12\x38\n\x04\x63\x61sh\x18\x0f \x01(\x0b\x32(.fintekkers.requests.valuation.CashInputH\x00\x12<\n\x06option\x18\x10 \x01(\x0b\x32*.fintekkers.requests.valuation.OptionInputH\x00\x42\x07\n\x05input\"\xcc\x03\n\tBondInput\x12;\n\x08security\x18\x01 \x01(\x0b\x32).fintekkers.models.security.SecurityProto\x12>\n\x0b\x63lean_price\x18\x02 \x01(\x0b\x32).fintekkers.models.util.DecimalValueProto\x12I\n\x11yield_to_maturity\x18\x03 \x01(\x0b\x32).fintekkers.models.util.DecimalValueProtoH\x00\x88\x01\x01\x12O\n\x0f\x62\x65nchmark_curve\x18\n \x01(\x0b\x32\x36.fintekkers.requests.valuation.SecurityBasedCurveInput\x12\x41\n\ncost_basis\x18\x14 \x01(\x0b\x32-.fintekkers.requests.valuation.CostBasisInput\x12M\n\x10yield_convention\x18\x1e \x01(\x0e\x32\x33.fintekkers.requests.valuation.YieldConventionProtoB\x14\n\x12_yield_to_maturity\"\x8a\x03\n\tTipsInput\x12;\n\x08security\x18\x01 \x01(\x0b\x32).fintekkers.models.security.SecurityProto\x12>\n\x0b\x63lean_price\x18\x02 \x01(\x0b\x32).fintekkers.models.util.DecimalValueProto\x12?\n\x03\x63pi\x18\x04 \x01(\x0b\x32\x32.fintekkers.requests.valuation.InflationIndexInput\x12N\n\x16\x61ssumed_inflation_rate\x18\x05 \x01(\x0b\x32).fintekkers.models.util.DecimalValueProtoH\x00\x88\x01\x01\x12\x41\n\ncost_basis\x18\x14 \x01(\x0b\x32-.fintekkers.requests.valuation.CostBasisInputB\x19\n\x17_assumed_inflation_rateJ\x04\x08\x03\x10\x04R\x0b\x63urrent_cpi\"\xb2\x01\n\x0e\x43ostBasisInput\x12J\n\telections\x18\x01 \x01(\x0b\x32\x37.fintekkers.models.portfolio.AmortisationElectionsProto\x12\x35\n\x04lots\x18\x02 \x03(\x0b\x32\'.fintekkers.models.position.TaxLotProto\x12\x1d\n\x15include_lot_breakdown\x18\x03 \x01(\x08\"\xe3\x01\n\x13InflationIndexInput\x12\x38\n\x05index\x18\x01 \x01(\x0b\x32).fintekkers.models.security.SecurityProto\x12G\n\x08readings\x18\x02 \x01(\x0b\x32\x33.fintekkers.requests.valuation.MonthlyIndexReadingsH\x00\x12\x42\n\rreference_cpi\x18\x03 \x01(\x0b\x32).fintekkers.models.util.DecimalValueProtoH\x00\x42\x05\n\x03\x63pi\"\\\n\x14MonthlyIndexReadings\x12\x44\n\x08readings\x18\x01 \x03(\x0b\x32\x32.fintekkers.requests.valuation.MonthlyIndexReading\"l\n\x13MonthlyIndexReading\x12\x0c\n\x04year\x18\x01 \x01(\x05\x12\r\n\x05month\x18\x02 \x01(\x05\x12\x38\n\x05value\x18\x03 \x01(\x0b\x32).fintekkers.models.util.DecimalValueProto\"\xd3\x02\n\x08\x46rnInput\x12;\n\x08security\x18\x01 \x01(\x0b\x32).fintekkers.models.security.SecurityProto\x12>\n\x0b\x63lean_price\x18\x02 \x01(\x0b\x32).fintekkers.models.util.DecimalValueProto\x12=\n\x05\x63urve\x18\n \x01(\x0b\x32..fintekkers.requests.valuation.YieldCurveInput\x12H\n\x07\x66ixings\x18\x0b \x03(\x0b\x32\x37.fintekkers.requests.valuation.ReferenceRateFixingProto\x12\x41\n\ncost_basis\x18\x14 \x01(\x0b\x32-.fintekkers.requests.valuation.CostBasisInput\"\xd6\x02\n\x18ReferenceRateFixingProto\x12?\n\x05index\x18\x01 \x01(\x0e\x32\x30.fintekkers.models.security.index.IndexTypeProto\x12;\n\x0b\x66ixing_date\x18\x02 \x01(\x0b\x32&.fintekkers.models.util.LocalDateProto\x12\x37\n\x04rate\x18\x03 \x01(\x0b\x32).fintekkers.models.util.DecimalValueProto\x12\x42\n\x12\x62ill_maturity_date\x18\x04 \x01(\x0b\x32&.fintekkers.models.util.LocalDateProto\x12?\n\x0f\x62ill_issue_date\x18\x05 \x01(\x0b\x32&.fintekkers.models.util.LocalDateProto\"\xd4\x04\n\x08MbsInput\x12;\n\x08security\x18\x01 \x01(\x0b\x32).fintekkers.models.security.SecurityProto\x12>\n\x0b\x63lean_price\x18\x02 \x01(\x0b\x32).fintekkers.models.util.DecimalValueProto\x12>\n\x07history\x18\n \x03(\x0b\x32-.fintekkers.requests.valuation.PoolMonthProto\x12L\n\nprepayment\x18\x0b \x01(\x0b\x32\x38.fintekkers.requests.valuation.PrepaymentAssumptionProto\x12\x44\n\x11pass_through_rate\x18\x0c \x01(\x0b\x32).fintekkers.models.util.DecimalValueProto\x12\x1f\n\x12payment_delay_days\x18\r \x01(\x05H\x00\x88\x01\x01\x12<\n\x07program\x18\x0e \x01(\x0e\x32+.fintekkers.models.security.MbsProgramProto\x12>\n\x0bmodel_yield\x18\x0f \x01(\x0b\x32).fintekkers.models.util.DecimalValueProto\x12\x41\n\ncost_basis\x18\x14 \x01(\x0b\x32-.fintekkers.requests.valuation.CostBasisInputB\x15\n\x13_payment_delay_days\"\xc8\x01\n\x0ePoolMonthProto\x12\x35\n\x05month\x18\x01 \x01(\x0b\x32&.fintekkers.models.util.LocalDateProto\x12\x39\n\x06\x66\x61\x63tor\x18\x02 \x01(\x0b\x32).fintekkers.models.util.DecimalValueProto\x12\x36\n\x03\x63pr\x18\x03 \x01(\x0b\x32).fintekkers.models.util.DecimalValueProto\x12\x0c\n\x04wala\x18\x04 \x01(\x05\"\xe9\x01\n\x19PrepaymentAssumptionProto\x12L\n\nconvention\x18\x01 \x01(\x0e\x32\x38.fintekkers.requests.valuation.PrepaymentConventionProto\x12\x38\n\x05speed\x18\x02 \x01(\x0b\x32).fintekkers.models.util.DecimalValueProto\x12\x44\n\x06source\x18\x03 \x01(\x0e\x32\x34.fintekkers.requests.valuation.PrepaymentSourceProto\"\x89\x01\n\x0b\x45quityInput\x12;\n\x08security\x18\x01 \x01(\x0b\x32).fintekkers.models.security.SecurityProto\x12=\n\nunit_price\x18\x02 \x01(\x0b\x32).fintekkers.models.util.DecimalValueProto\"\x87\x01\n\tCashInput\x12;\n\x08security\x18\x01 \x01(\x0b\x32).fintekkers.models.security.SecurityProto\x12=\n\nunit_price\x18\x02 \x01(\x0b\x32).fintekkers.models.util.DecimalValueProto\"\xe1\x02\n\x0bOptionInput\x12;\n\x08security\x18\x01 \x01(\x0b\x32).fintekkers.models.security.SecurityProto\x12=\n\nunit_price\x18\x02 \x01(\x0b\x32).fintekkers.models.util.DecimalValueProto\x12\x42\n\x0funderlier_price\x18\x03 \x01(\x0b\x32).fintekkers.models.util.DecimalValueProto\x12J\n\nrate_curve\x18\x04 \x01(\x0b\x32\x36.fintekkers.requests.valuation.SecurityBasedCurveInput\x12\x46\n\tdividends\x18\x05 \x01(\x0b\x32\x33.fintekkers.requests.valuation.OptionDividendsInput\"]\n\x14OptionDividendsInput\x12\x45\n\tdividends\x18\x01 \x03(\x0b\x32\x32.fintekkers.requests.valuation.OptionDividendInput\"v\n\x13OptionDividendInput\x12L\n\x08\x64ividend\x18\x01 \x01(\x0b\x32:.fintekkers.models.security.corporate_action.DividendProto\x12\x11\n\tprojected\x18\x02 \x01(\x08\"\xcd\x01\n\x0fYieldCurveInput\x12?\n\x05index\x18\x01 \x01(\x0e\x32\x30.fintekkers.models.security.index.IndexTypeProto\x12>\n\x0ereference_date\x18\x02 \x01(\x0b\x32&.fintekkers.models.util.LocalDateProto\x12\x39\n\x06points\x18\x03 \x03(\x0b\x32).fintekkers.requests.valuation.CurvePoint\"\x7f\n\nCurvePoint\x12\x38\n\x05tenor\x18\x01 \x01(\x0b\x32).fintekkers.models.util.DecimalValueProto\x12\x37\n\x04rate\x18\x02 \x01(\x0b\x32).fintekkers.models.util.DecimalValueProto\"\xdd\x01\n\x17SecurityBasedCurveInput\x12?\n\x05index\x18\x01 \x01(\x0e\x32\x30.fintekkers.models.security.index.IndexTypeProto\x12>\n\x0ereference_date\x18\x02 \x01(\x0b\x32&.fintekkers.models.util.LocalDateProto\x12\x41\n\x06points\x18\x03 \x03(\x0b\x32\x31.fintekkers.requests.valuation.SecurityCurvePoint\"\x91\x01\n\x12SecurityCurvePoint\x12;\n\x08security\x18\x01 \x01(\x0b\x32).fintekkers.models.security.SecurityProto\x12>\n\x0b\x63lean_price\x18\x02 \x01(\x0b\x32).fintekkers.models.util.DecimalValueProto*2\n\x14YieldConventionProto\x12\x0e\n\nCOMPOUNDED\x10\x00\x12\n\n\x06STREET\x10\x01*P\n\x19PrepaymentConventionProto\x12!\n\x1dUNKNOWN_PREPAYMENT_CONVENTION\x10\x00\x12\x07\n\x03PSA\x10\x01\x12\x07\n\x03\x43PR\x10\x02*M\n\x15PrepaymentSourceProto\x12\x1d\n\x19UNKNOWN_PREPAYMENT_SOURCE\x10\x00\x12\x0b\n\x07\x44\x45RIVED\x10\x01\x12\x08\n\x04USER\x10\x02\x42\x16\x42\x12ProductInputProtosP\x01\x62\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -39,48 +40,52 @@ _builder.BuildTopDescriptorsAndMessages(DESCRIPTOR, 'fintekkers.requests.valuati
 if not _descriptor._USE_C_DESCRIPTORS:
   _globals['DESCRIPTOR']._loaded_options = None
   _globals['DESCRIPTOR']._serialized_options = b'B\022ProductInputProtosP\001'
-  _globals['_YIELDCONVENTIONPROTO']._serialized_start=5173
-  _globals['_YIELDCONVENTIONPROTO']._serialized_end=5223
-  _globals['_PREPAYMENTCONVENTIONPROTO']._serialized_start=5225
-  _globals['_PREPAYMENTCONVENTIONPROTO']._serialized_end=5305
-  _globals['_PREPAYMENTSOURCEPROTO']._serialized_start=5307
-  _globals['_PREPAYMENTSOURCEPROTO']._serialized_end=5384
-  _globals['_PRODUCTINPUT']._serialized_start=411
-  _globals['_PRODUCTINPUT']._serialized_end=844
-  _globals['_BONDINPUT']._serialized_start=847
-  _globals['_BONDINPUT']._serialized_end=1307
-  _globals['_TIPSINPUT']._serialized_start=1310
-  _globals['_TIPSINPUT']._serialized_end=1704
-  _globals['_COSTBASISINPUT']._serialized_start=1707
-  _globals['_COSTBASISINPUT']._serialized_end=1885
-  _globals['_INFLATIONINDEXINPUT']._serialized_start=1888
-  _globals['_INFLATIONINDEXINPUT']._serialized_end=2115
-  _globals['_MONTHLYINDEXREADINGS']._serialized_start=2117
-  _globals['_MONTHLYINDEXREADINGS']._serialized_end=2209
-  _globals['_MONTHLYINDEXREADING']._serialized_start=2211
-  _globals['_MONTHLYINDEXREADING']._serialized_end=2319
-  _globals['_FRNINPUT']._serialized_start=2322
-  _globals['_FRNINPUT']._serialized_end=2661
-  _globals['_REFERENCERATEFIXINGPROTO']._serialized_start=2664
-  _globals['_REFERENCERATEFIXINGPROTO']._serialized_end=3006
-  _globals['_MBSINPUT']._serialized_start=3009
-  _globals['_MBSINPUT']._serialized_end=3605
-  _globals['_POOLMONTHPROTO']._serialized_start=3608
-  _globals['_POOLMONTHPROTO']._serialized_end=3808
-  _globals['_PREPAYMENTASSUMPTIONPROTO']._serialized_start=3811
-  _globals['_PREPAYMENTASSUMPTIONPROTO']._serialized_end=4044
-  _globals['_EQUITYINPUT']._serialized_start=4047
-  _globals['_EQUITYINPUT']._serialized_end=4184
-  _globals['_CASHINPUT']._serialized_start=4187
-  _globals['_CASHINPUT']._serialized_end=4322
-  _globals['_OPTIONINPUT']._serialized_start=4325
-  _globals['_OPTIONINPUT']._serialized_end=4462
-  _globals['_YIELDCURVEINPUT']._serialized_start=4465
-  _globals['_YIELDCURVEINPUT']._serialized_end=4670
-  _globals['_CURVEPOINT']._serialized_start=4672
-  _globals['_CURVEPOINT']._serialized_end=4799
-  _globals['_SECURITYBASEDCURVEINPUT']._serialized_start=4802
-  _globals['_SECURITYBASEDCURVEINPUT']._serialized_end=5023
-  _globals['_SECURITYCURVEPOINT']._serialized_start=5026
-  _globals['_SECURITYCURVEPOINT']._serialized_end=5171
+  _globals['_YIELDCONVENTIONPROTO']._serialized_start=5664
+  _globals['_YIELDCONVENTIONPROTO']._serialized_end=5714
+  _globals['_PREPAYMENTCONVENTIONPROTO']._serialized_start=5716
+  _globals['_PREPAYMENTCONVENTIONPROTO']._serialized_end=5796
+  _globals['_PREPAYMENTSOURCEPROTO']._serialized_start=5798
+  _globals['_PREPAYMENTSOURCEPROTO']._serialized_end=5875
+  _globals['_PRODUCTINPUT']._serialized_start=471
+  _globals['_PRODUCTINPUT']._serialized_end=904
+  _globals['_BONDINPUT']._serialized_start=907
+  _globals['_BONDINPUT']._serialized_end=1367
+  _globals['_TIPSINPUT']._serialized_start=1370
+  _globals['_TIPSINPUT']._serialized_end=1764
+  _globals['_COSTBASISINPUT']._serialized_start=1767
+  _globals['_COSTBASISINPUT']._serialized_end=1945
+  _globals['_INFLATIONINDEXINPUT']._serialized_start=1948
+  _globals['_INFLATIONINDEXINPUT']._serialized_end=2175
+  _globals['_MONTHLYINDEXREADINGS']._serialized_start=2177
+  _globals['_MONTHLYINDEXREADINGS']._serialized_end=2269
+  _globals['_MONTHLYINDEXREADING']._serialized_start=2271
+  _globals['_MONTHLYINDEXREADING']._serialized_end=2379
+  _globals['_FRNINPUT']._serialized_start=2382
+  _globals['_FRNINPUT']._serialized_end=2721
+  _globals['_REFERENCERATEFIXINGPROTO']._serialized_start=2724
+  _globals['_REFERENCERATEFIXINGPROTO']._serialized_end=3066
+  _globals['_MBSINPUT']._serialized_start=3069
+  _globals['_MBSINPUT']._serialized_end=3665
+  _globals['_POOLMONTHPROTO']._serialized_start=3668
+  _globals['_POOLMONTHPROTO']._serialized_end=3868
+  _globals['_PREPAYMENTASSUMPTIONPROTO']._serialized_start=3871
+  _globals['_PREPAYMENTASSUMPTIONPROTO']._serialized_end=4104
+  _globals['_EQUITYINPUT']._serialized_start=4107
+  _globals['_EQUITYINPUT']._serialized_end=4244
+  _globals['_CASHINPUT']._serialized_start=4247
+  _globals['_CASHINPUT']._serialized_end=4382
+  _globals['_OPTIONINPUT']._serialized_start=4385
+  _globals['_OPTIONINPUT']._serialized_end=4738
+  _globals['_OPTIONDIVIDENDSINPUT']._serialized_start=4740
+  _globals['_OPTIONDIVIDENDSINPUT']._serialized_end=4833
+  _globals['_OPTIONDIVIDENDINPUT']._serialized_start=4835
+  _globals['_OPTIONDIVIDENDINPUT']._serialized_end=4953
+  _globals['_YIELDCURVEINPUT']._serialized_start=4956
+  _globals['_YIELDCURVEINPUT']._serialized_end=5161
+  _globals['_CURVEPOINT']._serialized_start=5163
+  _globals['_CURVEPOINT']._serialized_end=5290
+  _globals['_SECURITYBASEDCURVEINPUT']._serialized_start=5293
+  _globals['_SECURITYBASEDCURVEINPUT']._serialized_end=5514
+  _globals['_SECURITYCURVEPOINT']._serialized_start=5517
+  _globals['_SECURITYCURVEPOINT']._serialized_end=5662
 # @@protoc_insertion_point(module_scope)

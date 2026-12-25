@@ -530,4 +530,43 @@ public interface ValuationResponseProtoOrBuilder extends
    * <code>.fintekkers.models.util.DecimalValueProto psa_speed_used = 90;</code>
    */
   fintekkers.models.util.DecimalValue.DecimalValueProtoOrBuilder getPsaSpeedUsedOrBuilder();
+
+  /**
+   * <pre>
+   * The market data an option valuation used (LM-691). Set on every
+   * valuation of the option input type (ProductInput.option), with an empty
+   * dividends list when the request sent none. Always unset for every other
+   * input type. Tag 100 is the next ten after psa_speed_used = 90, leaving
+   * 91-99 free, as this message steps by ten.
+   * </pre>
+   *
+   * <code>.fintekkers.requests.valuation.OptionInputsUsedProto option_inputs_used = 100;</code>
+   * @return Whether the optionInputsUsed field is set.
+   */
+  boolean hasOptionInputsUsed();
+  /**
+   * <pre>
+   * The market data an option valuation used (LM-691). Set on every
+   * valuation of the option input type (ProductInput.option), with an empty
+   * dividends list when the request sent none. Always unset for every other
+   * input type. Tag 100 is the next ten after psa_speed_used = 90, leaving
+   * 91-99 free, as this message steps by ten.
+   * </pre>
+   *
+   * <code>.fintekkers.requests.valuation.OptionInputsUsedProto option_inputs_used = 100;</code>
+   * @return The optionInputsUsed.
+   */
+  fintekkers.requests.valuation.OptionInputsUsedProto getOptionInputsUsed();
+  /**
+   * <pre>
+   * The market data an option valuation used (LM-691). Set on every
+   * valuation of the option input type (ProductInput.option), with an empty
+   * dividends list when the request sent none. Always unset for every other
+   * input type. Tag 100 is the next ten after psa_speed_used = 90, leaving
+   * 91-99 free, as this message steps by ten.
+   * </pre>
+   *
+   * <code>.fintekkers.requests.valuation.OptionInputsUsedProto option_inputs_used = 100;</code>
+   */
+  fintekkers.requests.valuation.OptionInputsUsedProtoOrBuilder getOptionInputsUsedOrBuilder();
 }

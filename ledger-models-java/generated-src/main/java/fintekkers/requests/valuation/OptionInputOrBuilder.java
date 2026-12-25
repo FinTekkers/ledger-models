@@ -39,6 +39,8 @@ public interface OptionInputOrBuilder extends
    * Market price per share of the underlier, in the security's currency
    * (e.g. 1.42 = 1.42 per share, 142 per 100-share contract). Never per
    * contract, and not a percentage of face.
+   * LM-691: this is the option's own price (its premium); the underlier's
+   * spot price is underlier_price (3).
    * </pre>
    *
    * <code>.fintekkers.models.util.DecimalValueProto unit_price = 2;</code>
@@ -50,6 +52,8 @@ public interface OptionInputOrBuilder extends
    * Market price per share of the underlier, in the security's currency
    * (e.g. 1.42 = 1.42 per share, 142 per 100-share contract). Never per
    * contract, and not a percentage of face.
+   * LM-691: this is the option's own price (its premium); the underlier's
+   * spot price is underlier_price (3).
    * </pre>
    *
    * <code>.fintekkers.models.util.DecimalValueProto unit_price = 2;</code>
@@ -61,9 +65,122 @@ public interface OptionInputOrBuilder extends
    * Market price per share of the underlier, in the security's currency
    * (e.g. 1.42 = 1.42 per share, 142 per 100-share contract). Never per
    * contract, and not a percentage of face.
+   * LM-691: this is the option's own price (its premium); the underlier's
+   * spot price is underlier_price (3).
    * </pre>
    *
    * <code>.fintekkers.models.util.DecimalValueProto unit_price = 2;</code>
    */
   fintekkers.models.util.DecimalValue.DecimalValueProtoOrBuilder getUnitPriceOrBuilder();
+
+  /**
+   * <pre>
+   * LM-691: spot price of one share of the underlier, in the underlier's
+   * currency (e.g. 187.42 = 187.42 per share). Not the option's price
+   * (unit_price) and never per contract. Its date is the request's
+   * valuation date: see ValuationResponseProto.option_inputs_used.price_date.
+   * Unset means not supplied: valuation-service keeps its behaviour before
+   * LM-691. Never read as 0.
+   * </pre>
+   *
+   * <code>.fintekkers.models.util.DecimalValueProto underlier_price = 3;</code>
+   * @return Whether the underlierPrice field is set.
+   */
+  boolean hasUnderlierPrice();
+  /**
+   * <pre>
+   * LM-691: spot price of one share of the underlier, in the underlier's
+   * currency (e.g. 187.42 = 187.42 per share). Not the option's price
+   * (unit_price) and never per contract. Its date is the request's
+   * valuation date: see ValuationResponseProto.option_inputs_used.price_date.
+   * Unset means not supplied: valuation-service keeps its behaviour before
+   * LM-691. Never read as 0.
+   * </pre>
+   *
+   * <code>.fintekkers.models.util.DecimalValueProto underlier_price = 3;</code>
+   * @return The underlierPrice.
+   */
+  fintekkers.models.util.DecimalValue.DecimalValueProto getUnderlierPrice();
+  /**
+   * <pre>
+   * LM-691: spot price of one share of the underlier, in the underlier's
+   * currency (e.g. 187.42 = 187.42 per share). Not the option's price
+   * (unit_price) and never per contract. Its date is the request's
+   * valuation date: see ValuationResponseProto.option_inputs_used.price_date.
+   * Unset means not supplied: valuation-service keeps its behaviour before
+   * LM-691. Never read as 0.
+   * </pre>
+   *
+   * <code>.fintekkers.models.util.DecimalValueProto underlier_price = 3;</code>
+   */
+  fintekkers.models.util.DecimalValue.DecimalValueProtoOrBuilder getUnderlierPriceOrBuilder();
+
+  /**
+   * <pre>
+   * LM-691: the risk-free rate curve, as US Treasury benchmark securities and
+   * their clean prices (index US_TREASURY). Reuses SecurityBasedCurveInput as
+   * is: its bootstrap, interpolation and error rules apply unchanged.
+   * Unset means not supplied.
+   * </pre>
+   *
+   * <code>.fintekkers.requests.valuation.SecurityBasedCurveInput rate_curve = 4;</code>
+   * @return Whether the rateCurve field is set.
+   */
+  boolean hasRateCurve();
+  /**
+   * <pre>
+   * LM-691: the risk-free rate curve, as US Treasury benchmark securities and
+   * their clean prices (index US_TREASURY). Reuses SecurityBasedCurveInput as
+   * is: its bootstrap, interpolation and error rules apply unchanged.
+   * Unset means not supplied.
+   * </pre>
+   *
+   * <code>.fintekkers.requests.valuation.SecurityBasedCurveInput rate_curve = 4;</code>
+   * @return The rateCurve.
+   */
+  fintekkers.requests.valuation.SecurityBasedCurveInput getRateCurve();
+  /**
+   * <pre>
+   * LM-691: the risk-free rate curve, as US Treasury benchmark securities and
+   * their clean prices (index US_TREASURY). Reuses SecurityBasedCurveInput as
+   * is: its bootstrap, interpolation and error rules apply unchanged.
+   * Unset means not supplied.
+   * </pre>
+   *
+   * <code>.fintekkers.requests.valuation.SecurityBasedCurveInput rate_curve = 4;</code>
+   */
+  fintekkers.requests.valuation.SecurityBasedCurveInputOrBuilder getRateCurveOrBuilder();
+
+  /**
+   * <pre>
+   * LM-691: the dividends the caller expects the underlier to pay before the
+   * option's expiry. Unset means not supplied; set with an empty list means
+   * the caller expects none. The two are different.
+   * </pre>
+   *
+   * <code>.fintekkers.requests.valuation.OptionDividendsInput dividends = 5;</code>
+   * @return Whether the dividends field is set.
+   */
+  boolean hasDividends();
+  /**
+   * <pre>
+   * LM-691: the dividends the caller expects the underlier to pay before the
+   * option's expiry. Unset means not supplied; set with an empty list means
+   * the caller expects none. The two are different.
+   * </pre>
+   *
+   * <code>.fintekkers.requests.valuation.OptionDividendsInput dividends = 5;</code>
+   * @return The dividends.
+   */
+  fintekkers.requests.valuation.OptionDividendsInput getDividends();
+  /**
+   * <pre>
+   * LM-691: the dividends the caller expects the underlier to pay before the
+   * option's expiry. Unset means not supplied; set with an empty list means
+   * the caller expects none. The two are different.
+   * </pre>
+   *
+   * <code>.fintekkers.requests.valuation.OptionDividendsInput dividends = 5;</code>
+   */
+  fintekkers.requests.valuation.OptionDividendsInputOrBuilder getDividendsOrBuilder();
 }
