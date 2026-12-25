@@ -107,6 +107,12 @@ declare class Transaction {
     getTransactionType(): TransactionType;
     getTradeName(): string;
     getPositionStatus(): PositionStatusProto;
+    /**
+     * LM-690: the Pub 550 premium carried into this leg's cost or proceeds
+     * (premium_basis_adjustment), or null when unset. Cost or proceeds =
+     * price x quantity + this. Only an option event's underlier leg carries it.
+     */
+    getPremiumBasisAdjustment(): Decimal | null;
     getChildrenTransactions(): TransactionProto[];
     /**
      * Adds a child transaction to this transaction's proto
@@ -154,4 +160,14 @@ declare class Transaction {
      */
     static addCashImpact(transaction: Transaction, cashSecurity: Security): void;
 }
+/**
+ * Adds a `cashTransactionType` cash child of `bookAmount` to the parent, copying its dates,
+ * as_of, portfolio, position status, settlement status, strategy allocation
+ * and trade name, and returns it. The one cash child builder:
+ * Transaction.createCashTransaction and buildExerciseChildren (LM-690, the
+ * option event's cash leg) call it. Not part of the public API: Java's
+ * addCashChild is package-private.
+ * @internal
+ */
+export declare function addCashChild(cashSecurity: Security, parentTransaction: Transaction, cashTransactionType: TransactionType, bookAmount: Decimal): Transaction;
 export default Transaction;

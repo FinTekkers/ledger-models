@@ -6,7 +6,10 @@ frozen by LM-623). No other line changes, and no
 catalog entry changes. This takes them out. lm686_undo.undo_proto applies it
 first, so every earlier undo reaches it. Each change runs only when LM-688's
 text is present, so it can run twice on one text.
+The later LM-690 ADJUSTED_COST_BASIS text is undone first (lm690_undo).
 """
+import lm690_undo
+
 MARKET_VALUE_ADDED = """  // Short option (LM-688): a written option, opened with a SELL whose
   //   position_effect is OPEN, has a negative directed_quantity, so its
   //   market value is negative by the same formula: a liability.
@@ -30,6 +33,7 @@ REALIZED_PROFIT_LOSS_ADDED = """  // Short option (LM-688): a written option has
 
 def undo_proto(text: str) -> str:
     """measure.proto text with the MARKET_VALUE and REALIZED_PROFIT_LOSS comments as before LM-688."""
+    text = lm690_undo.undo_proto(text)
     for added in (MARKET_VALUE_ADDED, REALIZED_PROFIT_LOSS_ADDED):
         assert text.count(added) <= 1, added
         text = text.replace(added, "")

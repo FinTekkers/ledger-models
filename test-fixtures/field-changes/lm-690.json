@@ -1,0 +1,7 @@
+{
+  "item": "LM-690",
+  "note": "Addition only: TransactionProto.premium_basis_adjustment = 33, a DecimalValueProto, the IRS Pub 550 premium on the underlier leg of an OPTION_EXERCISE or OPTION_ASSIGNMENT. Every existing field keeps its number, name and type.",
+  "added": [
+    {"message": ".fintekkers.models.transaction.TransactionProto", "number": 33, "name": "premium_basis_adjustment", "type": ".fintekkers.models.util.DecimalValueProto"}
+  ]
+}

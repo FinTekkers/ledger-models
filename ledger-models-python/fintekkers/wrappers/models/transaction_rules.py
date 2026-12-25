@@ -59,6 +59,18 @@ list, else the transaction's own UUID. CLOSE, unset and unrecognised numbers
 pass, and so does OPEN on a link security, which the service checks again
 once resolved.
 
+Premium basis adjustment (LM-690; see
+docs/adr/option_events_and_position_effect.md), checked at every level.
+premium_basis_adjustment is required on the underlier (inline non-cash) leg of
+an OPTION_EXERCISE or OPTION_ASSIGNMENT, zero allowed: missing gives one
+violation on `child_transactions[i].premium_basis_adjustment`
+(PREMIUM_ADJUSTMENT_MISSING). It is refused on every other transaction: the
+event's cash leg, any other child, and every top-level transaction
+(PREMIUM_ADJUSTMENT_NOT_ALLOWED, on `premium_basis_adjustment`). A leg whose
+security is a link is not checked. object_id is the owner of the list for a
+child, else the transaction's own UUID. Python only validates it; Java and JS
+build the legs.
+
 Trade after expiry (LM-687; see docs/adr/option_contract.md): a top-level
 trade_date after the inline security's option_details.expiry_date gives one
 violation on `trade_date`, code OPTION_TRADE_AFTER_EXPIRY, object_id the
@@ -119,6 +131,10 @@ OPTION_EVENT_LEG_MISSING = "missing option event leg"
 OPTION_EVENT_EXTRA_LEG = "extra option event leg"
 OPTION_EXPIRY_HAS_CHILD = "an option expiry has no children"
 # Trade after expiry (LM-687), the same in every language.
+# Field name and message prefixes of the premium basis adjustment violations (LM-690), the same in every language.
+PREMIUM_BASIS_ADJUSTMENT = "premium_basis_adjustment"
+PREMIUM_ADJUSTMENT_MISSING = "missing premium_basis_adjustment"
+PREMIUM_ADJUSTMENT_NOT_ALLOWED = "premium_basis_adjustment is only allowed on an option event's underlier leg"
 TRADE_DATE = "trade_date"
 TRADE_AFTER_EXPIRY = "trade_date is after the option's expiry_date"
 OPTION_TRADE_AFTER_EXPIRY = "OPTION_TRADE_AFTER_EXPIRY"
@@ -135,6 +151,10 @@ def validate(proto: TransactionProto) -> list[FieldViolationProto]:
             prefixed.field = SECURITY_PREFIX + v.field
             out.append(prefixed)
     _add_position_effect_violation(proto, POSITION_EFFECT, _id_of(proto.uuid), out)
+    if proto.HasField("premium_basis_adjustment"):
+        own_id = _id_of(proto.uuid)
+        out.append(violation(PREMIUM_BASIS_ADJUSTMENT, own_id,
+                             f"{PREMIUM_ADJUSTMENT_NOT_ALLOWED}: transaction {own_id} is not an option event leg"))
     _add_child_violations(proto, "", out)
     _add_price_violation(proto, out)
     _add_settlement_date_violation(proto, out)
@@ -276,6 +296,7 @@ def _add_child_violations(parent: TransactionProto, prefix: str, out: list[Field
                                      f"with id {child_id}"))
             seen_ids.add(child_id)
         _add_position_effect_violation(child, f"{field}.{POSITION_EFFECT}", parent_id, out)
+        _add_premium_adjustment_violation(parent, child, f"{field}.{PREMIUM_BASIS_ADJUSTMENT}", parent_id, out)
         _add_child_violations(child, field + ".", out)
     _add_paydown_violations(parent, parent_id, prefix, out)
     _add_option_event_violations(parent, parent_id, prefix, out)
@@ -290,6 +311,24 @@ def _add_position_effect_violation(proto: TransactionProto, field: str, object_i
         return
     out.append(violation(field, object_id,
                          f"{POSITION_EFFECT_OPEN_NOT_OPTION}: transaction {_id_of(proto.uuid)} is not on an option"))
+
+
+def _add_premium_adjustment_violation(parent: TransactionProto, child: TransactionProto, field: str,
+                                      parent_id: Optional[UUID], out: list[FieldViolationProto]) -> None:
+    """LM-690: an option event's underlier leg carries premium_basis_adjustment (zero allowed); no other child
+    does. A link leg is not checked, as the validator cannot tell whether it is cash."""
+    option_event = parent.transaction_type in (TransactionTypeProto.OPTION_EXERCISE,
+                                               TransactionTypeProto.OPTION_ASSIGNMENT)
+    if option_event and _is_link_leg(child):
+        return
+    child_id = _id_of(child.uuid)
+    if option_event and not _is_cash(child):
+        if not child.HasField("premium_basis_adjustment"):
+            out.append(violation(field, parent_id, f"{PREMIUM_ADJUSTMENT_MISSING}: underlier leg {child_id} of "
+                                                   f"option event {parent_id} has none"))
+    elif child.HasField("premium_basis_adjustment"):
+        out.append(violation(field, parent_id, f"{PREMIUM_ADJUSTMENT_NOT_ALLOWED}: transaction {child_id} is not "
+                                               f"an option event's underlier leg"))
 
 
 def _add_option_event_violations(parent: TransactionProto, parent_id: Optional[UUID], prefix: str,

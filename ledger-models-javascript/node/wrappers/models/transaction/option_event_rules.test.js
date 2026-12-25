@@ -64,7 +64,9 @@ function amazonCall() {
 function leg(id, security, type) {
     return new transaction_pb_1.TransactionProto().setUuid(uuid(id)).setSecurity(security).setTransactionType(type);
 }
-const stockLeg = (id) => leg(id, equity(), transaction_type_pb_1.TransactionTypeProto.BUY);
+// An underlier leg carries premium_basis_adjustment (LM-690); zero is allowed.
+const stockLeg = (id) => leg(id, equity(), transaction_type_pb_1.TransactionTypeProto.BUY)
+    .setPremiumBasisAdjustment((0, decimal_1.encodeDecimal)((0, decimal_1.parseDecimalString)('0')));
 const cashLeg = (id) => leg(id, usd(), transaction_type_pb_1.TransactionTypeProto.WITHDRAWAL);
 function event(type, ...children) {
     return leg(EVENT_ID, amazonCall(), type).setChildtransactionsList(children);

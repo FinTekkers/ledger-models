@@ -35,7 +35,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.SETTLEMENT_STATUS_ON_LINK = void 0;
+exports.addCashChild = exports.SETTLEMENT_STATUS_ON_LINK = void 0;
 const price_type_pb_1 = require("../../../fintekkers/models/price/price_type_pb");
 const transaction_type_1 = require("./transaction_type");
 const transaction_type_pb_1 = require("../../../fintekkers/models/transaction/transaction_type_pb");
@@ -366,6 +366,18 @@ class Transaction {
         this.ensureHydrated();
         return this.proto.getPositionStatus();
     }
+    /**
+     * LM-690: the Pub 550 premium carried into this leg's cost or proceeds
+     * (premium_basis_adjustment), or null when unset. Cost or proceeds =
+     * price x quantity + this. Only an option event's underlier leg carries it.
+     */
+    getPremiumBasisAdjustment() {
+        this.ensureHydrated();
+        const adjustment = this.proto.getPremiumBasisAdjustment();
+        if (!adjustment || (0, decimal_1.isUnsetDecimal)(adjustment))
+            return null;
+        return (0, decimal_1.toDecimalJs)((0, decimal_1.withField)('premium_basis_adjustment', () => (0, decimal_1.decodeDecimal)(adjustment)));
+    }
     getChildrenTransactions() {
         this.ensureHydrated();
         return this.proto.getChildtransactionsList();
@@ -473,43 +485,7 @@ class Transaction {
             bookAmount = parentTransaction.getQuantity().mul(priceValue)
                 .mul((0, contract_multiplier_1.contractMultiplier)(parentTransaction.getSecurity().proto));
         }
-        // Get asOf ZonedDateTime
-        const asOf = parentTransaction.getAsOf();
-        const tradeDate = parentTransaction.getTradeDate();
-        const settlementDate = parentTransaction.getSettlementDate();
-        if (!tradeDate)
-            throw new Error("TradeDate is required to derive a cash transaction");
-        if (!settlementDate)
-            throw new Error("SettlementDate is required to derive a cash transaction");
-        // Create cash transaction using parameter-based constructor
-        const cashTransaction = new Transaction({
-            tradeDate,
-            settlementDate,
-            asOfDate: asOf.toDateTime().toJSDate(),
-            price: new decimal_js_1.Decimal('1.0'),
-            priceType: price_type_pb_1.PriceTypeProto.ABSOLUTE,
-            security: cashSecurity,
-            transactionType: cashTransactionType,
-            portfolio: parentTransaction.getPortfolio(),
-            quantity: bookAmount
-        });
-        // Set additional fields from parent
-        cashTransaction.proto.setPositionStatus(parentTransaction.getPositionStatus());
-        // LM-646: the cash child settles with its parent, as in Java.
-        cashTransaction.proto.setSettlementStatus(parentTransaction.getSettlementStatus());
-        // LM-653: the cash child keeps a copy of its parent's allocation, never the shared proto,
-        // as in Java. A parent with none gives a child with none.
-        const parentAllocation = parentTransaction.proto.getStrategyAllocation();
-        if (parentAllocation) {
-            cashTransaction.proto.setStrategyAllocation(parentAllocation.clone());
-        }
-        else {
-            cashTransaction.proto.clearStrategyAllocation();
-        }
-        cashTransaction.proto.setTradeName(parentTransaction.getTradeName());
-        // Add as child to parent
-        parentTransaction.addChildTransaction(cashTransaction);
-        return cashTransaction;
+        return addCashChild(cashSecurity, parentTransaction, cashTransactionType, bookAmount);
     }
     /**
      * Creates a maturation transaction for a bond.
@@ -596,6 +572,55 @@ class Transaction {
         }
     }
 }
+/**
+ * Adds a `cashTransactionType` cash child of `bookAmount` to the parent, copying its dates,
+ * as_of, portfolio, position status, settlement status, strategy allocation
+ * and trade name, and returns it. The one cash child builder:
+ * Transaction.createCashTransaction and buildExerciseChildren (LM-690, the
+ * option event's cash leg) call it. Not part of the public API: Java's
+ * addCashChild is package-private.
+ * @internal
+ */
+function addCashChild(cashSecurity, parentTransaction, cashTransactionType, bookAmount) {
+    // Get asOf ZonedDateTime
+    const asOf = parentTransaction.getAsOf();
+    const tradeDate = parentTransaction.getTradeDate();
+    const settlementDate = parentTransaction.getSettlementDate();
+    if (!tradeDate)
+        throw new Error("TradeDate is required to derive a cash transaction");
+    if (!settlementDate)
+        throw new Error("SettlementDate is required to derive a cash transaction");
+    // Create cash transaction using parameter-based constructor
+    const cashTransaction = new Transaction({
+        tradeDate,
+        settlementDate,
+        asOfDate: asOf.toDateTime().toJSDate(),
+        price: new decimal_js_1.Decimal('1.0'),
+        priceType: price_type_pb_1.PriceTypeProto.ABSOLUTE,
+        security: cashSecurity,
+        transactionType: cashTransactionType,
+        portfolio: parentTransaction.getPortfolio(),
+        quantity: bookAmount
+    });
+    // Set additional fields from parent
+    cashTransaction.proto.setPositionStatus(parentTransaction.getPositionStatus());
+    // LM-646: the cash child settles with its parent, as in Java.
+    cashTransaction.proto.setSettlementStatus(parentTransaction.getSettlementStatus());
+    // LM-653: the cash child keeps a copy of its parent's allocation, never the shared proto,
+    // as in Java. A parent with none gives a child with none.
+    const parentAllocation = parentTransaction.proto.getStrategyAllocation();
+    if (parentAllocation) {
+        cashTransaction.proto.setStrategyAllocation(parentAllocation.clone());
+    }
+    else {
+        cashTransaction.proto.clearStrategyAllocation();
+    }
+    cashTransaction.proto.setTradeName(parentTransaction.getTradeName());
+    // Add as child to parent
+    parentTransaction.addChildTransaction(cashTransaction);
+    return cashTransaction;
+}
+exports.addCashChild = addCashChild;
 /**
  * The price value, or 0 when the price is unset (kept from before LM-306 for
  * the derived cash and maturation transactions only: unset is not zero

@@ -66,7 +66,10 @@ def _leg(leg_id: UUID, security: SecurityProto, transaction_type: int) -> Transa
 
 
 def _stock_leg(leg_id: UUID) -> TransactionProto:
-    return _leg(leg_id, _equity(), TransactionTypeProto.BUY)
+    """An underlier leg carries premium_basis_adjustment (LM-690); zero is allowed."""
+    leg = _leg(leg_id, _equity(), TransactionTypeProto.BUY)
+    leg.premium_basis_adjustment.CopyFrom(encode_decimal(Decimal("0")))
+    return leg
 
 
 def _cash_leg(leg_id: UUID) -> TransactionProto:
@@ -199,3 +202,37 @@ def test_directions_exercise_minus_assignment_plus_expiry_minus_for_a_long_lot()
     assert transaction_direction(TransactionTypeProto.OPTION_ASSIGNMENT) == 1
     # Pinned: -1 even for a short lot; the ledger takes the short side from the lots it closes (LS-331).
     assert transaction_direction(TransactionTypeProto.OPTION_EXPIRY) == -1
+
+
+# ---- LM-690: premium_basis_adjustment (tag 33); Python only validates it ----
+
+@pytest.mark.parametrize("event_type", EVENT_TYPES)
+def test_premium_adjustment_zero_on_the_stock_leg_passes(event_type):
+    assert transaction_rules.validate(_event(event_type, _stock_leg(STOCK_ID), _cash_leg(CASH_ID))) == []
+
+
+@pytest.mark.parametrize("event_type", EVENT_TYPES)
+def test_premium_adjustment_missing_on_the_stock_leg_violates(event_type):
+    stock = _stock_leg(STOCK_ID)
+    stock.ClearField("premium_basis_adjustment")
+    out = transaction_rules.validate(_event(event_type, stock, _cash_leg(CASH_ID)))
+    assert len(out) == 1, out
+    _assert_violation(out[0], "child_transactions[0].premium_basis_adjustment",
+                      transaction_rules.PREMIUM_ADJUSTMENT_MISSING)
+
+
+def test_premium_adjustment_on_a_plain_buy_violates():
+    buy = _leg(EVENT_ID, _equity(), TransactionTypeProto.BUY)
+    buy.premium_basis_adjustment.CopyFrom(encode_decimal(Decimal("142")))
+    out = transaction_rules.validate(buy)
+    assert len(out) == 1, out
+    _assert_violation(out[0], "premium_basis_adjustment", transaction_rules.PREMIUM_ADJUSTMENT_NOT_ALLOWED)
+
+
+def test_premium_adjustment_on_the_cash_leg_violates():
+    cash = _cash_leg(CASH_ID)
+    cash.premium_basis_adjustment.CopyFrom(encode_decimal(Decimal("0")))
+    out = transaction_rules.validate(_event(TransactionTypeProto.OPTION_ASSIGNMENT, _stock_leg(STOCK_ID), cash))
+    assert len(out) == 1, out
+    _assert_violation(out[0], "child_transactions[1].premium_basis_adjustment",
+                      transaction_rules.PREMIUM_ADJUSTMENT_NOT_ALLOWED)

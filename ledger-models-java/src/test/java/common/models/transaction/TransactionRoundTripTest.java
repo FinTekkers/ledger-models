@@ -311,6 +311,8 @@ class TransactionRoundTripTest {
         b.setSettlementStatus(SettlementStatusProto.SETTLED).setDividendId(ProtoSerializationUtil.serializeUUID(dividend));
         // LM-688: position_effect = 32.
         b.setPositionEffect(PositionEffectProto.CLOSE);
+        // LM-690: premium_basis_adjustment = 33.
+        b.setPremiumBasisAdjustment(ProtoSerializationUtil.serializeBigDecimal(new BigDecimal("142.00")));
     }
 
     /**

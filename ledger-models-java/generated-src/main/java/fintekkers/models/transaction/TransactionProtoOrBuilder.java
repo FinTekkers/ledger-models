@@ -462,4 +462,64 @@ public interface TransactionProtoOrBuilder extends
    * @return The positionEffect.
    */
   fintekkers.models.transaction.PositionEffectProto getPositionEffect();
+
+  /**
+   * <pre>
+   * LM-690: the IRS Pub 550 option premium carried into the underlier (stock)
+   * leg of an OPTION_EXERCISE or OPTION_ASSIGNMENT, in the price's currency,
+   * for the contracts this event closes. Signed: the leg's cost (BUY) or
+   * proceeds (SELL) is price x quantity + premium_basis_adjustment. A call
+   * gives +premium and a put -premium, so for one contract at multiplier 100:
+   * long call bought at 2.00 → +200 to cost; long put bought at 2.00 → -200
+   * from proceeds; call written at 1.42 → +142 to proceeds; put written at
+   * 3.00 → -300 from cost. The cash leg stays strike x shares, the option
+   * leg's own gain is zero, and fees stay a separate FEE. Required on that leg
+   * (zero allowed) and refused on every other transaction
+   * (TransactionRules.validate). Rows from before LM-690 read as unset.
+   * See docs/adr/option_events_and_position_effect.md.
+   * </pre>
+   *
+   * <code>.fintekkers.models.util.DecimalValueProto premium_basis_adjustment = 33;</code>
+   * @return Whether the premiumBasisAdjustment field is set.
+   */
+  boolean hasPremiumBasisAdjustment();
+  /**
+   * <pre>
+   * LM-690: the IRS Pub 550 option premium carried into the underlier (stock)
+   * leg of an OPTION_EXERCISE or OPTION_ASSIGNMENT, in the price's currency,
+   * for the contracts this event closes. Signed: the leg's cost (BUY) or
+   * proceeds (SELL) is price x quantity + premium_basis_adjustment. A call
+   * gives +premium and a put -premium, so for one contract at multiplier 100:
+   * long call bought at 2.00 → +200 to cost; long put bought at 2.00 → -200
+   * from proceeds; call written at 1.42 → +142 to proceeds; put written at
+   * 3.00 → -300 from cost. The cash leg stays strike x shares, the option
+   * leg's own gain is zero, and fees stay a separate FEE. Required on that leg
+   * (zero allowed) and refused on every other transaction
+   * (TransactionRules.validate). Rows from before LM-690 read as unset.
+   * See docs/adr/option_events_and_position_effect.md.
+   * </pre>
+   *
+   * <code>.fintekkers.models.util.DecimalValueProto premium_basis_adjustment = 33;</code>
+   * @return The premiumBasisAdjustment.
+   */
+  fintekkers.models.util.DecimalValue.DecimalValueProto getPremiumBasisAdjustment();
+  /**
+   * <pre>
+   * LM-690: the IRS Pub 550 option premium carried into the underlier (stock)
+   * leg of an OPTION_EXERCISE or OPTION_ASSIGNMENT, in the price's currency,
+   * for the contracts this event closes. Signed: the leg's cost (BUY) or
+   * proceeds (SELL) is price x quantity + premium_basis_adjustment. A call
+   * gives +premium and a put -premium, so for one contract at multiplier 100:
+   * long call bought at 2.00 → +200 to cost; long put bought at 2.00 → -200
+   * from proceeds; call written at 1.42 → +142 to proceeds; put written at
+   * 3.00 → -300 from cost. The cash leg stays strike x shares, the option
+   * leg's own gain is zero, and fees stay a separate FEE. Required on that leg
+   * (zero allowed) and refused on every other transaction
+   * (TransactionRules.validate). Rows from before LM-690 read as unset.
+   * See docs/adr/option_events_and_position_effect.md.
+   * </pre>
+   *
+   * <code>.fintekkers.models.util.DecimalValueProto premium_basis_adjustment = 33;</code>
+   */
+  fintekkers.models.util.DecimalValue.DecimalValueProtoOrBuilder getPremiumBasisAdjustmentOrBuilder();
 }
