@@ -27,9 +27,10 @@ from fintekkers.models.util import local_timestamp_pb2 as fintekkers_dot_models_
 from fintekkers.models.position import position_filter_pb2 as fintekkers_dot_models_dot_position_dot_position__filter__pb2
 from fintekkers.models.util import object_type_pb2 as fintekkers_dot_models_dot_util_dot_object__type__pb2
 from fintekkers.models.util import version_pb2 as fintekkers_dot_models_dot_util_dot_version__pb2
+from fintekkers.requests.transaction import transaction_order_by_pb2 as fintekkers_dot_requests_dot_transaction_dot_transaction__order__by__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n?fintekkers/requests/transaction/query_transaction_request.proto\x12\x1f\x66intekkers.requests.transaction\x1a!fintekkers/models/util/uuid.proto\x1a,fintekkers/models/util/local_timestamp.proto\x1a\x30\x66intekkers/models/position/position_filter.proto\x1a(fintekkers/models/util/object_type.proto\x1a$fintekkers/models/util/version.proto\"\xf7\x02\n\x1cQueryTransactionRequestProto\x12<\n\x0bobject_type\x18\x01 \x01(\x0e\x32\'.fintekkers.models.util.ObjectTypeProto\x12\x35\n\x07version\x18\x02 \x01(\x0b\x32$.fintekkers.models.util.VersionProto\x12\x30\n\x05uuIds\x18\x15 \x03(\x0b\x32!.fintekkers.models.util.UUIDProto\x12Q\n\x18search_transaction_input\x18\x16 \x01(\x0b\x32/.fintekkers.models.position.PositionFilterProto\x12:\n\x05\x61s_of\x18\x17 \x01(\x0b\x32+.fintekkers.models.util.LocalTimestampProto\x12\r\n\x05limit\x18\x18 \x01(\x05\x12\x12\n\npage_token\x18\x33 \x01(\tB!B\x1dQueryTransactionRequestProtosP\x01\x62\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n?fintekkers/requests/transaction/query_transaction_request.proto\x12\x1f\x66intekkers.requests.transaction\x1a!fintekkers/models/util/uuid.proto\x1a,fintekkers/models/util/local_timestamp.proto\x1a\x30\x66intekkers/models/position/position_filter.proto\x1a(fintekkers/models/util/object_type.proto\x1a$fintekkers/models/util/version.proto\x1a:fintekkers/requests/transaction/transaction_order_by.proto\"\xc3\x03\n\x1cQueryTransactionRequestProto\x12<\n\x0bobject_type\x18\x01 \x01(\x0e\x32\'.fintekkers.models.util.ObjectTypeProto\x12\x35\n\x07version\x18\x02 \x01(\x0b\x32$.fintekkers.models.util.VersionProto\x12\x30\n\x05uuIds\x18\x15 \x03(\x0b\x32!.fintekkers.models.util.UUIDProto\x12Q\n\x18search_transaction_input\x18\x16 \x01(\x0b\x32/.fintekkers.models.position.PositionFilterProto\x12:\n\x05\x61s_of\x18\x17 \x01(\x0b\x32+.fintekkers.models.util.LocalTimestampProto\x12\r\n\x05limit\x18\x18 \x01(\x05\x12\x12\n\npage_token\x18\x33 \x01(\t\x12J\n\x08order_by\x18\x19 \x01(\x0e\x32\x38.fintekkers.requests.transaction.TransactionOrderByProtoB!B\x1dQueryTransactionRequestProtosP\x01\x62\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -37,6 +38,6 @@ _builder.BuildTopDescriptorsAndMessages(DESCRIPTOR, 'fintekkers.requests.transac
 if not _descriptor._USE_C_DESCRIPTORS:
   _globals['DESCRIPTOR']._loaded_options = None
   _globals['DESCRIPTOR']._serialized_options = b'B\035QueryTransactionRequestProtosP\001'
-  _globals['_QUERYTRANSACTIONREQUESTPROTO']._serialized_start=312
-  _globals['_QUERYTRANSACTIONREQUESTPROTO']._serialized_end=687
+  _globals['_QUERYTRANSACTIONREQUESTPROTO']._serialized_start=372
+  _globals['_QUERYTRANSACTIONREQUESTPROTO']._serialized_end=823
 # @@protoc_insertion_point(module_scope)

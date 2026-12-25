@@ -15,6 +15,7 @@ from fintekkers.models.util.object_type_pb2 import ObjectTypeProto
 
 from fintekkers.requests.transaction.create_transaction_request_pb2 import CreateTransactionRequestProto
 from fintekkers.requests.transaction.query_transaction_request_pb2 import QueryTransactionRequestProto
+from fintekkers.requests.transaction.transaction_order_by_pb2 import TransactionOrderByProto
 
 from fintekkers.wrappers.models.transaction import Transaction
 from fintekkers.wrappers.models.util.serialization import ProtoSerializationUtil, pack_any
@@ -65,12 +66,15 @@ class CreateTransactionRequest():
 
 class QueryTransactionRequest():
     @staticmethod
-    def create_query_request(fields:dict):
+    def create_query_request(fields:dict, order_by:Optional[TransactionOrderByProto]=None):
         '''
         Returns a query request from a dict of field/values
 
                 Parameters:
                         fields (dict): A dictionary of fields with values
+                        order_by (TransactionOrderByProto): Sets order_by, e.g. TRADE_DATE_NEWEST_FIRST.
+                                    If not provided, order_by stays unset and the request is today's.
+                                    See docs/adr/transaction_order_by.md
 
                 Returns:
                         request (CreateTransactionRequest): A request wrapper, with the fields attached. It assumes that all filters are an equals operation
@@ -99,6 +103,9 @@ class QueryTransactionRequest():
             ), ObjectTypeProto.OBJECT_TYPE_POSITION_FILTER),
             as_of=as_of_proto
         ), ObjectTypeProto.OBJECT_TYPE_QUERY_TRANSACTION_REQUEST)
+
+        if order_by is not None:
+            query_request.order_by = order_by
 
         return query_request
     
