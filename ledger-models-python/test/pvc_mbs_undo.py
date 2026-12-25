@@ -6,9 +6,10 @@ the catalogs and one MBS passage is appended to its description. No other key
 or entry changes; measure.proto is unchanged. This sets both back.
 lm676_undo.undo_catalog applies undo_catalog first, so every earlier undo
 reaches it. An entry without LM-635's text is left alone, so it can run twice
-on one catalog.
+on one catalog. The later LM-689 option entries are removed first
+(lm689_undo), so callers pass the shipped catalog.
 """
-import copy
+import lm689_undo
 
 NAME = "PRESENT_VALUE_CASHFLOWS"
 PRODUCT = "MORTGAGE_BACKED"
@@ -24,7 +25,7 @@ def undo_catalog(catalog: dict) -> dict:
     """A copy of a parsed measures.json without MORTGAGE_BACKED in the
     PRESENT_VALUE_CASHFLOWS applies_to and without the MBS description
     passage. A name listed twice or missing fails."""
-    undone = copy.deepcopy(catalog)
+    undone = lm689_undo.undo_catalog(catalog)
     matches = [m for m in undone["measures"] if m["name"] == NAME]
     assert len(matches) == 1, (NAME, len(matches))
     entry = matches[0]

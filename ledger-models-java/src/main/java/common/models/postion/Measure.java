@@ -176,7 +176,31 @@ public enum Measure {
             "See MeasureProto.COUPON_INCOME for the spec; computed by ledger-service."),
 
     DIVIDEND_INCOME("Cumulative cash dividends credited, return of capital included. " +
-            "See MeasureProto.DIVIDEND_INCOME for the spec; computed by ledger-service.");
+            "See MeasureProto.DIVIDEND_INCOME for the spec; computed by ledger-service."),
+
+    MODEL_PRICE("Option model price per share, in the option's currency. " +
+            "See MeasureProto.MODEL_PRICE for the spec; computed by valuation-service."),
+
+    IMPLIED_VOLATILITY("Annualised vol the option model uses, a decimal fraction (0.25 is 25%). " +
+            "See MeasureProto.IMPLIED_VOLATILITY for the spec; computed by valuation-service."),
+
+    DELTA("Option price change per share per 1 unit move in the underlying price. " +
+            "See MeasureProto.DELTA for the spec; computed by valuation-service."),
+
+    GAMMA("Change in DELTA per 1 unit move in the underlying price, per share. " +
+            "See MeasureProto.GAMMA for the spec; computed by valuation-service."),
+
+    VEGA("Option price change per share per 1 vol point (0.01). " +
+            "See MeasureProto.VEGA for the spec; computed by valuation-service."),
+
+    THETA("Option price change per share per calendar day. " +
+            "See MeasureProto.THETA for the spec; computed by valuation-service."),
+
+    RHO("Option price change per share per 1 percentage point in the rate. " +
+            "See MeasureProto.RHO for the spec; computed by valuation-service."),
+
+    DELTA_SHARES("DELTA x signed contracts x multiplier: a short call is negative, a short put positive. " +
+            "See MeasureProto.DELTA_SHARES for the spec; computed by valuation-service.");
 
     static {
         Set<String> measureNames = Arrays.stream(Measure.values())

@@ -1,0 +1,20 @@
+{
+  "item": "LM-689",
+  "note": "Additions only: MeasureProto MODEL_PRICE = 43, IMPLIED_VOLATILITY = 44, DELTA = 45, GAMMA = 46, VEGA = 47, THETA = 48, RHO = 49 and DELTA_SHARES = 50; ErrorCode EXPIRED = 12, MISSING_INPUT = 13, PRICE_BELOW_EXERCISE_VALUE = 14 and NO_IMPLIED_VOLATILITY = 15. Every number was unused; the MeasureProto gap at 6 and reserved 31 are not reused. No field or message is added: the reasons travel in the existing PositionProto.warnings. Every existing value keeps its number and name.",
+  "added": [],
+  "added_enums": [],
+  "added_values": [
+    {"enum": ".fintekkers.models.position.MeasureProto", "number": 43, "name": "MODEL_PRICE"},
+    {"enum": ".fintekkers.models.position.MeasureProto", "number": 44, "name": "IMPLIED_VOLATILITY"},
+    {"enum": ".fintekkers.models.position.MeasureProto", "number": 45, "name": "DELTA"},
+    {"enum": ".fintekkers.models.position.MeasureProto", "number": 46, "name": "GAMMA"},
+    {"enum": ".fintekkers.models.position.MeasureProto", "number": 47, "name": "VEGA"},
+    {"enum": ".fintekkers.models.position.MeasureProto", "number": 48, "name": "THETA"},
+    {"enum": ".fintekkers.models.position.MeasureProto", "number": 49, "name": "RHO"},
+    {"enum": ".fintekkers.models.position.MeasureProto", "number": 50, "name": "DELTA_SHARES"},
+    {"enum": ".fintekkers.requests.util.errors.ErrorCode", "number": 12, "name": "EXPIRED"},
+    {"enum": ".fintekkers.requests.util.errors.ErrorCode", "number": 13, "name": "MISSING_INPUT"},
+    {"enum": ".fintekkers.requests.util.errors.ErrorCode", "number": 14, "name": "PRICE_BELOW_EXERCISE_VALUE"},
+    {"enum": ".fintekkers.requests.util.errors.ErrorCode", "number": 15, "name": "NO_IMPLIED_VOLATILITY"}
+  ]
+}

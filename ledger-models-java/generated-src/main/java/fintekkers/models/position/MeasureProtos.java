@@ -24,7 +24,7 @@ public final class MeasureProtos {
   static {
     java.lang.String[] descriptorData = {
       "\n(fintekkers/models/position/measure.pro" +
-      "to\022\032fintekkers.models.position*\366\006\n\014Measu" +
+      "to\022\032fintekkers.models.position*\345\007\n\014Measu" +
       "reProto\022\023\n\017UNKNOWN_MEASURE\020\000\022\025\n\021DIRECTED" +
       "_QUANTITY\020\001\022\020\n\014MARKET_VALUE\020\002\022\031\n\025UNADJUS" +
       "TED_COST_BASIS\020\003\022\027\n\023ADJUSTED_COST_BASIS\020" +
@@ -46,8 +46,11 @@ public final class MeasureProtos {
       "SS\020#\022\014\n\010Z_SPREAD\020$\022\014\n\010G_SPREAD\020%\022\010\n\004CS01" +
       "\020&\022\031\n\025WEIGHTED_AVERAGE_LIFE\020\'\022\030\n\024MATURIT" +
       "Y_PROFIT_LOSS\020(\022\021\n\rCOUPON_INCOME\020)\022\023\n\017DI" +
-      "VIDEND_INCOME\020*\"\004\010\037\020\037*\020DV01_PER_MILLIONB" +
-      "\021B\rMeasureProtosP\001b\006proto3"
+      "VIDEND_INCOME\020*\022\017\n\013MODEL_PRICE\020+\022\026\n\022IMPL" +
+      "IED_VOLATILITY\020,\022\t\n\005DELTA\020-\022\t\n\005GAMMA\020.\022\010" +
+      "\n\004VEGA\020/\022\t\n\005THETA\0200\022\007\n\003RHO\0201\022\020\n\014DELTA_SH" +
+      "ARES\0202\"\004\010\037\020\037*\020DV01_PER_MILLIONB\021B\rMeasur" +
+      "eProtosP\001b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,

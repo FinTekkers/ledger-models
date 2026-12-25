@@ -245,11 +245,12 @@ class MeasureSupportTest {
             // LM-590 adds WEIGHTED_AVERAGE_LIFE; see weightedAverageLifeNotImplementedForMbsOnly.
             // LM-668 adds MATURITY_PROFIT_LOSS and COUPON_INCOME; see lm668MeasuresNotImplementedOnBonds.
             // LM-676 adds DIVIDEND_INCOME; see lm676DividendIncomeNotImplementedOnStock.
+            // LM-689 adds the eight option measures; see lm689OptionMeasuresNotImplementedOnEquityVanilla.
             assertEquals(allMeasures().filter(m -> m != MeasureProto.TAX_PROFIT_LOSS
                             && m != MeasureProto.YIELD_TO_WORST && m != MeasureProto.YIELD_TO_NEXT_CALL
                             && m != MeasureProto.REALIZED_PROFIT_LOSS && !CREDIT_SPREADS.containsKey(m)
                             && m != MeasureProto.WEIGHTED_AVERAGE_LIFE && !LM668_MEASURES.contains(m)
-                            && m != MeasureProto.DIVIDEND_INCOME).count(),
+                            && m != MeasureProto.DIVIDEND_INCOME && !LM689_MEASURES.contains(m)).count(),
                     row.size(), product.getKey());
             for (Map.Entry<String, JsonElement> m : row.entrySet()) {
                 if (m.getKey().equals("ADJUSTED_COST_BASIS") && LM536_ACB_LEAVES.contains(product.getKey())) continue;
@@ -269,6 +270,21 @@ class MeasureSupportTest {
 
     private static final Set<MeasureProto> LM668_MEASURES =
             EnumSet.of(MeasureProto.MATURITY_PROFIT_LOSS, MeasureProto.COUPON_INCOME);
+
+    /** LM-689: the option measures, written out (never read from the catalog). */
+    private static final Set<MeasureProto> LM689_MEASURES = EnumSet.of(
+            MeasureProto.MODEL_PRICE, MeasureProto.IMPLIED_VOLATILITY, MeasureProto.DELTA, MeasureProto.GAMMA,
+            MeasureProto.VEGA, MeasureProto.THETA, MeasureProto.RHO, MeasureProto.DELTA_SHARES);
+
+    @Test
+    void lm689OptionMeasuresNotImplementedOnEquityVanilla() {
+        for (MeasureProto measure : LM689_MEASURES) {
+            assertEquals(MeasureSupport.NOT_IMPLEMENTED, MeasureSupport.of(measure, ProductTypeProto.EQUITY_VANILLA),
+                    measure.name());
+            assertEquals(MeasureSupport.NOT_APPLICABLE, MeasureSupport.of(measure, ProductTypeProto.COMMON_STOCK),
+                    measure.name());
+        }
+    }
 
     /**
      * LM-668: both are implemented false (ledger-service computes them in

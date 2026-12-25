@@ -28,6 +28,11 @@ const path = __importStar(require("path"));
 const measure_1 = require("./measure");
 const measure_pb_1 = require("../../../fintekkers/models/position/measure_pb");
 const MEASURE_PROTO = path.resolve(__dirname, '../../../../../ledger-models-protos/fintekkers/models/position/measure.proto');
+// LM-689: the option measures, in measure.proto order, written out (never
+// read from the bindings).
+const LM689_OPTION_MEASURES = {
+    MODEL_PRICE: 43, IMPLIED_VOLATILITY: 44, DELTA: 45, GAMMA: 46, VEGA: 47, THETA: 48, RHO: 49, DELTA_SHARES: 50,
+};
 describe('Measure.fromName', () => {
     test.each(measure_1.Measure.getAllTypeNames())('fromName("%s") returns the matching numeric enum value', (name) => {
         const value = measure_1.Measure.fromName(name);
@@ -102,9 +107,9 @@ describe('Z_SPREAD, G_SPREAD and CS01 (LM-584)', () => {
         expect(measure_1.Measure.fromName('G_SPREAD')).toBe(37);
         expect(measure_1.Measure.fromName('CS01')).toBe(38);
         // LM-590 adds WEIGHTED_AVERAGE_LIFE = 39 after them, LM-668
-        // MATURITY_PROFIT_LOSS = 40 and COUPON_INCOME = 41, and LM-676
-        // DIVIDEND_INCOME = 42.
-        expect(values).toEqual(Object.assign(Object.assign({}, PRE_LM584), { Z_SPREAD: 36, G_SPREAD: 37, CS01: 38, WEIGHTED_AVERAGE_LIFE: 39, MATURITY_PROFIT_LOSS: 40, COUPON_INCOME: 41, DIVIDEND_INCOME: 42 }));
+        // MATURITY_PROFIT_LOSS = 40 and COUPON_INCOME = 41, LM-676
+        // DIVIDEND_INCOME = 42, and LM-689 the option measures 43-50.
+        expect(values).toEqual(Object.assign(Object.assign(Object.assign({}, PRE_LM584), { Z_SPREAD: 36, G_SPREAD: 37, CS01: 38, WEIGHTED_AVERAGE_LIFE: 39, MATURITY_PROFIT_LOSS: 40, COUPON_INCOME: 41, DIVIDEND_INCOME: 42 }), LM689_OPTION_MEASURES));
         expect(Object.values(values)).not.toContain(31);
         const proto = fs.readFileSync(MEASURE_PROTO, 'utf8');
         expect(proto).toMatch(/^\s*reserved 31;$/m);
@@ -118,6 +123,12 @@ describe('Z_SPREAD, G_SPREAD and CS01 (LM-584)', () => {
     test('LM-676: DIVIDEND_INCOME = 42 resolves by name from the generated bindings', () => {
         expect(measure_1.Measure.fromName('DIVIDEND_INCOME')).toBe(measure_pb_1.MeasureProto.DIVIDEND_INCOME);
         expect(measure_pb_1.MeasureProto.DIVIDEND_INCOME).toBe(42);
+    });
+    test('LM-689: the option measures resolve by name to 43-50, each above 42', () => {
+        for (const [name, number] of Object.entries(LM689_OPTION_MEASURES)) {
+            expect(measure_1.Measure.fromName(name)).toBe(number);
+            expect(number).toBeGreaterThan(42);
+        }
     });
 });
 describe('Measure.getAllTypeNames', () => {
@@ -165,6 +176,7 @@ describe('Measure.getAllTypeNames', () => {
         //   MATURITY_PROFIT_LOSS = 40;    (LM-668 — par minus cost on matured lots)
         //   COUPON_INCOME = 41;           (LM-668)
         //   DIVIDEND_INCOME = 42;         (LM-676)
+        //   MODEL_PRICE = 43 to DELTA_SHARES = 50; (LM-689 — option measures)
         expect(measure_1.Measure.getAllTypeNames()).toEqual([
             'DIRECTED_QUANTITY',
             'MARKET_VALUE',
@@ -206,6 +218,7 @@ describe('Measure.getAllTypeNames', () => {
             'MATURITY_PROFIT_LOSS',
             'COUPON_INCOME',
             'DIVIDEND_INCOME',
+            ...Object.keys(LM689_OPTION_MEASURES),
         ]);
     });
     test('excludes the UNKNOWN_MEASURE sentinel', () => {
