@@ -90,6 +90,9 @@ _OWN_TYPES: Dict[str, int] = {
     "fintekkers.requests.price.PriceSeriesRequestProto": ObjectTypeProto.OBJECT_TYPE_PRICE_SERIES_REQUEST,
     "fintekkers.requests.valuation.PriceSeriesInputProto": ObjectTypeProto.OBJECT_TYPE_PRICE_SERIES_INPUT,
     "fintekkers.requests.price.PriceSeriesResponseProto": ObjectTypeProto.OBJECT_TYPE_PRICE_SERIES_RESPONSE,
+    # LM-704: Security.GetValuation request and response.
+    "fintekkers.requests.security.SecurityValuationRequestProto": ObjectTypeProto.OBJECT_TYPE_SECURITY_VALUATION_REQUEST,
+    "fintekkers.requests.security.SecurityValuationResponseProto": ObjectTypeProto.OBJECT_TYPE_SECURITY_VALUATION_RESPONSE,
 }
 
 

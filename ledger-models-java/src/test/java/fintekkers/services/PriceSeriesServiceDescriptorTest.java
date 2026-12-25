@@ -55,6 +55,12 @@ class PriceSeriesServiceDescriptorTest {
                     "fintekkers.requests.security.QueryCorporateActionsRequestProto",
                     "fintekkers.requests.security.QueryCorporateActionsResponseProto", "false")));
 
+    /** RPCs added by later items; their own tests check their types. */
+    private static final Map<String, Set<String>> LATER = Map.of(
+            "Valuation", Set.of(),
+            // LM-704: Security.GetValuation (SecurityValuationServiceDescriptorTest).
+            "Security", Set.of("GetValuation"));
+
     private static ServiceDescriptor valuation() {
         return fintekkers.services.valuation_service.ValuationService.getDescriptor().findServiceByName("Valuation");
     }
@@ -78,7 +84,9 @@ class PriceSeriesServiceDescriptorTest {
                 .collect(Collectors.toCollection(TreeSet::new));
         Set<String> extra = new TreeSet<>(names);
         extra.removeAll(expected.keySet());
-        assertEquals(Set.of(added), extra, "only " + added + " is new on " + service.getName());
+        Set<String> allowed = new TreeSet<>(LATER.get(service.getName()));
+        allowed.add(added);
+        assertEquals(allowed, extra, "only " + allowed + " are new on " + service.getName());
         for (Map.Entry<String, List<String>> e : expected.entrySet()) {
             MethodDescriptor m = service.findMethodByName(e.getKey());
             assertNotNull(m, e.getKey());

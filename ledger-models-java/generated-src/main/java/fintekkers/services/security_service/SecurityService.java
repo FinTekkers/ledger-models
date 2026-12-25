@@ -140,6 +140,22 @@ public final class SecurityService {
           fintekkers.requests.price.PriceSeriesRequestProto request,
           com.google.protobuf.RpcCallback<fintekkers.requests.price.PriceSeriesResponseProto> done);
 
+      /**
+       * <pre>
+       * LM-704: value one security at a date-time, whether or not anyone holds
+       * it. See docs/adr/security_valuation_request.md. Unary. The stored
+       * prices and market data are gathered and passed to
+       * Valuation.RunValuation; this RPC does no maths of its own. The
+       * response returns the stored prices used.
+       * </pre>
+       *
+       * <code>rpc GetValuation(.fintekkers.requests.security.SecurityValuationRequestProto) returns (.fintekkers.requests.security.SecurityValuationResponseProto);</code>
+       */
+      public abstract void getValuation(
+          com.google.protobuf.RpcController controller,
+          fintekkers.requests.security.SecurityValuationRequestProto request,
+          com.google.protobuf.RpcCallback<fintekkers.requests.security.SecurityValuationResponseProto> done);
+
     }
 
     public static com.google.protobuf.Service newReflectiveService(
@@ -241,6 +257,14 @@ public final class SecurityService {
           impl.getPriceSeries(controller, request, done);
         }
 
+        @java.lang.Override
+        public  void getValuation(
+            com.google.protobuf.RpcController controller,
+            fintekkers.requests.security.SecurityValuationRequestProto request,
+            com.google.protobuf.RpcCallback<fintekkers.requests.security.SecurityValuationResponseProto> done) {
+          impl.getValuation(controller, request, done);
+        }
+
       };
     }
 
@@ -287,6 +311,8 @@ public final class SecurityService {
               return impl.searchCorporateActions(controller, (fintekkers.requests.security.QueryCorporateActionsRequestProto)request);
             case 11:
               return impl.getPriceSeries(controller, (fintekkers.requests.price.PriceSeriesRequestProto)request);
+            case 12:
+              return impl.getValuation(controller, (fintekkers.requests.security.SecurityValuationRequestProto)request);
             default:
               throw new java.lang.AssertionError("Can't get here.");
           }
@@ -325,6 +351,8 @@ public final class SecurityService {
               return fintekkers.requests.security.QueryCorporateActionsRequestProto.getDefaultInstance();
             case 11:
               return fintekkers.requests.price.PriceSeriesRequestProto.getDefaultInstance();
+            case 12:
+              return fintekkers.requests.security.SecurityValuationRequestProto.getDefaultInstance();
             default:
               throw new java.lang.AssertionError("Can't get here.");
           }
@@ -363,6 +391,8 @@ public final class SecurityService {
               return fintekkers.requests.security.QueryCorporateActionsResponseProto.getDefaultInstance();
             case 11:
               return fintekkers.requests.price.PriceSeriesResponseProto.getDefaultInstance();
+            case 12:
+              return fintekkers.requests.security.SecurityValuationResponseProto.getDefaultInstance();
             default:
               throw new java.lang.AssertionError("Can't get here.");
           }
@@ -489,6 +519,22 @@ public final class SecurityService {
         fintekkers.requests.price.PriceSeriesRequestProto request,
         com.google.protobuf.RpcCallback<fintekkers.requests.price.PriceSeriesResponseProto> done);
 
+    /**
+     * <pre>
+     * LM-704: value one security at a date-time, whether or not anyone holds
+     * it. See docs/adr/security_valuation_request.md. Unary. The stored
+     * prices and market data are gathered and passed to
+     * Valuation.RunValuation; this RPC does no maths of its own. The
+     * response returns the stored prices used.
+     * </pre>
+     *
+     * <code>rpc GetValuation(.fintekkers.requests.security.SecurityValuationRequestProto) returns (.fintekkers.requests.security.SecurityValuationResponseProto);</code>
+     */
+    public abstract void getValuation(
+        com.google.protobuf.RpcController controller,
+        fintekkers.requests.security.SecurityValuationRequestProto request,
+        com.google.protobuf.RpcCallback<fintekkers.requests.security.SecurityValuationResponseProto> done);
+
     public static final
         com.google.protobuf.Descriptors.ServiceDescriptor
         getDescriptor() {
@@ -571,6 +617,11 @@ public final class SecurityService {
             com.google.protobuf.RpcUtil.<fintekkers.requests.price.PriceSeriesResponseProto>specializeCallback(
               done));
           return;
+        case 12:
+          this.getValuation(controller, (fintekkers.requests.security.SecurityValuationRequestProto)request,
+            com.google.protobuf.RpcUtil.<fintekkers.requests.security.SecurityValuationResponseProto>specializeCallback(
+              done));
+          return;
         default:
           throw new java.lang.AssertionError("Can't get here.");
       }
@@ -609,6 +660,8 @@ public final class SecurityService {
           return fintekkers.requests.security.QueryCorporateActionsRequestProto.getDefaultInstance();
         case 11:
           return fintekkers.requests.price.PriceSeriesRequestProto.getDefaultInstance();
+        case 12:
+          return fintekkers.requests.security.SecurityValuationRequestProto.getDefaultInstance();
         default:
           throw new java.lang.AssertionError("Can't get here.");
       }
@@ -647,6 +700,8 @@ public final class SecurityService {
           return fintekkers.requests.security.QueryCorporateActionsResponseProto.getDefaultInstance();
         case 11:
           return fintekkers.requests.price.PriceSeriesResponseProto.getDefaultInstance();
+        case 12:
+          return fintekkers.requests.security.SecurityValuationResponseProto.getDefaultInstance();
         default:
           throw new java.lang.AssertionError("Can't get here.");
       }
@@ -847,6 +902,21 @@ public final class SecurityService {
             fintekkers.requests.price.PriceSeriesResponseProto.class,
             fintekkers.requests.price.PriceSeriesResponseProto.getDefaultInstance()));
       }
+
+      public  void getValuation(
+          com.google.protobuf.RpcController controller,
+          fintekkers.requests.security.SecurityValuationRequestProto request,
+          com.google.protobuf.RpcCallback<fintekkers.requests.security.SecurityValuationResponseProto> done) {
+        channel.callMethod(
+          getDescriptor().getMethods().get(12),
+          controller,
+          request,
+          fintekkers.requests.security.SecurityValuationResponseProto.getDefaultInstance(),
+          com.google.protobuf.RpcUtil.generalizeCallback(
+            done,
+            fintekkers.requests.security.SecurityValuationResponseProto.class,
+            fintekkers.requests.security.SecurityValuationResponseProto.getDefaultInstance()));
+      }
     }
 
     public static BlockingInterface newBlockingStub(
@@ -913,6 +983,11 @@ public final class SecurityService {
       public fintekkers.requests.price.PriceSeriesResponseProto getPriceSeries(
           com.google.protobuf.RpcController controller,
           fintekkers.requests.price.PriceSeriesRequestProto request)
+          throws com.google.protobuf.ServiceException;
+
+      public fintekkers.requests.security.SecurityValuationResponseProto getValuation(
+          com.google.protobuf.RpcController controller,
+          fintekkers.requests.security.SecurityValuationRequestProto request)
           throws com.google.protobuf.ServiceException;
     }
 
@@ -1066,6 +1141,18 @@ public final class SecurityService {
           fintekkers.requests.price.PriceSeriesResponseProto.getDefaultInstance());
       }
 
+
+      public fintekkers.requests.security.SecurityValuationResponseProto getValuation(
+          com.google.protobuf.RpcController controller,
+          fintekkers.requests.security.SecurityValuationRequestProto request)
+          throws com.google.protobuf.ServiceException {
+        return (fintekkers.requests.security.SecurityValuationResponseProto) channel.callBlockingMethod(
+          getDescriptor().getMethods().get(12),
+          controller,
+          request,
+          fintekkers.requests.security.SecurityValuationResponseProto.getDefaultInstance());
+      }
+
     }
 
     // @@protoc_insertion_point(class_scope:fintekkers.services.security_service.Security)
@@ -1102,50 +1189,56 @@ public final class SecurityService {
       "ty/get_field_values_response.proto\0324fint" +
       "ekkers/requests/price/price_series_reque" +
       "st.proto\0325fintekkers/requests/price/pric" +
-      "e_series_response.proto\032-fintekkers/requ" +
-      "ests/util/errors/summary.proto\032-fintekke" +
-      "rs/requests/util/delete_request.proto\032\033g" +
-      "oogle/protobuf/empty.proto2\235\014\n\010Security\022" +
-      "\205\001\n\016CreateOrUpdate\0228.fintekkers.requests" +
-      ".security.CreateSecurityRequestProto\0329.f" +
-      "intekkers.requests.security.CreateSecuri" +
-      "tyResponseProto\022}\n\010GetByIds\0227.fintekkers" +
-      ".requests.security.QuerySecurityRequestP" +
-      "roto\0328.fintekkers.requests.security.Quer" +
-      "ySecurityResponseProto\022}\n\006Search\0227.finte" +
-      "kkers.requests.security.QuerySecurityReq" +
-      "uestProto\0328.fintekkers.requests.security" +
-      ".QuerySecurityResponseProto0\001\022|\n\007ListIds" +
-      "\0227.fintekkers.requests.security.QuerySec" +
-      "urityRequestProto\0328.fintekkers.requests." +
-      "security.QuerySecurityResponseProto\022e\n\006D" +
-      "elete\022,.fintekkers.requests.util.DeleteR" +
-      "equestProto\032-.fintekkers.requests.util.D" +
-      "eleteResponseProto\022\201\001\n\026ValidateCreateOrU" +
-      "pdate\0228.fintekkers.requests.security.Cre" +
-      "ateSecurityRequestProto\032-.fintekkers.req" +
-      "uests.util.errors.SummaryProto\022~\n\024Valida" +
-      "teQueryRequest\0227.fintekkers.requests.sec" +
-      "urity.QuerySecurityRequestProto\032-.fintek" +
-      "kers.requests.util.errors.SummaryProto\022Y" +
-      "\n\tGetFields\022\026.google.protobuf.Empty\0324.fi" +
-      "ntekkers.requests.security.GetFieldsResp" +
-      "onseProto\022\205\001\n\016GetFieldValues\0228.fintekker" +
-      "s.requests.security.GetFieldValuesReques" +
-      "tProto\0329.fintekkers.requests.security.Ge" +
-      "tFieldValuesResponseProto\022\245\001\n\036CreateOrUp" +
-      "dateCorporateActions\022@.fintekkers.reques" +
-      "ts.security.CreateCorporateActionsReques" +
-      "tProto\032A.fintekkers.requests.security.Cr" +
-      "eateCorporateActionsResponseProto\022\233\001\n\026Se" +
-      "archCorporateActions\022?.fintekkers.reques" +
-      "ts.security.QueryCorporateActionsRequest" +
-      "Proto\032@.fintekkers.requests.security.Que" +
-      "ryCorporateActionsResponseProto\022y\n\016GetPr" +
-      "iceSeries\0222.fintekkers.requests.price.Pr" +
-      "iceSeriesRequestProto\0323.fintekkers.reque" +
-      "sts.price.PriceSeriesResponseProtoB\006\210\001\001\220" +
-      "\001\001b\006proto3"
+      "e_series_response.proto\032=fintekkers/requ" +
+      "ests/security/security_valuation_request" +
+      ".proto\032>fintekkers/requests/security/sec" +
+      "urity_valuation_response.proto\032-fintekke" +
+      "rs/requests/util/errors/summary.proto\032-f" +
+      "intekkers/requests/util/delete_request.p" +
+      "roto\032\033google/protobuf/empty.proto2\251\r\n\010Se" +
+      "curity\022\205\001\n\016CreateOrUpdate\0228.fintekkers.r" +
+      "equests.security.CreateSecurityRequestPr" +
+      "oto\0329.fintekkers.requests.security.Creat" +
+      "eSecurityResponseProto\022}\n\010GetByIds\0227.fin" +
+      "tekkers.requests.security.QuerySecurityR" +
+      "equestProto\0328.fintekkers.requests.securi" +
+      "ty.QuerySecurityResponseProto\022}\n\006Search\022" +
+      "7.fintekkers.requests.security.QuerySecu" +
+      "rityRequestProto\0328.fintekkers.requests.s" +
+      "ecurity.QuerySecurityResponseProto0\001\022|\n\007" +
+      "ListIds\0227.fintekkers.requests.security.Q" +
+      "uerySecurityRequestProto\0328.fintekkers.re" +
+      "quests.security.QuerySecurityResponsePro" +
+      "to\022e\n\006Delete\022,.fintekkers.requests.util." +
+      "DeleteRequestProto\032-.fintekkers.requests" +
+      ".util.DeleteResponseProto\022\201\001\n\026ValidateCr" +
+      "eateOrUpdate\0228.fintekkers.requests.secur" +
+      "ity.CreateSecurityRequestProto\032-.fintekk" +
+      "ers.requests.util.errors.SummaryProto\022~\n" +
+      "\024ValidateQueryRequest\0227.fintekkers.reque" +
+      "sts.security.QuerySecurityRequestProto\032-" +
+      ".fintekkers.requests.util.errors.Summary" +
+      "Proto\022Y\n\tGetFields\022\026.google.protobuf.Emp" +
+      "ty\0324.fintekkers.requests.security.GetFie" +
+      "ldsResponseProto\022\205\001\n\016GetFieldValues\0228.fi" +
+      "ntekkers.requests.security.GetFieldValue" +
+      "sRequestProto\0329.fintekkers.requests.secu" +
+      "rity.GetFieldValuesResponseProto\022\245\001\n\036Cre" +
+      "ateOrUpdateCorporateActions\022@.fintekkers" +
+      ".requests.security.CreateCorporateAction" +
+      "sRequestProto\032A.fintekkers.requests.secu" +
+      "rity.CreateCorporateActionsResponseProto" +
+      "\022\233\001\n\026SearchCorporateActions\022?.fintekkers" +
+      ".requests.security.QueryCorporateActions" +
+      "RequestProto\032@.fintekkers.requests.secur" +
+      "ity.QueryCorporateActionsResponseProto\022y" +
+      "\n\016GetPriceSeries\0222.fintekkers.requests.p" +
+      "rice.PriceSeriesRequestProto\0323.fintekker" +
+      "s.requests.price.PriceSeriesResponseProt" +
+      "o\022\211\001\n\014GetValuation\022;.fintekkers.requests" +
+      ".security.SecurityValuationRequestProto\032" +
+      "<.fintekkers.requests.security.SecurityV" +
+      "aluationResponseProtoB\006\210\001\001\220\001\001b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -1163,6 +1256,8 @@ public final class SecurityService {
           fintekkers.requests.security.GetFieldValuesResponseProtos.getDescriptor(),
           fintekkers.requests.price.PriceSeriesRequestProtos.getDescriptor(),
           fintekkers.requests.price.PriceSeriesResponseProtos.getDescriptor(),
+          fintekkers.requests.security.SecurityValuationRequestProtos.getDescriptor(),
+          fintekkers.requests.security.SecurityValuationResponseProtos.getDescriptor(),
           fintekkers.requests.util.errors.Summary.getDescriptor(),
           fintekkers.requests.util.DeleteRequestProtos.getDescriptor(),
           com.google.protobuf.EmptyProto.getDescriptor(),
@@ -1180,6 +1275,8 @@ public final class SecurityService {
     fintekkers.requests.security.GetFieldValuesResponseProtos.getDescriptor();
     fintekkers.requests.price.PriceSeriesRequestProtos.getDescriptor();
     fintekkers.requests.price.PriceSeriesResponseProtos.getDescriptor();
+    fintekkers.requests.security.SecurityValuationRequestProtos.getDescriptor();
+    fintekkers.requests.security.SecurityValuationResponseProtos.getDescriptor();
     fintekkers.requests.util.errors.Summary.getDescriptor();
     fintekkers.requests.util.DeleteRequestProtos.getDescriptor();
     com.google.protobuf.EmptyProto.getDescriptor();

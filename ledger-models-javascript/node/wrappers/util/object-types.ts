@@ -58,6 +58,8 @@ import { QueryCorporateActionsResponseProto } from '../../fintekkers/requests/se
 import { PriceSeriesRequestProto } from '../../fintekkers/requests/price/price_series_request_pb';
 import { PriceSeriesResponseProto } from '../../fintekkers/requests/price/price_series_response_pb';
 import { PriceSeriesInputProto } from '../../fintekkers/requests/valuation/price_series_input_pb';
+import { SecurityValuationRequestProto } from '../../fintekkers/requests/security/security_valuation_request_pb';
+import { SecurityValuationResponseProto } from '../../fintekkers/requests/security/security_valuation_response_pb';
 import { CreateTransactionRequestProto } from '../../fintekkers/requests/transaction/create_transaction_request_pb';
 import { CreateTransactionResponseProto } from '../../fintekkers/requests/transaction/create_transaction_response_pb';
 import { QueryTransactionRequestProto } from '../../fintekkers/requests/transaction/query_transaction_request_pb';
@@ -169,6 +171,9 @@ const OWN_TYPE_ROWS: ReadonlyArray<[string, Function, ObjectTypeProto]> = [
   ['fintekkers.requests.price.PriceSeriesRequestProto', PriceSeriesRequestProto, ObjectTypeProto.OBJECT_TYPE_PRICE_SERIES_REQUEST],
   ['fintekkers.requests.valuation.PriceSeriesInputProto', PriceSeriesInputProto, ObjectTypeProto.OBJECT_TYPE_PRICE_SERIES_INPUT],
   ['fintekkers.requests.price.PriceSeriesResponseProto', PriceSeriesResponseProto, ObjectTypeProto.OBJECT_TYPE_PRICE_SERIES_RESPONSE],
+  // LM-704: Security.GetValuation request and response.
+  ['fintekkers.requests.security.SecurityValuationRequestProto', SecurityValuationRequestProto, ObjectTypeProto.OBJECT_TYPE_SECURITY_VALUATION_REQUEST],
+  ['fintekkers.requests.security.SecurityValuationResponseProto', SecurityValuationResponseProto, ObjectTypeProto.OBJECT_TYPE_SECURITY_VALUATION_RESPONSE],
 ];
 
 const OWN_TYPES: ReadonlyMap<Function, ObjectTypeProto> = new Map(

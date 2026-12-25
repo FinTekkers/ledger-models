@@ -1,223 +1,3 @@
-/// A single observation that contributes one point to the curve.
-///
-/// Two equivalent shapes are supported:
-///
-///    1. Bond + price (the typical case): provide `security` (with `issue_date`
-///       and `maturity_date` populated) and either `price` (already a yield) or
-///       `clean_price` (server runs YTM internally to derive the yield). The
-///       server computes the tenor from `(maturity_date - asof_datetime)`.
-///
-///    2. Synthetic CMT-style point: provide `tenor` and `price` directly. Use
-///       this for inputs that have no underlying bond (e.g. CMT par yields
-///       published by Treasury). When `tenor` is set it overrides any tenor
-///       that would otherwise be computed from `security`.
-///
-/// `price` and `clean_price` are mutually exclusive; if both are set the
-/// server returns InvalidArgument.
-#[allow(clippy::derive_partial_eq_without_eq)]
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct CurveInputProto {
-    /// The bond security at this curve point. Required unless `tenor` is set.
-    /// Must carry `issue_date` and `maturity_date` for tenor computation when
-    /// `tenor` is not explicitly provided.
-    #[prost(message, optional, tag = "1")]
-    pub security: ::core::option::Option<super::super::models::security::SecurityProto>,
-    /// The observed yield for this security, expressed as a yield (e.g. 4.25
-    /// for 4.25%). Mutually exclusive with `clean_price`.
-    #[prost(message, optional, tag = "2")]
-    pub price: ::core::option::Option<super::super::models::price::PriceProto>,
-    /// Optional tenor override, in decimal years (e.g. 0.5 for 6M, 10.0 for 10Y).
-    /// When set, this is used as the curve point's x-coordinate directly, bypassing
-    /// any date-based computation from `security`. Intended for synthetic CMT-style
-    /// inputs that have no bond.
-    #[prost(message, optional, tag = "4")]
-    pub tenor: ::core::option::Option<super::super::models::util::DecimalValueProto>,
-    /// Optional clean price (quoted as % of par, e.g. 99.50). Alternative to
-    /// `price`: when set, the server runs a YTM solver against the bond's cash
-    /// flows to derive the yield used for curve fitting. Mutually exclusive
-    /// with `price`.
-    #[prost(message, optional, tag = "5")]
-    pub clean_price: ::core::option::Option<
-        super::super::models::util::DecimalValueProto,
-    >,
-}
-/// Request to construct a yield curve from a set of bond prices.
-///
-/// The caller provides:
-///    - A set of securities with their market prices (the curve inputs)
-///    - The type of curve to compute (par, spot, or forward)
-///    - The tenor points at which to interpolate the curve
-///
-/// The valuation service bootstraps the curve from the inputs and returns
-/// yields at the requested tenor points.
-#[allow(clippy::derive_partial_eq_without_eq)]
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct CurveRequestProto {
-    #[prost(enumeration = "super::super::models::util::ObjectTypeProto", tag = "1")]
-    pub object_type: i32,
-    #[prost(message, optional, tag = "2")]
-    pub version: ::core::option::Option<super::super::models::util::VersionProto>,
-    /// The as-of datetime for the curve construction. **Required** — the server
-    /// returns InvalidArgument if missing. This drives the effective tenor of
-    /// every input bond (`maturity_date - asof_datetime`) when `CurveInputProto.tenor`
-    /// is not explicitly set, and any YTM solve performed against `clean_price`.
-    #[prost(message, optional, tag = "10")]
-    pub asof_datetime: ::core::option::Option<
-        super::super::models::util::LocalTimestampProto,
-    >,
-    /// The curve type to compute: PAR_YIELD, SPOT_YIELD, or FORWARD_YIELD.
-    /// Multiple types can be requested in a single call — the response will
-    /// contain one CurveResultProto per requested type.
-    #[prost(
-        enumeration = "super::super::models::position::MeasureProto",
-        repeated,
-        tag = "20"
-    )]
-    pub curve_types: ::prost::alloc::vec::Vec<i32>,
-    /// The input securities and their observed prices. These are the bonds
-    /// from which the curve is constructed (e.g. on-the-run US Treasuries).
-    /// Should be sorted by maturity for clarity, though the service will
-    /// sort internally if needed.
-    #[prost(message, repeated, tag = "30")]
-    pub curve_inputs: ::prost::alloc::vec::Vec<CurveInputProto>,
-    /// The tenor points (in years as decimal) at which to interpolate the curve.
-    /// Examples: 0.25 (3M), 0.5 (6M), 1.0 (1Y), 2.0, 3.0, 5.0, 7.0, 10.0, 20.0, 30.0.
-    /// If empty, the service returns yields only at the observed maturity points.
-    #[prost(message, repeated, tag = "40")]
-    pub tenor_points: ::prost::alloc::vec::Vec<
-        super::super::models::util::DecimalValueProto,
-    >,
-    /// Term length, in whole years, for FORWARD_YIELD curve construction.
-    ///
-    /// When set, FORWARD_YIELD curve result returns f(t, t+T) at annual t for
-    /// t in [0, T_max - T]. When unset, existing behavior preserved.
-    ///
-    /// Annual granularity only (uint32). Added per #264. Only meaningful when
-    /// FORWARD_YIELD is among `curve_types`; ignored otherwise.
-    #[prost(uint32, tag = "50")]
-    pub forward_term_years: u32,
-}
-/// A single point on the yield curve: a tenor and its corresponding yield.
-/// Par and spot points carry `tenor`. Forward points carry the forward period
-/// in `from_tenor` / `to_tenor` (LM-313, docs/adr/forward_curve_tenor_range.md).
-#[allow(clippy::derive_partial_eq_without_eq)]
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct CurvePointProto {
-    /// The tenor in years (e.g. 0.25 = 3 months, 2.0 = 2 years, 10.0 = 10 years).
-    /// This is the point tenor for PAR_YIELD and SPOT_YIELD points. On
-    /// FORWARD_YIELD points readers must not parse it: read from_tenor / to_tenor.
-    /// A from-to label such as "1-2" was written in the decimal string form
-    /// before LM-313; LM-318 deleted that form.
-    #[prost(message, optional, tag = "1")]
-    pub tenor: ::core::option::Option<super::super::models::util::DecimalValueProto>,
-    /// The yield at this tenor point (decimal, 0-1 scale; e.g. 0.045 = 4.50%).
-    #[prost(message, optional, tag = "2")]
-    pub r#yield: ::core::option::Option<super::super::models::util::DecimalValueProto>,
-    /// Start of the forward period, in decimal years from the as-of date
-    /// (e.g. 0 = today, 1.0 = one year out). Set only on FORWARD_YIELD points;
-    /// unset on PAR_YIELD and SPOT_YIELD points. 0 is a valid value (the first
-    /// period), so test presence of the message, not a non-zero value.
-    #[prost(message, optional, tag = "3")]
-    pub from_tenor: ::core::option::Option<
-        super::super::models::util::DecimalValueProto,
-    >,
-    /// End of the forward period, in decimal years from the as-of date. Set only
-    /// on FORWARD_YIELD points, always together with from_tenor, and greater than
-    /// it. The yield is the forward rate from from_tenor to to_tenor. When
-    /// CurveRequestProto.forward_term_years is T (1 when unset), to_tenor =
-    /// from_tenor + T.
-    #[prost(message, optional, tag = "4")]
-    pub to_tenor: ::core::option::Option<super::super::models::util::DecimalValueProto>,
-}
-/// The computed yield curve for a single curve type (par, spot, or forward).
-#[allow(clippy::derive_partial_eq_without_eq)]
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct CurveResultProto {
-    /// Which curve type this result represents (PAR_YIELD, SPOT_YIELD, or FORWARD_YIELD).
-    #[prost(enumeration = "super::super::models::position::MeasureProto", tag = "1")]
-    pub curve_type: i32,
-    /// The curve points: par and spot points ordered by ascending tenor, forward
-    /// points by ascending from_tenor.
-    #[prost(message, repeated, tag = "2")]
-    pub points: ::prost::alloc::vec::Vec<CurvePointProto>,
-}
-/// Response from a curve construction request.
-#[allow(clippy::derive_partial_eq_without_eq)]
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct CurveResponseProto {
-    #[prost(enumeration = "super::super::models::util::ObjectTypeProto", tag = "1")]
-    pub object_type: i32,
-    #[prost(message, optional, tag = "2")]
-    pub version: ::core::option::Option<super::super::models::util::VersionProto>,
-    /// The original request, echoed back for correlation.
-    #[prost(message, optional, tag = "10")]
-    pub curve_request: ::core::option::Option<CurveRequestProto>,
-    /// One result per requested curve_type. For example, if the request asked for
-    /// both PAR_YIELD and SPOT_YIELD, this will contain two CurveResultProto entries.
-    #[prost(message, repeated, tag = "20")]
-    pub curve_results: ::prost::alloc::vec::Vec<CurveResultProto>,
-    /// Errors and warnings. Examples:
-    ///    Warning: "Tenor gap between 7Y and 20Y — interpolation may be unreliable"
-    ///    Error: "Insufficient inputs: need at least 2 bonds to bootstrap a curve"
-    #[prost(message, optional, tag = "30")]
-    pub summary: ::core::option::Option<super::util::errors::SummaryProto>,
-}
-/// Input for Valuation.RunPriceSeries (LM-592): the request fields plus every
-/// raw close, dividend and split the series needs. Valuation is stateless and
-/// reads nothing else. See docs/adr/price_series.md; the formulas are on
-/// PriceSeriesResponseProto.
-///
-/// Fields 10-14 mirror PriceSeriesRequestProto with the same tags.
-///
-/// INVALID_ARGUMENT when security_id is unset, start_date or end_date is
-/// unset, start_date is after end_date, bases is empty or contains
-/// UNKNOWN_PRICE_SERIES_BASIS, or a close, dividend or split has no date.
-#[allow(clippy::derive_partial_eq_without_eq)]
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct PriceSeriesInputProto {
-    #[prost(enumeration = "super::super::models::util::ObjectTypeProto", tag = "1")]
-    pub object_type: i32,
-    #[prost(message, optional, tag = "2")]
-    pub version: ::core::option::Option<super::super::models::util::VersionProto>,
-    /// The security. Only its UUID. Required.
-    #[prost(message, optional, tag = "10")]
-    pub security_id: ::core::option::Option<super::super::models::util::UuidProto>,
-    /// First date of the series, inclusive. Required.
-    #[prost(message, optional, tag = "11")]
-    pub start_date: ::core::option::Option<super::super::models::util::LocalDateProto>,
-    /// Last date of the series, inclusive. Required.
-    #[prost(message, optional, tag = "12")]
-    pub end_date: ::core::option::Option<super::super::models::util::LocalDateProto>,
-    /// The series to return, at least one. A repeated basis is returned once.
-    #[prost(
-        enumeration = "super::super::models::price::PriceSeriesBasisProto",
-        repeated,
-        tag = "13"
-    )]
-    pub bases: ::prost::alloc::vec::Vec<i32>,
-    /// Echoed back only: the knowledge time the caller read the closes,
-    /// dividends and splits at. Valuation is stateless and does not use it.
-    #[prost(message, optional, tag = "14")]
-    pub as_of: ::core::option::Option<super::super::models::util::LocalTimestampProto>,
-    /// The raw traded closes P_t from start_date to end_date, at most one per
-    /// date (PriceTypeProto.ABSOLUTE, PriceSourceProto.MARKET with
-    /// PriceKindProto.CLOSE), never adjusted.
-    #[prost(message, repeated, tag = "20")]
-    pub closes: ::prost::alloc::vec::Vec<
-        super::super::models::price::PriceSeriesPointProto,
-    >,
-    /// The security's dividends with ex_date from start_date to end_date.
-    #[prost(message, repeated, tag = "21")]
-    pub dividends: ::prost::alloc::vec::Vec<
-        super::super::models::security::corporate_action::DividendProto,
-    >,
-    /// The security's splits with ex_date from start_date to end_date.
-    /// Back-adjustment needs no later split: the series ends at end_date.
-    #[prost(message, repeated, tag = "22")]
-    pub splits: ::prost::alloc::vec::Vec<
-        super::super::models::security::corporate_action::SplitProto,
-    >,
-}
 /// ═══════════════════════════════════════════════════════════════════════════
 /// ProductInput — the dispatch field on ValuationRequestProto.
 ///
@@ -1521,4 +1301,224 @@ pub struct ValuationResponseProto {
     /// 91-99 free, as this message steps by ten.
     #[prost(message, optional, tag = "100")]
     pub option_inputs_used: ::core::option::Option<OptionInputsUsedProto>,
+}
+/// A single observation that contributes one point to the curve.
+///
+/// Two equivalent shapes are supported:
+///
+///    1. Bond + price (the typical case): provide `security` (with `issue_date`
+///       and `maturity_date` populated) and either `price` (already a yield) or
+///       `clean_price` (server runs YTM internally to derive the yield). The
+///       server computes the tenor from `(maturity_date - asof_datetime)`.
+///
+///    2. Synthetic CMT-style point: provide `tenor` and `price` directly. Use
+///       this for inputs that have no underlying bond (e.g. CMT par yields
+///       published by Treasury). When `tenor` is set it overrides any tenor
+///       that would otherwise be computed from `security`.
+///
+/// `price` and `clean_price` are mutually exclusive; if both are set the
+/// server returns InvalidArgument.
+#[allow(clippy::derive_partial_eq_without_eq)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct CurveInputProto {
+    /// The bond security at this curve point. Required unless `tenor` is set.
+    /// Must carry `issue_date` and `maturity_date` for tenor computation when
+    /// `tenor` is not explicitly provided.
+    #[prost(message, optional, tag = "1")]
+    pub security: ::core::option::Option<super::super::models::security::SecurityProto>,
+    /// The observed yield for this security, expressed as a yield (e.g. 4.25
+    /// for 4.25%). Mutually exclusive with `clean_price`.
+    #[prost(message, optional, tag = "2")]
+    pub price: ::core::option::Option<super::super::models::price::PriceProto>,
+    /// Optional tenor override, in decimal years (e.g. 0.5 for 6M, 10.0 for 10Y).
+    /// When set, this is used as the curve point's x-coordinate directly, bypassing
+    /// any date-based computation from `security`. Intended for synthetic CMT-style
+    /// inputs that have no bond.
+    #[prost(message, optional, tag = "4")]
+    pub tenor: ::core::option::Option<super::super::models::util::DecimalValueProto>,
+    /// Optional clean price (quoted as % of par, e.g. 99.50). Alternative to
+    /// `price`: when set, the server runs a YTM solver against the bond's cash
+    /// flows to derive the yield used for curve fitting. Mutually exclusive
+    /// with `price`.
+    #[prost(message, optional, tag = "5")]
+    pub clean_price: ::core::option::Option<
+        super::super::models::util::DecimalValueProto,
+    >,
+}
+/// Request to construct a yield curve from a set of bond prices.
+///
+/// The caller provides:
+///    - A set of securities with their market prices (the curve inputs)
+///    - The type of curve to compute (par, spot, or forward)
+///    - The tenor points at which to interpolate the curve
+///
+/// The valuation service bootstraps the curve from the inputs and returns
+/// yields at the requested tenor points.
+#[allow(clippy::derive_partial_eq_without_eq)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct CurveRequestProto {
+    #[prost(enumeration = "super::super::models::util::ObjectTypeProto", tag = "1")]
+    pub object_type: i32,
+    #[prost(message, optional, tag = "2")]
+    pub version: ::core::option::Option<super::super::models::util::VersionProto>,
+    /// The as-of datetime for the curve construction. **Required** — the server
+    /// returns InvalidArgument if missing. This drives the effective tenor of
+    /// every input bond (`maturity_date - asof_datetime`) when `CurveInputProto.tenor`
+    /// is not explicitly set, and any YTM solve performed against `clean_price`.
+    #[prost(message, optional, tag = "10")]
+    pub asof_datetime: ::core::option::Option<
+        super::super::models::util::LocalTimestampProto,
+    >,
+    /// The curve type to compute: PAR_YIELD, SPOT_YIELD, or FORWARD_YIELD.
+    /// Multiple types can be requested in a single call — the response will
+    /// contain one CurveResultProto per requested type.
+    #[prost(
+        enumeration = "super::super::models::position::MeasureProto",
+        repeated,
+        tag = "20"
+    )]
+    pub curve_types: ::prost::alloc::vec::Vec<i32>,
+    /// The input securities and their observed prices. These are the bonds
+    /// from which the curve is constructed (e.g. on-the-run US Treasuries).
+    /// Should be sorted by maturity for clarity, though the service will
+    /// sort internally if needed.
+    #[prost(message, repeated, tag = "30")]
+    pub curve_inputs: ::prost::alloc::vec::Vec<CurveInputProto>,
+    /// The tenor points (in years as decimal) at which to interpolate the curve.
+    /// Examples: 0.25 (3M), 0.5 (6M), 1.0 (1Y), 2.0, 3.0, 5.0, 7.0, 10.0, 20.0, 30.0.
+    /// If empty, the service returns yields only at the observed maturity points.
+    #[prost(message, repeated, tag = "40")]
+    pub tenor_points: ::prost::alloc::vec::Vec<
+        super::super::models::util::DecimalValueProto,
+    >,
+    /// Term length, in whole years, for FORWARD_YIELD curve construction.
+    ///
+    /// When set, FORWARD_YIELD curve result returns f(t, t+T) at annual t for
+    /// t in [0, T_max - T]. When unset, existing behavior preserved.
+    ///
+    /// Annual granularity only (uint32). Added per #264. Only meaningful when
+    /// FORWARD_YIELD is among `curve_types`; ignored otherwise.
+    #[prost(uint32, tag = "50")]
+    pub forward_term_years: u32,
+}
+/// A single point on the yield curve: a tenor and its corresponding yield.
+/// Par and spot points carry `tenor`. Forward points carry the forward period
+/// in `from_tenor` / `to_tenor` (LM-313, docs/adr/forward_curve_tenor_range.md).
+#[allow(clippy::derive_partial_eq_without_eq)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct CurvePointProto {
+    /// The tenor in years (e.g. 0.25 = 3 months, 2.0 = 2 years, 10.0 = 10 years).
+    /// This is the point tenor for PAR_YIELD and SPOT_YIELD points. On
+    /// FORWARD_YIELD points readers must not parse it: read from_tenor / to_tenor.
+    /// A from-to label such as "1-2" was written in the decimal string form
+    /// before LM-313; LM-318 deleted that form.
+    #[prost(message, optional, tag = "1")]
+    pub tenor: ::core::option::Option<super::super::models::util::DecimalValueProto>,
+    /// The yield at this tenor point (decimal, 0-1 scale; e.g. 0.045 = 4.50%).
+    #[prost(message, optional, tag = "2")]
+    pub r#yield: ::core::option::Option<super::super::models::util::DecimalValueProto>,
+    /// Start of the forward period, in decimal years from the as-of date
+    /// (e.g. 0 = today, 1.0 = one year out). Set only on FORWARD_YIELD points;
+    /// unset on PAR_YIELD and SPOT_YIELD points. 0 is a valid value (the first
+    /// period), so test presence of the message, not a non-zero value.
+    #[prost(message, optional, tag = "3")]
+    pub from_tenor: ::core::option::Option<
+        super::super::models::util::DecimalValueProto,
+    >,
+    /// End of the forward period, in decimal years from the as-of date. Set only
+    /// on FORWARD_YIELD points, always together with from_tenor, and greater than
+    /// it. The yield is the forward rate from from_tenor to to_tenor. When
+    /// CurveRequestProto.forward_term_years is T (1 when unset), to_tenor =
+    /// from_tenor + T.
+    #[prost(message, optional, tag = "4")]
+    pub to_tenor: ::core::option::Option<super::super::models::util::DecimalValueProto>,
+}
+/// The computed yield curve for a single curve type (par, spot, or forward).
+#[allow(clippy::derive_partial_eq_without_eq)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct CurveResultProto {
+    /// Which curve type this result represents (PAR_YIELD, SPOT_YIELD, or FORWARD_YIELD).
+    #[prost(enumeration = "super::super::models::position::MeasureProto", tag = "1")]
+    pub curve_type: i32,
+    /// The curve points: par and spot points ordered by ascending tenor, forward
+    /// points by ascending from_tenor.
+    #[prost(message, repeated, tag = "2")]
+    pub points: ::prost::alloc::vec::Vec<CurvePointProto>,
+}
+/// Response from a curve construction request.
+#[allow(clippy::derive_partial_eq_without_eq)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct CurveResponseProto {
+    #[prost(enumeration = "super::super::models::util::ObjectTypeProto", tag = "1")]
+    pub object_type: i32,
+    #[prost(message, optional, tag = "2")]
+    pub version: ::core::option::Option<super::super::models::util::VersionProto>,
+    /// The original request, echoed back for correlation.
+    #[prost(message, optional, tag = "10")]
+    pub curve_request: ::core::option::Option<CurveRequestProto>,
+    /// One result per requested curve_type. For example, if the request asked for
+    /// both PAR_YIELD and SPOT_YIELD, this will contain two CurveResultProto entries.
+    #[prost(message, repeated, tag = "20")]
+    pub curve_results: ::prost::alloc::vec::Vec<CurveResultProto>,
+    /// Errors and warnings. Examples:
+    ///    Warning: "Tenor gap between 7Y and 20Y — interpolation may be unreliable"
+    ///    Error: "Insufficient inputs: need at least 2 bonds to bootstrap a curve"
+    #[prost(message, optional, tag = "30")]
+    pub summary: ::core::option::Option<super::util::errors::SummaryProto>,
+}
+/// Input for Valuation.RunPriceSeries (LM-592): the request fields plus every
+/// raw close, dividend and split the series needs. Valuation is stateless and
+/// reads nothing else. See docs/adr/price_series.md; the formulas are on
+/// PriceSeriesResponseProto.
+///
+/// Fields 10-14 mirror PriceSeriesRequestProto with the same tags.
+///
+/// INVALID_ARGUMENT when security_id is unset, start_date or end_date is
+/// unset, start_date is after end_date, bases is empty or contains
+/// UNKNOWN_PRICE_SERIES_BASIS, or a close, dividend or split has no date.
+#[allow(clippy::derive_partial_eq_without_eq)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct PriceSeriesInputProto {
+    #[prost(enumeration = "super::super::models::util::ObjectTypeProto", tag = "1")]
+    pub object_type: i32,
+    #[prost(message, optional, tag = "2")]
+    pub version: ::core::option::Option<super::super::models::util::VersionProto>,
+    /// The security. Only its UUID. Required.
+    #[prost(message, optional, tag = "10")]
+    pub security_id: ::core::option::Option<super::super::models::util::UuidProto>,
+    /// First date of the series, inclusive. Required.
+    #[prost(message, optional, tag = "11")]
+    pub start_date: ::core::option::Option<super::super::models::util::LocalDateProto>,
+    /// Last date of the series, inclusive. Required.
+    #[prost(message, optional, tag = "12")]
+    pub end_date: ::core::option::Option<super::super::models::util::LocalDateProto>,
+    /// The series to return, at least one. A repeated basis is returned once.
+    #[prost(
+        enumeration = "super::super::models::price::PriceSeriesBasisProto",
+        repeated,
+        tag = "13"
+    )]
+    pub bases: ::prost::alloc::vec::Vec<i32>,
+    /// Echoed back only: the knowledge time the caller read the closes,
+    /// dividends and splits at. Valuation is stateless and does not use it.
+    #[prost(message, optional, tag = "14")]
+    pub as_of: ::core::option::Option<super::super::models::util::LocalTimestampProto>,
+    /// The raw traded closes P_t from start_date to end_date, at most one per
+    /// date (PriceTypeProto.ABSOLUTE, PriceSourceProto.MARKET with
+    /// PriceKindProto.CLOSE), never adjusted.
+    #[prost(message, repeated, tag = "20")]
+    pub closes: ::prost::alloc::vec::Vec<
+        super::super::models::price::PriceSeriesPointProto,
+    >,
+    /// The security's dividends with ex_date from start_date to end_date.
+    #[prost(message, repeated, tag = "21")]
+    pub dividends: ::prost::alloc::vec::Vec<
+        super::super::models::security::corporate_action::DividendProto,
+    >,
+    /// The security's splits with ex_date from start_date to end_date.
+    /// Back-adjustment needs no later split: the series ends at end_date.
+    #[prost(message, repeated, tag = "22")]
+    pub splits: ::prost::alloc::vec::Vec<
+        super::super::models::security::corporate_action::SplitProto,
+    >,
 }

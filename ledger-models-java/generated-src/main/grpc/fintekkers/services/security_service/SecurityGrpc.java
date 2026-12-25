@@ -384,6 +384,37 @@ public final class SecurityGrpc {
     return getGetPriceSeriesMethod;
   }
 
+  private static volatile io.grpc.MethodDescriptor<fintekkers.requests.security.SecurityValuationRequestProto,
+      fintekkers.requests.security.SecurityValuationResponseProto> getGetValuationMethod;
+
+  @io.grpc.stub.annotations.RpcMethod(
+      fullMethodName = SERVICE_NAME + '/' + "GetValuation",
+      requestType = fintekkers.requests.security.SecurityValuationRequestProto.class,
+      responseType = fintekkers.requests.security.SecurityValuationResponseProto.class,
+      methodType = io.grpc.MethodDescriptor.MethodType.UNARY)
+  public static io.grpc.MethodDescriptor<fintekkers.requests.security.SecurityValuationRequestProto,
+      fintekkers.requests.security.SecurityValuationResponseProto> getGetValuationMethod() {
+    io.grpc.MethodDescriptor<fintekkers.requests.security.SecurityValuationRequestProto, fintekkers.requests.security.SecurityValuationResponseProto> getGetValuationMethod;
+    if ((getGetValuationMethod = SecurityGrpc.getGetValuationMethod) == null) {
+      synchronized (SecurityGrpc.class) {
+        if ((getGetValuationMethod = SecurityGrpc.getGetValuationMethod) == null) {
+          SecurityGrpc.getGetValuationMethod = getGetValuationMethod =
+              io.grpc.MethodDescriptor.<fintekkers.requests.security.SecurityValuationRequestProto, fintekkers.requests.security.SecurityValuationResponseProto>newBuilder()
+              .setType(io.grpc.MethodDescriptor.MethodType.UNARY)
+              .setFullMethodName(generateFullMethodName(SERVICE_NAME, "GetValuation"))
+              .setSampledToLocalTracing(true)
+              .setRequestMarshaller(io.grpc.protobuf.ProtoUtils.marshaller(
+                  fintekkers.requests.security.SecurityValuationRequestProto.getDefaultInstance()))
+              .setResponseMarshaller(io.grpc.protobuf.ProtoUtils.marshaller(
+                  fintekkers.requests.security.SecurityValuationResponseProto.getDefaultInstance()))
+              .setSchemaDescriptor(new SecurityMethodDescriptorSupplier("GetValuation"))
+              .build();
+        }
+      }
+    }
+    return getGetValuationMethod;
+  }
+
   /**
    * Creates a new async stub that supports all call types for the service
    */
@@ -549,6 +580,20 @@ public final class SecurityGrpc {
         io.grpc.stub.StreamObserver<fintekkers.requests.price.PriceSeriesResponseProto> responseObserver) {
       io.grpc.stub.ServerCalls.asyncUnimplementedUnaryCall(getGetPriceSeriesMethod(), responseObserver);
     }
+
+    /**
+     * <pre>
+     * LM-704: value one security at a date-time, whether or not anyone holds
+     * it. See docs/adr/security_valuation_request.md. Unary. The stored
+     * prices and market data are gathered and passed to
+     * Valuation.RunValuation; this RPC does no maths of its own. The
+     * response returns the stored prices used.
+     * </pre>
+     */
+    default void getValuation(fintekkers.requests.security.SecurityValuationRequestProto request,
+        io.grpc.stub.StreamObserver<fintekkers.requests.security.SecurityValuationResponseProto> responseObserver) {
+      io.grpc.stub.ServerCalls.asyncUnimplementedUnaryCall(getGetValuationMethod(), responseObserver);
+    }
   }
 
   /**
@@ -692,6 +737,21 @@ public final class SecurityGrpc {
       io.grpc.stub.ClientCalls.asyncUnaryCall(
           getChannel().newCall(getGetPriceSeriesMethod(), getCallOptions()), request, responseObserver);
     }
+
+    /**
+     * <pre>
+     * LM-704: value one security at a date-time, whether or not anyone holds
+     * it. See docs/adr/security_valuation_request.md. Unary. The stored
+     * prices and market data are gathered and passed to
+     * Valuation.RunValuation; this RPC does no maths of its own. The
+     * response returns the stored prices used.
+     * </pre>
+     */
+    public void getValuation(fintekkers.requests.security.SecurityValuationRequestProto request,
+        io.grpc.stub.StreamObserver<fintekkers.requests.security.SecurityValuationResponseProto> responseObserver) {
+      io.grpc.stub.ClientCalls.asyncUnaryCall(
+          getChannel().newCall(getGetValuationMethod(), getCallOptions()), request, responseObserver);
+    }
   }
 
   /**
@@ -814,6 +874,20 @@ public final class SecurityGrpc {
       return io.grpc.stub.ClientCalls.blockingV2UnaryCall(
           getChannel(), getGetPriceSeriesMethod(), getCallOptions(), request);
     }
+
+    /**
+     * <pre>
+     * LM-704: value one security at a date-time, whether or not anyone holds
+     * it. See docs/adr/security_valuation_request.md. Unary. The stored
+     * prices and market data are gathered and passed to
+     * Valuation.RunValuation; this RPC does no maths of its own. The
+     * response returns the stored prices used.
+     * </pre>
+     */
+    public fintekkers.requests.security.SecurityValuationResponseProto getValuation(fintekkers.requests.security.SecurityValuationRequestProto request) throws io.grpc.StatusException {
+      return io.grpc.stub.ClientCalls.blockingV2UnaryCall(
+          getChannel(), getGetValuationMethod(), getCallOptions(), request);
+    }
   }
 
   /**
@@ -934,6 +1008,20 @@ public final class SecurityGrpc {
     public fintekkers.requests.price.PriceSeriesResponseProto getPriceSeries(fintekkers.requests.price.PriceSeriesRequestProto request) {
       return io.grpc.stub.ClientCalls.blockingUnaryCall(
           getChannel(), getGetPriceSeriesMethod(), getCallOptions(), request);
+    }
+
+    /**
+     * <pre>
+     * LM-704: value one security at a date-time, whether or not anyone holds
+     * it. See docs/adr/security_valuation_request.md. Unary. The stored
+     * prices and market data are gathered and passed to
+     * Valuation.RunValuation; this RPC does no maths of its own. The
+     * response returns the stored prices used.
+     * </pre>
+     */
+    public fintekkers.requests.security.SecurityValuationResponseProto getValuation(fintekkers.requests.security.SecurityValuationRequestProto request) {
+      return io.grpc.stub.ClientCalls.blockingUnaryCall(
+          getChannel(), getGetValuationMethod(), getCallOptions(), request);
     }
   }
 
@@ -1059,6 +1147,21 @@ public final class SecurityGrpc {
       return io.grpc.stub.ClientCalls.futureUnaryCall(
           getChannel().newCall(getGetPriceSeriesMethod(), getCallOptions()), request);
     }
+
+    /**
+     * <pre>
+     * LM-704: value one security at a date-time, whether or not anyone holds
+     * it. See docs/adr/security_valuation_request.md. Unary. The stored
+     * prices and market data are gathered and passed to
+     * Valuation.RunValuation; this RPC does no maths of its own. The
+     * response returns the stored prices used.
+     * </pre>
+     */
+    public com.google.common.util.concurrent.ListenableFuture<fintekkers.requests.security.SecurityValuationResponseProto> getValuation(
+        fintekkers.requests.security.SecurityValuationRequestProto request) {
+      return io.grpc.stub.ClientCalls.futureUnaryCall(
+          getChannel().newCall(getGetValuationMethod(), getCallOptions()), request);
+    }
   }
 
   private static final int METHODID_CREATE_OR_UPDATE = 0;
@@ -1073,6 +1176,7 @@ public final class SecurityGrpc {
   private static final int METHODID_CREATE_OR_UPDATE_CORPORATE_ACTIONS = 9;
   private static final int METHODID_SEARCH_CORPORATE_ACTIONS = 10;
   private static final int METHODID_GET_PRICE_SERIES = 11;
+  private static final int METHODID_GET_VALUATION = 12;
 
   private static final class MethodHandlers<Req, Resp> implements
       io.grpc.stub.ServerCalls.UnaryMethod<Req, Resp>,
@@ -1138,6 +1242,10 @@ public final class SecurityGrpc {
         case METHODID_GET_PRICE_SERIES:
           serviceImpl.getPriceSeries((fintekkers.requests.price.PriceSeriesRequestProto) request,
               (io.grpc.stub.StreamObserver<fintekkers.requests.price.PriceSeriesResponseProto>) responseObserver);
+          break;
+        case METHODID_GET_VALUATION:
+          serviceImpl.getValuation((fintekkers.requests.security.SecurityValuationRequestProto) request,
+              (io.grpc.stub.StreamObserver<fintekkers.requests.security.SecurityValuationResponseProto>) responseObserver);
           break;
         default:
           throw new AssertionError();
@@ -1241,6 +1349,13 @@ public final class SecurityGrpc {
               fintekkers.requests.price.PriceSeriesRequestProto,
               fintekkers.requests.price.PriceSeriesResponseProto>(
                 service, METHODID_GET_PRICE_SERIES)))
+        .addMethod(
+          getGetValuationMethod(),
+          io.grpc.stub.ServerCalls.asyncUnaryCall(
+            new MethodHandlers<
+              fintekkers.requests.security.SecurityValuationRequestProto,
+              fintekkers.requests.security.SecurityValuationResponseProto>(
+                service, METHODID_GET_VALUATION)))
         .build();
   }
 
@@ -1301,6 +1416,7 @@ public final class SecurityGrpc {
               .addMethod(getCreateOrUpdateCorporateActionsMethod())
               .addMethod(getSearchCorporateActionsMethod())
               .addMethod(getGetPriceSeriesMethod())
+              .addMethod(getGetValuationMethod())
               .build();
         }
       }

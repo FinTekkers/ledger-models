@@ -154,6 +154,9 @@ object_typed! {
     crate::fintekkers::requests::price::PriceSeriesRequestProto = "fintekkers.requests.price.PriceSeriesRequestProto" => ObjectTypePriceSeriesRequest,
     crate::fintekkers::requests::valuation::PriceSeriesInputProto = "fintekkers.requests.valuation.PriceSeriesInputProto" => ObjectTypePriceSeriesInput,
     crate::fintekkers::requests::price::PriceSeriesResponseProto = "fintekkers.requests.price.PriceSeriesResponseProto" => ObjectTypePriceSeriesResponse,
+    // LM-704: Security.GetValuation request and response.
+    crate::fintekkers::requests::security::SecurityValuationRequestProto = "fintekkers.requests.security.SecurityValuationRequestProto" => ObjectTypeSecurityValuationRequest,
+    crate::fintekkers::requests::security::SecurityValuationResponseProto = "fintekkers.requests.security.SecurityValuationResponseProto" => ObjectTypeSecurityValuationResponse,
 }
 
 /// Sets `object_type` and `version` ([`SCHEMA_VERSION`]) on `message`; returns it.

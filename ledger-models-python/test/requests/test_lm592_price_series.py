@@ -172,6 +172,9 @@ NEW_METHODS = {
     "Security": ("GetPriceSeries", "fintekkers.requests.price.PriceSeriesRequestProto"),
 }
 RESPONSE = "fintekkers.requests.price.PriceSeriesResponseProto"
+# RPCs added by later items; their own tests check their types.
+# LM-704: Security.GetValuation (test_lm704_security_valuation.py).
+LATER_METHODS = {"Valuation": set(), "Security": {"GetValuation"}}
 
 
 def _methods(name):
@@ -191,7 +194,7 @@ def test_new_rpcs_exist_with_the_new_types_and_are_unary():
 def test_existing_rpcs_are_unchanged_and_only_the_new_one_is_added():
     for name, (_, expected) in EXPECTED_METHODS.items():
         methods = _methods(name)
-        assert set(methods) - set(expected) == {NEW_METHODS[name][0]}
+        assert set(methods) - set(expected) == {NEW_METHODS[name][0]} | LATER_METHODS[name]
         for rpc, (request, response, server_streaming) in expected.items():
             m = methods[rpc]
             assert (m.input_type.full_name, m.output_type.full_name) == (request, response), rpc

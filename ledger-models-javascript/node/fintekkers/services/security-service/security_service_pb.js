@@ -47,6 +47,10 @@ var fintekkers_requests_price_price_series_request_pb = require('../../../fintek
 goog.object.extend(proto, fintekkers_requests_price_price_series_request_pb);
 var fintekkers_requests_price_price_series_response_pb = require('../../../fintekkers/requests/price/price_series_response_pb.js');
 goog.object.extend(proto, fintekkers_requests_price_price_series_response_pb);
+var fintekkers_requests_security_security_valuation_request_pb = require('../../../fintekkers/requests/security/security_valuation_request_pb.js');
+goog.object.extend(proto, fintekkers_requests_security_security_valuation_request_pb);
+var fintekkers_requests_security_security_valuation_response_pb = require('../../../fintekkers/requests/security/security_valuation_response_pb.js');
+goog.object.extend(proto, fintekkers_requests_security_security_valuation_response_pb);
 var fintekkers_requests_util_errors_summary_pb = require('../../../fintekkers/requests/util/errors/summary_pb.js');
 goog.object.extend(proto, fintekkers_requests_util_errors_summary_pb);
 var fintekkers_requests_util_delete_request_pb = require('../../../fintekkers/requests/util/delete_request_pb.js');

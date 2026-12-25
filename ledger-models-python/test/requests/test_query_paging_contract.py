@@ -67,6 +67,8 @@ EXPECTED_RPCS = {
         "CreateOrUpdateCorporateActions": False, "SearchCorporateActions": False,
         # LM-592: one new unary RPC; every existing one is unchanged.
         "GetPriceSeries": False,
+        # LM-704: one new unary RPC; every existing one is unchanged.
+        "GetValuation": False,
     }),
     "Transaction": (transaction_service_pb2, {
         "CreateOrUpdate": False, "GetByIds": False, "Search": True, "ListIds": False, "Delete": False,
