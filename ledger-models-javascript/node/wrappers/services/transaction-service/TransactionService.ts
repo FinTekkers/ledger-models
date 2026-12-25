@@ -14,6 +14,7 @@ import { CreateTransactionRequestProto } from '../../../fintekkers/requests/tran
 import type { CreateTransactionResponseProto } from '../../../fintekkers/requests/transaction/create_transaction_response_pb';
 import { QueryTransactionRequestProto } from '../../../fintekkers/requests/transaction/query_transaction_request_pb';
 import type { QueryTransactionResponseProto } from '../../../fintekkers/requests/transaction/query_transaction_response_pb';
+import type { TransactionOrderByProto } from '../../../fintekkers/requests/transaction/transaction_order_by_pb';
 import EnvConfig from '../../models/utils/requestcontext';
 import { Service } from '../../util/serviceaddress';
 import LinkResolver from '../../util/link-resolver';
@@ -66,14 +67,23 @@ class TransactionService {
     return response;
   }
 
-  searchTransaction(asOf: LocalTimestampProto, positionFilter: PositionFilter, maxResults: number = 100):
-    Promise<Transaction[]> {
+  /**
+   * Search transactions. `orderBy` sets QueryTransactionRequestProto.order_by
+   * (e.g. TRADE_DATE_NEWEST_FIRST with `maxResults` = N for the latest N);
+   * omitted, the field stays unset and the request is today's. See
+   * docs/adr/transaction_order_by.md.
+   */
+  searchTransaction(asOf: LocalTimestampProto, positionFilter: PositionFilter, maxResults: number = 100,
+    orderBy?: TransactionOrderByProto): Promise<Transaction[]> {
     const searchRequest = new QueryTransactionRequestProto();
     stamp(searchRequest, ObjectTypeProto.OBJECT_TYPE_QUERY_TRANSACTION_REQUEST);
     searchRequest.setAsOf(asOf);
 
     searchRequest.setSearchTransactionInput(positionFilter.toProto());
     searchRequest.setLimit(maxResults);
+    if (orderBy !== undefined) {
+      searchRequest.setOrderBy(orderBy);
+    }
 
     const tmpClient = this.client;
 
@@ -121,8 +131,9 @@ class TransactionService {
     positionFilter: PositionFilter,
     maxResults: number = 100,
     linkResolver?: LinkResolver,
+    orderBy?: TransactionOrderByProto,
   ): Promise<Transaction[]> {
-    const txns = await this.searchTransaction(asOf, positionFilter, maxResults);
+    const txns = await this.searchTransaction(asOf, positionFilter, maxResults, orderBy);
     const resolver = linkResolver ?? new LinkResolver();
     // Run both resolves in parallel — they hit different services.
     await Promise.all([

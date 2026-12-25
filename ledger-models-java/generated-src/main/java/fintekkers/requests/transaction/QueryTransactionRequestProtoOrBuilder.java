@@ -174,4 +174,51 @@ public interface QueryTransactionRequestProtoOrBuilder extends
    */
   com.google.protobuf.ByteString
       getPageTokenBytes();
+
+  /**
+   * <pre>
+   * Order of the results (see docs/adr/transaction_order_by.md). The sort
+   * key is the transaction's trade date.
+   * TRADE_DATE_NEWEST_FIRST returns the latest trade date first;
+   * TRADE_DATE_OLDEST_FIRST returns the earliest trade date first.
+   * Unset (TRANSACTION_ORDER_BY_UNSET) = the server keeps today's order for
+   * this RPC; clients must not rely on that order.
+   * Rows with the same trade date come back in a fixed order: the same order
+   * on every call and across pages, so paging neither repeats nor skips a
+   * row. The server chooses the tie-break key.
+   * With `limit`: TRADE_DATE_NEWEST_FIRST and `limit` = N returns the latest
+   * N transactions.
+   * Paging: send the same `order_by` on every page, as the `page_token`
+   * comment asks for the other request fields.
+   * ledger-service honours this from LS-335; until then the server ignores
+   * it and returns today's order.
+   * </pre>
+   *
+   * <code>.fintekkers.requests.transaction.TransactionOrderByProto order_by = 25;</code>
+   * @return The enum numeric value on the wire for orderBy.
+   */
+  int getOrderByValue();
+  /**
+   * <pre>
+   * Order of the results (see docs/adr/transaction_order_by.md). The sort
+   * key is the transaction's trade date.
+   * TRADE_DATE_NEWEST_FIRST returns the latest trade date first;
+   * TRADE_DATE_OLDEST_FIRST returns the earliest trade date first.
+   * Unset (TRANSACTION_ORDER_BY_UNSET) = the server keeps today's order for
+   * this RPC; clients must not rely on that order.
+   * Rows with the same trade date come back in a fixed order: the same order
+   * on every call and across pages, so paging neither repeats nor skips a
+   * row. The server chooses the tie-break key.
+   * With `limit`: TRADE_DATE_NEWEST_FIRST and `limit` = N returns the latest
+   * N transactions.
+   * Paging: send the same `order_by` on every page, as the `page_token`
+   * comment asks for the other request fields.
+   * ledger-service honours this from LS-335; until then the server ignores
+   * it and returns today's order.
+   * </pre>
+   *
+   * <code>.fintekkers.requests.transaction.TransactionOrderByProto order_by = 25;</code>
+   * @return The orderBy.
+   */
+  fintekkers.requests.transaction.TransactionOrderByProto getOrderBy();
 }

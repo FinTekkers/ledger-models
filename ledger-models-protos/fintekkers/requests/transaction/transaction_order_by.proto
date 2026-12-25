@@ -1,0 +1,19 @@
+syntax = "proto3";
+
+package fintekkers.requests.transaction;
+
+option java_multiple_files = true;
+
+option java_outer_classname = "TransactionOrderByProtos";
+
+// The order Transaction search returns results in. Set on
+// QueryTransactionRequestProto.order_by (field 25), whose comment is the
+// spec. See docs/adr/transaction_order_by.md.
+enum TransactionOrderByProto {
+  // Unset: the server keeps today's order. Clients must not rely on it.
+  TRANSACTION_ORDER_BY_UNSET = 0;
+  // By trade date, latest trade date first.
+  TRADE_DATE_NEWEST_FIRST = 1;
+  // By trade date, earliest trade date first.
+  TRADE_DATE_OLDEST_FIRST = 2;
+}

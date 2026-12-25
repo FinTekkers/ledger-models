@@ -92,12 +92,21 @@ class TransactionService {
             return response;
         });
     }
-    searchTransaction(asOf, positionFilter, maxResults = 100) {
+    /**
+     * Search transactions. `orderBy` sets QueryTransactionRequestProto.order_by
+     * (e.g. TRADE_DATE_NEWEST_FIRST with `maxResults` = N for the latest N);
+     * omitted, the field stays unset and the request is today's. See
+     * docs/adr/transaction_order_by.md.
+     */
+    searchTransaction(asOf, positionFilter, maxResults = 100, orderBy) {
         const searchRequest = new query_transaction_request_pb_1.QueryTransactionRequestProto();
         (0, object_types_1.stamp)(searchRequest, object_type_pb_1.ObjectTypeProto.OBJECT_TYPE_QUERY_TRANSACTION_REQUEST);
         searchRequest.setAsOf(asOf);
         searchRequest.setSearchTransactionInput(positionFilter.toProto());
         searchRequest.setLimit(maxResults);
+        if (orderBy !== undefined) {
+            searchRequest.setOrderBy(orderBy);
+        }
         const tmpClient = this.client;
         function processStreamSynchronously() {
             return __awaiter(this, void 0, void 0, function* () {
@@ -135,9 +144,9 @@ class TransactionService {
      * PortfolioProto in place (link → full). See LinkResolver for cache +
      * dedupe semantics.
      */
-    searchWithSecurityAndPortfolio(asOf, positionFilter, maxResults = 100, linkResolver) {
+    searchWithSecurityAndPortfolio(asOf, positionFilter, maxResults = 100, linkResolver, orderBy) {
         return __awaiter(this, void 0, void 0, function* () {
-            const txns = yield this.searchTransaction(asOf, positionFilter, maxResults);
+            const txns = yield this.searchTransaction(asOf, positionFilter, maxResults, orderBy);
             const resolver = linkResolver !== null && linkResolver !== void 0 ? linkResolver : new link_resolver_1.default();
             // Run both resolves in parallel — they hit different services.
             yield Promise.all([
