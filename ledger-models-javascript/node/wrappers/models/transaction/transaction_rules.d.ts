@@ -64,6 +64,14 @@ import type { FieldViolationProto } from '../../../fintekkers/requests/util/erro
  * unrecognised numbers pass, and so does OPEN on a link security, which the
  * service checks again once resolved.
  *
+ * Trade after expiry (LM-687; see docs/adr/option_contract.md): a top-level
+ * trade_date after the inline security's option_details.expiry_date gives one
+ * violation on `trade_date`, code OPTION_TRADE_AFTER_EXPIRY, object_id the
+ * transaction's UUID. A trade on expiry_date passes. The dates are compared as
+ * calendar dates (year, month, day), never as JS `Date`s, so no time zone can
+ * shift them. It is skipped when the security is a link or has no
+ * option_details, or when either date is unset.
+ *
  * The Transaction wrapper does not call
  * these rules, so stored rows that break them still load; writers call
  * `validate` / `requireValid` before sending.
@@ -99,6 +107,10 @@ export declare const POSITION_EFFECT_OPEN_NOT_OPTION = "position_effect OPEN is 
 export declare const OPTION_EVENT_LEG_MISSING = "missing option event leg";
 export declare const OPTION_EVENT_EXTRA_LEG = "extra option event leg";
 export declare const OPTION_EXPIRY_HAS_CHILD = "an option expiry has no children";
+/** Field name, message and code of the trade-after-expiry violation (LM-687), the same in every language. */
+export declare const TRADE_DATE = "trade_date";
+export declare const TRADE_AFTER_EXPIRY = "trade_date is after the option's expiry_date";
+export declare const OPTION_TRADE_AFTER_EXPIRY = "OPTION_TRADE_AFTER_EXPIRY";
 /** Returns every field-level violation on this transaction, or an empty array when it is valid. */
 export declare function validate(proto: TransactionProto): FieldViolationProto[];
 /**

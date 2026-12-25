@@ -214,13 +214,13 @@ class OptionEventRulesTest {
 
     // ---- Metric 4: option cash with LM-686's contractMultiplier -------------
 
-    /** One Amazon 265 call at 1.42, multiplier 100, through the short-form constructor that adds the cash child. */
+    /** One Amazon 265 call at 1.42, multiplier 100, traded before its 2026-10-16 expiry, through the short-form constructor that adds the cash child. */
     private static Transaction optionTrade(TransactionType type, PositionEffectProto effect) {
         Security security = Security.fromProto(Options.amazonCall());
         Price price = new Price(UUID.randomUUID(), new BigDecimal("1.42"), security, ZonedDateTime.now(),
                 PriceTypeProto.ABSOLUTE);
         Transaction t = new Transaction(UUID.randomUUID(), DummyEquityObjects.getDummyPortfolio(), price,
-                LocalDate.of(2026, 12, 22), LocalDate.of(2026, 12, 23), BigDecimal.ONE, security, type, null,
+                LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 2), BigDecimal.ONE, security, type, null,
                 ZonedDateTime.now());
         t.setPositionEffect(effect);
         return t;
