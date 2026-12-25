@@ -3,6 +3,7 @@ import { ProductTypeProto } from '../../../fintekkers/models/security/product_ty
 import { SettlementStatusProto } from '../../../fintekkers/models/transaction/settlement_status_pb';
 import type { TransactionProto } from '../../../fintekkers/models/transaction/transaction_pb';
 import { TransactionTypeProto } from '../../../fintekkers/models/transaction/transaction_type_pb';
+import type { LocalDateProto } from '../../../fintekkers/models/util/local_date_pb';
 import type { UUIDProto } from '../../../fintekkers/models/util/uuid_pb';
 import type { FieldViolationProto } from '../../../fintekkers/requests/util/errors/field_violation_pb';
 import { ModelValidationError, violation } from '../errors';
@@ -58,6 +59,14 @@ import type { Decimal } from 'decimal.js';
  * transaction's UUID. The field names and messages are Java's, character for
  * character.
  *
+ * Trade after expiry (LM-687; see docs/adr/option_contract.md): a top-level
+ * trade_date after the inline security's option_details.expiry_date gives one
+ * violation on `trade_date`, code OPTION_TRADE_AFTER_EXPIRY, object_id the
+ * transaction's UUID. A trade on expiry_date passes. The dates are compared as
+ * calendar dates (year, month, day), never as JS `Date`s, so no time zone can
+ * shift them. It is skipped when the security is a link or has no
+ * option_details, or when either date is unset.
+ *
  * The Transaction wrapper does not call
  * these rules, so stored rows that break them still load; writers call
  * `validate` / `requireValid` before sending.
@@ -89,6 +98,10 @@ export const SETTLED_TO_PENDING = 'a SETTLED transaction cannot move back to PEN
 export const CANCELLED_FROZEN = 'a cancelled transaction cannot change its settlement_status or is_cancelled';
 /** Message prefix for any other status move the proto comments do not allow, e.g. back to UNSPECIFIED. */
 export const SETTLEMENT_STATUS_MOVE_NOT_ALLOWED = 'settlement_status move not allowed';
+/** Field name, message and code of the trade-after-expiry violation (LM-687), the same in every language. */
+export const TRADE_DATE = 'trade_date';
+export const TRADE_AFTER_EXPIRY = "trade_date is after the option's expiry_date";
+export const OPTION_TRADE_AFTER_EXPIRY = 'OPTION_TRADE_AFTER_EXPIRY';
 
 /** Returns every field-level violation on this transaction, or an empty array when it is valid. */
 export function validate(proto: TransactionProto): FieldViolationProto[] {
@@ -105,6 +118,7 @@ export function validate(proto: TransactionProto): FieldViolationProto[] {
     addPriceViolation(proto, out);
     addSettlementDateViolation(proto, out);
     addFeeViolation(proto, out);
+    addTradeAfterExpiryViolation(proto, out);
     return out;
 }
 
@@ -185,6 +199,25 @@ function addFeeViolation(proto: TransactionProto, out: FieldViolationProto[]): v
     const security = proto.getSecurity();
     if (!security || security.getIsLink() || isCash(proto)) return;
     out.push(violation(SECURITY, idOf(proto.getUuid()), FEE_NOT_CASH));
+}
+
+/**
+ * LM-687: no trade after the option's expiry_date. A link security is not checked, as it cannot be
+ * fetched here; dates are compared as calendar dates, never as timestamps.
+ */
+function addTradeAfterExpiryViolation(proto: TransactionProto, out: FieldViolationProto[]): void {
+    const security = proto.getSecurity();
+    if (!security || security.getIsLink() || !security.hasOptionDetails()) return;
+    const expiry = security.getOptionDetails()?.getExpiryDate();
+    const trade = proto.getTradeDate();
+    if (!expiry || !trade) return;
+    if (compareDates(trade, expiry) <= 0) return;
+    out.push(violation(TRADE_DATE, idOf(proto.getUuid()), TRADE_AFTER_EXPIRY, OPTION_TRADE_AFTER_EXPIRY));
+}
+
+/** Calendar order of two dates by year, then month, then day. */
+function compareDates(a: LocalDateProto, b: LocalDateProto): number {
+    return (a.getYear() - b.getYear()) || (a.getMonth() - b.getMonth()) || (a.getDay() - b.getDay());
 }
 
 /** Throws ModelValidationError carrying every violation if `validate` finds any. */

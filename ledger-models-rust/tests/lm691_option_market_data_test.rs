@@ -6,6 +6,7 @@
 mod common;
 use common::{decimal, Canonical};
 
+use ledger_models::fintekkers::models::position::MeasureProto;
 use ledger_models::fintekkers::models::price::PriceProto;
 use ledger_models::fintekkers::models::security::corporate_action::DividendProto;
 use ledger_models::fintekkers::models::security::index::IndexTypeProto;
@@ -19,7 +20,8 @@ use ledger_models::fintekkers::requests::valuation::{
     SecurityBasedCurveInput, ValuationResponseProto,
 };
 use ledger_models::fintekkers::wrappers::models::product_inputs::{
-    check_product_input, for_security, market_data_for, parse_valuation_input_types, required_market_data,
+    check_product_input, for_security, market_data_for, measures_for_input_type, parse_valuation_input_types,
+    required_market_data,
     MarketData, MarketDataKind, ProductInputError,
 };
 use prost::Message;
@@ -211,4 +213,25 @@ fn a_kind_in_both_requires_and_accepts_is_a_registry_error() {
         Err(e @ ProductInputError::InvalidRegistry(_)) => assert!(e.to_string().contains("DIVIDENDS"), "{e}"),
         other => panic!("expected InvalidRegistry, got {other:?}"),
     }
+}
+
+// ---------- Metric 4: the option input type's measures ----------
+
+/// LM-691 marks the LM-689 measures implemented (valuation-service VS-262), so
+/// on the shipped catalog the option input type returns MARKET_VALUE and the
+/// eight, in catalog order.
+#[test]
+fn option_input_type_returns_the_lm689_measures() {
+    let expected = vec![
+        MeasureProto::MarketValue,
+        MeasureProto::ModelPrice,
+        MeasureProto::ImpliedVolatility,
+        MeasureProto::Delta,
+        MeasureProto::Gamma,
+        MeasureProto::Vega,
+        MeasureProto::Theta,
+        MeasureProto::Rho,
+        MeasureProto::DeltaShares,
+    ];
+    assert_eq!(measures_for_input_type("option"), Ok(expected));
 }

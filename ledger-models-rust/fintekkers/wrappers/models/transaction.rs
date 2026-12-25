@@ -441,6 +441,10 @@ pub const CANCELLED_FROZEN: &str = "a cancelled transaction cannot change its se
 pub const SETTLEMENT_STATUS_MOVE_NOT_ALLOWED: &str = "settlement_status move not allowed";
 /// LM-646: the settlement status setter refuses a link transaction, the same in Python, JS and Rust.
 pub const SETTLEMENT_STATUS_ON_LINK: &str = "settlement_status cannot be set on a link transaction";
+/// Field name, message and code of the trade-after-expiry violation (LM-687), the same in every language.
+pub const TRADE_DATE: &str = "trade_date";
+pub const TRADE_AFTER_EXPIRY: &str = "trade_date is after the option's expiry_date";
+pub const OPTION_TRADE_AFTER_EXPIRY: &str = "OPTION_TRADE_AFTER_EXPIRY";
 
 /// Transaction input rules: Rust counterpart of Java's
 /// `TransactionRules.validate` (docs/adr/typed-input-errors.md). Pure: proto
@@ -481,6 +485,13 @@ pub const SETTLEMENT_STATUS_ON_LINK: &str = "settlement_status cannot be set on 
 /// security is not checked. [`validate_transition`] checks
 /// a move from a stored transaction to its update. `object_id` is the
 /// transaction's UUID. The field names and messages are Java's.
+/// Trade after expiry (LM-687; see docs/adr/option_contract.md): a top-level
+/// `trade_date` after the inline security's `option_details.expiry_date`
+/// gives one violation on `trade_date`, code `OPTION_TRADE_AFTER_EXPIRY`,
+/// `object_id` the transaction's UUID. A trade on `expiry_date` passes. The
+/// dates are compared as calendar dates (year, month, day). It is skipped
+/// when the security is a link or has no option_details, or when either date
+/// is unset.
 /// `TransactionWrapper::new` does not call this, so stored rows that break a
 /// rule still load; writers call it before sending.
 pub fn validate_transaction(proto: &TransactionProto) -> Vec<FieldViolationProto> {
@@ -499,6 +510,7 @@ pub fn validate_transaction(proto: &TransactionProto) -> Vec<FieldViolationProto
     add_price_violation(proto, &mut out);
     add_settlement_date_violation(proto, &mut out);
     add_fee_violation(proto, &mut out);
+    add_trade_after_expiry_violation(proto, &mut out);
     out
 }
 
@@ -592,6 +604,30 @@ fn is_pending_dividend_credit(proto: &TransactionProto) -> bool {
     proto.settlement_status == SettlementStatusProto::Pending as i32
         && proto.transaction_type == TransactionTypeProto::Deposit as i32
         && proto.dividend_id.is_some()
+}
+
+/// LM-687: no trade after the option's expiry_date. A link security is not
+/// checked, as it cannot be fetched here; dates are compared as calendar
+/// dates, never as timestamps.
+fn add_trade_after_expiry_violation(proto: &TransactionProto, out: &mut Vec<FieldViolationProto>) {
+    let Some(security) = proto.security.as_ref().filter(|s| !s.is_link) else {
+        return;
+    };
+    let Some(NonBondDetails::OptionDetails(option)) = security.non_bond_details.as_ref() else {
+        return;
+    };
+    let (Some(trade), Some(expiry)) = (proto.trade_date.as_ref(), option.expiry_date.as_ref()) else {
+        return;
+    };
+    let key = |d: &LocalDateProto| (d.year, d.month, d.day);
+    if key(trade) > key(expiry) {
+        out.push(FieldViolationProto {
+            field: TRADE_DATE.to_string(),
+            object_id: object_id_of(proto.uuid.as_ref()),
+            message: TRADE_AFTER_EXPIRY.to_string(),
+            code: OPTION_TRADE_AFTER_EXPIRY.to_string(),
+        });
+    }
 }
 
 /// LM-645: a FEE is booked on cash. A link security is not checked, as it cannot be fetched here.

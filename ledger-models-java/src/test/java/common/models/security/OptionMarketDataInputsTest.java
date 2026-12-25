@@ -2,7 +2,6 @@ package common.models.security;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonArray;
-import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.protobuf.InvalidProtocolBufferException;
 import fintekkers.models.position.MeasureProto;
@@ -215,24 +214,19 @@ class OptionMarketDataInputsTest {
             MeasureProto.VEGA, MeasureProto.THETA, MeasureProto.RHO, MeasureProto.DELTA_SHARES);
 
     /**
-     * The option input type reaches every LM-689 measure: once the catalog
-     * marks them implemented (valuation-service VS-262), measuresForInputType
-     * returns them. While they are implemented false it returns only
-     * MARKET_VALUE, the measures-for-input-type.json option row.
+     * LM-691 marks the LM-689 measures implemented (valuation-service VS-262),
+     * so on the shipped catalog the option input type returns MARKET_VALUE and
+     * the eight, in catalog order.
      */
     @Test
-    void optionInputTypeReachesTheLm689Measures() throws IOException {
+    void optionInputTypeReturnsTheLm689Measures() throws IOException {
         JsonArray measures;
         try (var r = Files.newBufferedReader(Path.of("..", "ledger-models-protos", "catalog", "measures.json"))) {
             measures = new Gson().fromJson(r, JsonObject.class).getAsJsonArray("measures");
         }
-        assertEquals(List.of(MeasureProto.MARKET_VALUE), ProductInputs.measuresForInputType(measures, "option"));
-        for (JsonElement e : measures) {
-            JsonObject m = e.getAsJsonObject();
-            if (LM689_MEASURES.contains(MeasureProto.valueOf(m.get("name").getAsString()))) m.addProperty("implemented", true);
-        }
         List<MeasureProto> expected = new ArrayList<>(List.of(MeasureProto.MARKET_VALUE));
         expected.addAll(LM689_MEASURES);
         assertEquals(expected, ProductInputs.measuresForInputType(measures, "option"));
+        assertEquals(expected, ProductInputs.measuresForInputType("option"));
     }
 }

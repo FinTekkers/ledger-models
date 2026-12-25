@@ -113,13 +113,19 @@ for every quoted-price caller. So the entry gets a new optional key:
 ### Measures
 
 LM-689's eight option measures already apply to `EQUITY_OPTION`, which the
-option input type covers (`EQUITY_VANILLA` resolves to `option`), so
-`catalog/measures.json` needed no `applies_to` change. They are
-`implemented: false` (LM-689: valuation-service does not compute them yet), so
-`measuresForInputType("option")` still returns only `MARKET_VALUE`, like
-`measure_support`'s `NOT_IMPLEMENTED`. They join the list when VS-262 marks
-them implemented; the tests show the option input type reaches all eight
-then. No other input type's list changes.
+option input type covers (`EQUITY_VANILLA` resolves to `option`), so no
+`applies_to` changes. LM-691 sets `implemented: true` on all eight, in
+`catalog/measures.json` and every language copy (owner ruling, 25 Dec 2026).
+`measuresForInputType("option")` now returns `MARKET_VALUE` and the eight, in catalog order, and `measure_support`
+answers `SUPPORTED` for them on `EQUITY_VANILLA`. No other measure's flag or
+`applies_to`, and no other input type's list, changes.
+
+Why now, not after VS-262 (as `call_yields_response.md`, "Why `implemented:
+true`"): valuation-service's decoder refuses any measure the catalog marks not
+implemented, so VS-262 cannot compute them until a release carries the flag.
+So this release reports the eight as supported shortly before valuation-service
+computes them. Until VS-262 deploys, a caller that asks for them gets no value
+for them. VS-262 must set `option_inputs_used` on every option valuation.
 
 ### Stateless valuation-service
 

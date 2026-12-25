@@ -20,7 +20,7 @@ import { OptionInputsUsedProto, ValuationResponseProto } from '../../../fintekke
 import { decodeDecimal, encodeDecimal, parseDecimalString, toCanonicalString } from '../utils/decimal';
 import {
   checkProductInput, FIELD_OF, forSecurity, has, MARKET_DATA_KINDS, type MarketDataKind, marketDataFor,
-  measuresForInputTypeIn, parseValuationInputTypes, requiredMarketData,
+  measuresForInputType, measuresForInputTypeIn, parseValuationInputTypes, requiredMarketData,
 } from './product_inputs';
 
 const WIRE = path.resolve(__dirname, '../../../../../test-fixtures/wire/lm691-option-market-data');
@@ -204,13 +204,11 @@ describe("LM-691 metric 4: the option input type's measures", () => {
     MeasureProto.VEGA, MeasureProto.THETA, MeasureProto.RHO, MeasureProto.DELTA_SHARES,
   ];
 
-  test('the option input type reaches every LM-689 measure', () => {
-    // Once the catalog marks them implemented (valuation-service VS-262) they
-    // are returned; while implemented is false only MARKET_VALUE is.
+  test('the option input type returns MARKET_VALUE and every LM-689 measure, in catalog order', () => {
+    // LM-691 marks them implemented (valuation-service VS-262); this reads the shipped catalog.
+    const expected = [MeasureProto.MARKET_VALUE, ...LM689_MEASURES];
     const measures = JSON.parse(fs.readFileSync(CATALOG, 'utf-8')).measures as Array<Record<string, unknown>>;
-    expect(measuresForInputTypeIn(measures, 'option')).toEqual([MeasureProto.MARKET_VALUE]);
-    const switchedOn = measures.map(m =>
-      LM689_MEASURES.includes(MeasureProto[m.name as keyof typeof MeasureProto]) ? { ...m, implemented: true } : m);
-    expect(measuresForInputTypeIn(switchedOn, 'option')).toEqual([MeasureProto.MARKET_VALUE, ...LM689_MEASURES]);
+    expect(measuresForInputTypeIn(measures, 'option')).toEqual(expected);
+    expect(measuresForInputType('option')).toEqual(expected);
   });
 });

@@ -854,6 +854,24 @@ pub struct FxSpotDetailsProto {
 /// are out of scope and refused by those rules with a code
 /// (FieldViolationProto.code), not by EQUITY_VANILLA's status.
 ///
+/// Expiry (LM-687): the expiry rule is OptionExpiry.classify (Java
+/// OptionExpiry.classify, Python option_expiry.classify, JS option_expiry
+/// classify, Rust option_expiry::classify). It takes these details, the lot
+/// direction, the underlier's raw traded close on expiry_date (never an
+/// adjusted close; absent when there is none) and whether an expiry, exercise
+/// or assignment is already recorded, and returns one of EVENT_RECORDED,
+/// OUT_OF_THE_MONEY (at the money counts here), IN_THE_MONEY or
+/// CLOSE_MISSING, with expiry_date. A recorded event always wins; a missing
+/// close is CLOSE_MISSING, never read as 0 or as an earlier close. Strike and
+/// close are compared as exact decimals. LM-684 reuses OptionExpiry.classify
+/// for short lots. A transaction whose trade_date is after expiry_date is
+/// refused by the transaction validators (Java TransactionRules.validate,
+/// Python transaction_rules.validate, JS transaction_rules validate, Rust
+/// validate_transaction) with a violation on trade_date, code
+/// OPTION_TRADE_AFTER_EXPIRY. They check only an inline security: a link is
+/// not resolved, so the ledger resolves it first. See
+/// docs/adr/option_contract.md, "Expiry states".
+///
 /// The enums are nested: proto3 enum values share their parent's scope, and
 /// CASH is already an InstrumentTypeProto value.
 #[allow(clippy::derive_partial_eq_without_eq)]
@@ -870,6 +888,7 @@ pub struct OptionDetailsProto {
     #[prost(message, optional, tag = "2")]
     pub strike: ::core::option::Option<super::util::DecimalValueProto>,
     /// The last day the option can be exercised; the OSI symbol's YYMMDD.
+    /// No trade may be dated after it (LM-687, OPTION_TRADE_AFTER_EXPIRY).
     #[prost(message, optional, tag = "3")]
     pub expiry_date: ::core::option::Option<super::util::LocalDateProto>,
     #[prost(enumeration = "option_details_proto::ExerciseStyle", tag = "4")]

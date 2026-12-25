@@ -253,7 +253,7 @@ class MeasureSupportTest {
             // LM-590 adds WEIGHTED_AVERAGE_LIFE; see weightedAverageLifeNotImplementedForMbsOnly.
             // LM-668 adds MATURITY_PROFIT_LOSS and COUPON_INCOME; see lm668MeasuresNotImplementedOnBonds.
             // LM-676 adds DIVIDEND_INCOME; see lm676DividendIncomeNotImplementedOnStock.
-            // LM-689 adds the eight option measures; see lm689OptionMeasuresNotImplementedOnEquityVanilla.
+            // LM-689 adds the eight option measures; see lm689OptionMeasuresSupportedOnEquityVanilla.
             assertEquals(allMeasures().filter(m -> m != MeasureProto.TAX_PROFIT_LOSS
                             && m != MeasureProto.YIELD_TO_WORST && m != MeasureProto.YIELD_TO_NEXT_CALL
                             && m != MeasureProto.REALIZED_PROFIT_LOSS && !CREDIT_SPREADS.containsKey(m)
@@ -284,10 +284,11 @@ class MeasureSupportTest {
             MeasureProto.MODEL_PRICE, MeasureProto.IMPLIED_VOLATILITY, MeasureProto.DELTA, MeasureProto.GAMMA,
             MeasureProto.VEGA, MeasureProto.THETA, MeasureProto.RHO, MeasureProto.DELTA_SHARES);
 
+    /** LM-691: the catalog marks them implemented (valuation-service VS-262), so EQUITY_VANILLA is SUPPORTED. */
     @Test
-    void lm689OptionMeasuresNotImplementedOnEquityVanilla() {
+    void lm689OptionMeasuresSupportedOnEquityVanilla() {
         for (MeasureProto measure : LM689_MEASURES) {
-            assertEquals(MeasureSupport.NOT_IMPLEMENTED, MeasureSupport.of(measure, ProductTypeProto.EQUITY_VANILLA),
+            assertEquals(MeasureSupport.SUPPORTED, MeasureSupport.of(measure, ProductTypeProto.EQUITY_VANILLA),
                     measure.name());
             assertEquals(MeasureSupport.NOT_APPLICABLE, MeasureSupport.of(measure, ProductTypeProto.COMMON_STOCK),
                     measure.name());

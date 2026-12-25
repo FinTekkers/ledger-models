@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.isCash = exports.requireValid = exports.requireValidTransition = exports.validateTransition = exports.validate = exports.SETTLEMENT_STATUS_MOVE_NOT_ALLOWED = exports.CANCELLED_FROZEN = exports.SETTLED_TO_PENDING = exports.FEE_NOT_CASH = exports.SETTLEMENT_DATE_REQUIRED = exports.IS_CANCELLED = exports.SETTLEMENT_STATUS = exports.SETTLEMENT_DATE = exports.PAYDOWN_OFFSET_HAS_NO_CASH_CHILD = exports.PAYDOWN_OFFSET_QUANTITY = exports.PAYDOWN_OFFSET_NOT_CASH = exports.PAYDOWN_OFFSET_EXTRA = exports.PAYDOWN_OFFSET_MISSING = exports.SECURITY = exports.QUANTITY = exports.TRANSACTION_TYPE = exports.UNKNOWN_TRADE_PRICE_TYPE = exports.PRICE_PREFIX = exports.DUPLICATE_CHILD_ID = exports.SECOND_CASH_CHILD = exports.CHILD_TRANSACTIONS = exports.SECURITY_PREFIX = void 0;
+exports.isCash = exports.requireValid = exports.requireValidTransition = exports.validateTransition = exports.validate = exports.OPTION_TRADE_AFTER_EXPIRY = exports.TRADE_AFTER_EXPIRY = exports.TRADE_DATE = exports.SETTLEMENT_STATUS_MOVE_NOT_ALLOWED = exports.CANCELLED_FROZEN = exports.SETTLED_TO_PENDING = exports.FEE_NOT_CASH = exports.SETTLEMENT_DATE_REQUIRED = exports.IS_CANCELLED = exports.SETTLEMENT_STATUS = exports.SETTLEMENT_DATE = exports.PAYDOWN_OFFSET_HAS_NO_CASH_CHILD = exports.PAYDOWN_OFFSET_QUANTITY = exports.PAYDOWN_OFFSET_NOT_CASH = exports.PAYDOWN_OFFSET_EXTRA = exports.PAYDOWN_OFFSET_MISSING = exports.SECURITY = exports.QUANTITY = exports.TRANSACTION_TYPE = exports.UNKNOWN_TRADE_PRICE_TYPE = exports.PRICE_PREFIX = exports.DUPLICATE_CHILD_ID = exports.SECOND_CASH_CHILD = exports.CHILD_TRANSACTIONS = exports.SECURITY_PREFIX = void 0;
 const price_type_pb_1 = require("../../../fintekkers/models/price/price_type_pb");
 const product_type_pb_1 = require("../../../fintekkers/models/security/product_type_pb");
 const settlement_status_pb_1 = require("../../../fintekkers/models/transaction/settlement_status_pb");
@@ -56,6 +56,14 @@ const uuid_1 = require("../utils/uuid");
  * transaction's UUID. The field names and messages are Java's, character for
  * character.
  *
+ * Trade after expiry (LM-687; see docs/adr/option_contract.md): a top-level
+ * trade_date after the inline security's option_details.expiry_date gives one
+ * violation on `trade_date`, code OPTION_TRADE_AFTER_EXPIRY, object_id the
+ * transaction's UUID. A trade on expiry_date passes. The dates are compared as
+ * calendar dates (year, month, day), never as JS `Date`s, so no time zone can
+ * shift them. It is skipped when the security is a link or has no
+ * option_details, or when either date is unset.
+ *
  * The Transaction wrapper does not call
  * these rules, so stored rows that break them still load; writers call
  * `validate` / `requireValid` before sending.
@@ -85,6 +93,10 @@ exports.SETTLED_TO_PENDING = 'a SETTLED transaction cannot move back to PENDING'
 exports.CANCELLED_FROZEN = 'a cancelled transaction cannot change its settlement_status or is_cancelled';
 /** Message prefix for any other status move the proto comments do not allow, e.g. back to UNSPECIFIED. */
 exports.SETTLEMENT_STATUS_MOVE_NOT_ALLOWED = 'settlement_status move not allowed';
+/** Field name, message and code of the trade-after-expiry violation (LM-687), the same in every language. */
+exports.TRADE_DATE = 'trade_date';
+exports.TRADE_AFTER_EXPIRY = "trade_date is after the option's expiry_date";
+exports.OPTION_TRADE_AFTER_EXPIRY = 'OPTION_TRADE_AFTER_EXPIRY';
 /** Returns every field-level violation on this transaction, or an empty array when it is valid. */
 function validate(proto) {
     const out = [];
@@ -100,6 +112,7 @@ function validate(proto) {
     addPriceViolation(proto, out);
     addSettlementDateViolation(proto, out);
     addFeeViolation(proto, out);
+    addTradeAfterExpiryViolation(proto, out);
     return out;
 }
 exports.validate = validate;
@@ -185,6 +198,27 @@ function addFeeViolation(proto, out) {
     if (!security || security.getIsLink() || isCash(proto))
         return;
     out.push((0, errors_1.violation)(exports.SECURITY, idOf(proto.getUuid()), exports.FEE_NOT_CASH));
+}
+/**
+ * LM-687: no trade after the option's expiry_date. A link security is not checked, as it cannot be
+ * fetched here; dates are compared as calendar dates, never as timestamps.
+ */
+function addTradeAfterExpiryViolation(proto, out) {
+    var _a;
+    const security = proto.getSecurity();
+    if (!security || security.getIsLink() || !security.hasOptionDetails())
+        return;
+    const expiry = (_a = security.getOptionDetails()) === null || _a === void 0 ? void 0 : _a.getExpiryDate();
+    const trade = proto.getTradeDate();
+    if (!expiry || !trade)
+        return;
+    if (compareDates(trade, expiry) <= 0)
+        return;
+    out.push((0, errors_1.violation)(exports.TRADE_DATE, idOf(proto.getUuid()), exports.TRADE_AFTER_EXPIRY, exports.OPTION_TRADE_AFTER_EXPIRY));
+}
+/** Calendar order of two dates by year, then month, then day. */
+function compareDates(a, b) {
+    return (a.getYear() - b.getYear()) || (a.getMonth() - b.getMonth()) || (a.getDay() - b.getDay());
 }
 /** Throws ModelValidationError carrying every violation if `validate` finds any. */
 function requireValid(proto) {

@@ -67,9 +67,10 @@ def test_each_new_entry_applies_to_equity_option_only():
 
 
 @pytest.mark.parametrize("name", MEASURES)
-def test_not_implemented_on_equity_vanilla_and_not_applicable_on_stock(name):
+def test_supported_on_equity_vanilla_and_not_applicable_on_stock(name):
+    # LM-691 marks them implemented (valuation-service VS-262).
     measure = MeasureProto.Value(name)
-    assert measure_support(measure, ProductTypeProto.EQUITY_VANILLA) is MeasureSupport.NOT_IMPLEMENTED
+    assert measure_support(measure, ProductTypeProto.EQUITY_VANILLA) is MeasureSupport.SUPPORTED
     assert measure_support(measure, ProductTypeProto.COMMON_STOCK) is MeasureSupport.NOT_APPLICABLE
 
 

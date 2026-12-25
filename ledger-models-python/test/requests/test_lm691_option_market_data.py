@@ -3,7 +3,6 @@ rate_curve, dividends), OptionInputsUsedProto, and the option input type's
 accepts kinds. Parity with Java's OptionMarketDataInputsTest. The .hex
 fixtures are shared with Java, Rust and JS.
 """
-import copy
 import json
 from decimal import Decimal
 from pathlib import Path
@@ -193,15 +192,11 @@ LM689_MEASURES = [MeasureProto.MODEL_PRICE, MeasureProto.IMPLIED_VOLATILITY, Mea
                   MeasureProto.VEGA, MeasureProto.THETA, MeasureProto.RHO, MeasureProto.DELTA_SHARES]
 
 
-def test_option_input_type_reaches_the_lm689_measures():
-    """Once the catalog marks the LM-689 measures implemented (valuation-service
-    VS-262), measures_for_input_type returns them for option. While they are
-    implemented false it returns only MARKET_VALUE, the
-    measures-for-input-type.json option row."""
+def test_option_input_type_returns_the_lm689_measures():
+    """LM-691 marks the LM-689 measures implemented (valuation-service VS-262),
+    so on the shipped catalog the option input type returns MARKET_VALUE and
+    the eight, in catalog order."""
+    expected = [MeasureProto.MARKET_VALUE, *LM689_MEASURES]
     measures = json.loads(CATALOG.read_text())["measures"]
-    assert PI._measures_for_input_type_in(measures, "option") == [MeasureProto.MARKET_VALUE]
-    switched_on = copy.deepcopy(measures)
-    for m in switched_on:
-        if MeasureProto.Value(m["name"]) in LM689_MEASURES:
-            m["implemented"] = True
-    assert PI._measures_for_input_type_in(switched_on, "option") == [MeasureProto.MARKET_VALUE, *LM689_MEASURES]
+    assert PI._measures_for_input_type_in(measures, "option") == expected
+    assert PI.measures_for_input_type("option") == expected

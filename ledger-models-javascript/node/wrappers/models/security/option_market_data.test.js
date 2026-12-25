@@ -198,13 +198,12 @@ describe("LM-691 metric 4: the option input type's measures", () => {
         measure_pb_1.MeasureProto.MODEL_PRICE, measure_pb_1.MeasureProto.IMPLIED_VOLATILITY, measure_pb_1.MeasureProto.DELTA, measure_pb_1.MeasureProto.GAMMA,
         measure_pb_1.MeasureProto.VEGA, measure_pb_1.MeasureProto.THETA, measure_pb_1.MeasureProto.RHO, measure_pb_1.MeasureProto.DELTA_SHARES,
     ];
-    test('the option input type reaches every LM-689 measure', () => {
-        // Once the catalog marks them implemented (valuation-service VS-262) they
-        // are returned; while implemented is false only MARKET_VALUE is.
+    test('the option input type returns MARKET_VALUE and every LM-689 measure, in catalog order', () => {
+        // LM-691 marks them implemented (valuation-service VS-262); this reads the shipped catalog.
+        const expected = [measure_pb_1.MeasureProto.MARKET_VALUE, ...LM689_MEASURES];
         const measures = JSON.parse(fs.readFileSync(CATALOG, 'utf-8')).measures;
-        expect((0, product_inputs_1.measuresForInputTypeIn)(measures, 'option')).toEqual([measure_pb_1.MeasureProto.MARKET_VALUE]);
-        const switchedOn = measures.map(m => LM689_MEASURES.includes(measure_pb_1.MeasureProto[m.name]) ? Object.assign(Object.assign({}, m), { implemented: true }) : m);
-        expect((0, product_inputs_1.measuresForInputTypeIn)(switchedOn, 'option')).toEqual([measure_pb_1.MeasureProto.MARKET_VALUE, ...LM689_MEASURES]);
+        expect((0, product_inputs_1.measuresForInputTypeIn)(measures, 'option')).toEqual(expected);
+        expect((0, product_inputs_1.measuresForInputType)('option')).toEqual(expected);
     });
 });
 //# sourceMappingURL=option_market_data.test.js.map

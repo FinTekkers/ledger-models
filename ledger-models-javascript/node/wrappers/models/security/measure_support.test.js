@@ -162,11 +162,12 @@ test('LM-604: the 9 narrowed measures are NOT_APPLICABLE for MORTGAGE_BACKED', (
 const LM689_MEASURES = [
     'MODEL_PRICE', 'IMPLIED_VOLATILITY', 'DELTA', 'GAMMA', 'VEGA', 'THETA', 'RHO', 'DELTA_SHARES',
 ];
-test('LM-689: the option measures answer NOT_IMPLEMENTED on EQUITY_VANILLA, NOT_APPLICABLE on stock', () => {
+// LM-691 marks them implemented (valuation-service VS-262).
+test('LM-689: the option measures answer SUPPORTED on EQUITY_VANILLA, NOT_APPLICABLE on stock', () => {
     const measures = measure_pb_1.MeasureProto;
     for (const name of LM689_MEASURES) {
         expect([name, measureSupport(measures[name], product_type_pb_1.ProductTypeProto.EQUITY_VANILLA)])
-            .toEqual([name, MeasureSupport.NOT_IMPLEMENTED]);
+            .toEqual([name, MeasureSupport.SUPPORTED]);
         expect([name, measureSupport(measures[name], product_type_pb_1.ProductTypeProto.COMMON_STOCK)])
             .toEqual([name, MeasureSupport.NOT_APPLICABLE]);
     }
