@@ -1,4 +1,4 @@
-import { Decimal } from 'decimal.js';
+import type { Decimal } from 'decimal.js';
 import type Security from '../security/security';
 import Transaction from './transaction';
 /**

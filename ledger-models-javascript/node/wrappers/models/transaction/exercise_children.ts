@@ -1,4 +1,4 @@
-import { Decimal } from 'decimal.js';
+import type { Decimal } from 'decimal.js';
 import { OptionDetailsProto } from '../../../fintekkers/models/security/security_pb';
 import { TransactionTypeProto } from '../../../fintekkers/models/transaction/transaction_type_pb';
 import { ModelValidationError, violation } from '../errors';
