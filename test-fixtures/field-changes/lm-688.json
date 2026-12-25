@@ -1,0 +1,19 @@
+{
+  "item": "LM-688",
+  "note": "Additions only: enum PositionEffectProto (POSITION_EFFECT_UNSPECIFIED = 0, OPEN = 1, CLOSE = 2), TransactionProto.position_effect = 32 and TransactionTypeProto OPTION_EXERCISE = 10, OPTION_ASSIGNMENT = 11, OPTION_EXPIRY = 12. Every existing field and value keeps its number, name and type; tag 33 is left for LM-690.",
+  "added": [
+    {"message": ".fintekkers.models.transaction.TransactionProto", "number": 32, "name": "position_effect", "type": ".fintekkers.models.transaction.PositionEffectProto"}
+  ],
+  "added_enums": [
+    {"enum": ".fintekkers.models.transaction.PositionEffectProto", "values": [
+      {"number": 0, "name": "POSITION_EFFECT_UNSPECIFIED"},
+      {"number": 1, "name": "OPEN"},
+      {"number": 2, "name": "CLOSE"}
+    ]}
+  ],
+  "added_values": [
+    {"enum": ".fintekkers.models.transaction.TransactionTypeProto", "number": 10, "name": "OPTION_EXERCISE"},
+    {"enum": ".fintekkers.models.transaction.TransactionTypeProto", "number": 11, "name": "OPTION_ASSIGNMENT"},
+    {"enum": ".fintekkers.models.transaction.TransactionTypeProto", "number": 12, "name": "OPTION_EXPIRY"}
+  ]
+}

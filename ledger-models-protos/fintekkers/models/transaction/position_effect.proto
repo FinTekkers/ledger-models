@@ -1,0 +1,26 @@
+syntax = "proto3";
+
+package fintekkers.models.transaction;
+
+option java_multiple_files = true;
+
+option java_outer_classname = "PositionEffectProtos";
+
+// Whether a trade opens or closes a position (LM-688). It is
+// TransactionProto.position_effect = 32.
+//
+// POSITION_EFFECT_UNSPECIFIED is what every transaction written before LM-688
+// decodes to, and it keeps today's meaning: whether the trade opens or closes
+// follows the lots it meets. The zero value is not named UNSPECIFIED because
+// settlement_status.proto already uses that name in this package.
+//
+// Quantity stays positive whatever the value; the transaction type gives the
+// direction. OPEN is the only way to go short, and only an option can be
+// short: OPEN on a non-option security is a field-level violation on
+// position_effect (TransactionRules.validate). CLOSE is allowed on any
+// security. See docs/adr/option_events_and_position_effect.md.
+enum PositionEffectProto {
+  POSITION_EFFECT_UNSPECIFIED = 0; // today's meaning: open or close follows the lots
+  OPEN = 1;  // opens or adds to a lot; the only way to go short, options only
+  CLOSE = 2; // closes an existing lot
+}

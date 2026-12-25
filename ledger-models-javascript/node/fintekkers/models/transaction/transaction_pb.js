@@ -39,6 +39,8 @@ var fintekkers_models_price_price_pb = require('../../../fintekkers/models/price
 goog.object.extend(proto, fintekkers_models_price_price_pb);
 var fintekkers_models_position_position_status_pb = require('../../../fintekkers/models/position/position_status_pb.js');
 goog.object.extend(proto, fintekkers_models_position_position_status_pb);
+var fintekkers_models_transaction_position_effect_pb = require('../../../fintekkers/models/transaction/position_effect_pb.js');
+goog.object.extend(proto, fintekkers_models_transaction_position_effect_pb);
 var fintekkers_models_transaction_settlement_status_pb = require('../../../fintekkers/models/transaction/settlement_status_pb.js');
 goog.object.extend(proto, fintekkers_models_transaction_settlement_status_pb);
 var fintekkers_models_transaction_transaction_type_pb = require('../../../fintekkers/models/transaction/transaction_type_pb.js');
@@ -129,7 +131,8 @@ proto.fintekkers.models.transaction.TransactionProto.toObject = function(include
     tradeName: jspb.Message.getFieldWithDefault(msg, 26, ""),
     strategyAllocation: (f = msg.getStrategyAllocation()) && fintekkers_models_strategy_strategy_allocation_pb.StrategyAllocationProto.toObject(includeInstance, f),
     isCancelled: jspb.Message.getBooleanFieldWithDefault(msg, 30, false),
-    dividendId: (f = msg.getDividendId()) && fintekkers_models_util_uuid_pb.UUIDProto.toObject(includeInstance, f)
+    dividendId: (f = msg.getDividendId()) && fintekkers_models_util_uuid_pb.UUIDProto.toObject(includeInstance, f),
+    positionEffect: jspb.Message.getFieldWithDefault(msg, 32, 0)
   };
 
   if (includeInstance) {
@@ -263,6 +266,10 @@ proto.fintekkers.models.transaction.TransactionProto.deserializeBinaryFromReader
       var value = new fintekkers_models_util_uuid_pb.UUIDProto;
       reader.readMessage(value,fintekkers_models_util_uuid_pb.UUIDProto.deserializeBinaryFromReader);
       msg.setDividendId(value);
+      break;
+    case 32:
+      var value = /** @type {!proto.fintekkers.models.transaction.PositionEffectProto} */ (reader.readEnum());
+      msg.setPositionEffect(value);
       break;
     default:
       reader.skipField();
@@ -452,6 +459,13 @@ proto.fintekkers.models.transaction.TransactionProto.serializeBinaryToWriter = f
       31,
       f,
       fintekkers_models_util_uuid_pb.UUIDProto.serializeBinaryToWriter
+    );
+  }
+  f = message.getPositionEffect();
+  if (f !== 0.0) {
+    writer.writeEnum(
+      32,
+      f
     );
   }
 };
@@ -1099,6 +1113,24 @@ proto.fintekkers.models.transaction.TransactionProto.prototype.clearDividendId =
  */
 proto.fintekkers.models.transaction.TransactionProto.prototype.hasDividendId = function() {
   return jspb.Message.getField(this, 31) != null;
+};
+
+
+/**
+ * optional PositionEffectProto position_effect = 32;
+ * @return {!proto.fintekkers.models.transaction.PositionEffectProto}
+ */
+proto.fintekkers.models.transaction.TransactionProto.prototype.getPositionEffect = function() {
+  return /** @type {!proto.fintekkers.models.transaction.PositionEffectProto} */ (jspb.Message.getFieldWithDefault(this, 32, 0));
+};
+
+
+/**
+ * @param {!proto.fintekkers.models.transaction.PositionEffectProto} value
+ * @return {!proto.fintekkers.models.transaction.TransactionProto} returns this
+ */
+proto.fintekkers.models.transaction.TransactionProto.prototype.setPositionEffect = function(value) {
+  return jspb.Message.setProto3EnumField(this, 32, value);
 };
 
 

@@ -7,8 +7,11 @@ model_assumptions and OPTION to applies_to. No other line or entry changes.
 This sets them back. lm676_undo.undo_proto and lm676_undo.undo_catalog apply
 these first, so every earlier undo reaches them. Each change runs only when
 LM-686's text is present, so it can run twice on one text.
+The later LM-688 short-option text is undone first (lm688_undo).
 """
 import copy
+
+import lm688_undo
 
 NAME = "MARKET_VALUE"
 PRODUCT = "OPTION"
@@ -37,6 +40,7 @@ EXAMPLE = (
 
 def undo_proto(text: str) -> str:
     """measure.proto text with the MARKET_VALUE comment as before LM-686."""
+    text = lm688_undo.undo_proto(text)
     for added in (PROTO_ADDED, APPLICABILITY_ADDED):
         assert text.count(added) <= 1, added
         text = text.replace(added, "")

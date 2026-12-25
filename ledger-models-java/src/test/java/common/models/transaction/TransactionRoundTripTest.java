@@ -12,6 +12,7 @@ import common.util.ObjectTypes;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.google.protobuf.Descriptors.FieldDescriptor;
+import fintekkers.models.transaction.PositionEffectProto;
 import fintekkers.models.transaction.SettlementStatusProto;
 import fintekkers.models.transaction.TransactionProto;
 import fintekkers.models.transaction.TransactionTypeProto;
@@ -308,6 +309,8 @@ class TransactionRoundTripTest {
 
     private static void withLm645AndLm676Fields(TransactionProto.Builder b, UUID dividend) {
         b.setSettlementStatus(SettlementStatusProto.SETTLED).setDividendId(ProtoSerializationUtil.serializeUUID(dividend));
+        // LM-688: position_effect = 32.
+        b.setPositionEffect(PositionEffectProto.CLOSE);
     }
 
     /**

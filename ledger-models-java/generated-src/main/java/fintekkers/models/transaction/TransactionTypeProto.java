@@ -78,6 +78,43 @@ public enum TransactionTypeProto
    * <code>FEE = 9;</code>
    */
   FEE(9),
+  /**
+   * <pre>
+   * Option events (LM-688). The parent is on the option security and closes
+   * the option itself; there is no option child. Every quantity is positive
+   * and the type gives the direction. The ledger stores and cancels one level
+   * of children only, so the legs sit directly on the parent.
+   * TransactionRules.validate checks the children's shape.
+   * See docs/adr/option_events_and_position_effect.md.
+   * A long option is exercised. Direction -1: it removes a long option.
+   * Exactly two children: one underlier (non-cash) leg and one cash leg, in
+   * either order.
+   * </pre>
+   *
+   * <code>OPTION_EXERCISE = 10;</code>
+   */
+  OPTION_EXERCISE(10),
+  /**
+   * <pre>
+   * A short option is assigned. Direction +1: it removes a short option.
+   * Children as OPTION_EXERCISE.
+   * </pre>
+   *
+   * <code>OPTION_ASSIGNMENT = 11;</code>
+   */
+  OPTION_ASSIGNMENT(11),
+  /**
+   * <pre>
+   * An option expires. No children. Direction -1 is for a long lot; for a
+   * short lot the ledger takes the side from the lots it closes (LS-331), so
+   * the signed quantity from the direction alone is wrong for a short lot.
+   * Quantity is positive. Only for an in-the-money option left unexercised,
+   * or one with no underlier close.
+   * </pre>
+   *
+   * <code>OPTION_EXPIRY = 12;</code>
+   */
+  OPTION_EXPIRY(12),
   UNRECOGNIZED(-1),
   ;
 
@@ -151,6 +188,43 @@ public enum TransactionTypeProto
    * <code>FEE = 9;</code>
    */
   public static final int FEE_VALUE = 9;
+  /**
+   * <pre>
+   * Option events (LM-688). The parent is on the option security and closes
+   * the option itself; there is no option child. Every quantity is positive
+   * and the type gives the direction. The ledger stores and cancels one level
+   * of children only, so the legs sit directly on the parent.
+   * TransactionRules.validate checks the children's shape.
+   * See docs/adr/option_events_and_position_effect.md.
+   * A long option is exercised. Direction -1: it removes a long option.
+   * Exactly two children: one underlier (non-cash) leg and one cash leg, in
+   * either order.
+   * </pre>
+   *
+   * <code>OPTION_EXERCISE = 10;</code>
+   */
+  public static final int OPTION_EXERCISE_VALUE = 10;
+  /**
+   * <pre>
+   * A short option is assigned. Direction +1: it removes a short option.
+   * Children as OPTION_EXERCISE.
+   * </pre>
+   *
+   * <code>OPTION_ASSIGNMENT = 11;</code>
+   */
+  public static final int OPTION_ASSIGNMENT_VALUE = 11;
+  /**
+   * <pre>
+   * An option expires. No children. Direction -1 is for a long lot; for a
+   * short lot the ledger takes the side from the lots it closes (LS-331), so
+   * the signed quantity from the direction alone is wrong for a short lot.
+   * Quantity is positive. Only for an in-the-money option left unexercised,
+   * or one with no underlier close.
+   * </pre>
+   *
+   * <code>OPTION_EXPIRY = 12;</code>
+   */
+  public static final int OPTION_EXPIRY_VALUE = 12;
 
 
   public final int getNumber() {
@@ -187,6 +261,9 @@ public enum TransactionTypeProto
       case 7: return PRINCIPAL_PAYDOWN;
       case 8: return PRINCIPAL_PAYDOWN_OFFSET;
       case 9: return FEE;
+      case 10: return OPTION_EXERCISE;
+      case 11: return OPTION_ASSIGNMENT;
+      case 12: return OPTION_EXPIRY;
       default: return null;
     }
   }
