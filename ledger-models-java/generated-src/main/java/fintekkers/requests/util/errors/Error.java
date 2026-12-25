@@ -1791,8 +1791,7 @@ public final class Error {
     /**
      * <pre>
      *The measure a warning on a position (PositionProto.warnings) is about.
-     *Unset when the warning is about the whole position (e.g. NO_PRICE), and
-     *on warnings not attached to a position.
+     *Unset when the warning is about the whole position (e.g. NO_PRICE).
      * </pre>
      *
      * <code>.fintekkers.models.position.MeasureProto measure = 4;</code>
@@ -1802,8 +1801,7 @@ public final class Error {
     /**
      * <pre>
      *The measure a warning on a position (PositionProto.warnings) is about.
-     *Unset when the warning is about the whole position (e.g. NO_PRICE), and
-     *on warnings not attached to a position.
+     *Unset when the warning is about the whole position (e.g. NO_PRICE).
      * </pre>
      *
      * <code>.fintekkers.models.position.MeasureProto measure = 4;</code>
@@ -1908,8 +1906,7 @@ public final class Error {
     /**
      * <pre>
      *The measure a warning on a position (PositionProto.warnings) is about.
-     *Unset when the warning is about the whole position (e.g. NO_PRICE), and
-     *on warnings not attached to a position.
+     *Unset when the warning is about the whole position (e.g. NO_PRICE).
      * </pre>
      *
      * <code>.fintekkers.models.position.MeasureProto measure = 4;</code>
@@ -1921,8 +1918,7 @@ public final class Error {
     /**
      * <pre>
      *The measure a warning on a position (PositionProto.warnings) is about.
-     *Unset when the warning is about the whole position (e.g. NO_PRICE), and
-     *on warnings not attached to a position.
+     *Unset when the warning is about the whole position (e.g. NO_PRICE).
      * </pre>
      *
      * <code>.fintekkers.models.position.MeasureProto measure = 4;</code>
@@ -2495,8 +2491,7 @@ public final class Error {
       /**
        * <pre>
        *The measure a warning on a position (PositionProto.warnings) is about.
-       *Unset when the warning is about the whole position (e.g. NO_PRICE), and
-       *on warnings not attached to a position.
+       *Unset when the warning is about the whole position (e.g. NO_PRICE).
        * </pre>
        *
        * <code>.fintekkers.models.position.MeasureProto measure = 4;</code>
@@ -2508,8 +2503,7 @@ public final class Error {
       /**
        * <pre>
        *The measure a warning on a position (PositionProto.warnings) is about.
-       *Unset when the warning is about the whole position (e.g. NO_PRICE), and
-       *on warnings not attached to a position.
+       *Unset when the warning is about the whole position (e.g. NO_PRICE).
        * </pre>
        *
        * <code>.fintekkers.models.position.MeasureProto measure = 4;</code>
@@ -2525,8 +2519,7 @@ public final class Error {
       /**
        * <pre>
        *The measure a warning on a position (PositionProto.warnings) is about.
-       *Unset when the warning is about the whole position (e.g. NO_PRICE), and
-       *on warnings not attached to a position.
+       *Unset when the warning is about the whole position (e.g. NO_PRICE).
        * </pre>
        *
        * <code>.fintekkers.models.position.MeasureProto measure = 4;</code>
@@ -2540,8 +2533,7 @@ public final class Error {
       /**
        * <pre>
        *The measure a warning on a position (PositionProto.warnings) is about.
-       *Unset when the warning is about the whole position (e.g. NO_PRICE), and
-       *on warnings not attached to a position.
+       *Unset when the warning is about the whole position (e.g. NO_PRICE).
        * </pre>
        *
        * <code>.fintekkers.models.position.MeasureProto measure = 4;</code>
@@ -2560,8 +2552,7 @@ public final class Error {
       /**
        * <pre>
        *The measure a warning on a position (PositionProto.warnings) is about.
-       *Unset when the warning is about the whole position (e.g. NO_PRICE), and
-       *on warnings not attached to a position.
+       *Unset when the warning is about the whole position (e.g. NO_PRICE).
        * </pre>
        *
        * <code>.fintekkers.models.position.MeasureProto measure = 4;</code>

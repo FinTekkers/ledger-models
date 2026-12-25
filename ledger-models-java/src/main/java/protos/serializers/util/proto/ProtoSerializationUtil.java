@@ -243,6 +243,27 @@ public class ProtoSerializationUtil {
                 .build();
     }
 
+    private static volatile boolean trueMomentTimestamps = false;
+
+    /**
+     * One process-wide switch, off by default (LM-707,
+     * docs/adr/local_timestamp_meaning.md). On, {@link #serializeTimestamp}
+     * writes and {@link #deserializeTimestamp} reads {@code timestamp} as the
+     * true moment, so the Java wrappers (Transaction, Security, Portfolio,
+     * Price) follow the meaning in local_timestamp.proto. Off, both keep the
+     * legacy rule: the UTC wall clock of {@code timestamp} stands for the same
+     * wall clock in {@code time_zone}. LS-350 turns it on; LM-708 removes it.
+     * Tests that turn it on must turn it off afterwards.
+     */
+    public static void setTrueMomentTimestamps(boolean on) {
+        trueMomentTimestamps = on;
+    }
+
+    /** Whether {@link #setTrueMomentTimestamps(boolean)} is on. Off by default. */
+    public static boolean isTrueMomentTimestamps() {
+        return trueMomentTimestamps;
+    }
+
     /**
      * Deserialize a {@link LocalTimestamp.LocalTimestampProto} into a
      * {@link ZonedDateTime}. Same as {@link #deserializeTimestamp(LocalTimestamp.LocalTimestampProto, String)}
@@ -293,6 +314,11 @@ public class ProtoSerializationUtil {
 
         ZoneId zoneId = ZoneId.of(timeZone);
 
+        if (trueMomentTimestamps) {
+            return Instant.ofEpochSecond(ts.getTimestamp().getSeconds(), ts.getTimestamp().getNanos())
+                    .atZone(zoneId);
+        }
+
         LocalDateTime localDateTime = Instant.ofEpochSecond(
                 ts.getTimestamp().getSeconds(), ts.getTimestamp().getNanos())
                 .atZone(ZoneOffset.UTC)
@@ -318,10 +344,18 @@ public class ProtoSerializationUtil {
         return deserializeTimestamp(ts, fieldPath);
     }
 
+    /**
+     * Serialize a {@link ZonedDateTime} into a {@link LocalTimestamp.LocalTimestampProto}
+     * labelled with its zone id. With the switch off (the default) the local
+     * wall clock is written as if it were UTC (the legacy rule); with it on,
+     * the true moment is written. See {@link #setTrueMomentTimestamps(boolean)}.
+     */
     public static LocalTimestamp.LocalTimestampProto serializeTimestamp(ZonedDateTime ts) {
         Instant instant = ts.toInstant();
 
-        long epochSecond = ts.toLocalDateTime().toInstant(ZoneOffset.UTC).getEpochSecond();
+        long epochSecond = trueMomentTimestamps
+                ? instant.getEpochSecond()
+                : ts.toLocalDateTime().toInstant(ZoneOffset.UTC).getEpochSecond();
 
         return LocalTimestamp.LocalTimestampProto.newBuilder()
             .setTimeZone(ts.getZone().getId())

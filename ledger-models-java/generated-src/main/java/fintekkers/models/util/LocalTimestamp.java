@@ -19,24 +19,37 @@ public final class LocalTimestamp {
       com.google.protobuf.MessageOrBuilder {
 
     /**
+     * <pre>
+     *The true moment, in UTC. Required.
+     * </pre>
+     *
      * <code>.google.protobuf.Timestamp timestamp = 1;</code>
      * @return Whether the timestamp field is set.
      */
     boolean hasTimestamp();
     /**
+     * <pre>
+     *The true moment, in UTC. Required.
+     * </pre>
+     *
      * <code>.google.protobuf.Timestamp timestamp = 1;</code>
      * @return The timestamp.
      */
     com.google.protobuf.Timestamp getTimestamp();
     /**
+     * <pre>
+     *The true moment, in UTC. Required.
+     * </pre>
+     *
      * <code>.google.protobuf.Timestamp timestamp = 1;</code>
      */
     com.google.protobuf.TimestampOrBuilder getTimestampOrBuilder();
 
     /**
      * <pre>
-     *TODO: Need to decide how to model this: https://en.wikipedia.org/wiki/List_of_time_zone_abbreviations
-     *https://docs.oracle.com/javase/8/docs/api/java/time/ZoneId.html
+     *An IANA zone name, e.g. "America/New_York", "Europe/London" or "UTC".
+     *Required. "Z" is read as "UTC". Never an abbreviation such as "EST" and
+     *never any other fixed offset such as "+05:00".
      * </pre>
      *
      * <code>string time_zone = 2;</code>
@@ -45,8 +58,9 @@ public final class LocalTimestamp {
     java.lang.String getTimeZone();
     /**
      * <pre>
-     *TODO: Need to decide how to model this: https://en.wikipedia.org/wiki/List_of_time_zone_abbreviations
-     *https://docs.oracle.com/javase/8/docs/api/java/time/ZoneId.html
+     *An IANA zone name, e.g. "America/New_York", "Europe/London" or "UTC".
+     *Required. "Z" is read as "UTC". Never an abbreviation such as "EST" and
+     *never any other fixed offset such as "+05:00".
      * </pre>
      *
      * <code>string time_zone = 2;</code>
@@ -56,6 +70,33 @@ public final class LocalTimestamp {
         getTimeZoneBytes();
   }
   /**
+   * <pre>
+   *A moment in time and the zone it belongs to (LM-707,
+   *docs/adr/local_timestamp_meaning.md).
+   *Meaning:
+   *  - timestamp is the true moment, in UTC: seconds and nanos since the Unix
+   *    epoch, as google.protobuf.Timestamp defines them. It is never a wall
+   *    clock.
+   *  - time_zone is the zone to show that moment in and to take its date from.
+   *    The date of a LocalTimestampProto is the local date of timestamp in
+   *    time_zone. Example: 2026-07-15T03:30:00Z labelled America/New_York is
+   *    23:30 on 2026-07-14 in New York, so its date is 2026-07-14.
+   *Legacy rows: rows written before this meaning was stated used the UTC wall
+   *clock of timestamp to stand for the same wall clock in time_zone. So
+   *2026-12-24T00:00:00Z labelled America/New_York meant midnight on 24 Dec in
+   *New York, the moment 2026-12-24T05:00:00Z. Read such rows with the legacy
+   *decoder (decodeLegacyUtcMidnight in Java and JS, decode_legacy_utc_midnight
+   *in Python and Rust), never with toInstant.
+   *Valuation date: a valuation's date is the date of
+   *ValuationRequestProto.asof_datetime in asof_datetime.time_zone (UTC when
+   *time_zone is empty). Until LM-708, a stamp of exactly 00:00:00 UTC keeps its
+   *UTC date, because it may be a legacy row.
+   *Helpers: toInstant, fromInstant, dateIn, endOfDay and the legacy decoder, in
+   *Java (LocalTimestamps), Python (fintekkers.wrappers.models.util.local_timestamp),
+   *JS (node/wrappers/models/utils/localTimestamp) and Rust
+   *(wrappers::models::utils::local_timestamp).
+   * </pre>
+   *
    * Protobuf type {@code fintekkers.models.util.LocalTimestampProto}
    */
   public static final class LocalTimestampProto extends
@@ -99,6 +140,10 @@ public final class LocalTimestamp {
     public static final int TIMESTAMP_FIELD_NUMBER = 1;
     private com.google.protobuf.Timestamp timestamp_;
     /**
+     * <pre>
+     *The true moment, in UTC. Required.
+     * </pre>
+     *
      * <code>.google.protobuf.Timestamp timestamp = 1;</code>
      * @return Whether the timestamp field is set.
      */
@@ -107,6 +152,10 @@ public final class LocalTimestamp {
       return timestamp_ != null;
     }
     /**
+     * <pre>
+     *The true moment, in UTC. Required.
+     * </pre>
+     *
      * <code>.google.protobuf.Timestamp timestamp = 1;</code>
      * @return The timestamp.
      */
@@ -115,6 +164,10 @@ public final class LocalTimestamp {
       return timestamp_ == null ? com.google.protobuf.Timestamp.getDefaultInstance() : timestamp_;
     }
     /**
+     * <pre>
+     *The true moment, in UTC. Required.
+     * </pre>
+     *
      * <code>.google.protobuf.Timestamp timestamp = 1;</code>
      */
     @java.lang.Override
@@ -127,8 +180,9 @@ public final class LocalTimestamp {
     private volatile java.lang.Object timeZone_ = "";
     /**
      * <pre>
-     *TODO: Need to decide how to model this: https://en.wikipedia.org/wiki/List_of_time_zone_abbreviations
-     *https://docs.oracle.com/javase/8/docs/api/java/time/ZoneId.html
+     *An IANA zone name, e.g. "America/New_York", "Europe/London" or "UTC".
+     *Required. "Z" is read as "UTC". Never an abbreviation such as "EST" and
+     *never any other fixed offset such as "+05:00".
      * </pre>
      *
      * <code>string time_zone = 2;</code>
@@ -149,8 +203,9 @@ public final class LocalTimestamp {
     }
     /**
      * <pre>
-     *TODO: Need to decide how to model this: https://en.wikipedia.org/wiki/List_of_time_zone_abbreviations
-     *https://docs.oracle.com/javase/8/docs/api/java/time/ZoneId.html
+     *An IANA zone name, e.g. "America/New_York", "Europe/London" or "UTC".
+     *Required. "Z" is read as "UTC". Never an abbreviation such as "EST" and
+     *never any other fixed offset such as "+05:00".
      * </pre>
      *
      * <code>string time_zone = 2;</code>
@@ -342,6 +397,33 @@ public final class LocalTimestamp {
       return builder;
     }
     /**
+     * <pre>
+     *A moment in time and the zone it belongs to (LM-707,
+     *docs/adr/local_timestamp_meaning.md).
+     *Meaning:
+     *  - timestamp is the true moment, in UTC: seconds and nanos since the Unix
+     *    epoch, as google.protobuf.Timestamp defines them. It is never a wall
+     *    clock.
+     *  - time_zone is the zone to show that moment in and to take its date from.
+     *    The date of a LocalTimestampProto is the local date of timestamp in
+     *    time_zone. Example: 2026-07-15T03:30:00Z labelled America/New_York is
+     *    23:30 on 2026-07-14 in New York, so its date is 2026-07-14.
+     *Legacy rows: rows written before this meaning was stated used the UTC wall
+     *clock of timestamp to stand for the same wall clock in time_zone. So
+     *2026-12-24T00:00:00Z labelled America/New_York meant midnight on 24 Dec in
+     *New York, the moment 2026-12-24T05:00:00Z. Read such rows with the legacy
+     *decoder (decodeLegacyUtcMidnight in Java and JS, decode_legacy_utc_midnight
+     *in Python and Rust), never with toInstant.
+     *Valuation date: a valuation's date is the date of
+     *ValuationRequestProto.asof_datetime in asof_datetime.time_zone (UTC when
+     *time_zone is empty). Until LM-708, a stamp of exactly 00:00:00 UTC keeps its
+     *UTC date, because it may be a legacy row.
+     *Helpers: toInstant, fromInstant, dateIn, endOfDay and the legacy decoder, in
+     *Java (LocalTimestamps), Python (fintekkers.wrappers.models.util.local_timestamp),
+     *JS (node/wrappers/models/utils/localTimestamp) and Rust
+     *(wrappers::models::utils::local_timestamp).
+     * </pre>
+     *
      * Protobuf type {@code fintekkers.models.util.LocalTimestampProto}
      */
     public static final class Builder extends
@@ -535,6 +617,10 @@ public final class LocalTimestamp {
       private com.google.protobuf.SingleFieldBuilderV3<
           com.google.protobuf.Timestamp, com.google.protobuf.Timestamp.Builder, com.google.protobuf.TimestampOrBuilder> timestampBuilder_;
       /**
+       * <pre>
+       *The true moment, in UTC. Required.
+       * </pre>
+       *
        * <code>.google.protobuf.Timestamp timestamp = 1;</code>
        * @return Whether the timestamp field is set.
        */
@@ -542,6 +628,10 @@ public final class LocalTimestamp {
         return ((bitField0_ & 0x00000001) != 0);
       }
       /**
+       * <pre>
+       *The true moment, in UTC. Required.
+       * </pre>
+       *
        * <code>.google.protobuf.Timestamp timestamp = 1;</code>
        * @return The timestamp.
        */
@@ -553,6 +643,10 @@ public final class LocalTimestamp {
         }
       }
       /**
+       * <pre>
+       *The true moment, in UTC. Required.
+       * </pre>
+       *
        * <code>.google.protobuf.Timestamp timestamp = 1;</code>
        */
       public Builder setTimestamp(com.google.protobuf.Timestamp value) {
@@ -569,6 +663,10 @@ public final class LocalTimestamp {
         return this;
       }
       /**
+       * <pre>
+       *The true moment, in UTC. Required.
+       * </pre>
+       *
        * <code>.google.protobuf.Timestamp timestamp = 1;</code>
        */
       public Builder setTimestamp(
@@ -583,6 +681,10 @@ public final class LocalTimestamp {
         return this;
       }
       /**
+       * <pre>
+       *The true moment, in UTC. Required.
+       * </pre>
+       *
        * <code>.google.protobuf.Timestamp timestamp = 1;</code>
        */
       public Builder mergeTimestamp(com.google.protobuf.Timestamp value) {
@@ -602,6 +704,10 @@ public final class LocalTimestamp {
         return this;
       }
       /**
+       * <pre>
+       *The true moment, in UTC. Required.
+       * </pre>
+       *
        * <code>.google.protobuf.Timestamp timestamp = 1;</code>
        */
       public Builder clearTimestamp() {
@@ -615,6 +721,10 @@ public final class LocalTimestamp {
         return this;
       }
       /**
+       * <pre>
+       *The true moment, in UTC. Required.
+       * </pre>
+       *
        * <code>.google.protobuf.Timestamp timestamp = 1;</code>
        */
       public com.google.protobuf.Timestamp.Builder getTimestampBuilder() {
@@ -623,6 +733,10 @@ public final class LocalTimestamp {
         return getTimestampFieldBuilder().getBuilder();
       }
       /**
+       * <pre>
+       *The true moment, in UTC. Required.
+       * </pre>
+       *
        * <code>.google.protobuf.Timestamp timestamp = 1;</code>
        */
       public com.google.protobuf.TimestampOrBuilder getTimestampOrBuilder() {
@@ -634,6 +748,10 @@ public final class LocalTimestamp {
         }
       }
       /**
+       * <pre>
+       *The true moment, in UTC. Required.
+       * </pre>
+       *
        * <code>.google.protobuf.Timestamp timestamp = 1;</code>
        */
       private com.google.protobuf.SingleFieldBuilderV3<
@@ -653,8 +771,9 @@ public final class LocalTimestamp {
       private java.lang.Object timeZone_ = "";
       /**
        * <pre>
-       *TODO: Need to decide how to model this: https://en.wikipedia.org/wiki/List_of_time_zone_abbreviations
-       *https://docs.oracle.com/javase/8/docs/api/java/time/ZoneId.html
+       *An IANA zone name, e.g. "America/New_York", "Europe/London" or "UTC".
+       *Required. "Z" is read as "UTC". Never an abbreviation such as "EST" and
+       *never any other fixed offset such as "+05:00".
        * </pre>
        *
        * <code>string time_zone = 2;</code>
@@ -674,8 +793,9 @@ public final class LocalTimestamp {
       }
       /**
        * <pre>
-       *TODO: Need to decide how to model this: https://en.wikipedia.org/wiki/List_of_time_zone_abbreviations
-       *https://docs.oracle.com/javase/8/docs/api/java/time/ZoneId.html
+       *An IANA zone name, e.g. "America/New_York", "Europe/London" or "UTC".
+       *Required. "Z" is read as "UTC". Never an abbreviation such as "EST" and
+       *never any other fixed offset such as "+05:00".
        * </pre>
        *
        * <code>string time_zone = 2;</code>
@@ -696,8 +816,9 @@ public final class LocalTimestamp {
       }
       /**
        * <pre>
-       *TODO: Need to decide how to model this: https://en.wikipedia.org/wiki/List_of_time_zone_abbreviations
-       *https://docs.oracle.com/javase/8/docs/api/java/time/ZoneId.html
+       *An IANA zone name, e.g. "America/New_York", "Europe/London" or "UTC".
+       *Required. "Z" is read as "UTC". Never an abbreviation such as "EST" and
+       *never any other fixed offset such as "+05:00".
        * </pre>
        *
        * <code>string time_zone = 2;</code>
@@ -714,8 +835,9 @@ public final class LocalTimestamp {
       }
       /**
        * <pre>
-       *TODO: Need to decide how to model this: https://en.wikipedia.org/wiki/List_of_time_zone_abbreviations
-       *https://docs.oracle.com/javase/8/docs/api/java/time/ZoneId.html
+       *An IANA zone name, e.g. "America/New_York", "Europe/London" or "UTC".
+       *Required. "Z" is read as "UTC". Never an abbreviation such as "EST" and
+       *never any other fixed offset such as "+05:00".
        * </pre>
        *
        * <code>string time_zone = 2;</code>
@@ -729,8 +851,9 @@ public final class LocalTimestamp {
       }
       /**
        * <pre>
-       *TODO: Need to decide how to model this: https://en.wikipedia.org/wiki/List_of_time_zone_abbreviations
-       *https://docs.oracle.com/javase/8/docs/api/java/time/ZoneId.html
+       *An IANA zone name, e.g. "America/New_York", "Europe/London" or "UTC".
+       *Required. "Z" is read as "UTC". Never an abbreviation such as "EST" and
+       *never any other fixed offset such as "+05:00".
        * </pre>
        *
        * <code>string time_zone = 2;</code>

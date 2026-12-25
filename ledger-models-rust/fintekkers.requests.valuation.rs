@@ -229,9 +229,9 @@ pub struct TipsInput {
     /// MeasureProto.REFERENCE_CPI and MeasureProto.INDEX_RATIO.
     ///
     /// With readings, they must include the readings for months m-3 and m-2
-    /// of settlement month m, the month of the UTC date of
-    /// ValuationRequestProto.asof_datetime (asof_datetime.timestamp in UTC;
-    /// time_zone is not used). A missing m-3 or m-2 makes the request invalid
+    /// of settlement month m, the month of the valuation date: the date of
+    /// ValuationRequestProto.asof_datetime in asof_datetime.time_zone (UTC when
+    /// time_zone is empty; see LocalTimestampProto). A missing m-3 or m-2 makes the request invalid
     /// and it is rejected. They may also include the extra months that lot
     /// settlement dates need for MeasureProto.PROFIT_LOSS (LM-405); an extra
     /// month no date needs is allowed and ignored. A duplicate (year, month) or
@@ -318,9 +318,9 @@ pub mod inflation_index_input {
     #[derive(Clone, PartialEq, ::prost::Oneof)]
     pub enum Cpi {
         /// Raw monthly index levels. Must include the readings for months m-3
-        /// and m-2 of settlement month m, the month of the UTC date of
-        /// ValuationRequestProto.asof_datetime (asof_datetime.timestamp in UTC;
-        /// time_zone is not used); a missing m-3 or m-2 makes the request invalid
+        /// and m-2 of settlement month m, the month of the valuation date: the
+        /// date of ValuationRequestProto.asof_datetime in asof_datetime.time_zone
+        /// (UTC when time_zone is empty; see LocalTimestampProto); a missing m-3 or m-2 makes the request invalid
         /// and it is rejected. May also include the extra months that lot
         /// settlement dates need for MeasureProto.PROFIT_LOSS (LM-405); an extra
         /// month no date needs is allowed and ignored. A duplicate (year, month)
@@ -341,9 +341,10 @@ pub mod inflation_index_input {
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct MonthlyIndexReadings {
     /// When used as InflationIndexInput.readings, must include the readings
-    /// for months m-3 and m-2 of settlement month m, the month of the UTC date
-    /// of ValuationRequestProto.asof_datetime (asof_datetime.timestamp in UTC;
-    /// time_zone is not used); a missing m-3 or m-2 makes the request invalid.
+    /// for months m-3 and m-2 of settlement month m, the month of the valuation
+    /// date: the date of ValuationRequestProto.asof_datetime in
+    /// asof_datetime.time_zone (UTC when time_zone is empty; see
+    /// LocalTimestampProto); a missing m-3 or m-2 makes the request invalid.
     /// May also include the extra months that lot settlement dates need for
     /// MeasureProto.PROFIT_LOSS (LM-405); an extra month no date needs is
     /// allowed and ignored. A month outside 1-12 is invalid.
@@ -437,8 +438,9 @@ pub struct FrnInput {
     /// Order is not significant. A duplicate fixing_date makes the input invalid.
     ///
     /// The latest fixing is the one with the greatest fixing_date on or before
-    /// the UTC date of ValuationRequestProto.asof_datetime (a fixing on that
-    /// date counts). When curve is absent, it builds the flat-forward curve
+    /// the valuation date, the date of ValuationRequestProto.asof_datetime in
+    /// asof_datetime.time_zone (UTC when time_zone is empty; see
+    /// LocalTimestampProto; a fixing on that date counts). When curve is absent, it builds the flat-forward curve
     /// (see curve). When curve is absent and no fixing_date is on or before
     /// that date, the request is invalid for a curve measure.
     /// When ValuationRequestProto.settlement_convention is set, that date is the
@@ -1062,8 +1064,9 @@ pub struct ValuationRequestProto {
     /// date of this request: the date every settlement-dependent rule in
     /// product_inputs.proto and measure.proto uses (accrued interest, the
     /// settlement month of a TIPS reference CPI, the latest FRN fixing, and so on).
-    ///    - Unset: the effective settlement date is the UTC date of asof_datetime,
-    ///      exactly as before LM-509, and the response leaves settlement_date and
+    ///    - Unset: the effective settlement date is the date of asof_datetime in
+    ///      asof_datetime.time_zone (UTC when time_zone is empty; see
+    ///      LocalTimestampProto), as before LM-509, and the response leaves settlement_date and
     ///      measure_asof_date unset.
     ///    - Set: the effective settlement date is trade_date plus
     ///      settlement_lag_business_days business days on the calendar_id
@@ -1189,7 +1192,9 @@ pub struct OptionInputsUsedProto {
     pub dividends: ::prost::alloc::vec::Vec<OptionDividendInput>,
     /// The date of the underlier price or quote the valuation used.
     ///    - A caller-supplied price (OptionInput.underlier_price): the request's
-    ///      valuation date, the UTC date of ValuationRequestProto.asof_datetime.
+    ///      valuation date, the date of ValuationRequestProto.asof_datetime in
+    ///      asof_datetime.time_zone (UTC when time_zone is empty; see
+    ///      LocalTimestampProto).
     ///      OptionInput has no field for a caller's own price date yet; if one is
     ///      added, its date is used instead.
     ///    - No caller-supplied price (the LM-683 quoted-price path): the date of

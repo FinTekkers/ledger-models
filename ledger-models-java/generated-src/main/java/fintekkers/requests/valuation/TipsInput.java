@@ -163,9 +163,9 @@ private static final long serialVersionUID = 0L;
    * reference CPI already derived for the settlement date. See
    * MeasureProto.REFERENCE_CPI and MeasureProto.INDEX_RATIO.
    * With readings, they must include the readings for months m-3 and m-2
-   * of settlement month m, the month of the UTC date of
-   * ValuationRequestProto.asof_datetime (asof_datetime.timestamp in UTC;
-   * time_zone is not used). A missing m-3 or m-2 makes the request invalid
+   * of settlement month m, the month of the valuation date: the date of
+   * ValuationRequestProto.asof_datetime in asof_datetime.time_zone (UTC when
+   * time_zone is empty; see LocalTimestampProto). A missing m-3 or m-2 makes the request invalid
    * and it is rejected. They may also include the extra months that lot
    * settlement dates need for MeasureProto.PROFIT_LOSS (LM-405); an extra
    * month no date needs is allowed and ignored. A duplicate (year, month) or
@@ -188,9 +188,9 @@ private static final long serialVersionUID = 0L;
    * reference CPI already derived for the settlement date. See
    * MeasureProto.REFERENCE_CPI and MeasureProto.INDEX_RATIO.
    * With readings, they must include the readings for months m-3 and m-2
-   * of settlement month m, the month of the UTC date of
-   * ValuationRequestProto.asof_datetime (asof_datetime.timestamp in UTC;
-   * time_zone is not used). A missing m-3 or m-2 makes the request invalid
+   * of settlement month m, the month of the valuation date: the date of
+   * ValuationRequestProto.asof_datetime in asof_datetime.time_zone (UTC when
+   * time_zone is empty; see LocalTimestampProto). A missing m-3 or m-2 makes the request invalid
    * and it is rejected. They may also include the extra months that lot
    * settlement dates need for MeasureProto.PROFIT_LOSS (LM-405); an extra
    * month no date needs is allowed and ignored. A duplicate (year, month) or
@@ -213,9 +213,9 @@ private static final long serialVersionUID = 0L;
    * reference CPI already derived for the settlement date. See
    * MeasureProto.REFERENCE_CPI and MeasureProto.INDEX_RATIO.
    * With readings, they must include the readings for months m-3 and m-2
-   * of settlement month m, the month of the UTC date of
-   * ValuationRequestProto.asof_datetime (asof_datetime.timestamp in UTC;
-   * time_zone is not used). A missing m-3 or m-2 makes the request invalid
+   * of settlement month m, the month of the valuation date: the date of
+   * ValuationRequestProto.asof_datetime in asof_datetime.time_zone (UTC when
+   * time_zone is empty; see LocalTimestampProto). A missing m-3 or m-2 makes the request invalid
    * and it is rejected. They may also include the extra months that lot
    * settlement dates need for MeasureProto.PROFIT_LOSS (LM-405); an extra
    * month no date needs is allowed and ignored. A duplicate (year, month) or
@@ -1236,9 +1236,9 @@ private static final long serialVersionUID = 0L;
      * reference CPI already derived for the settlement date. See
      * MeasureProto.REFERENCE_CPI and MeasureProto.INDEX_RATIO.
      * With readings, they must include the readings for months m-3 and m-2
-     * of settlement month m, the month of the UTC date of
-     * ValuationRequestProto.asof_datetime (asof_datetime.timestamp in UTC;
-     * time_zone is not used). A missing m-3 or m-2 makes the request invalid
+     * of settlement month m, the month of the valuation date: the date of
+     * ValuationRequestProto.asof_datetime in asof_datetime.time_zone (UTC when
+     * time_zone is empty; see LocalTimestampProto). A missing m-3 or m-2 makes the request invalid
      * and it is rejected. They may also include the extra months that lot
      * settlement dates need for MeasureProto.PROFIT_LOSS (LM-405); an extra
      * month no date needs is allowed and ignored. A duplicate (year, month) or
@@ -1260,9 +1260,9 @@ private static final long serialVersionUID = 0L;
      * reference CPI already derived for the settlement date. See
      * MeasureProto.REFERENCE_CPI and MeasureProto.INDEX_RATIO.
      * With readings, they must include the readings for months m-3 and m-2
-     * of settlement month m, the month of the UTC date of
-     * ValuationRequestProto.asof_datetime (asof_datetime.timestamp in UTC;
-     * time_zone is not used). A missing m-3 or m-2 makes the request invalid
+     * of settlement month m, the month of the valuation date: the date of
+     * ValuationRequestProto.asof_datetime in asof_datetime.time_zone (UTC when
+     * time_zone is empty; see LocalTimestampProto). A missing m-3 or m-2 makes the request invalid
      * and it is rejected. They may also include the extra months that lot
      * settlement dates need for MeasureProto.PROFIT_LOSS (LM-405); an extra
      * month no date needs is allowed and ignored. A duplicate (year, month) or
@@ -1288,9 +1288,9 @@ private static final long serialVersionUID = 0L;
      * reference CPI already derived for the settlement date. See
      * MeasureProto.REFERENCE_CPI and MeasureProto.INDEX_RATIO.
      * With readings, they must include the readings for months m-3 and m-2
-     * of settlement month m, the month of the UTC date of
-     * ValuationRequestProto.asof_datetime (asof_datetime.timestamp in UTC;
-     * time_zone is not used). A missing m-3 or m-2 makes the request invalid
+     * of settlement month m, the month of the valuation date: the date of
+     * ValuationRequestProto.asof_datetime in asof_datetime.time_zone (UTC when
+     * time_zone is empty; see LocalTimestampProto). A missing m-3 or m-2 makes the request invalid
      * and it is rejected. They may also include the extra months that lot
      * settlement dates need for MeasureProto.PROFIT_LOSS (LM-405); an extra
      * month no date needs is allowed and ignored. A duplicate (year, month) or
@@ -1321,9 +1321,9 @@ private static final long serialVersionUID = 0L;
      * reference CPI already derived for the settlement date. See
      * MeasureProto.REFERENCE_CPI and MeasureProto.INDEX_RATIO.
      * With readings, they must include the readings for months m-3 and m-2
-     * of settlement month m, the month of the UTC date of
-     * ValuationRequestProto.asof_datetime (asof_datetime.timestamp in UTC;
-     * time_zone is not used). A missing m-3 or m-2 makes the request invalid
+     * of settlement month m, the month of the valuation date: the date of
+     * ValuationRequestProto.asof_datetime in asof_datetime.time_zone (UTC when
+     * time_zone is empty; see LocalTimestampProto). A missing m-3 or m-2 makes the request invalid
      * and it is rejected. They may also include the extra months that lot
      * settlement dates need for MeasureProto.PROFIT_LOSS (LM-405); an extra
      * month no date needs is allowed and ignored. A duplicate (year, month) or
@@ -1352,9 +1352,9 @@ private static final long serialVersionUID = 0L;
      * reference CPI already derived for the settlement date. See
      * MeasureProto.REFERENCE_CPI and MeasureProto.INDEX_RATIO.
      * With readings, they must include the readings for months m-3 and m-2
-     * of settlement month m, the month of the UTC date of
-     * ValuationRequestProto.asof_datetime (asof_datetime.timestamp in UTC;
-     * time_zone is not used). A missing m-3 or m-2 makes the request invalid
+     * of settlement month m, the month of the valuation date: the date of
+     * ValuationRequestProto.asof_datetime in asof_datetime.time_zone (UTC when
+     * time_zone is empty; see LocalTimestampProto). A missing m-3 or m-2 makes the request invalid
      * and it is rejected. They may also include the extra months that lot
      * settlement dates need for MeasureProto.PROFIT_LOSS (LM-405); an extra
      * month no date needs is allowed and ignored. A duplicate (year, month) or
@@ -1388,9 +1388,9 @@ private static final long serialVersionUID = 0L;
      * reference CPI already derived for the settlement date. See
      * MeasureProto.REFERENCE_CPI and MeasureProto.INDEX_RATIO.
      * With readings, they must include the readings for months m-3 and m-2
-     * of settlement month m, the month of the UTC date of
-     * ValuationRequestProto.asof_datetime (asof_datetime.timestamp in UTC;
-     * time_zone is not used). A missing m-3 or m-2 makes the request invalid
+     * of settlement month m, the month of the valuation date: the date of
+     * ValuationRequestProto.asof_datetime in asof_datetime.time_zone (UTC when
+     * time_zone is empty; see LocalTimestampProto). A missing m-3 or m-2 makes the request invalid
      * and it is rejected. They may also include the extra months that lot
      * settlement dates need for MeasureProto.PROFIT_LOSS (LM-405); an extra
      * month no date needs is allowed and ignored. A duplicate (year, month) or
@@ -1418,9 +1418,9 @@ private static final long serialVersionUID = 0L;
      * reference CPI already derived for the settlement date. See
      * MeasureProto.REFERENCE_CPI and MeasureProto.INDEX_RATIO.
      * With readings, they must include the readings for months m-3 and m-2
-     * of settlement month m, the month of the UTC date of
-     * ValuationRequestProto.asof_datetime (asof_datetime.timestamp in UTC;
-     * time_zone is not used). A missing m-3 or m-2 makes the request invalid
+     * of settlement month m, the month of the valuation date: the date of
+     * ValuationRequestProto.asof_datetime in asof_datetime.time_zone (UTC when
+     * time_zone is empty; see LocalTimestampProto). A missing m-3 or m-2 makes the request invalid
      * and it is rejected. They may also include the extra months that lot
      * settlement dates need for MeasureProto.PROFIT_LOSS (LM-405); an extra
      * month no date needs is allowed and ignored. A duplicate (year, month) or
@@ -1443,9 +1443,9 @@ private static final long serialVersionUID = 0L;
      * reference CPI already derived for the settlement date. See
      * MeasureProto.REFERENCE_CPI and MeasureProto.INDEX_RATIO.
      * With readings, they must include the readings for months m-3 and m-2
-     * of settlement month m, the month of the UTC date of
-     * ValuationRequestProto.asof_datetime (asof_datetime.timestamp in UTC;
-     * time_zone is not used). A missing m-3 or m-2 makes the request invalid
+     * of settlement month m, the month of the valuation date: the date of
+     * ValuationRequestProto.asof_datetime in asof_datetime.time_zone (UTC when
+     * time_zone is empty; see LocalTimestampProto). A missing m-3 or m-2 makes the request invalid
      * and it is rejected. They may also include the extra months that lot
      * settlement dates need for MeasureProto.PROFIT_LOSS (LM-405); an extra
      * month no date needs is allowed and ignored. A duplicate (year, month) or
@@ -1471,9 +1471,9 @@ private static final long serialVersionUID = 0L;
      * reference CPI already derived for the settlement date. See
      * MeasureProto.REFERENCE_CPI and MeasureProto.INDEX_RATIO.
      * With readings, they must include the readings for months m-3 and m-2
-     * of settlement month m, the month of the UTC date of
-     * ValuationRequestProto.asof_datetime (asof_datetime.timestamp in UTC;
-     * time_zone is not used). A missing m-3 or m-2 makes the request invalid
+     * of settlement month m, the month of the valuation date: the date of
+     * ValuationRequestProto.asof_datetime in asof_datetime.time_zone (UTC when
+     * time_zone is empty; see LocalTimestampProto). A missing m-3 or m-2 makes the request invalid
      * and it is rejected. They may also include the extra months that lot
      * settlement dates need for MeasureProto.PROFIT_LOSS (LM-405); an extra
      * month no date needs is allowed and ignored. A duplicate (year, month) or
