@@ -25,12 +25,14 @@ public final class TransactionTypeProtos {
     java.lang.String[] descriptorData = {
       "\n4fintekkers/models/transaction/transact" +
       "ion_type.proto\022\035fintekkers.models.transa" +
-      "ction*\270\001\n\024TransactionTypeProto\022\013\n\007UNKNOW" +
+      "ction*\367\001\n\024TransactionTypeProto\022\013\n\007UNKNOW" +
       "N\020\000\022\007\n\003BUY\020\001\022\010\n\004SELL\020\002\022\013\n\007DEPOSIT\020\003\022\016\n\nW" +
       "ITHDRAWAL\020\004\022\016\n\nMATURATION\020\005\022\025\n\021MATURATIO" +
       "N_OFFSET\020\006\022\025\n\021PRINCIPAL_PAYDOWN\020\007\022\034\n\030PRI" +
-      "NCIPAL_PAYDOWN_OFFSET\020\010\022\007\n\003FEE\020\tB\031B\025Tran" +
-      "sactionTypeProtosP\001b\006proto3"
+      "NCIPAL_PAYDOWN_OFFSET\020\010\022\007\n\003FEE\020\t\022\023\n\017OPTI" +
+      "ON_EXERCISE\020\n\022\025\n\021OPTION_ASSIGNMENT\020\013\022\021\n\r" +
+      "OPTION_EXPIRY\020\014B\031B\025TransactionTypeProtos" +
+      "P\001b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,

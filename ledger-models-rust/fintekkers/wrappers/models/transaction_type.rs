@@ -19,5 +19,11 @@ pub fn transaction_direction(transaction_type: TransactionTypeProto) -> Option<i
         TransactionTypeProto::PrincipalPaydown => Some(-1),
         TransactionTypeProto::PrincipalPaydownOffset => Some(1),
         TransactionTypeProto::Fee => Some(-1),
+        // LM-688 option events; see docs/adr/option_events_and_position_effect.md.
+        TransactionTypeProto::OptionExercise => Some(-1), // removes a long option
+        TransactionTypeProto::OptionAssignment => Some(1), // removes a short option
+        // -1 is for a long lot. For a short lot the ledger takes the side from the
+        // lots it closes (LS-331), so this sign is wrong for a short-lot expiry.
+        TransactionTypeProto::OptionExpiry => Some(-1),
     }
 }

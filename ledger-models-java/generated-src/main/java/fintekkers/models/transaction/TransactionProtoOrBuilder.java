@@ -431,4 +431,35 @@ public interface TransactionProtoOrBuilder extends
    * <code>.fintekkers.models.util.UUIDProto dividend_id = 31;</code>
    */
   fintekkers.models.util.Uuid.UUIDProtoOrBuilder getDividendIdOrBuilder();
+
+  /**
+   * <pre>
+   * LM-688: whether this trade opens or closes a position. Unset
+   * (POSITION_EFFECT_UNSPECIFIED) keeps today's behaviour: open or close
+   * follows the lots. OPEN is allowed only on an option security, at every
+   * level of childTransactions; it is how an option is written (sold short).
+   * CLOSE is allowed on any security. Quantity stays positive. Rows from
+   * before LM-688 read as unset. Tag 33 is left for LM-690.
+   * See docs/adr/option_events_and_position_effect.md.
+   * </pre>
+   *
+   * <code>.fintekkers.models.transaction.PositionEffectProto position_effect = 32;</code>
+   * @return The enum numeric value on the wire for positionEffect.
+   */
+  int getPositionEffectValue();
+  /**
+   * <pre>
+   * LM-688: whether this trade opens or closes a position. Unset
+   * (POSITION_EFFECT_UNSPECIFIED) keeps today's behaviour: open or close
+   * follows the lots. OPEN is allowed only on an option security, at every
+   * level of childTransactions; it is how an option is written (sold short).
+   * CLOSE is allowed on any security. Quantity stays positive. Rows from
+   * before LM-688 read as unset. Tag 33 is left for LM-690.
+   * See docs/adr/option_events_and_position_effect.md.
+   * </pre>
+   *
+   * <code>.fintekkers.models.transaction.PositionEffectProto position_effect = 32;</code>
+   * @return The positionEffect.
+   */
+  fintekkers.models.transaction.PositionEffectProto getPositionEffect();
 }

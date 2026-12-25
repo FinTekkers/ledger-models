@@ -1,3 +1,50 @@
+/// Whether a trade opens or closes a position (LM-688). It is
+/// TransactionProto.position_effect = 32.
+///
+/// POSITION_EFFECT_UNSPECIFIED is what every transaction written before LM-688
+/// decodes to, and it keeps today's meaning: whether the trade opens or closes
+/// follows the lots it meets. The zero value is not named UNSPECIFIED because
+/// settlement_status.proto already uses that name in this package.
+///
+/// Quantity stays positive whatever the value; the transaction type gives the
+/// direction. OPEN is the only way to go short, and only an option can be
+/// short: OPEN on a non-option security is a field-level violation on
+/// position_effect (TransactionRules.validate). CLOSE is allowed on any
+/// security. See docs/adr/option_events_and_position_effect.md.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum PositionEffectProto {
+    /// today's meaning: open or close follows the lots
+    PositionEffectUnspecified = 0,
+    /// opens or adds to a lot; the only way to go short, options only
+    Open = 1,
+    /// closes an existing lot
+    Close = 2,
+}
+impl PositionEffectProto {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            PositionEffectProto::PositionEffectUnspecified => {
+                "POSITION_EFFECT_UNSPECIFIED"
+            }
+            PositionEffectProto::Open => "OPEN",
+            PositionEffectProto::Close => "CLOSE",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "POSITION_EFFECT_UNSPECIFIED" => Some(Self::PositionEffectUnspecified),
+            "OPEN" => Some(Self::Open),
+            "CLOSE" => Some(Self::Close),
+            _ => None,
+        }
+    }
+}
 /// Whether a transaction's cash has moved (LM-644). It is
 /// TransactionProto.settlement_status = 17.
 ///
@@ -82,6 +129,26 @@ pub enum TransactionTypeProto {
     /// security, like DEPOSIT and WITHDRAWAL, so it has no cash child.
     /// See docs/adr/cash_settlement_lifecycle.md.
     Fee = 9,
+    /// Option events (LM-688). The parent is on the option security and closes
+    /// the option itself; there is no option child. Every quantity is positive
+    /// and the type gives the direction. The ledger stores and cancels one level
+    /// of children only, so the legs sit directly on the parent.
+    /// TransactionRules.validate checks the children's shape.
+    /// See docs/adr/option_events_and_position_effect.md.
+    ///
+    /// A long option is exercised. Direction -1: it removes a long option.
+    /// Exactly two children: one underlier (non-cash) leg and one cash leg, in
+    /// either order.
+    OptionExercise = 10,
+    /// A short option is assigned. Direction +1: it removes a short option.
+    /// Children as OPTION_EXERCISE.
+    OptionAssignment = 11,
+    /// An option expires. No children. Direction -1 is for a long lot; for a
+    /// short lot the ledger takes the side from the lots it closes (LS-331), so
+    /// the signed quantity from the direction alone is wrong for a short lot.
+    /// Quantity is positive. Only for an in-the-money option left unexercised,
+    /// or one with no underlier close.
+    OptionExpiry = 12,
 }
 impl TransactionTypeProto {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -100,6 +167,9 @@ impl TransactionTypeProto {
             TransactionTypeProto::PrincipalPaydown => "PRINCIPAL_PAYDOWN",
             TransactionTypeProto::PrincipalPaydownOffset => "PRINCIPAL_PAYDOWN_OFFSET",
             TransactionTypeProto::Fee => "FEE",
+            TransactionTypeProto::OptionExercise => "OPTION_EXERCISE",
+            TransactionTypeProto::OptionAssignment => "OPTION_ASSIGNMENT",
+            TransactionTypeProto::OptionExpiry => "OPTION_EXPIRY",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -115,6 +185,9 @@ impl TransactionTypeProto {
             "PRINCIPAL_PAYDOWN" => Some(Self::PrincipalPaydown),
             "PRINCIPAL_PAYDOWN_OFFSET" => Some(Self::PrincipalPaydownOffset),
             "FEE" => Some(Self::Fee),
+            "OPTION_EXERCISE" => Some(Self::OptionExercise),
+            "OPTION_ASSIGNMENT" => Some(Self::OptionAssignment),
+            "OPTION_EXPIRY" => Some(Self::OptionExpiry),
             _ => None,
         }
     }
@@ -187,4 +260,13 @@ pub struct TransactionProto {
     /// from before LM-676 read as unset. See docs/adr/dividend.md.
     #[prost(message, optional, tag = "31")]
     pub dividend_id: ::core::option::Option<super::util::UuidProto>,
+    /// LM-688: whether this trade opens or closes a position. Unset
+    /// (POSITION_EFFECT_UNSPECIFIED) keeps today's behaviour: open or close
+    /// follows the lots. OPEN is allowed only on an option security, at every
+    /// level of childTransactions; it is how an option is written (sold short).
+    /// CLOSE is allowed on any security. Quantity stays positive. Rows from
+    /// before LM-688 read as unset. Tag 33 is left for LM-690.
+    /// See docs/adr/option_events_and_position_effect.md.
+    #[prost(enumeration = "PositionEffectProto", tag = "32")]
+    pub position_effect: i32,
 }

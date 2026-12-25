@@ -39,44 +39,47 @@ public final class TransactionProtos {
       "strategy_allocation.proto\032)fintekkers/mo" +
       "dels/security/security.proto\032#fintekkers" +
       "/models/price/price.proto\0320fintekkers/mo" +
-      "dels/position/position_status.proto\0325fin" +
-      "tekkers/models/transaction/settlement_st" +
-      "atus.proto\0324fintekkers/models/transactio" +
-      "n/transaction_type.proto\032(fintekkers/mod" +
-      "els/util/object_type.proto\032$fintekkers/m" +
-      "odels/util/version.proto\"\332\t\n\020Transaction" +
-      "Proto\022<\n\013object_type\030\001 \001(\0162\'.fintekkers." +
-      "models.util.ObjectTypeProto\0225\n\007version\030\002" +
-      " \001(\0132$.fintekkers.models.util.VersionPro" +
-      "to\022/\n\004uuid\030\005 \001(\0132!.fintekkers.models.uti" +
-      "l.UUIDProto\022:\n\005as_of\030\006 \001(\0132+.fintekkers." +
-      "models.util.LocalTimestampProto\022\017\n\007is_li" +
-      "nk\030\007 \001(\010\022?\n\nvalid_from\030\010 \001(\0132+.fintekker" +
-      "s.models.util.LocalTimestampProto\022=\n\010val" +
-      "id_to\030\t \001(\0132+.fintekkers.models.util.Loc" +
-      "alTimestampProto\022>\n\tportfolio\030\n \001(\0132+.fi" +
-      "ntekkers.models.portfolio.PortfolioProto" +
-      "\022;\n\010security\030\013 \001(\0132).fintekkers.models.s" +
-      "ecurity.SecurityProto\022M\n\020transaction_typ" +
-      "e\030\014 \001(\01623.fintekkers.models.transaction." +
-      "TransactionTypeProto\022;\n\010quantity\030\r \001(\0132)" +
-      ".fintekkers.models.util.DecimalValueProt" +
-      "o\0222\n\005price\030\016 \001(\0132#.fintekkers.models.pri" +
-      "ce.PriceProto\022:\n\ntrade_date\030\017 \001(\0132&.fint" +
-      "ekkers.models.util.LocalDateProto\022?\n\017set" +
-      "tlement_date\030\020 \001(\0132&.fintekkers.models.u" +
-      "til.LocalDateProto\022O\n\021settlement_status\030" +
-      "\021 \001(\01624.fintekkers.models.transaction.Se" +
-      "ttlementStatusProto\022J\n\021childTransactions" +
-      "\030\024 \003(\0132/.fintekkers.models.transaction.T" +
-      "ransactionProto\022H\n\017position_status\030\031 \001(\016" +
-      "2/.fintekkers.models.position.PositionSt" +
-      "atusProto\022\022\n\ntrade_name\030\032 \001(\t\022P\n\023strateg" +
-      "y_allocation\030\033 \001(\01323.fintekkers.models.s" +
-      "trategy.StrategyAllocationProto\022\024\n\014is_ca" +
-      "ncelled\030\036 \001(\010\0226\n\013dividend_id\030\037 \001(\0132!.fin" +
-      "tekkers.models.util.UUIDProtoB\025B\021Transac" +
-      "tionProtosP\001b\006proto3"
+      "dels/position/position_status.proto\0323fin" +
+      "tekkers/models/transaction/position_effe" +
+      "ct.proto\0325fintekkers/models/transaction/" +
+      "settlement_status.proto\0324fintekkers/mode" +
+      "ls/transaction/transaction_type.proto\032(f" +
+      "intekkers/models/util/object_type.proto\032" +
+      "$fintekkers/models/util/version.proto\"\247\n" +
+      "\n\020TransactionProto\022<\n\013object_type\030\001 \001(\0162" +
+      "\'.fintekkers.models.util.ObjectTypeProto" +
+      "\0225\n\007version\030\002 \001(\0132$.fintekkers.models.ut" +
+      "il.VersionProto\022/\n\004uuid\030\005 \001(\0132!.fintekke" +
+      "rs.models.util.UUIDProto\022:\n\005as_of\030\006 \001(\0132" +
+      "+.fintekkers.models.util.LocalTimestampP" +
+      "roto\022\017\n\007is_link\030\007 \001(\010\022?\n\nvalid_from\030\010 \001(" +
+      "\0132+.fintekkers.models.util.LocalTimestam" +
+      "pProto\022=\n\010valid_to\030\t \001(\0132+.fintekkers.mo" +
+      "dels.util.LocalTimestampProto\022>\n\tportfol" +
+      "io\030\n \001(\0132+.fintekkers.models.portfolio.P" +
+      "ortfolioProto\022;\n\010security\030\013 \001(\0132).fintek" +
+      "kers.models.security.SecurityProto\022M\n\020tr" +
+      "ansaction_type\030\014 \001(\01623.fintekkers.models" +
+      ".transaction.TransactionTypeProto\022;\n\010qua" +
+      "ntity\030\r \001(\0132).fintekkers.models.util.Dec" +
+      "imalValueProto\0222\n\005price\030\016 \001(\0132#.fintekke" +
+      "rs.models.price.PriceProto\022:\n\ntrade_date" +
+      "\030\017 \001(\0132&.fintekkers.models.util.LocalDat" +
+      "eProto\022?\n\017settlement_date\030\020 \001(\0132&.fintek" +
+      "kers.models.util.LocalDateProto\022O\n\021settl" +
+      "ement_status\030\021 \001(\01624.fintekkers.models.t" +
+      "ransaction.SettlementStatusProto\022J\n\021chil" +
+      "dTransactions\030\024 \003(\0132/.fintekkers.models." +
+      "transaction.TransactionProto\022H\n\017position" +
+      "_status\030\031 \001(\0162/.fintekkers.models.positi" +
+      "on.PositionStatusProto\022\022\n\ntrade_name\030\032 \001" +
+      "(\t\022P\n\023strategy_allocation\030\033 \001(\01323.fintek" +
+      "kers.models.strategy.StrategyAllocationP" +
+      "roto\022\024\n\014is_cancelled\030\036 \001(\010\0226\n\013dividend_i" +
+      "d\030\037 \001(\0132!.fintekkers.models.util.UUIDPro" +
+      "to\022K\n\017position_effect\030  \001(\01622.fintekkers" +
+      ".models.transaction.PositionEffectProtoB" +
+      "\025B\021TransactionProtosP\001b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -90,6 +93,7 @@ public final class TransactionProtos {
           fintekkers.models.security.SecurityProtos.getDescriptor(),
           fintekkers.models.price.PriceProtos.getDescriptor(),
           fintekkers.models.position.PositionStatusProtos.getDescriptor(),
+          fintekkers.models.transaction.PositionEffectProtos.getDescriptor(),
           fintekkers.models.transaction.SettlementStatusProtos.getDescriptor(),
           fintekkers.models.transaction.TransactionTypeProtos.getDescriptor(),
           fintekkers.models.util.ObjectTypeProtos.getDescriptor(),
@@ -100,7 +104,7 @@ public final class TransactionProtos {
     internal_static_fintekkers_models_transaction_TransactionProto_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_fintekkers_models_transaction_TransactionProto_descriptor,
-        new java.lang.String[] { "ObjectType", "Version", "Uuid", "AsOf", "IsLink", "ValidFrom", "ValidTo", "Portfolio", "Security", "TransactionType", "Quantity", "Price", "TradeDate", "SettlementDate", "SettlementStatus", "ChildTransactions", "PositionStatus", "TradeName", "StrategyAllocation", "IsCancelled", "DividendId", });
+        new java.lang.String[] { "ObjectType", "Version", "Uuid", "AsOf", "IsLink", "ValidFrom", "ValidTo", "Portfolio", "Security", "TransactionType", "Quantity", "Price", "TradeDate", "SettlementDate", "SettlementStatus", "ChildTransactions", "PositionStatus", "TradeName", "StrategyAllocation", "IsCancelled", "DividendId", "PositionEffect", });
     fintekkers.models.util.DecimalValue.getDescriptor();
     fintekkers.models.util.LocalDate.getDescriptor();
     fintekkers.models.util.LocalTimestamp.getDescriptor();
@@ -110,6 +114,7 @@ public final class TransactionProtos {
     fintekkers.models.security.SecurityProtos.getDescriptor();
     fintekkers.models.price.PriceProtos.getDescriptor();
     fintekkers.models.position.PositionStatusProtos.getDescriptor();
+    fintekkers.models.transaction.PositionEffectProtos.getDescriptor();
     fintekkers.models.transaction.SettlementStatusProtos.getDescriptor();
     fintekkers.models.transaction.TransactionTypeProtos.getDescriptor();
     fintekkers.models.util.ObjectTypeProtos.getDescriptor();

@@ -41,6 +41,24 @@ move from a stored transaction to its update. object_id is the
 transaction's UUID. The field names and messages are Java's, character for
 character.
 
+Option events (LM-688; see docs/adr/option_events_and_position_effect.md),
+checked at every level. An OPTION_EXERCISE or OPTION_ASSIGNMENT has exactly
+two children, directly on it: one underlier (non-cash) leg and one cash leg,
+in either order. A missing leg gives one violation on `child_transactions`
+(OPTION_EVENT_LEG_MISSING); each child past the one underlier and the one cash
+leg one on `child_transactions[i]` (OPTION_EVENT_EXTRA_LEG). A child whose
+security is a link fills whichever slot the inline children leave open. An
+OPTION_EXPIRY has no children: each one gives a violation on
+`child_transactions[i]` (OPTION_EXPIRY_HAS_CHILD). object_id is the event's
+UUID.
+
+Position effect (LM-688): position_effect OPEN on an inline non-option
+security gives one violation on `position_effect`, at every level: on a child
+it is `child_transactions[i].position_effect` with object_id the owner of the
+list, else the transaction's own UUID. CLOSE, unset and unrecognised numbers
+pass, and so does OPEN on a link security, which the service checks again
+once resolved.
+
 Trade after expiry (LM-687; see docs/adr/option_contract.md): a top-level
 trade_date after the inline security's option_details.expiry_date gives one
 violation on `trade_date`, code OPTION_TRADE_AFTER_EXPIRY, object_id the
@@ -59,6 +77,7 @@ from uuid import UUID
 
 from fintekkers.models.price.price_type_pb2 import PriceTypeProto
 from fintekkers.models.security.product_type_pb2 import ProductTypeProto
+from fintekkers.models.transaction.position_effect_pb2 import PositionEffectProto
 from fintekkers.models.transaction.settlement_status_pb2 import SettlementStatusProto
 from fintekkers.models.transaction.transaction_pb2 import TransactionProto
 from fintekkers.models.transaction.transaction_type_pb2 import TransactionTypeProto
@@ -68,6 +87,7 @@ from fintekkers.requests.util.errors.field_violation_pb2 import FieldViolationPr
 from fintekkers.wrappers.models import price_rules
 from fintekkers.wrappers.models.errors import ModelValidationError, violation
 from fintekkers.wrappers.models.security import security_rules
+from fintekkers.wrappers.models.security.option_rules import is_option
 from fintekkers.wrappers.models.util.decimal import decode_decimal, is_decimal_set
 
 SECURITY_PREFIX = "security."
@@ -92,6 +112,12 @@ SETTLED_TO_PENDING = "a SETTLED transaction cannot move back to PENDING"
 CANCELLED_FROZEN = "a cancelled transaction cannot change its settlement_status or is_cancelled"
 # Message prefix for any other status move the proto comments do not allow, e.g. back to UNSPECIFIED.
 SETTLEMENT_STATUS_MOVE_NOT_ALLOWED = "settlement_status move not allowed"
+# Option events and position effect (LM-688), the same in every language.
+POSITION_EFFECT = "position_effect"
+POSITION_EFFECT_OPEN_NOT_OPTION = "position_effect OPEN is only allowed on an option"
+OPTION_EVENT_LEG_MISSING = "missing option event leg"
+OPTION_EVENT_EXTRA_LEG = "extra option event leg"
+OPTION_EXPIRY_HAS_CHILD = "an option expiry has no children"
 # Trade after expiry (LM-687), the same in every language.
 TRADE_DATE = "trade_date"
 TRADE_AFTER_EXPIRY = "trade_date is after the option's expiry_date"
@@ -108,6 +134,7 @@ def validate(proto: TransactionProto) -> list[FieldViolationProto]:
             prefixed.CopyFrom(v)
             prefixed.field = SECURITY_PREFIX + v.field
             out.append(prefixed)
+    _add_position_effect_violation(proto, POSITION_EFFECT, _id_of(proto.uuid), out)
     _add_child_violations(proto, "", out)
     _add_price_violation(proto, out)
     _add_settlement_date_violation(proto, out)
@@ -248,8 +275,67 @@ def _add_child_violations(parent: TransactionProto, prefix: str, out: list[Field
                                      f"{DUPLICATE_CHILD_ID}: transaction {parent_id} already has a child "
                                      f"with id {child_id}"))
             seen_ids.add(child_id)
+        _add_position_effect_violation(child, f"{field}.{POSITION_EFFECT}", parent_id, out)
         _add_child_violations(child, field + ".", out)
     _add_paydown_violations(parent, parent_id, prefix, out)
+    _add_option_event_violations(parent, parent_id, prefix, out)
+
+
+def _add_position_effect_violation(proto: TransactionProto, field: str, object_id: Optional[UUID],
+                                   out: list[FieldViolationProto]) -> None:
+    """LM-688: OPEN is how a position goes short, and only an option can be short. A link is not checked."""
+    if proto.position_effect != PositionEffectProto.OPEN:
+        return
+    if not proto.HasField("security") or proto.security.is_link or is_option(proto.security):
+        return
+    out.append(violation(field, object_id,
+                         f"{POSITION_EFFECT_OPEN_NOT_OPTION}: transaction {_id_of(proto.uuid)} is not on an option"))
+
+
+def _add_option_event_violations(parent: TransactionProto, parent_id: Optional[UUID], prefix: str,
+                                 out: list[FieldViolationProto]) -> None:
+    """LM-688: an exercise or assignment has one underlier leg and one cash leg, in either order; an expiry
+    has no children. A link leg fills whichever slot the inline legs leave open."""
+    if parent.transaction_type == TransactionTypeProto.OPTION_EXPIRY:
+        for i, child in enumerate(parent.childTransactions):
+            out.append(violation(f"{prefix}{CHILD_TRANSACTIONS}[{i}]", parent_id,
+                                 f"{OPTION_EXPIRY_HAS_CHILD}: expiry {parent_id} has child {_id_of(child.uuid)}"))
+        return
+    if parent.transaction_type not in (TransactionTypeProto.OPTION_EXERCISE, TransactionTypeProto.OPTION_ASSIGNMENT):
+        return
+    inline = [c for c in parent.childTransactions if not _is_link_leg(c)]
+    inline_cash = any(_is_cash(c) for c in inline)
+    inline_underlier = any(not _is_cash(c) for c in inline)
+    underlier_filled = cash_filled = False
+    for i, child in enumerate(parent.childTransactions):
+        if _is_link_leg(child):
+            if not inline_underlier and not underlier_filled:
+                filled = underlier_filled = True
+            elif not inline_cash and not cash_filled:
+                filled = cash_filled = True
+            else:
+                filled = False
+        elif _is_cash(child):
+            filled = not cash_filled
+            cash_filled = True
+        else:
+            filled = not underlier_filled
+            underlier_filled = True
+        if not filled:
+            out.append(violation(f"{prefix}{CHILD_TRANSACTIONS}[{i}]", parent_id,
+                                 f"{OPTION_EVENT_EXTRA_LEG}: option event {parent_id} already has its underlier "
+                                 f"and cash legs; {_id_of(child.uuid)} is extra"))
+    if not underlier_filled:
+        out.append(violation(prefix + CHILD_TRANSACTIONS, parent_id,
+                             f"{OPTION_EVENT_LEG_MISSING}: option event {parent_id} has no underlier leg"))
+    if not cash_filled:
+        out.append(violation(prefix + CHILD_TRANSACTIONS, parent_id,
+                             f"{OPTION_EVENT_LEG_MISSING}: option event {parent_id} has no cash leg"))
+
+
+def _is_link_leg(child: TransactionProto) -> bool:
+    """A leg whose security is a link: the validator cannot tell whether it is cash."""
+    return child.HasField("security") and child.security.is_link
 
 
 def _add_paydown_violations(parent: TransactionProto, parent_id: Optional[UUID], prefix: str,

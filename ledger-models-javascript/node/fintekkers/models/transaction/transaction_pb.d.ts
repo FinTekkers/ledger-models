@@ -14,6 +14,7 @@ import * as fintekkers_models_strategy_strategy_allocation_pb from "../../../fin
 import * as fintekkers_models_security_security_pb from "../../../fintekkers/models/security/security_pb";
 import * as fintekkers_models_price_price_pb from "../../../fintekkers/models/price/price_pb";
 import * as fintekkers_models_position_position_status_pb from "../../../fintekkers/models/position/position_status_pb";
+import * as fintekkers_models_transaction_position_effect_pb from "../../../fintekkers/models/transaction/position_effect_pb";
 import * as fintekkers_models_transaction_settlement_status_pb from "../../../fintekkers/models/transaction/settlement_status_pb";
 import * as fintekkers_models_transaction_transaction_type_pb from "../../../fintekkers/models/transaction/transaction_type_pb";
 import * as fintekkers_models_util_object_type_pb from "../../../fintekkers/models/util/object_type_pb";
@@ -103,6 +104,8 @@ export class TransactionProto extends jspb.Message {
     clearDividendId(): void;
     getDividendId(): fintekkers_models_util_uuid_pb.UUIDProto | undefined;
     setDividendId(value?: fintekkers_models_util_uuid_pb.UUIDProto): TransactionProto;
+    getPositionEffect(): fintekkers_models_transaction_position_effect_pb.PositionEffectProto;
+    setPositionEffect(value: fintekkers_models_transaction_position_effect_pb.PositionEffectProto): TransactionProto;
 
     serializeBinary(): Uint8Array;
     toObject(includeInstance?: boolean): TransactionProto.AsObject;
@@ -137,5 +140,6 @@ export namespace TransactionProto {
         strategyAllocation?: fintekkers_models_strategy_strategy_allocation_pb.StrategyAllocationProto.AsObject,
         isCancelled: boolean,
         dividendId?: fintekkers_models_util_uuid_pb.UUIDProto.AsObject,
+        positionEffect: fintekkers_models_transaction_position_effect_pb.PositionEffectProto,
     }
 }

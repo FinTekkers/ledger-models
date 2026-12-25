@@ -46,6 +46,24 @@ import type { FieldViolationProto } from '../../../fintekkers/requests/util/erro
  * transaction's UUID. The field names and messages are Java's, character for
  * character.
  *
+ * Option events (LM-688; see docs/adr/option_events_and_position_effect.md),
+ * checked at every level. An OPTION_EXERCISE or OPTION_ASSIGNMENT has exactly
+ * two children, directly on it: one underlier (non-cash) leg and one cash
+ * leg, in either order. A missing leg gives one violation on
+ * `child_transactions` (OPTION_EVENT_LEG_MISSING); each child past the one
+ * underlier and the one cash leg one on `child_transactions[i]`
+ * (OPTION_EVENT_EXTRA_LEG). A child whose security is a link fills whichever
+ * slot the inline children leave open. An OPTION_EXPIRY has no children:
+ * each one gives a violation on `child_transactions[i]`
+ * (OPTION_EXPIRY_HAS_CHILD). object_id is the event's UUID.
+ *
+ * Position effect (LM-688): position_effect OPEN on an inline non-option
+ * security gives one violation on `position_effect`, at every level: on a
+ * child it is `child_transactions[i].position_effect` with object_id the
+ * owner of the list, else the transaction's own UUID. CLOSE, unset and
+ * unrecognised numbers pass, and so does OPEN on a link security, which the
+ * service checks again once resolved.
+ *
  * Trade after expiry (LM-687; see docs/adr/option_contract.md): a top-level
  * trade_date after the inline security's option_details.expiry_date gives one
  * violation on `trade_date`, code OPTION_TRADE_AFTER_EXPIRY, object_id the
@@ -83,6 +101,12 @@ export declare const SETTLED_TO_PENDING = "a SETTLED transaction cannot move bac
 export declare const CANCELLED_FROZEN = "a cancelled transaction cannot change its settlement_status or is_cancelled";
 /** Message prefix for any other status move the proto comments do not allow, e.g. back to UNSPECIFIED. */
 export declare const SETTLEMENT_STATUS_MOVE_NOT_ALLOWED = "settlement_status move not allowed";
+/** Field name and message prefixes of the option event and position effect violations (LM-688), the same in every language. */
+export declare const POSITION_EFFECT = "position_effect";
+export declare const POSITION_EFFECT_OPEN_NOT_OPTION = "position_effect OPEN is only allowed on an option";
+export declare const OPTION_EVENT_LEG_MISSING = "missing option event leg";
+export declare const OPTION_EVENT_EXTRA_LEG = "extra option event leg";
+export declare const OPTION_EXPIRY_HAS_CHILD = "an option expiry has no children";
 /** Field name, message and code of the trade-after-expiry violation (LM-687), the same in every language. */
 export declare const TRADE_DATE = "trade_date";
 export declare const TRADE_AFTER_EXPIRY = "trade_date is after the option's expiry_date";

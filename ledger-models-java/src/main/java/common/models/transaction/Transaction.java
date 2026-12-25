@@ -26,6 +26,7 @@ import fintekkers.models.price.PriceTypeProto;
 import fintekkers.models.security.ProductTypeProto;
 import fintekkers.models.security.SecurityProto;
 import fintekkers.models.strategy.StrategyAllocationProto;
+import fintekkers.models.transaction.PositionEffectProto;
 import fintekkers.models.transaction.SettlementStatusProto;
 import fintekkers.models.transaction.TransactionProto;
 import fintekkers.models.util.DecimalValue.DecimalValueProto;
@@ -164,6 +165,12 @@ public class Transaction extends RawDataModelObject implements ITransaction {
     boolean cancelled;
     /** LM-678: {@code TransactionProto.dividend_id = 31}, the dividend a credit pays; null when unset. */
     UUID dividendId;
+    /**
+     * LM-688: {@code TransactionProto.position_effect = 32}; null when unset or POSITION_EFFECT_UNSPECIFIED.
+     * A number with no Java constant is kept in {@link #positionEffectValue} and written back unchanged.
+     */
+    PositionEffectProto positionEffect;
+    int positionEffectValue;
 
     /** Parent transaction is NOT in the proto (commented-out tag 21). In-memory only. */
     Transaction parentTransaction;
@@ -461,6 +468,11 @@ public class Transaction extends RawDataModelObject implements ITransaction {
         return quantity;
     }
 
+    /**
+     * The quantity signed by the type's direction. Warning (LM-688): {@link TransactionType#OPTION_EXPIRY} is
+     * always -1, the side for a long lot. For a short lot the ledger takes the side from the lots it closes
+     * (LS-331), so this value has the wrong sign for a short-lot expiry.
+     */
     @Override
     public BigDecimal getDirectedQuantity() {
         BigDecimal q = getQuantity();
@@ -518,6 +530,25 @@ public class Transaction extends RawDataModelObject implements ITransaction {
     /** LM-678: sets {@code dividend_id}; {@code null} clears it. */
     public void setDividendId(UUID dividendId) {
         this.dividendId = dividendId;
+    }
+
+    /**
+     * LM-688: whether this trade opens or closes a position ({@code position_effect}), or {@code null} when
+     * unset, which keeps today's meaning. {@code OPEN} is allowed only on an option; see
+     * {@link TransactionRules#validate}. Like the other business getters, it throws on an unresolved link.
+     */
+    public PositionEffectProto getPositionEffect() {
+        requireResolved();
+        return positionEffect;
+    }
+
+    /** LM-688: sets {@code position_effect}; {@code null} or POSITION_EFFECT_UNSPECIFIED clears it. */
+    public void setPositionEffect(PositionEffectProto positionEffect) {
+        if (positionEffect == PositionEffectProto.UNRECOGNIZED) {
+            throw new IllegalArgumentException("position_effect must be a known value, not UNRECOGNIZED");
+        }
+        this.positionEffect = positionEffect == PositionEffectProto.POSITION_EFFECT_UNSPECIFIED ? null : positionEffect;
+        this.positionEffectValue = 0;
     }
 
     @Override

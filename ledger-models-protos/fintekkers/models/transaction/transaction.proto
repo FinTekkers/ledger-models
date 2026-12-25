@@ -12,6 +12,7 @@ import "fintekkers/models/strategy/strategy_allocation.proto";
 import "fintekkers/models/security/security.proto";
 import "fintekkers/models/price/price.proto";
 import "fintekkers/models/position/position_status.proto";
+import "fintekkers/models/transaction/position_effect.proto";
 import "fintekkers/models/transaction/settlement_status.proto";
 import "fintekkers/models/transaction/transaction_type.proto";
 import "fintekkers/models/util/object_type.proto";
@@ -73,4 +74,13 @@ message TransactionProto {
   // the cash moves on pay_date, then SETTLED. No new state. Optional: rows
   // from before LM-676 read as unset. See docs/adr/dividend.md.
   util.UUIDProto dividend_id = 31;
+
+  // LM-688: whether this trade opens or closes a position. Unset
+  // (POSITION_EFFECT_UNSPECIFIED) keeps today's behaviour: open or close
+  // follows the lots. OPEN is allowed only on an option security, at every
+  // level of childTransactions; it is how an option is written (sold short).
+  // CLOSE is allowed on any security. Quantity stays positive. Rows from
+  // before LM-688 read as unset. Tag 33 is left for LM-690.
+  // See docs/adr/option_events_and_position_effect.md.
+  PositionEffectProto position_effect = 32;
 }

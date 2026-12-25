@@ -35,7 +35,10 @@ proto.fintekkers.models.transaction.TransactionTypeProto = {
   MATURATION_OFFSET: 6,
   PRINCIPAL_PAYDOWN: 7,
   PRINCIPAL_PAYDOWN_OFFSET: 8,
-  FEE: 9
+  FEE: 9,
+  OPTION_EXERCISE: 10,
+  OPTION_ASSIGNMENT: 11,
+  OPTION_EXPIRY: 12
 };
 
 goog.object.extend(exports, proto.fintekkers.models.transaction);

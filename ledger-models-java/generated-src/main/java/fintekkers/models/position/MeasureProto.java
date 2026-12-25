@@ -89,6 +89,12 @@ public enum MeasureProto
    *   error on option_details.multiplier, never a guessed 100.
    * Example (Option): 10 Amazon 265 calls at 1.42, multiplier 100
    *   → MV = 1.42 x 10 x 100 = 1,420.
+   * Short option (LM-688): a written option, opened with a SELL whose
+   *   position_effect is OPEN, has a negative directed_quantity, so its
+   *   market value is negative by the same formula: a liability.
+   *   Example: 10 Amazon 265 calls written, marked at 1.42, multiplier 100
+   *   → MV = 1.42 x -10 x 100 = -1,420.
+   *   See docs/adr/option_events_and_position_effect.md.
    * Model assumptions: None — this is a direct mark-to-market calculation.
    * Applicability: Bond, TIPS, FRN, Equity (price=share price, face_value=1), Cash.
    * Applicability (LM-686): Option (OptionInput.unit_price per share, scaled by the multiplier).
@@ -1509,6 +1515,15 @@ public enum MeasureProto
    * TAX_LOT view: absent, with a WarningProto in the position's warnings
    *   whose code is UNSUPPORTED_IN_VIEW and whose measure is this measure.
    *   Defined in the TRANSACTION view only.
+   * Short option (LM-688): a written option has a negative quantity and a
+   *   negative MARKET_VALUE. The premium received is cash on the trade date
+   *   (the SELL's cash child, +price x quantity x multiplier); it is not P&amp;L
+   *   that day. It becomes P&amp;L when the lot closes: by a BUY with
+   *   position_effect CLOSE, an OPTION_ASSIGNMENT or an OPTION_EXPIRY.
+   *   Example: write 1 call at 1.42, multiplier 100: cash +142 on day one.
+   *   Buy it back at 0.50: cash -50, realised P&amp;L 142 - 50 = +92.
+   *   Applies to Option, long and short.
+   *   See docs/adr/option_events_and_position_effect.md.
    * Applicability: as PROFIT_LOSS.
    * Units: Dollars (or settlement currency), signed like PROFIT_LOSS.
    * </pre>
@@ -2027,6 +2042,12 @@ public enum MeasureProto
    *   error on option_details.multiplier, never a guessed 100.
    * Example (Option): 10 Amazon 265 calls at 1.42, multiplier 100
    *   → MV = 1.42 x 10 x 100 = 1,420.
+   * Short option (LM-688): a written option, opened with a SELL whose
+   *   position_effect is OPEN, has a negative directed_quantity, so its
+   *   market value is negative by the same formula: a liability.
+   *   Example: 10 Amazon 265 calls written, marked at 1.42, multiplier 100
+   *   → MV = 1.42 x -10 x 100 = -1,420.
+   *   See docs/adr/option_events_and_position_effect.md.
    * Model assumptions: None — this is a direct mark-to-market calculation.
    * Applicability: Bond, TIPS, FRN, Equity (price=share price, face_value=1), Cash.
    * Applicability (LM-686): Option (OptionInput.unit_price per share, scaled by the multiplier).
@@ -3447,6 +3468,15 @@ public enum MeasureProto
    * TAX_LOT view: absent, with a WarningProto in the position's warnings
    *   whose code is UNSUPPORTED_IN_VIEW and whose measure is this measure.
    *   Defined in the TRANSACTION view only.
+   * Short option (LM-688): a written option has a negative quantity and a
+   *   negative MARKET_VALUE. The premium received is cash on the trade date
+   *   (the SELL's cash child, +price x quantity x multiplier); it is not P&amp;L
+   *   that day. It becomes P&amp;L when the lot closes: by a BUY with
+   *   position_effect CLOSE, an OPTION_ASSIGNMENT or an OPTION_EXPIRY.
+   *   Example: write 1 call at 1.42, multiplier 100: cash +142 on day one.
+   *   Buy it back at 0.50: cash -50, realised P&amp;L 142 - 50 = +92.
+   *   Applies to Option, long and short.
+   *   See docs/adr/option_events_and_position_effect.md.
    * Applicability: as PROFIT_LOSS.
    * Units: Dollars (or settlement currency), signed like PROFIT_LOSS.
    * </pre>
