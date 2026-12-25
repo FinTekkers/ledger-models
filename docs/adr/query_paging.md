@@ -62,6 +62,8 @@ all four entities (Price keeps its existing default-cap paragraph under it).
   `next_page_token`. Unset or empty = first page. Clients must not parse or
   build tokens, and should send the other request fields unchanged across
   pages.
+- **Transaction `order_by`** — send it unchanged on every page, like the
+  other request fields. See `docs/adr/transaction_order_by.md` (LM-699).
 - **`next_page_token`** — opaque token for the next page. Empty = last page.
 - **Old clients** that set neither `limit` nor `page_token` get exactly
   today's results; clients that ignore `next_page_token` see today's results.

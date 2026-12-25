@@ -1,0 +1,14 @@
+{
+  "item": "LM-699",
+  "note": "Additions only: enum TransactionOrderByProto (TRANSACTION_ORDER_BY_UNSET, TRADE_DATE_NEWEST_FIRST, TRADE_DATE_OLDEST_FIRST) and QueryTransactionRequestProto order_by = 25. Field 25 held only a TODO comment, so no number is reused. QueryTransactionRequestProto fields 1, 2, 21-24 and 51 keep their number, name and type.",
+  "added": [
+    {"message": ".fintekkers.requests.transaction.QueryTransactionRequestProto", "number": 25, "name": "order_by", "type": ".fintekkers.requests.transaction.TransactionOrderByProto"}
+  ],
+  "added_enums": [
+    {"enum": ".fintekkers.requests.transaction.TransactionOrderByProto", "values": [
+      {"number": 0, "name": "TRANSACTION_ORDER_BY_UNSET"},
+      {"number": 1, "name": "TRADE_DATE_NEWEST_FIRST"},
+      {"number": 2, "name": "TRADE_DATE_OLDEST_FIRST"}
+    ]}
+  ]
+}

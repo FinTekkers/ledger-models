@@ -35,18 +35,21 @@ public final class QueryTransactionRequestProtos {
       "cal_timestamp.proto\0320fintekkers/models/p" +
       "osition/position_filter.proto\032(fintekker" +
       "s/models/util/object_type.proto\032$fintekk" +
-      "ers/models/util/version.proto\"\367\002\n\034QueryT" +
-      "ransactionRequestProto\022<\n\013object_type\030\001 " +
-      "\001(\0162\'.fintekkers.models.util.ObjectTypeP" +
-      "roto\0225\n\007version\030\002 \001(\0132$.fintekkers.model" +
-      "s.util.VersionProto\0220\n\005uuIds\030\025 \003(\0132!.fin" +
-      "tekkers.models.util.UUIDProto\022Q\n\030search_" +
-      "transaction_input\030\026 \001(\0132/.fintekkers.mod" +
-      "els.position.PositionFilterProto\022:\n\005as_o" +
-      "f\030\027 \001(\0132+.fintekkers.models.util.LocalTi" +
-      "mestampProto\022\r\n\005limit\030\030 \001(\005\022\022\n\npage_toke" +
-      "n\0303 \001(\tB!B\035QueryTransactionRequestProtos" +
-      "P\001b\006proto3"
+      "ers/models/util/version.proto\032:fintekker" +
+      "s/requests/transaction/transaction_order" +
+      "_by.proto\"\303\003\n\034QueryTransactionRequestPro" +
+      "to\022<\n\013object_type\030\001 \001(\0162\'.fintekkers.mod" +
+      "els.util.ObjectTypeProto\0225\n\007version\030\002 \001(" +
+      "\0132$.fintekkers.models.util.VersionProto\022" +
+      "0\n\005uuIds\030\025 \003(\0132!.fintekkers.models.util." +
+      "UUIDProto\022Q\n\030search_transaction_input\030\026 " +
+      "\001(\0132/.fintekkers.models.position.Positio" +
+      "nFilterProto\022:\n\005as_of\030\027 \001(\0132+.fintekkers" +
+      ".models.util.LocalTimestampProto\022\r\n\005limi" +
+      "t\030\030 \001(\005\022\022\n\npage_token\0303 \001(\t\022J\n\010order_by\030" +
+      "\031 \001(\01628.fintekkers.requests.transaction." +
+      "TransactionOrderByProtoB!B\035QueryTransact" +
+      "ionRequestProtosP\001b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -56,18 +59,20 @@ public final class QueryTransactionRequestProtos {
           fintekkers.models.position.PositionFilterProtos.getDescriptor(),
           fintekkers.models.util.ObjectTypeProtos.getDescriptor(),
           fintekkers.models.util.VersionProtos.getDescriptor(),
+          fintekkers.requests.transaction.TransactionOrderByProtos.getDescriptor(),
         });
     internal_static_fintekkers_requests_transaction_QueryTransactionRequestProto_descriptor =
       getDescriptor().getMessageTypes().get(0);
     internal_static_fintekkers_requests_transaction_QueryTransactionRequestProto_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_fintekkers_requests_transaction_QueryTransactionRequestProto_descriptor,
-        new java.lang.String[] { "ObjectType", "Version", "UuIds", "SearchTransactionInput", "AsOf", "Limit", "PageToken", });
+        new java.lang.String[] { "ObjectType", "Version", "UuIds", "SearchTransactionInput", "AsOf", "Limit", "PageToken", "OrderBy", });
     fintekkers.models.util.Uuid.getDescriptor();
     fintekkers.models.util.LocalTimestamp.getDescriptor();
     fintekkers.models.position.PositionFilterProtos.getDescriptor();
     fintekkers.models.util.ObjectTypeProtos.getDescriptor();
     fintekkers.models.util.VersionProtos.getDescriptor();
+    fintekkers.requests.transaction.TransactionOrderByProtos.getDescriptor();
   }
 
   // @@protoc_insertion_point(outer_class_scope)

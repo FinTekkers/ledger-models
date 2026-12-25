@@ -10,6 +10,7 @@ import * as fintekkers_models_util_local_timestamp_pb from "../../../fintekkers/
 import * as fintekkers_models_position_position_filter_pb from "../../../fintekkers/models/position/position_filter_pb";
 import * as fintekkers_models_util_object_type_pb from "../../../fintekkers/models/util/object_type_pb";
 import * as fintekkers_models_util_version_pb from "../../../fintekkers/models/util/version_pb";
+import * as fintekkers_requests_transaction_transaction_order_by_pb from "../../../fintekkers/requests/transaction/transaction_order_by_pb";
 
 export class QueryTransactionRequestProto extends jspb.Message { 
     getObjectType(): fintekkers_models_util_object_type_pb.ObjectTypeProto;
@@ -37,6 +38,8 @@ export class QueryTransactionRequestProto extends jspb.Message {
     setLimit(value: number): QueryTransactionRequestProto;
     getPageToken(): string;
     setPageToken(value: string): QueryTransactionRequestProto;
+    getOrderBy(): fintekkers_requests_transaction_transaction_order_by_pb.TransactionOrderByProto;
+    setOrderBy(value: fintekkers_requests_transaction_transaction_order_by_pb.TransactionOrderByProto): QueryTransactionRequestProto;
 
     serializeBinary(): Uint8Array;
     toObject(includeInstance?: boolean): QueryTransactionRequestProto.AsObject;
@@ -57,5 +60,6 @@ export namespace QueryTransactionRequestProto {
         asOf?: fintekkers_models_util_local_timestamp_pb.LocalTimestampProto.AsObject,
         limit: number,
         pageToken: string,
+        orderBy: fintekkers_requests_transaction_transaction_order_by_pb.TransactionOrderByProto,
     }
 }
