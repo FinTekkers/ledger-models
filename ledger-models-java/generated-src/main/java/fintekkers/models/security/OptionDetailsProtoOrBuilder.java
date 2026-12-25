@@ -63,6 +63,7 @@ public interface OptionDetailsProtoOrBuilder extends
   /**
    * <pre>
    * The last day the option can be exercised; the OSI symbol's YYMMDD.
+   * No trade may be dated after it (LM-687, OPTION_TRADE_AFTER_EXPIRY).
    * </pre>
    *
    * <code>.fintekkers.models.util.LocalDateProto expiry_date = 3;</code>
@@ -72,6 +73,7 @@ public interface OptionDetailsProtoOrBuilder extends
   /**
    * <pre>
    * The last day the option can be exercised; the OSI symbol's YYMMDD.
+   * No trade may be dated after it (LM-687, OPTION_TRADE_AFTER_EXPIRY).
    * </pre>
    *
    * <code>.fintekkers.models.util.LocalDateProto expiry_date = 3;</code>
@@ -81,6 +83,7 @@ public interface OptionDetailsProtoOrBuilder extends
   /**
    * <pre>
    * The last day the option can be exercised; the OSI symbol's YYMMDD.
+   * No trade may be dated after it (LM-687, OPTION_TRADE_AFTER_EXPIRY).
    * </pre>
    *
    * <code>.fintekkers.models.util.LocalDateProto expiry_date = 3;</code>

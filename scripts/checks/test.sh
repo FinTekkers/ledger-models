@@ -277,6 +277,13 @@ echo "== option contract comments and docs (LM-685)"
 scripts/checks/lm685-proto-comments.sh
 scripts/checks/lm685-proto-comments.test.sh
 
+echo "== option expiry comments and docs (LM-687)"
+# The OptionDetailsProto comment names OptionExpiry.classify and says LM-684
+# reuses it for short lots; the ADR's Expiry states table lists the four
+# states; each binding's classify doc says the close is the raw traded close.
+scripts/checks/lm687-proto-comments.sh
+scripts/checks/lm687-proto-comments.test.sh
+
 echo "== rust"
 (
   cd ledger-models-rust
