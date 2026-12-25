@@ -42,6 +42,7 @@ public class Tenor implements IRawDataModelObject {
     
     public String getTenorDescription() {
         Period tenor = getTenor();
+        if (tenor == null) return ""; // LM-694: UNKNOWN_TENOR has no period
 
         return periodToString(tenor);
     }
