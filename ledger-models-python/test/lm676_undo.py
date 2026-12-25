@@ -9,11 +9,14 @@ changes. This sets them back. lm668_undo.undo_proto and
 lm668_undo.undo_catalog apply these first, so every earlier undo reaches
 them. Each change runs only when LM-676's text is present, so any of them can
 run twice on one text. The later LM-635 PRESENT_VALUE_CASHFLOWS MBS switch-on
-is undone first (pvc_mbs_undo), so callers pass the shipped catalog.
+is undone first (pvc_mbs_undo), so callers pass the shipped catalog. The later
+LM-689 option measures are undone first (lm689_undo), so callers pass the
+shipped measure.proto.
 """
 import json
 from pathlib import Path
 
+import lm689_undo
 import pvc_mbs_undo
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -54,6 +57,7 @@ NAMES = ("DIVIDEND_INCOME",)
 def undo_proto(text: str) -> str:
     """measure.proto text without DIVIDEND_INCOME and with the equity
     ADJUSTED_COST_BASIS rule as before LM-676."""
+    text = lm689_undo.undo_proto(text)
     assert text.count(MEASURE_START) <= 1 and text.count(MEASURE_END) <= 1
     if MEASURE_START in text:
         start = text.index(MEASURE_START)

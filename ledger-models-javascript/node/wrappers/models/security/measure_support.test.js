@@ -158,6 +158,19 @@ test('LM-604: the 9 narrowed measures are NOT_APPLICABLE for MORTGAGE_BACKED', (
     expect(measureSupport(measure_pb_1.MeasureProto.MARKET_VALUE, product_type_pb_1.ProductTypeProto.MORTGAGE_BACKED)).toBe(MeasureSupport.SUPPORTED);
     expect(measureSupport(measure_pb_1.MeasureProto.YIELD_TO_MATURITY, product_type_pb_1.ProductTypeProto.MORTGAGE_BACKED)).toBe(MeasureSupport.SUPPORTED);
 });
+// LM-689: the option measures, written out (never read from the catalog).
+const LM689_MEASURES = [
+    'MODEL_PRICE', 'IMPLIED_VOLATILITY', 'DELTA', 'GAMMA', 'VEGA', 'THETA', 'RHO', 'DELTA_SHARES',
+];
+test('LM-689: the option measures answer NOT_IMPLEMENTED on EQUITY_VANILLA, NOT_APPLICABLE on stock', () => {
+    const measures = measure_pb_1.MeasureProto;
+    for (const name of LM689_MEASURES) {
+        expect([name, measureSupport(measures[name], product_type_pb_1.ProductTypeProto.EQUITY_VANILLA)])
+            .toEqual([name, MeasureSupport.NOT_IMPLEMENTED]);
+        expect([name, measureSupport(measures[name], product_type_pb_1.ProductTypeProto.COMMON_STOCK)])
+            .toEqual([name, MeasureSupport.NOT_APPLICABLE]);
+    }
+});
 test('every pre-LM-529 product type x measure answer is unchanged', () => {
     const before = readJson('../test-fixtures/catalog/lm-529-before.json').measure_support;
     expect(Object.keys(before)).toHaveLength(28);
@@ -167,11 +180,12 @@ test('every pre-LM-529 product type x measure answer is unchanged', () => {
     for (const [product, row] of Object.entries(before)) {
         // LM-540 adds TAX_PROFIT_LOSS, LM-551 YIELD_TO_WORST and YIELD_TO_NEXT_CALL, LM-585
         // REALIZED_PROFIT_LOSS, LM-584 Z_SPREAD, G_SPREAD and CS01, LM-590 WEIGHTED_AVERAGE_LIFE,
-        // LM-668 MATURITY_PROFIT_LOSS and COUPON_INCOME, and LM-676 DIVIDEND_INCOME after the
-        // snapshot; tested below.
+        // LM-668 MATURITY_PROFIT_LOSS and COUPON_INCOME, LM-676 DIVIDEND_INCOME and LM-689 the
+        // option measures after the snapshot; tested below.
         const added = [
             'TAX_PROFIT_LOSS', 'YIELD_TO_WORST', 'YIELD_TO_NEXT_CALL', 'REALIZED_PROFIT_LOSS', 'Z_SPREAD', 'G_SPREAD', 'CS01',
             'WEIGHTED_AVERAGE_LIFE', 'MATURITY_PROFIT_LOSS', 'COUPON_INCOME', 'DIVIDEND_INCOME',
+            ...LM689_MEASURES,
         ];
         expect(Object.keys(row).sort()).toEqual(ALL_MEASURES.map(([n]) => n).filter((n) => !added.includes(n)).sort());
         for (const [name, expected] of Object.entries(row)) {

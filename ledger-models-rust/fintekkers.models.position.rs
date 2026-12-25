@@ -1904,6 +1904,80 @@ pub enum MeasureProto {
     /// Applicability: COMMON_STOCK, PREFERRED_STOCK, ADR and ETF (STOCK).
     /// Units: Dollars (or settlement currency), signed by position.
     DividendIncome = 42,
+    /// Model price (LM-689): the option's theoretical price from the option
+    /// model, at the vol IMPLIED_VOLATILITY reports.
+    /// Units: price per share, in the option's currency.
+    /// Sign: >= 0.
+    /// Absent: can't be calculated, never 0. Reasons: EXPIRED; MISSING_INPUT
+    ///    (underlying price, rate, expiry or strike); NO_IMPLIED_VOLATILITY
+    ///    (IMPLIED_VOLATILITY is absent).
+    ModelPrice = 43,
+    /// Implied volatility (LM-689): the annualised vol the option model uses, a
+    /// vol supplied on the valuation request, else the vol at which the model
+    /// price equals the option's market price.
+    /// Units: a decimal fraction, annualised; 0.25 is 25%.
+    /// Sign: >= 0.
+    /// Absent: can't be calculated, never 0. Reasons: EXPIRED; MISSING_INPUT
+    ///    (underlying price, rate, expiry or strike, or, with no vol supplied,
+    ///    the option's market price); PRICE_BELOW_EXERCISE_VALUE (no vol
+    ///    supplied, market price below exercise value); NO_IMPLIED_VOLATILITY
+    ///    (no vol supplied and none solves for another reason). When it is
+    ///    absent, MODEL_PRICE and every Greek are absent too.
+    ImpliedVolatility = 44,
+    /// Delta (LM-689): the change in the option price per share for a 1 unit
+    /// (one currency unit) rise in the underlying price.
+    /// Units: option price per share per 1 unit of underlying price.
+    /// Sign: call 0 to 1, put -1 to 0. For one long option: not signed by the
+    ///    position (DELTA_SHARES is).
+    /// Absent: can't be calculated, never 0. Reasons: EXPIRED; MISSING_INPUT
+    ///    (underlying price, rate, expiry or strike); NO_IMPLIED_VOLATILITY.
+    Delta = 45,
+    /// Gamma (LM-689): the change in DELTA for a 1 unit (one currency unit)
+    /// rise in the underlying price.
+    /// Units: DELTA per 1 unit of underlying price, per share.
+    /// Sign: >= 0 for one long option.
+    /// Absent: can't be calculated, never 0. Reasons: EXPIRED; MISSING_INPUT
+    ///    (underlying price, rate, expiry or strike); NO_IMPLIED_VOLATILITY.
+    Gamma = 46,
+    /// Vega (LM-689): the change in the option price per share for a rise of
+    /// 1 vol point (+0.01 in IMPLIED_VOLATILITY, e.g. 0.25 to 0.26).
+    /// Units: option price per share per 1 vol point.
+    /// Sign: >= 0 for one long option.
+    /// Absent: can't be calculated, never 0. Reasons: EXPIRED; MISSING_INPUT
+    ///    (underlying price, rate, expiry or strike); NO_IMPLIED_VOLATILITY.
+    Vega = 47,
+    /// Theta (LM-689): the change in the option price per share as 1 calendar
+    /// day passes, everything else unchanged.
+    /// Units: option price per share per calendar day (not per trading day,
+    ///    not per year).
+    /// Sign: usually negative for one long option (time decay); can be
+    ///    positive, e.g. a deep in-the-money European put.
+    /// Absent: can't be calculated, never 0. Reasons: EXPIRED; MISSING_INPUT
+    ///    (underlying price, rate, expiry or strike); NO_IMPLIED_VOLATILITY.
+    Theta = 48,
+    /// Rho (LM-689): the change in the option price per share for a rise of
+    /// 1 percentage point (+0.01) in the interest rate.
+    /// Units: option price per share per 1 percentage point.
+    /// Sign: call positive, put negative, for one long option.
+    /// Absent: can't be calculated, never 0. Reasons: EXPIRED; MISSING_INPUT
+    ///    (underlying price, rate, expiry or strike); NO_IMPLIED_VOLATILITY.
+    Rho = 49,
+    /// Delta shares (LM-689): the position's exposure in shares of the
+    /// underlying.
+    /// Formula:
+    ///      DeltaShares = DELTA × signed contracts × contract multiplier
+    ///    Signed contracts is the position's directed quantity: negative for a
+    ///    short. The multiplier is OptionDetailsProto.multiplier (shares per
+    ///    contract).
+    /// Units: shares of the underlying.
+    /// Sign: signed by the position. A long call is positive, a long put
+    ///    negative; a short call is negative, a short put positive.
+    /// Example: short 2 calls (contracts = -2), multiplier 100, DELTA 0.5:
+    ///    0.5 × -2 × 100 = -100 shares.
+    /// Absent: can't be calculated, never 0. Reasons: those of DELTA (EXPIRED;
+    ///    MISSING_INPUT; NO_IMPLIED_VOLATILITY), and MISSING_INPUT when the
+    ///    contract multiplier or the position quantity is missing.
+    DeltaShares = 50,
 }
 impl MeasureProto {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -1953,6 +2027,14 @@ impl MeasureProto {
             MeasureProto::MaturityProfitLoss => "MATURITY_PROFIT_LOSS",
             MeasureProto::CouponIncome => "COUPON_INCOME",
             MeasureProto::DividendIncome => "DIVIDEND_INCOME",
+            MeasureProto::ModelPrice => "MODEL_PRICE",
+            MeasureProto::ImpliedVolatility => "IMPLIED_VOLATILITY",
+            MeasureProto::Delta => "DELTA",
+            MeasureProto::Gamma => "GAMMA",
+            MeasureProto::Vega => "VEGA",
+            MeasureProto::Theta => "THETA",
+            MeasureProto::Rho => "RHO",
+            MeasureProto::DeltaShares => "DELTA_SHARES",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -1999,6 +2081,14 @@ impl MeasureProto {
             "MATURITY_PROFIT_LOSS" => Some(Self::MaturityProfitLoss),
             "COUPON_INCOME" => Some(Self::CouponIncome),
             "DIVIDEND_INCOME" => Some(Self::DividendIncome),
+            "MODEL_PRICE" => Some(Self::ModelPrice),
+            "IMPLIED_VOLATILITY" => Some(Self::ImpliedVolatility),
+            "DELTA" => Some(Self::Delta),
+            "GAMMA" => Some(Self::Gamma),
+            "VEGA" => Some(Self::Vega),
+            "THETA" => Some(Self::Theta),
+            "RHO" => Some(Self::Rho),
+            "DELTA_SHARES" => Some(Self::DeltaShares),
             _ => None,
         }
     }

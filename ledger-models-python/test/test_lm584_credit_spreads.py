@@ -26,6 +26,7 @@ import lm586_undo
 import lm590_undo
 import lm668_undo
 import lm676_undo
+import lm689_undo
 import pytest
 from google.protobuf import descriptor_pb2
 
@@ -84,11 +85,13 @@ def test_existing_values_keep_number_and_name():
     current = {v.number: v.name for v in MeasureProto.DESCRIPTOR.values}
     assert {n: current[n] for n in EXISTING} == EXISTING
     # LM-590 appended WEIGHTED_AVERAGE_LIFE after these (lm590_undo), and
-    # LM-668 MATURITY_PROFIT_LOSS and COUPON_INCOME (lm668_undo), and LM-676
-    # DIVIDEND_INCOME (lm676_undo).
+    # LM-668 MATURITY_PROFIT_LOSS and COUPON_INCOME (lm668_undo), LM-676
+    # DIVIDEND_INCOME (lm676_undo), and LM-689 the option measures
+    # (lm689_undo).
     later = {n for n, _ in lm590_undo.added_values(".fintekkers.models.position.MeasureProto")}
     later |= {n for n, _ in lm668_undo.added_values(".fintekkers.models.position.MeasureProto")}
     later |= {n for n, _ in lm676_undo.added_values(".fintekkers.models.position.MeasureProto")}
+    later |= {n for n, _ in lm689_undo.added_values(".fintekkers.models.position.MeasureProto")}
     assert set(current) - later == set(EXISTING) | set(NEW.values())
 
 

@@ -1823,6 +1823,128 @@ public enum MeasureProto
    * <code>DIVIDEND_INCOME = 42;</code>
    */
   DIVIDEND_INCOME(42),
+  /**
+   * <pre>
+   * Model price (LM-689): the option's theoretical price from the option
+   * model, at the vol IMPLIED_VOLATILITY reports.
+   * Units: price per share, in the option's currency.
+   * Sign: &gt;= 0.
+   * Absent: can't be calculated, never 0. Reasons: EXPIRED; MISSING_INPUT
+   *   (underlying price, rate, expiry or strike); NO_IMPLIED_VOLATILITY
+   *   (IMPLIED_VOLATILITY is absent).
+   * </pre>
+   *
+   * <code>MODEL_PRICE = 43;</code>
+   */
+  MODEL_PRICE(43),
+  /**
+   * <pre>
+   * Implied volatility (LM-689): the annualised vol the option model uses, a
+   * vol supplied on the valuation request, else the vol at which the model
+   * price equals the option's market price.
+   * Units: a decimal fraction, annualised; 0.25 is 25%.
+   * Sign: &gt;= 0.
+   * Absent: can't be calculated, never 0. Reasons: EXPIRED; MISSING_INPUT
+   *   (underlying price, rate, expiry or strike, or, with no vol supplied,
+   *   the option's market price); PRICE_BELOW_EXERCISE_VALUE (no vol
+   *   supplied, market price below exercise value); NO_IMPLIED_VOLATILITY
+   *   (no vol supplied and none solves for another reason). When it is
+   *   absent, MODEL_PRICE and every Greek are absent too.
+   * </pre>
+   *
+   * <code>IMPLIED_VOLATILITY = 44;</code>
+   */
+  IMPLIED_VOLATILITY(44),
+  /**
+   * <pre>
+   * Delta (LM-689): the change in the option price per share for a 1 unit
+   * (one currency unit) rise in the underlying price.
+   * Units: option price per share per 1 unit of underlying price.
+   * Sign: call 0 to 1, put -1 to 0. For one long option: not signed by the
+   *   position (DELTA_SHARES is).
+   * Absent: can't be calculated, never 0. Reasons: EXPIRED; MISSING_INPUT
+   *   (underlying price, rate, expiry or strike); NO_IMPLIED_VOLATILITY.
+   * </pre>
+   *
+   * <code>DELTA = 45;</code>
+   */
+  DELTA(45),
+  /**
+   * <pre>
+   * Gamma (LM-689): the change in DELTA for a 1 unit (one currency unit)
+   * rise in the underlying price.
+   * Units: DELTA per 1 unit of underlying price, per share.
+   * Sign: &gt;= 0 for one long option.
+   * Absent: can't be calculated, never 0. Reasons: EXPIRED; MISSING_INPUT
+   *   (underlying price, rate, expiry or strike); NO_IMPLIED_VOLATILITY.
+   * </pre>
+   *
+   * <code>GAMMA = 46;</code>
+   */
+  GAMMA(46),
+  /**
+   * <pre>
+   * Vega (LM-689): the change in the option price per share for a rise of
+   * 1 vol point (+0.01 in IMPLIED_VOLATILITY, e.g. 0.25 to 0.26).
+   * Units: option price per share per 1 vol point.
+   * Sign: &gt;= 0 for one long option.
+   * Absent: can't be calculated, never 0. Reasons: EXPIRED; MISSING_INPUT
+   *   (underlying price, rate, expiry or strike); NO_IMPLIED_VOLATILITY.
+   * </pre>
+   *
+   * <code>VEGA = 47;</code>
+   */
+  VEGA(47),
+  /**
+   * <pre>
+   * Theta (LM-689): the change in the option price per share as 1 calendar
+   * day passes, everything else unchanged.
+   * Units: option price per share per calendar day (not per trading day,
+   *   not per year).
+   * Sign: usually negative for one long option (time decay); can be
+   *   positive, e.g. a deep in-the-money European put.
+   * Absent: can't be calculated, never 0. Reasons: EXPIRED; MISSING_INPUT
+   *   (underlying price, rate, expiry or strike); NO_IMPLIED_VOLATILITY.
+   * </pre>
+   *
+   * <code>THETA = 48;</code>
+   */
+  THETA(48),
+  /**
+   * <pre>
+   * Rho (LM-689): the change in the option price per share for a rise of
+   * 1 percentage point (+0.01) in the interest rate.
+   * Units: option price per share per 1 percentage point.
+   * Sign: call positive, put negative, for one long option.
+   * Absent: can't be calculated, never 0. Reasons: EXPIRED; MISSING_INPUT
+   *   (underlying price, rate, expiry or strike); NO_IMPLIED_VOLATILITY.
+   * </pre>
+   *
+   * <code>RHO = 49;</code>
+   */
+  RHO(49),
+  /**
+   * <pre>
+   * Delta shares (LM-689): the position's exposure in shares of the
+   * underlying.
+   * Formula:
+   *     DeltaShares = DELTA × signed contracts × contract multiplier
+   *   Signed contracts is the position's directed quantity: negative for a
+   *   short. The multiplier is OptionDetailsProto.multiplier (shares per
+   *   contract).
+   * Units: shares of the underlying.
+   * Sign: signed by the position. A long call is positive, a long put
+   *   negative; a short call is negative, a short put positive.
+   * Example: short 2 calls (contracts = -2), multiplier 100, DELTA 0.5:
+   *   0.5 × -2 × 100 = -100 shares.
+   * Absent: can't be calculated, never 0. Reasons: those of DELTA (EXPIRED;
+   *   MISSING_INPUT; NO_IMPLIED_VOLATILITY), and MISSING_INPUT when the
+   *   contract multiplier or the position quantity is missing.
+   * </pre>
+   *
+   * <code>DELTA_SHARES = 50;</code>
+   */
+  DELTA_SHARES(50),
   UNRECOGNIZED(-1),
   ;
 
@@ -3630,6 +3752,128 @@ public enum MeasureProto
    * <code>DIVIDEND_INCOME = 42;</code>
    */
   public static final int DIVIDEND_INCOME_VALUE = 42;
+  /**
+   * <pre>
+   * Model price (LM-689): the option's theoretical price from the option
+   * model, at the vol IMPLIED_VOLATILITY reports.
+   * Units: price per share, in the option's currency.
+   * Sign: &gt;= 0.
+   * Absent: can't be calculated, never 0. Reasons: EXPIRED; MISSING_INPUT
+   *   (underlying price, rate, expiry or strike); NO_IMPLIED_VOLATILITY
+   *   (IMPLIED_VOLATILITY is absent).
+   * </pre>
+   *
+   * <code>MODEL_PRICE = 43;</code>
+   */
+  public static final int MODEL_PRICE_VALUE = 43;
+  /**
+   * <pre>
+   * Implied volatility (LM-689): the annualised vol the option model uses, a
+   * vol supplied on the valuation request, else the vol at which the model
+   * price equals the option's market price.
+   * Units: a decimal fraction, annualised; 0.25 is 25%.
+   * Sign: &gt;= 0.
+   * Absent: can't be calculated, never 0. Reasons: EXPIRED; MISSING_INPUT
+   *   (underlying price, rate, expiry or strike, or, with no vol supplied,
+   *   the option's market price); PRICE_BELOW_EXERCISE_VALUE (no vol
+   *   supplied, market price below exercise value); NO_IMPLIED_VOLATILITY
+   *   (no vol supplied and none solves for another reason). When it is
+   *   absent, MODEL_PRICE and every Greek are absent too.
+   * </pre>
+   *
+   * <code>IMPLIED_VOLATILITY = 44;</code>
+   */
+  public static final int IMPLIED_VOLATILITY_VALUE = 44;
+  /**
+   * <pre>
+   * Delta (LM-689): the change in the option price per share for a 1 unit
+   * (one currency unit) rise in the underlying price.
+   * Units: option price per share per 1 unit of underlying price.
+   * Sign: call 0 to 1, put -1 to 0. For one long option: not signed by the
+   *   position (DELTA_SHARES is).
+   * Absent: can't be calculated, never 0. Reasons: EXPIRED; MISSING_INPUT
+   *   (underlying price, rate, expiry or strike); NO_IMPLIED_VOLATILITY.
+   * </pre>
+   *
+   * <code>DELTA = 45;</code>
+   */
+  public static final int DELTA_VALUE = 45;
+  /**
+   * <pre>
+   * Gamma (LM-689): the change in DELTA for a 1 unit (one currency unit)
+   * rise in the underlying price.
+   * Units: DELTA per 1 unit of underlying price, per share.
+   * Sign: &gt;= 0 for one long option.
+   * Absent: can't be calculated, never 0. Reasons: EXPIRED; MISSING_INPUT
+   *   (underlying price, rate, expiry or strike); NO_IMPLIED_VOLATILITY.
+   * </pre>
+   *
+   * <code>GAMMA = 46;</code>
+   */
+  public static final int GAMMA_VALUE = 46;
+  /**
+   * <pre>
+   * Vega (LM-689): the change in the option price per share for a rise of
+   * 1 vol point (+0.01 in IMPLIED_VOLATILITY, e.g. 0.25 to 0.26).
+   * Units: option price per share per 1 vol point.
+   * Sign: &gt;= 0 for one long option.
+   * Absent: can't be calculated, never 0. Reasons: EXPIRED; MISSING_INPUT
+   *   (underlying price, rate, expiry or strike); NO_IMPLIED_VOLATILITY.
+   * </pre>
+   *
+   * <code>VEGA = 47;</code>
+   */
+  public static final int VEGA_VALUE = 47;
+  /**
+   * <pre>
+   * Theta (LM-689): the change in the option price per share as 1 calendar
+   * day passes, everything else unchanged.
+   * Units: option price per share per calendar day (not per trading day,
+   *   not per year).
+   * Sign: usually negative for one long option (time decay); can be
+   *   positive, e.g. a deep in-the-money European put.
+   * Absent: can't be calculated, never 0. Reasons: EXPIRED; MISSING_INPUT
+   *   (underlying price, rate, expiry or strike); NO_IMPLIED_VOLATILITY.
+   * </pre>
+   *
+   * <code>THETA = 48;</code>
+   */
+  public static final int THETA_VALUE = 48;
+  /**
+   * <pre>
+   * Rho (LM-689): the change in the option price per share for a rise of
+   * 1 percentage point (+0.01) in the interest rate.
+   * Units: option price per share per 1 percentage point.
+   * Sign: call positive, put negative, for one long option.
+   * Absent: can't be calculated, never 0. Reasons: EXPIRED; MISSING_INPUT
+   *   (underlying price, rate, expiry or strike); NO_IMPLIED_VOLATILITY.
+   * </pre>
+   *
+   * <code>RHO = 49;</code>
+   */
+  public static final int RHO_VALUE = 49;
+  /**
+   * <pre>
+   * Delta shares (LM-689): the position's exposure in shares of the
+   * underlying.
+   * Formula:
+   *     DeltaShares = DELTA × signed contracts × contract multiplier
+   *   Signed contracts is the position's directed quantity: negative for a
+   *   short. The multiplier is OptionDetailsProto.multiplier (shares per
+   *   contract).
+   * Units: shares of the underlying.
+   * Sign: signed by the position. A long call is positive, a long put
+   *   negative; a short call is negative, a short put positive.
+   * Example: short 2 calls (contracts = -2), multiplier 100, DELTA 0.5:
+   *   0.5 × -2 × 100 = -100 shares.
+   * Absent: can't be calculated, never 0. Reasons: those of DELTA (EXPIRED;
+   *   MISSING_INPUT; NO_IMPLIED_VOLATILITY), and MISSING_INPUT when the
+   *   contract multiplier or the position quantity is missing.
+   * </pre>
+   *
+   * <code>DELTA_SHARES = 50;</code>
+   */
+  public static final int DELTA_SHARES_VALUE = 50;
 
 
   public final int getNumber() {
@@ -3697,6 +3941,14 @@ public enum MeasureProto
       case 40: return MATURITY_PROFIT_LOSS;
       case 41: return COUPON_INCOME;
       case 42: return DIVIDEND_INCOME;
+      case 43: return MODEL_PRICE;
+      case 44: return IMPLIED_VOLATILITY;
+      case 45: return DELTA;
+      case 46: return GAMMA;
+      case 47: return VEGA;
+      case 48: return THETA;
+      case 49: return RHO;
+      case 50: return DELTA_SHARES;
       default: return null;
     }
   }

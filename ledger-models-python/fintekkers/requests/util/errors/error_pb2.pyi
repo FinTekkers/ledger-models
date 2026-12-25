@@ -24,6 +24,10 @@ class ErrorCode(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
     FRN_NO_FIXING: _ClassVar[ErrorCode]
     LOT_INCOMPLETE: _ClassVar[ErrorCode]
     SECURITY_TERMS_INCOMPLETE: _ClassVar[ErrorCode]
+    EXPIRED: _ClassVar[ErrorCode]
+    MISSING_INPUT: _ClassVar[ErrorCode]
+    PRICE_BELOW_EXERCISE_VALUE: _ClassVar[ErrorCode]
+    NO_IMPLIED_VOLATILITY: _ClassVar[ErrorCode]
 UNKNOWN_ERROR: ErrorCode
 WARNING: ErrorCode
 CALLABLE_WITHOUT_SCHEDULE: ErrorCode
@@ -36,6 +40,10 @@ TIPS_NO_CPI: ErrorCode
 FRN_NO_FIXING: ErrorCode
 LOT_INCOMPLETE: ErrorCode
 SECURITY_TERMS_INCOMPLETE: ErrorCode
+EXPIRED: ErrorCode
+MISSING_INPUT: ErrorCode
+PRICE_BELOW_EXERCISE_VALUE: ErrorCode
+NO_IMPLIED_VOLATILITY: ErrorCode
 
 class ErrorProto(_message.Message):
     __slots__ = ("code", "detail", "violations")
