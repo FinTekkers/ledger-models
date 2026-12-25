@@ -55,9 +55,10 @@ private static final long serialVersionUID = 0L;
   /**
    * <pre>
    * When used as InflationIndexInput.readings, must include the readings
-   * for months m-3 and m-2 of settlement month m, the month of the UTC date
-   * of ValuationRequestProto.asof_datetime (asof_datetime.timestamp in UTC;
-   * time_zone is not used); a missing m-3 or m-2 makes the request invalid.
+   * for months m-3 and m-2 of settlement month m, the month of the valuation
+   * date: the date of ValuationRequestProto.asof_datetime in
+   * asof_datetime.time_zone (UTC when time_zone is empty; see
+   * LocalTimestampProto); a missing m-3 or m-2 makes the request invalid.
    * May also include the extra months that lot settlement dates need for
    * MeasureProto.PROFIT_LOSS (LM-405); an extra month no date needs is
    * allowed and ignored. A month outside 1-12 is invalid.
@@ -77,9 +78,10 @@ private static final long serialVersionUID = 0L;
   /**
    * <pre>
    * When used as InflationIndexInput.readings, must include the readings
-   * for months m-3 and m-2 of settlement month m, the month of the UTC date
-   * of ValuationRequestProto.asof_datetime (asof_datetime.timestamp in UTC;
-   * time_zone is not used); a missing m-3 or m-2 makes the request invalid.
+   * for months m-3 and m-2 of settlement month m, the month of the valuation
+   * date: the date of ValuationRequestProto.asof_datetime in
+   * asof_datetime.time_zone (UTC when time_zone is empty; see
+   * LocalTimestampProto); a missing m-3 or m-2 makes the request invalid.
    * May also include the extra months that lot settlement dates need for
    * MeasureProto.PROFIT_LOSS (LM-405); an extra month no date needs is
    * allowed and ignored. A month outside 1-12 is invalid.
@@ -100,9 +102,10 @@ private static final long serialVersionUID = 0L;
   /**
    * <pre>
    * When used as InflationIndexInput.readings, must include the readings
-   * for months m-3 and m-2 of settlement month m, the month of the UTC date
-   * of ValuationRequestProto.asof_datetime (asof_datetime.timestamp in UTC;
-   * time_zone is not used); a missing m-3 or m-2 makes the request invalid.
+   * for months m-3 and m-2 of settlement month m, the month of the valuation
+   * date: the date of ValuationRequestProto.asof_datetime in
+   * asof_datetime.time_zone (UTC when time_zone is empty; see
+   * LocalTimestampProto); a missing m-3 or m-2 makes the request invalid.
    * May also include the extra months that lot settlement dates need for
    * MeasureProto.PROFIT_LOSS (LM-405); an extra month no date needs is
    * allowed and ignored. A month outside 1-12 is invalid.
@@ -122,9 +125,10 @@ private static final long serialVersionUID = 0L;
   /**
    * <pre>
    * When used as InflationIndexInput.readings, must include the readings
-   * for months m-3 and m-2 of settlement month m, the month of the UTC date
-   * of ValuationRequestProto.asof_datetime (asof_datetime.timestamp in UTC;
-   * time_zone is not used); a missing m-3 or m-2 makes the request invalid.
+   * for months m-3 and m-2 of settlement month m, the month of the valuation
+   * date: the date of ValuationRequestProto.asof_datetime in
+   * asof_datetime.time_zone (UTC when time_zone is empty; see
+   * LocalTimestampProto); a missing m-3 or m-2 makes the request invalid.
    * May also include the extra months that lot settlement dates need for
    * MeasureProto.PROFIT_LOSS (LM-405); an extra month no date needs is
    * allowed and ignored. A month outside 1-12 is invalid.
@@ -144,9 +148,10 @@ private static final long serialVersionUID = 0L;
   /**
    * <pre>
    * When used as InflationIndexInput.readings, must include the readings
-   * for months m-3 and m-2 of settlement month m, the month of the UTC date
-   * of ValuationRequestProto.asof_datetime (asof_datetime.timestamp in UTC;
-   * time_zone is not used); a missing m-3 or m-2 makes the request invalid.
+   * for months m-3 and m-2 of settlement month m, the month of the valuation
+   * date: the date of ValuationRequestProto.asof_datetime in
+   * asof_datetime.time_zone (UTC when time_zone is empty; see
+   * LocalTimestampProto); a missing m-3 or m-2 makes the request invalid.
    * May also include the extra months that lot settlement dates need for
    * MeasureProto.PROFIT_LOSS (LM-405); an extra month no date needs is
    * allowed and ignored. A month outside 1-12 is invalid.
@@ -557,9 +562,10 @@ private static final long serialVersionUID = 0L;
     /**
      * <pre>
      * When used as InflationIndexInput.readings, must include the readings
-     * for months m-3 and m-2 of settlement month m, the month of the UTC date
-     * of ValuationRequestProto.asof_datetime (asof_datetime.timestamp in UTC;
-     * time_zone is not used); a missing m-3 or m-2 makes the request invalid.
+     * for months m-3 and m-2 of settlement month m, the month of the valuation
+     * date: the date of ValuationRequestProto.asof_datetime in
+     * asof_datetime.time_zone (UTC when time_zone is empty; see
+     * LocalTimestampProto); a missing m-3 or m-2 makes the request invalid.
      * May also include the extra months that lot settlement dates need for
      * MeasureProto.PROFIT_LOSS (LM-405); an extra month no date needs is
      * allowed and ignored. A month outside 1-12 is invalid.
@@ -582,9 +588,10 @@ private static final long serialVersionUID = 0L;
     /**
      * <pre>
      * When used as InflationIndexInput.readings, must include the readings
-     * for months m-3 and m-2 of settlement month m, the month of the UTC date
-     * of ValuationRequestProto.asof_datetime (asof_datetime.timestamp in UTC;
-     * time_zone is not used); a missing m-3 or m-2 makes the request invalid.
+     * for months m-3 and m-2 of settlement month m, the month of the valuation
+     * date: the date of ValuationRequestProto.asof_datetime in
+     * asof_datetime.time_zone (UTC when time_zone is empty; see
+     * LocalTimestampProto); a missing m-3 or m-2 makes the request invalid.
      * May also include the extra months that lot settlement dates need for
      * MeasureProto.PROFIT_LOSS (LM-405); an extra month no date needs is
      * allowed and ignored. A month outside 1-12 is invalid.
@@ -607,9 +614,10 @@ private static final long serialVersionUID = 0L;
     /**
      * <pre>
      * When used as InflationIndexInput.readings, must include the readings
-     * for months m-3 and m-2 of settlement month m, the month of the UTC date
-     * of ValuationRequestProto.asof_datetime (asof_datetime.timestamp in UTC;
-     * time_zone is not used); a missing m-3 or m-2 makes the request invalid.
+     * for months m-3 and m-2 of settlement month m, the month of the valuation
+     * date: the date of ValuationRequestProto.asof_datetime in
+     * asof_datetime.time_zone (UTC when time_zone is empty; see
+     * LocalTimestampProto); a missing m-3 or m-2 makes the request invalid.
      * May also include the extra months that lot settlement dates need for
      * MeasureProto.PROFIT_LOSS (LM-405); an extra month no date needs is
      * allowed and ignored. A month outside 1-12 is invalid.
@@ -632,9 +640,10 @@ private static final long serialVersionUID = 0L;
     /**
      * <pre>
      * When used as InflationIndexInput.readings, must include the readings
-     * for months m-3 and m-2 of settlement month m, the month of the UTC date
-     * of ValuationRequestProto.asof_datetime (asof_datetime.timestamp in UTC;
-     * time_zone is not used); a missing m-3 or m-2 makes the request invalid.
+     * for months m-3 and m-2 of settlement month m, the month of the valuation
+     * date: the date of ValuationRequestProto.asof_datetime in
+     * asof_datetime.time_zone (UTC when time_zone is empty; see
+     * LocalTimestampProto); a missing m-3 or m-2 makes the request invalid.
      * May also include the extra months that lot settlement dates need for
      * MeasureProto.PROFIT_LOSS (LM-405); an extra month no date needs is
      * allowed and ignored. A month outside 1-12 is invalid.
@@ -664,9 +673,10 @@ private static final long serialVersionUID = 0L;
     /**
      * <pre>
      * When used as InflationIndexInput.readings, must include the readings
-     * for months m-3 and m-2 of settlement month m, the month of the UTC date
-     * of ValuationRequestProto.asof_datetime (asof_datetime.timestamp in UTC;
-     * time_zone is not used); a missing m-3 or m-2 makes the request invalid.
+     * for months m-3 and m-2 of settlement month m, the month of the valuation
+     * date: the date of ValuationRequestProto.asof_datetime in
+     * asof_datetime.time_zone (UTC when time_zone is empty; see
+     * LocalTimestampProto); a missing m-3 or m-2 makes the request invalid.
      * May also include the extra months that lot settlement dates need for
      * MeasureProto.PROFIT_LOSS (LM-405); an extra month no date needs is
      * allowed and ignored. A month outside 1-12 is invalid.
@@ -693,9 +703,10 @@ private static final long serialVersionUID = 0L;
     /**
      * <pre>
      * When used as InflationIndexInput.readings, must include the readings
-     * for months m-3 and m-2 of settlement month m, the month of the UTC date
-     * of ValuationRequestProto.asof_datetime (asof_datetime.timestamp in UTC;
-     * time_zone is not used); a missing m-3 or m-2 makes the request invalid.
+     * for months m-3 and m-2 of settlement month m, the month of the valuation
+     * date: the date of ValuationRequestProto.asof_datetime in
+     * asof_datetime.time_zone (UTC when time_zone is empty; see
+     * LocalTimestampProto); a missing m-3 or m-2 makes the request invalid.
      * May also include the extra months that lot settlement dates need for
      * MeasureProto.PROFIT_LOSS (LM-405); an extra month no date needs is
      * allowed and ignored. A month outside 1-12 is invalid.
@@ -724,9 +735,10 @@ private static final long serialVersionUID = 0L;
     /**
      * <pre>
      * When used as InflationIndexInput.readings, must include the readings
-     * for months m-3 and m-2 of settlement month m, the month of the UTC date
-     * of ValuationRequestProto.asof_datetime (asof_datetime.timestamp in UTC;
-     * time_zone is not used); a missing m-3 or m-2 makes the request invalid.
+     * for months m-3 and m-2 of settlement month m, the month of the valuation
+     * date: the date of ValuationRequestProto.asof_datetime in
+     * asof_datetime.time_zone (UTC when time_zone is empty; see
+     * LocalTimestampProto); a missing m-3 or m-2 makes the request invalid.
      * May also include the extra months that lot settlement dates need for
      * MeasureProto.PROFIT_LOSS (LM-405); an extra month no date needs is
      * allowed and ignored. A month outside 1-12 is invalid.
@@ -756,9 +768,10 @@ private static final long serialVersionUID = 0L;
     /**
      * <pre>
      * When used as InflationIndexInput.readings, must include the readings
-     * for months m-3 and m-2 of settlement month m, the month of the UTC date
-     * of ValuationRequestProto.asof_datetime (asof_datetime.timestamp in UTC;
-     * time_zone is not used); a missing m-3 or m-2 makes the request invalid.
+     * for months m-3 and m-2 of settlement month m, the month of the valuation
+     * date: the date of ValuationRequestProto.asof_datetime in
+     * asof_datetime.time_zone (UTC when time_zone is empty; see
+     * LocalTimestampProto); a missing m-3 or m-2 makes the request invalid.
      * May also include the extra months that lot settlement dates need for
      * MeasureProto.PROFIT_LOSS (LM-405); an extra month no date needs is
      * allowed and ignored. A month outside 1-12 is invalid.
@@ -785,9 +798,10 @@ private static final long serialVersionUID = 0L;
     /**
      * <pre>
      * When used as InflationIndexInput.readings, must include the readings
-     * for months m-3 and m-2 of settlement month m, the month of the UTC date
-     * of ValuationRequestProto.asof_datetime (asof_datetime.timestamp in UTC;
-     * time_zone is not used); a missing m-3 or m-2 makes the request invalid.
+     * for months m-3 and m-2 of settlement month m, the month of the valuation
+     * date: the date of ValuationRequestProto.asof_datetime in
+     * asof_datetime.time_zone (UTC when time_zone is empty; see
+     * LocalTimestampProto); a missing m-3 or m-2 makes the request invalid.
      * May also include the extra months that lot settlement dates need for
      * MeasureProto.PROFIT_LOSS (LM-405); an extra month no date needs is
      * allowed and ignored. A month outside 1-12 is invalid.
@@ -814,9 +828,10 @@ private static final long serialVersionUID = 0L;
     /**
      * <pre>
      * When used as InflationIndexInput.readings, must include the readings
-     * for months m-3 and m-2 of settlement month m, the month of the UTC date
-     * of ValuationRequestProto.asof_datetime (asof_datetime.timestamp in UTC;
-     * time_zone is not used); a missing m-3 or m-2 makes the request invalid.
+     * for months m-3 and m-2 of settlement month m, the month of the valuation
+     * date: the date of ValuationRequestProto.asof_datetime in
+     * asof_datetime.time_zone (UTC when time_zone is empty; see
+     * LocalTimestampProto); a missing m-3 or m-2 makes the request invalid.
      * May also include the extra months that lot settlement dates need for
      * MeasureProto.PROFIT_LOSS (LM-405); an extra month no date needs is
      * allowed and ignored. A month outside 1-12 is invalid.
@@ -844,9 +859,10 @@ private static final long serialVersionUID = 0L;
     /**
      * <pre>
      * When used as InflationIndexInput.readings, must include the readings
-     * for months m-3 and m-2 of settlement month m, the month of the UTC date
-     * of ValuationRequestProto.asof_datetime (asof_datetime.timestamp in UTC;
-     * time_zone is not used); a missing m-3 or m-2 makes the request invalid.
+     * for months m-3 and m-2 of settlement month m, the month of the valuation
+     * date: the date of ValuationRequestProto.asof_datetime in
+     * asof_datetime.time_zone (UTC when time_zone is empty; see
+     * LocalTimestampProto); a missing m-3 or m-2 makes the request invalid.
      * May also include the extra months that lot settlement dates need for
      * MeasureProto.PROFIT_LOSS (LM-405); an extra month no date needs is
      * allowed and ignored. A month outside 1-12 is invalid.
@@ -872,9 +888,10 @@ private static final long serialVersionUID = 0L;
     /**
      * <pre>
      * When used as InflationIndexInput.readings, must include the readings
-     * for months m-3 and m-2 of settlement month m, the month of the UTC date
-     * of ValuationRequestProto.asof_datetime (asof_datetime.timestamp in UTC;
-     * time_zone is not used); a missing m-3 or m-2 makes the request invalid.
+     * for months m-3 and m-2 of settlement month m, the month of the valuation
+     * date: the date of ValuationRequestProto.asof_datetime in
+     * asof_datetime.time_zone (UTC when time_zone is empty; see
+     * LocalTimestampProto); a missing m-3 or m-2 makes the request invalid.
      * May also include the extra months that lot settlement dates need for
      * MeasureProto.PROFIT_LOSS (LM-405); an extra month no date needs is
      * allowed and ignored. A month outside 1-12 is invalid.
@@ -900,9 +917,10 @@ private static final long serialVersionUID = 0L;
     /**
      * <pre>
      * When used as InflationIndexInput.readings, must include the readings
-     * for months m-3 and m-2 of settlement month m, the month of the UTC date
-     * of ValuationRequestProto.asof_datetime (asof_datetime.timestamp in UTC;
-     * time_zone is not used); a missing m-3 or m-2 makes the request invalid.
+     * for months m-3 and m-2 of settlement month m, the month of the valuation
+     * date: the date of ValuationRequestProto.asof_datetime in
+     * asof_datetime.time_zone (UTC when time_zone is empty; see
+     * LocalTimestampProto); a missing m-3 or m-2 makes the request invalid.
      * May also include the extra months that lot settlement dates need for
      * MeasureProto.PROFIT_LOSS (LM-405); an extra month no date needs is
      * allowed and ignored. A month outside 1-12 is invalid.
@@ -922,9 +940,10 @@ private static final long serialVersionUID = 0L;
     /**
      * <pre>
      * When used as InflationIndexInput.readings, must include the readings
-     * for months m-3 and m-2 of settlement month m, the month of the UTC date
-     * of ValuationRequestProto.asof_datetime (asof_datetime.timestamp in UTC;
-     * time_zone is not used); a missing m-3 or m-2 makes the request invalid.
+     * for months m-3 and m-2 of settlement month m, the month of the valuation
+     * date: the date of ValuationRequestProto.asof_datetime in
+     * asof_datetime.time_zone (UTC when time_zone is empty; see
+     * LocalTimestampProto); a missing m-3 or m-2 makes the request invalid.
      * May also include the extra months that lot settlement dates need for
      * MeasureProto.PROFIT_LOSS (LM-405); an extra month no date needs is
      * allowed and ignored. A month outside 1-12 is invalid.
@@ -947,9 +966,10 @@ private static final long serialVersionUID = 0L;
     /**
      * <pre>
      * When used as InflationIndexInput.readings, must include the readings
-     * for months m-3 and m-2 of settlement month m, the month of the UTC date
-     * of ValuationRequestProto.asof_datetime (asof_datetime.timestamp in UTC;
-     * time_zone is not used); a missing m-3 or m-2 makes the request invalid.
+     * for months m-3 and m-2 of settlement month m, the month of the valuation
+     * date: the date of ValuationRequestProto.asof_datetime in
+     * asof_datetime.time_zone (UTC when time_zone is empty; see
+     * LocalTimestampProto); a missing m-3 or m-2 makes the request invalid.
      * May also include the extra months that lot settlement dates need for
      * MeasureProto.PROFIT_LOSS (LM-405); an extra month no date needs is
      * allowed and ignored. A month outside 1-12 is invalid.
@@ -973,9 +993,10 @@ private static final long serialVersionUID = 0L;
     /**
      * <pre>
      * When used as InflationIndexInput.readings, must include the readings
-     * for months m-3 and m-2 of settlement month m, the month of the UTC date
-     * of ValuationRequestProto.asof_datetime (asof_datetime.timestamp in UTC;
-     * time_zone is not used); a missing m-3 or m-2 makes the request invalid.
+     * for months m-3 and m-2 of settlement month m, the month of the valuation
+     * date: the date of ValuationRequestProto.asof_datetime in
+     * asof_datetime.time_zone (UTC when time_zone is empty; see
+     * LocalTimestampProto); a missing m-3 or m-2 makes the request invalid.
      * May also include the extra months that lot settlement dates need for
      * MeasureProto.PROFIT_LOSS (LM-405); an extra month no date needs is
      * allowed and ignored. A month outside 1-12 is invalid.
@@ -995,9 +1016,10 @@ private static final long serialVersionUID = 0L;
     /**
      * <pre>
      * When used as InflationIndexInput.readings, must include the readings
-     * for months m-3 and m-2 of settlement month m, the month of the UTC date
-     * of ValuationRequestProto.asof_datetime (asof_datetime.timestamp in UTC;
-     * time_zone is not used); a missing m-3 or m-2 makes the request invalid.
+     * for months m-3 and m-2 of settlement month m, the month of the valuation
+     * date: the date of ValuationRequestProto.asof_datetime in
+     * asof_datetime.time_zone (UTC when time_zone is empty; see
+     * LocalTimestampProto); a missing m-3 or m-2 makes the request invalid.
      * May also include the extra months that lot settlement dates need for
      * MeasureProto.PROFIT_LOSS (LM-405); an extra month no date needs is
      * allowed and ignored. A month outside 1-12 is invalid.
@@ -1018,9 +1040,10 @@ private static final long serialVersionUID = 0L;
     /**
      * <pre>
      * When used as InflationIndexInput.readings, must include the readings
-     * for months m-3 and m-2 of settlement month m, the month of the UTC date
-     * of ValuationRequestProto.asof_datetime (asof_datetime.timestamp in UTC;
-     * time_zone is not used); a missing m-3 or m-2 makes the request invalid.
+     * for months m-3 and m-2 of settlement month m, the month of the valuation
+     * date: the date of ValuationRequestProto.asof_datetime in
+     * asof_datetime.time_zone (UTC when time_zone is empty; see
+     * LocalTimestampProto); a missing m-3 or m-2 makes the request invalid.
      * May also include the extra months that lot settlement dates need for
      * MeasureProto.PROFIT_LOSS (LM-405); an extra month no date needs is
      * allowed and ignored. A month outside 1-12 is invalid.

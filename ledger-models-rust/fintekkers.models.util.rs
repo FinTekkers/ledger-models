@@ -1,10 +1,40 @@
+/// A moment in time and the zone it belongs to (LM-707,
+/// docs/adr/local_timestamp_meaning.md).
+///
+/// Meaning:
+///   - timestamp is the true moment, in UTC: seconds and nanos since the Unix
+///     epoch, as google.protobuf.Timestamp defines them. It is never a wall
+///     clock.
+///   - time_zone is the zone to show that moment in and to take its date from.
+///     The date of a LocalTimestampProto is the local date of timestamp in
+///     time_zone. Example: 2026-07-15T03:30:00Z labelled America/New_York is
+///     23:30 on 2026-07-14 in New York, so its date is 2026-07-14.
+///
+/// Legacy rows: rows written before this meaning was stated used the UTC wall
+/// clock of timestamp to stand for the same wall clock in time_zone. So
+/// 2026-12-24T00:00:00Z labelled America/New_York meant midnight on 24 Dec in
+/// New York, the moment 2026-12-24T05:00:00Z. Read such rows with the legacy
+/// decoder (decodeLegacyUtcMidnight in Java and JS, decode_legacy_utc_midnight
+/// in Python and Rust), never with toInstant.
+///
+/// Valuation date: a valuation's date is the date of
+/// ValuationRequestProto.asof_datetime in asof_datetime.time_zone (UTC when
+/// time_zone is empty). Until LM-708, a stamp of exactly 00:00:00 UTC keeps its
+/// UTC date, because it may be a legacy row.
+///
+/// Helpers: toInstant, fromInstant, dateIn, endOfDay and the legacy decoder, in
+/// Java (LocalTimestamps), Python (fintekkers.wrappers.models.util.local_timestamp),
+/// JS (node/wrappers/models/utils/localTimestamp) and Rust
+/// (wrappers::models::utils::local_timestamp).
 #[allow(clippy::derive_partial_eq_without_eq)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct LocalTimestampProto {
+    /// The true moment, in UTC. Required.
     #[prost(message, optional, tag = "1")]
     pub timestamp: ::core::option::Option<::prost_types::Timestamp>,
-    /// TODO: Need to decide how to model this: <https://en.wikipedia.org/wiki/List_of_time_zone_abbreviations>
-    /// <https://docs.oracle.com/javase/8/docs/api/java/time/ZoneId.html>
+    /// An IANA zone name, e.g. "America/New_York", "Europe/London" or "UTC".
+    /// Required. "Z" is read as "UTC". Never an abbreviation such as "EST" and
+    /// never any other fixed offset such as "+05:00".
     #[prost(string, tag = "2")]
     pub time_zone: ::prost::alloc::string::String,
 }

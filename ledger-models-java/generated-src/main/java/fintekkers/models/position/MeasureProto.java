@@ -217,8 +217,9 @@ public enum MeasureProto
    *     settlement lag; lots carry no settlement field.
    *   Elections: premium and market discount accrue or not per the elections,
    *     as in the fixed-rate rules above.
-   *   IndexRatio(valuation date): INDEX_RATIO for the UTC date of
-   *     ValuationRequestProto.asof_datetime. It uses only the m-3 and m-2
+   *   IndexRatio(valuation date): INDEX_RATIO for the date of
+   *     ValuationRequestProto.asof_datetime in asof_datetime.time_zone (UTC
+   *     when time_zone is empty; see LocalTimestampProto). It uses only the m-3 and m-2
    *     readings in TipsInput.cpi. Extra lot months there serve PROFIT_LOSS
    *     and are ignored here.
    *     When ValuationRequestProto.settlement_convention is set, the valuation
@@ -1267,17 +1268,20 @@ public enum MeasureProto
   BOND_EQUIVALENT_YIELD(27),
   /**
    * <pre>
-   * The reference CPI of a TIPS for the settlement date (the UTC date of
-   * ValuationRequestProto.asof_datetime), the numerator of INDEX_RATIO.
+   * The reference CPI of a TIPS for the settlement date (the date of
+   * ValuationRequestProto.asof_datetime in asof_datetime.time_zone, UTC when
+   * time_zone is empty; see LocalTimestampProto), the numerator of
+   * INDEX_RATIO.
    * When ValuationRequestProto.settlement_convention is set, the settlement
    * date is the effective settlement date it derives instead (LM-509).
    * Formula:
    *   With TipsInput.cpi.reference_cpi: the value as given.
    *   With TipsInput.cpi.readings:
    *     RefCPI = CPI(m-3) + (d - 1) / days_in_month * (CPI(m-2) - CPI(m-3))
-   *   Where m is the settlement month, the month of the UTC date of
-   *   ValuationRequestProto.asof_datetime (asof_datetime.timestamp in UTC;
-   *   time_zone is not used), d the settlement day of month,
+   *   Where m is the settlement month, the month of the date of
+   *   ValuationRequestProto.asof_datetime in asof_datetime.time_zone (UTC
+   *   when time_zone is empty; see LocalTimestampProto), d the settlement
+   *   day of month,
    *   days_in_month the number of days in month m, and CPI(m-k) the reading
    *   for the month k months before m.
    *   With ValuationRequestProto.settlement_convention set, m and d come from
@@ -1361,7 +1365,9 @@ public enum MeasureProto
    *   InflationCompensation = face × (INDEX_RATIO − 1)
    *   Where face is the position's original, unadjusted face, i.e.
    *   DIRECTED_QUANTITY, and INDEX_RATIO is the index ratio for the as-of
-   *   date (the UTC date of ValuationRequestProto.asof_datetime).
+   *   date (the date of ValuationRequestProto.asof_datetime in
+   *   asof_datetime.time_zone, UTC when time_zone is empty; see
+   *   LocalTimestampProto).
    *   With ValuationRequestProto.settlement_convention set, the as-of date is
    *   the effective settlement date it derives instead (LM-509).
    * Example: face 10.0B, INDEX_RATIO 1.381 →
@@ -2184,8 +2190,9 @@ public enum MeasureProto
    *     settlement lag; lots carry no settlement field.
    *   Elections: premium and market discount accrue or not per the elections,
    *     as in the fixed-rate rules above.
-   *   IndexRatio(valuation date): INDEX_RATIO for the UTC date of
-   *     ValuationRequestProto.asof_datetime. It uses only the m-3 and m-2
+   *   IndexRatio(valuation date): INDEX_RATIO for the date of
+   *     ValuationRequestProto.asof_datetime in asof_datetime.time_zone (UTC
+   *     when time_zone is empty; see LocalTimestampProto). It uses only the m-3 and m-2
    *     readings in TipsInput.cpi. Extra lot months there serve PROFIT_LOSS
    *     and are ignored here.
    *     When ValuationRequestProto.settlement_convention is set, the valuation
@@ -3234,17 +3241,20 @@ public enum MeasureProto
   public static final int BOND_EQUIVALENT_YIELD_VALUE = 27;
   /**
    * <pre>
-   * The reference CPI of a TIPS for the settlement date (the UTC date of
-   * ValuationRequestProto.asof_datetime), the numerator of INDEX_RATIO.
+   * The reference CPI of a TIPS for the settlement date (the date of
+   * ValuationRequestProto.asof_datetime in asof_datetime.time_zone, UTC when
+   * time_zone is empty; see LocalTimestampProto), the numerator of
+   * INDEX_RATIO.
    * When ValuationRequestProto.settlement_convention is set, the settlement
    * date is the effective settlement date it derives instead (LM-509).
    * Formula:
    *   With TipsInput.cpi.reference_cpi: the value as given.
    *   With TipsInput.cpi.readings:
    *     RefCPI = CPI(m-3) + (d - 1) / days_in_month * (CPI(m-2) - CPI(m-3))
-   *   Where m is the settlement month, the month of the UTC date of
-   *   ValuationRequestProto.asof_datetime (asof_datetime.timestamp in UTC;
-   *   time_zone is not used), d the settlement day of month,
+   *   Where m is the settlement month, the month of the date of
+   *   ValuationRequestProto.asof_datetime in asof_datetime.time_zone (UTC
+   *   when time_zone is empty; see LocalTimestampProto), d the settlement
+   *   day of month,
    *   days_in_month the number of days in month m, and CPI(m-k) the reading
    *   for the month k months before m.
    *   With ValuationRequestProto.settlement_convention set, m and d come from
@@ -3328,7 +3338,9 @@ public enum MeasureProto
    *   InflationCompensation = face × (INDEX_RATIO − 1)
    *   Where face is the position's original, unadjusted face, i.e.
    *   DIRECTED_QUANTITY, and INDEX_RATIO is the index ratio for the as-of
-   *   date (the UTC date of ValuationRequestProto.asof_datetime).
+   *   date (the date of ValuationRequestProto.asof_datetime in
+   *   asof_datetime.time_zone, UTC when time_zone is empty; see
+   *   LocalTimestampProto).
    *   With ValuationRequestProto.settlement_convention set, the as-of date is
    *   the effective settlement date it derives instead (LM-509).
    * Example: face 10.0B, INDEX_RATIO 1.381 →

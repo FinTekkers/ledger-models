@@ -178,8 +178,9 @@ public interface FrnInputOrBuilder extends
    * Each fixing.index must equal security.frn_extension.reference_rate_index.
    * Order is not significant. A duplicate fixing_date makes the input invalid.
    * The latest fixing is the one with the greatest fixing_date on or before
-   * the UTC date of ValuationRequestProto.asof_datetime (a fixing on that
-   * date counts). When curve is absent, it builds the flat-forward curve
+   * the valuation date, the date of ValuationRequestProto.asof_datetime in
+   * asof_datetime.time_zone (UTC when time_zone is empty; see
+   * LocalTimestampProto; a fixing on that date counts). When curve is absent, it builds the flat-forward curve
    * (see curve). When curve is absent and no fixing_date is on or before
    * that date, the request is invalid for a curve measure.
    * When ValuationRequestProto.settlement_convention is set, that date is the
@@ -197,8 +198,9 @@ public interface FrnInputOrBuilder extends
    * Each fixing.index must equal security.frn_extension.reference_rate_index.
    * Order is not significant. A duplicate fixing_date makes the input invalid.
    * The latest fixing is the one with the greatest fixing_date on or before
-   * the UTC date of ValuationRequestProto.asof_datetime (a fixing on that
-   * date counts). When curve is absent, it builds the flat-forward curve
+   * the valuation date, the date of ValuationRequestProto.asof_datetime in
+   * asof_datetime.time_zone (UTC when time_zone is empty; see
+   * LocalTimestampProto; a fixing on that date counts). When curve is absent, it builds the flat-forward curve
    * (see curve). When curve is absent and no fixing_date is on or before
    * that date, the request is invalid for a curve measure.
    * When ValuationRequestProto.settlement_convention is set, that date is the
@@ -215,8 +217,9 @@ public interface FrnInputOrBuilder extends
    * Each fixing.index must equal security.frn_extension.reference_rate_index.
    * Order is not significant. A duplicate fixing_date makes the input invalid.
    * The latest fixing is the one with the greatest fixing_date on or before
-   * the UTC date of ValuationRequestProto.asof_datetime (a fixing on that
-   * date counts). When curve is absent, it builds the flat-forward curve
+   * the valuation date, the date of ValuationRequestProto.asof_datetime in
+   * asof_datetime.time_zone (UTC when time_zone is empty; see
+   * LocalTimestampProto; a fixing on that date counts). When curve is absent, it builds the flat-forward curve
    * (see curve). When curve is absent and no fixing_date is on or before
    * that date, the request is invalid for a curve measure.
    * When ValuationRequestProto.settlement_convention is set, that date is the
@@ -233,8 +236,9 @@ public interface FrnInputOrBuilder extends
    * Each fixing.index must equal security.frn_extension.reference_rate_index.
    * Order is not significant. A duplicate fixing_date makes the input invalid.
    * The latest fixing is the one with the greatest fixing_date on or before
-   * the UTC date of ValuationRequestProto.asof_datetime (a fixing on that
-   * date counts). When curve is absent, it builds the flat-forward curve
+   * the valuation date, the date of ValuationRequestProto.asof_datetime in
+   * asof_datetime.time_zone (UTC when time_zone is empty; see
+   * LocalTimestampProto; a fixing on that date counts). When curve is absent, it builds the flat-forward curve
    * (see curve). When curve is absent and no fixing_date is on or before
    * that date, the request is invalid for a curve measure.
    * When ValuationRequestProto.settlement_convention is set, that date is the
@@ -252,8 +256,9 @@ public interface FrnInputOrBuilder extends
    * Each fixing.index must equal security.frn_extension.reference_rate_index.
    * Order is not significant. A duplicate fixing_date makes the input invalid.
    * The latest fixing is the one with the greatest fixing_date on or before
-   * the UTC date of ValuationRequestProto.asof_datetime (a fixing on that
-   * date counts). When curve is absent, it builds the flat-forward curve
+   * the valuation date, the date of ValuationRequestProto.asof_datetime in
+   * asof_datetime.time_zone (UTC when time_zone is empty; see
+   * LocalTimestampProto; a fixing on that date counts). When curve is absent, it builds the flat-forward curve
    * (see curve). When curve is absent and no fixing_date is on or before
    * that date, the request is invalid for a curve measure.
    * When ValuationRequestProto.settlement_convention is set, that date is the

@@ -131,7 +131,9 @@ private static final long serialVersionUID = 0L;
    * <pre>
    * The date of the underlier price or quote the valuation used.
    *   - A caller-supplied price (OptionInput.underlier_price): the request's
-   *     valuation date, the UTC date of ValuationRequestProto.asof_datetime.
+   *     valuation date, the date of ValuationRequestProto.asof_datetime in
+   *     asof_datetime.time_zone (UTC when time_zone is empty; see
+   *     LocalTimestampProto).
    *     OptionInput has no field for a caller's own price date yet; if one is
    *     added, its date is used instead.
    *   - No caller-supplied price (the LM-683 quoted-price path): the date of
@@ -150,7 +152,9 @@ private static final long serialVersionUID = 0L;
    * <pre>
    * The date of the underlier price or quote the valuation used.
    *   - A caller-supplied price (OptionInput.underlier_price): the request's
-   *     valuation date, the UTC date of ValuationRequestProto.asof_datetime.
+   *     valuation date, the date of ValuationRequestProto.asof_datetime in
+   *     asof_datetime.time_zone (UTC when time_zone is empty; see
+   *     LocalTimestampProto).
    *     OptionInput has no field for a caller's own price date yet; if one is
    *     added, its date is used instead.
    *   - No caller-supplied price (the LM-683 quoted-price path): the date of
@@ -169,7 +173,9 @@ private static final long serialVersionUID = 0L;
    * <pre>
    * The date of the underlier price or quote the valuation used.
    *   - A caller-supplied price (OptionInput.underlier_price): the request's
-   *     valuation date, the UTC date of ValuationRequestProto.asof_datetime.
+   *     valuation date, the date of ValuationRequestProto.asof_datetime in
+   *     asof_datetime.time_zone (UTC when time_zone is empty; see
+   *     LocalTimestampProto).
    *     OptionInput has no field for a caller's own price date yet; if one is
    *     added, its date is used instead.
    *   - No caller-supplied price (the LM-683 quoted-price path): the date of
@@ -970,7 +976,9 @@ private static final long serialVersionUID = 0L;
      * <pre>
      * The date of the underlier price or quote the valuation used.
      *   - A caller-supplied price (OptionInput.underlier_price): the request's
-     *     valuation date, the UTC date of ValuationRequestProto.asof_datetime.
+     *     valuation date, the date of ValuationRequestProto.asof_datetime in
+     *     asof_datetime.time_zone (UTC when time_zone is empty; see
+     *     LocalTimestampProto).
      *     OptionInput has no field for a caller's own price date yet; if one is
      *     added, its date is used instead.
      *   - No caller-supplied price (the LM-683 quoted-price path): the date of
@@ -988,7 +996,9 @@ private static final long serialVersionUID = 0L;
      * <pre>
      * The date of the underlier price or quote the valuation used.
      *   - A caller-supplied price (OptionInput.underlier_price): the request's
-     *     valuation date, the UTC date of ValuationRequestProto.asof_datetime.
+     *     valuation date, the date of ValuationRequestProto.asof_datetime in
+     *     asof_datetime.time_zone (UTC when time_zone is empty; see
+     *     LocalTimestampProto).
      *     OptionInput has no field for a caller's own price date yet; if one is
      *     added, its date is used instead.
      *   - No caller-supplied price (the LM-683 quoted-price path): the date of
@@ -1010,7 +1020,9 @@ private static final long serialVersionUID = 0L;
      * <pre>
      * The date of the underlier price or quote the valuation used.
      *   - A caller-supplied price (OptionInput.underlier_price): the request's
-     *     valuation date, the UTC date of ValuationRequestProto.asof_datetime.
+     *     valuation date, the date of ValuationRequestProto.asof_datetime in
+     *     asof_datetime.time_zone (UTC when time_zone is empty; see
+     *     LocalTimestampProto).
      *     OptionInput has no field for a caller's own price date yet; if one is
      *     added, its date is used instead.
      *   - No caller-supplied price (the LM-683 quoted-price path): the date of
@@ -1037,7 +1049,9 @@ private static final long serialVersionUID = 0L;
      * <pre>
      * The date of the underlier price or quote the valuation used.
      *   - A caller-supplied price (OptionInput.underlier_price): the request's
-     *     valuation date, the UTC date of ValuationRequestProto.asof_datetime.
+     *     valuation date, the date of ValuationRequestProto.asof_datetime in
+     *     asof_datetime.time_zone (UTC when time_zone is empty; see
+     *     LocalTimestampProto).
      *     OptionInput has no field for a caller's own price date yet; if one is
      *     added, its date is used instead.
      *   - No caller-supplied price (the LM-683 quoted-price path): the date of
@@ -1062,7 +1076,9 @@ private static final long serialVersionUID = 0L;
      * <pre>
      * The date of the underlier price or quote the valuation used.
      *   - A caller-supplied price (OptionInput.underlier_price): the request's
-     *     valuation date, the UTC date of ValuationRequestProto.asof_datetime.
+     *     valuation date, the date of ValuationRequestProto.asof_datetime in
+     *     asof_datetime.time_zone (UTC when time_zone is empty; see
+     *     LocalTimestampProto).
      *     OptionInput has no field for a caller's own price date yet; if one is
      *     added, its date is used instead.
      *   - No caller-supplied price (the LM-683 quoted-price path): the date of
@@ -1092,7 +1108,9 @@ private static final long serialVersionUID = 0L;
      * <pre>
      * The date of the underlier price or quote the valuation used.
      *   - A caller-supplied price (OptionInput.underlier_price): the request's
-     *     valuation date, the UTC date of ValuationRequestProto.asof_datetime.
+     *     valuation date, the date of ValuationRequestProto.asof_datetime in
+     *     asof_datetime.time_zone (UTC when time_zone is empty; see
+     *     LocalTimestampProto).
      *     OptionInput has no field for a caller's own price date yet; if one is
      *     added, its date is used instead.
      *   - No caller-supplied price (the LM-683 quoted-price path): the date of
@@ -1116,7 +1134,9 @@ private static final long serialVersionUID = 0L;
      * <pre>
      * The date of the underlier price or quote the valuation used.
      *   - A caller-supplied price (OptionInput.underlier_price): the request's
-     *     valuation date, the UTC date of ValuationRequestProto.asof_datetime.
+     *     valuation date, the date of ValuationRequestProto.asof_datetime in
+     *     asof_datetime.time_zone (UTC when time_zone is empty; see
+     *     LocalTimestampProto).
      *     OptionInput has no field for a caller's own price date yet; if one is
      *     added, its date is used instead.
      *   - No caller-supplied price (the LM-683 quoted-price path): the date of
@@ -1135,7 +1155,9 @@ private static final long serialVersionUID = 0L;
      * <pre>
      * The date of the underlier price or quote the valuation used.
      *   - A caller-supplied price (OptionInput.underlier_price): the request's
-     *     valuation date, the UTC date of ValuationRequestProto.asof_datetime.
+     *     valuation date, the date of ValuationRequestProto.asof_datetime in
+     *     asof_datetime.time_zone (UTC when time_zone is empty; see
+     *     LocalTimestampProto).
      *     OptionInput has no field for a caller's own price date yet; if one is
      *     added, its date is used instead.
      *   - No caller-supplied price (the LM-683 quoted-price path): the date of
@@ -1157,7 +1179,9 @@ private static final long serialVersionUID = 0L;
      * <pre>
      * The date of the underlier price or quote the valuation used.
      *   - A caller-supplied price (OptionInput.underlier_price): the request's
-     *     valuation date, the UTC date of ValuationRequestProto.asof_datetime.
+     *     valuation date, the date of ValuationRequestProto.asof_datetime in
+     *     asof_datetime.time_zone (UTC when time_zone is empty; see
+     *     LocalTimestampProto).
      *     OptionInput has no field for a caller's own price date yet; if one is
      *     added, its date is used instead.
      *   - No caller-supplied price (the LM-683 quoted-price path): the date of

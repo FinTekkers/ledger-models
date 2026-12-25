@@ -76,8 +76,7 @@ pub struct WarningProto {
     #[prost(message, optional, tag = "2")]
     pub detail: ::core::option::Option<Message>,
     /// The measure a warning on a position (PositionProto.warnings) is about.
-    /// Unset when the warning is about the whole position (e.g. NO_PRICE), and
-    /// on warnings not attached to a position.
+    /// Unset when the warning is about the whole position (e.g. NO_PRICE).
     #[prost(
         enumeration = "super::super::super::models::position::MeasureProto",
         tag = "4"

@@ -16,6 +16,7 @@ from pathlib import Path
 
 import lm676_undo
 import lm689_undo
+import lm707_undo
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SPEC = json.loads((REPO_ROOT / "test-fixtures" / "field-changes" / "lm-668.json").read_text())
@@ -50,6 +51,7 @@ def undo_proto(text: str) -> str:
 
 def undo_error_proto(text: str) -> str:
     """error.proto text without LOT_INCOMPLETE and SECURITY_TERMS_INCOMPLETE."""
+    text = lm707_undo.undo_error_proto(text)
     text = lm689_undo.undo_error_proto(text)
     assert text.count(ERROR_ADDED) <= 1
     return text.replace(ERROR_ADDED, "")
