@@ -233,7 +233,7 @@ fn for_security_fields() {
                 assert_mbs_fields(&c, &m);
                 assert_eq!((m.security, m.clean_price, m.cost_basis), (sec, p.price.clone(), None));
             }
-            // EquityInput and CashInput have unit_price and no clean_price field.
+            // EquityInput, CashInput and OptionInput have unit_price and no clean_price field.
             Input::Equity(e) => {
                 assert_eq!(expected_input_type, "equity");
                 assert_eq!((e.security, e.unit_price), (sec, p.price.clone()));
@@ -241,6 +241,10 @@ fn for_security_fields() {
             Input::Cash(k) => {
                 assert_eq!(expected_input_type, "cash");
                 assert_eq!((k.security, k.unit_price), (sec, p.price.clone()));
+            }
+            Input::Option(o) => {
+                assert_eq!(expected_input_type, "option");
+                assert_eq!((o.security, o.unit_price), (sec, p.price.clone()));
             }
         }
     }

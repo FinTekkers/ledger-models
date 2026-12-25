@@ -171,10 +171,10 @@ test('every leaf is covered (metric 3)', () => {
 });
 // ---------- LM-427: measuresForInputType ----------
 describe('measuresForInputType', () => {
-    const INPUT_TYPES = ['bond', 'tips', 'frn', 'mbs', 'equity', 'cash'];
+    const INPUT_TYPES = ['bond', 'tips', 'frn', 'mbs', 'equity', 'cash', 'option'];
     const fixture = JSON.parse(fs.readFileSync(path.resolve(PROTOS, '../test-fixtures/catalog/measures-for-input-type.json'), 'utf-8'));
     const names = (inputType) => (0, product_inputs_1.measuresForInputType)(inputType).map(m => Object.keys(measure_pb_1.MeasureProto).find(k => measure_pb_1.MeasureProto[k] === m));
-    test('fixture lists the six input types, none empty', () => {
+    test('fixture lists the seven input types, none empty', () => {
         expect(Object.keys(fixture.input_types).sort()).toEqual([...INPUT_TYPES].sort());
         for (const inputType of INPUT_TYPES)
             expect(fixture.input_types[inputType].length).toBeGreaterThan(0);
@@ -193,7 +193,8 @@ describe('measuresForInputType', () => {
     });
     test('INFLATION_COMPENSATION is tips only (LM-434, VS-155)', () => {
         const others = Object.keys(fixture.input_types).filter(inputType => inputType !== 'tips');
-        expect(others).toHaveLength(5);
+        // 6 since LM-686 added option.
+        expect(others).toHaveLength(6);
         expect((0, product_inputs_1.measuresForInputType)('tips')).toContain(measure_pb_1.MeasureProto.INFLATION_COMPENSATION);
         for (const inputType of others)
             expect((0, product_inputs_1.measuresForInputType)(inputType)).not.toContain(measure_pb_1.MeasureProto.INFLATION_COMPENSATION);

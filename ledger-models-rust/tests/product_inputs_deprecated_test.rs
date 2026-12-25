@@ -108,7 +108,8 @@ fn measures_for_arm_inflation_compensation_tips_only() {
         .map(String::as_str)
         .filter(|arm| *arm != "tips")
         .collect();
-    assert_eq!(others.len(), 5, "{others:?}");
+    // 6 since LM-686 added option.
+    assert_eq!(others.len(), 6, "{others:?}");
     let has = |arm: &str| {
         measures_for_arm(arm)
             .unwrap_or_else(|e| panic!("{arm}: {e}"))
@@ -162,7 +163,8 @@ fn missing_market_data_arm_field_matches_input_type() {
 #[test]
 fn the_legacy_keys_load_the_same_mapping() {
     let root = hierarchy();
-    assert_eq!(root["valuation_input_types"]["entries"].as_array().expect("entries").len(), 8);
+    // 9 since LM-686 added the OPTION entry.
+    assert_eq!(root["valuation_input_types"]["entries"].as_array().expect("entries").len(), 9);
     let current = valuation_input_types_from_hierarchy(&root.to_string()).expect("current");
     let old = valuation_input_types_from_hierarchy(&legacy(&root).to_string()).expect("legacy");
     assert_eq!(current, old);

@@ -231,14 +231,15 @@ pub struct PriceSeriesInputProto {
 ///    13   mbs
 ///    14   equity
 ///    15   cash
-///    16+  other (money market, futures, scenario, krd, ...)
+///    16   option
+///    17+  other (money market, futures, scenario, krd, ...)
 ///
 /// The input types grouped by valuation engine: docs/adr/product_input_engine_input_types.md.
 /// ═══════════════════════════════════════════════════════════════════════════
 #[allow(clippy::derive_partial_eq_without_eq)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ProductInput {
-    #[prost(oneof = "product_input::Input", tags = "1, 2, 8, 13, 14, 15")]
+    #[prost(oneof = "product_input::Input", tags = "1, 2, 8, 13, 14, 15, 16")]
     pub input: ::core::option::Option<product_input::Input>,
 }
 /// Nested message and enum types in `ProductInput`.
@@ -263,6 +264,10 @@ pub mod product_input {
         /// Cash and money-market funds priced at NAV per unit. See CashInput.
         #[prost(message, tag = "15")]
         Cash(super::CashInput),
+        /// Listed options priced per share (LM-686). The only option input type.
+        /// See OptionInput.
+        #[prost(message, tag = "16")]
+        Option(super::OptionInput),
     }
 }
 /// ═══════════════════════════════════════════════════════════════════════════
@@ -906,6 +911,32 @@ pub struct CashInput {
     pub security: ::core::option::Option<super::super::models::security::SecurityProto>,
     /// NAV per unit, in the security's currency (e.g. 1.00 for cash or a stable
     /// NAV fund). Not a percentage of face.
+    #[prost(message, optional, tag = "2")]
+    pub unit_price: ::core::option::Option<
+        super::super::models::util::DecimalValueProto,
+    >,
+}
+/// ═══════════════════════════════════════════════════════════════════════════
+/// OptionInput — valuation request for a listed option (LM-686).
+/// The only option input type of ProductInput. Unit-priced: market value is
+///    MarketValue = unit_price x quantity x multiplier
+/// where quantity is in contracts and multiplier is
+/// contractMultiplier(security): OptionDetailsProto.multiplier, shares per
+/// contract. The multiplier is read from the security, never sent here.
+/// E.g. 10 Amazon 265 calls at 1.42, multiplier 100: 10 x 1.42 x 100 = 1,420.
+/// Field numbers 3-19 are saved for later optional fields (VS-257).
+/// 20 is saved for cost_basis, as on BondInput and TipsInput.
+/// See docs/adr/option_contract.md.
+/// ═══════════════════════════════════════════════════════════════════════════
+#[allow(clippy::derive_partial_eq_without_eq)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct OptionInput {
+    /// The option security (e.g. EQUITY_VANILLA), with option_details set.
+    #[prost(message, optional, tag = "1")]
+    pub security: ::core::option::Option<super::super::models::security::SecurityProto>,
+    /// Market price per share of the underlier, in the security's currency
+    /// (e.g. 1.42 = 1.42 per share, 142 per 100-share contract). Never per
+    /// contract, and not a percentage of face.
     #[prost(message, optional, tag = "2")]
     pub unit_price: ::core::option::Option<
         super::super::models::util::DecimalValueProto,

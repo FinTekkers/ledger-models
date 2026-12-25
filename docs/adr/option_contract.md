@@ -4,6 +4,8 @@
 
 Accepted (LM-685). Step 1 of listed options: listed US single-name and ETF options only.
 
+Amended (LM-686): the contract multiplier helper, the option valuation input, the option default price type and `PriceProto.source_reference`. See "LM-686: contract multiplier, OptionInput and price source_reference" below; it supersedes the LM-685 sentence that `OPTION` stays unpriced.
+
 ## Context
 
 The shared models could not describe an option. `EQUITY_VANILLA` existed in `hierarchy.json` as `planned` with no `ProductTypeProto` value and no contract fields, so every downstream option item (ledger-service holding options, valuation, exercise and assignment) was blocked. Services also need the option rules once, in the models, so they return the same field-level violations instead of copying them.
@@ -57,7 +59,7 @@ A service that holds the resolved underlier may check that the declared type mat
 - Adjusted contracts (a root ending in a digit, e.g. `AMZN1`): `OPTION_ROOT_ADJUSTED`.
 - A multiplier other than 100 shares per contract: `OPTION_MULTIPLIER_NOT_100`.
 
-`OPTION` stays in `valuation_input_types.unpriced` and `EQUITY_VANILLA` has no `default_price_types` or `default_day_count` entry: pricing options is out of scope here, so valuation still refuses them with its typed error. `catalog/fields.json` maps `EQUITY_VANILLA` to the generic `Security` product class, which is what the Java wrapper returns for it.
+`OPTION` stays in `valuation_input_types.unpriced` and `EQUITY_VANILLA` has no `default_price_types` or `default_day_count` entry: pricing options is out of scope here, so valuation still refuses them with its typed error. (Superseded by LM-686: `OPTION` is priced and defaults to `ABSOLUTE`; `EQUITY_VANILLA` still has no `default_day_count`.) `catalog/fields.json` maps `EQUITY_VANILLA` to the generic `Security` product class, which is what the Java wrapper returns for it.
 
 ### The rules
 
@@ -103,10 +105,39 @@ An adjusted root (`AMZN1`) still builds (`AMZN1 261016C00265000`); validation re
 
 `test-fixtures/golden/lm-685.json` holds every case, with its expected codes, fields and OSI symbols typed in by hand. The Java, Python, JS and Rust suites each load it (failing, never skipping, when it is missing), check the case counts, round-trip each security through bytes and call the public validator, and assert the exact `{code, field}` list in order with a non-empty message. Each binding also checks that every code it defines has a case.
 
+## LM-686: contract multiplier, OptionInput and price source_reference
+
+### One multiplier helper per language; absence is an error
+
+`contractMultiplier(security)` is the only reader of `OptionDetailsProto.multiplier` for maths, with the same rule in every binding: Java `ContractMultiplier.contractMultiplier(SecurityProto)` (`BigDecimal`), Python `contract_multiplier.contract_multiplier` (`Decimal`), JS `contractMultiplier` (`Decimal`, exported from the package index) and Rust `contract_multiplier::contract_multiplier` (`Result<Decimal, Error>`).
+
+- **Not an option** (`isOption` false: no `option_details` and `product_type` not under `OPTION`): exactly 1. Java returns `BigDecimal.ONE`, scale 0, so `x.multiply(ONE)` keeps `x`'s value and scale and every existing cash leg keeps its bytes.
+- **An option:** the decimal `option_details.multiplier`, shares per contract (100 for a standard listed contract). The helper passes any positive value through; refusing a non-100 contract stays the validators' job (`OPTION_MULTIPLIER_NOT_100`).
+- **Unset** (no `option_details`, or `multiplier` unset or empty): the typed input error (`ModelValidationException`, `ModelValidationError`, Rust `Error::Validation`) with one violation on `option_details.multiplier`, code `OPTION_MULTIPLIER_MISSING`, and the security's id.
+- **Zero, negative or undecodable** (owner ruling, LM-686): the same typed error on the same field, code `OPTION_MULTIPLIER_INVALID`. A zero would book a trade with no cash and no warning, so it is never passed through.
+- **Never a guessed 100.** There is no catalog default multiplier: an adjusted contract (e.g. after a split) has its own multiplier, and readers never guess a contract term (the same rule as `default_day_count`).
+
+Only `contractMultiplier` callers multiply by the multiplier: the non-bond cash leg (`Transaction.createCashTransaction` in Java and JS: `quantity x price x contractMultiplier(security)`; Python and Rust have no cash leg), `RealizedProfitLoss.ofOption` (Java, for ledger-service LS-327 and LS-328: `(sale - lot) x quantity x contractMultiplier(security)`, so ledger-service never multiplies) and valuation (valuation-service VS-258, through the Rust helper). No other code multiplies by it. This is checked in code review (owner ruling): there is no source-grep test, and valuation-service relies on this ADR.
+
+Example: buying 10 Amazon 265 calls at 1.42 (multiplier 100) settles a cash leg of 10 x 1.42 x 100 = 1,420; selling 4 at 2.00 settles 800; the realised P&L on those 4 is (2.00 - 1.42) x 4 x 100 = 232.
+
+### OptionInput is the only option input type
+
+`ProductInput.option = 16` holds `OptionInput { security = 1; unit_price = 2; }`. `unit_price` is per share of the underlier (1.42, not 142 per contract), like `EquityInput.unit_price`; the multiplier is read from the security and never sent in the input. `MARKET_VALUE = unit_price x quantity x multiplier` (the `measure.proto` comment is the spec). Field numbers 3-19 are saved for VS-257's later optional fields and 20 for `cost_basis`, as on the bond inputs. There is no second option input type: later option families add optional fields to `OptionInput`, not new oneof cases.
+
+### OPTION, every family, is priced at ABSOLUTE (deliberate)
+
+`hierarchy.json` maps the `OPTION` node to `input_type: option` and `default_price_types.OPTION = ABSOLUTE`, and `OPTION` leaves `unpriced`. The entries sit on `OPTION`, not `EQUITY_OPTION`, on purpose (owner ruling, LM-686): every option family (equity, FX, rates, bond, commodity) inherits them through the deepest-node-wins lookup. Only `EQUITY_VANILLA` is active; the other leaves are `planned` with no `ProductTypeProto` value, and step 1's validators refuse index, FX and adjusted options by rule. A later family whose premium is not a price per unit of underlier (an FX option quoted in pips, say) must add its own deeper entry. `catalog/measures.json` puts `OPTION` in `MARKET_VALUE.applies_to` for the same reason, so `measureSupport(MARKET_VALUE, EQUITY_VANILLA)` is `SUPPORTED`; valuation-service computes it from VS-258.
+
+### PriceProto.source_reference: free text, no new sources
+
+`PriceProto.source_reference = 19` is a proto3 `optional string`: where a price came from, e.g. a broker ticket ID or an N-PORT filing accession number. Field 18 stays reserved (LM-673). Unset reads as unset (`hasSourceReference()` false, `HasField` false, `None`), never as `""`; an explicit `""` is set. It adds **no** `PriceSourceProto` value: a hand-entered quote is `QUOTE`, an N-PORT reported value is `EVALUATED`, and `source_reference` says which ticket or filing.
+
 ## Consequences
 
 - Wire changes are additive only (`wire-diff.py` rule `lm685`): `SecurityProto.option_details = 208`, `OptionDetailsProto` fields 1-9 and its three enums, `ProductTypeProto.EQUITY_VANILLA = 70` and `FieldViolationProto.code = 4`. Never reuse 208, 70 or `code = 4`; reserve them if they are ever removed.
 - Rust consumers that build `FieldViolationProto` with a full struct literal need `code: String::new()` or `..Default::default()`; an exhaustive `match` on `security_proto::NonBondDetails` needs an `OptionDetails` branch.
 - Freeze tests that list every `ProductTypeProto` value or active leaf (enum freezes, product class map and baseline, active-leaf counts, the day-count and price-type case lists) now include `EQUITY_VANILLA`.
 - Writers must set `underlier_product_type`; a missing one is a clear `OPTION_UNDERLIER_TYPE_MISSING`, not a silent pass.
-- Out of scope, for later items: index, FX, adjusted and non-100 options; option pricing (`OPTION` stays unpriced); exercise and assignment.
+- Out of scope, for later items: index, FX, adjusted and non-100 options; option pricing (`OPTION` stays unpriced, superseded by LM-686); exercise and assignment.
+- LM-686 wire changes are additive only (`wire-diff.py` rule `lm686`): `ProductInput.option = 16`, `OptionInput` fields 1-2 and `PriceProto.source_reference = 19`. Never reuse 16 or 19; reserve them if they are ever removed. Rust consumers with an exhaustive `match` on `product_input::Input` need an `Option` branch.

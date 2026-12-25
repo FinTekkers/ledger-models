@@ -14,6 +14,7 @@ import common.models.postion.PositionFilter;
 import common.models.price.Price;
 import common.models.security.BondSecurity;
 import common.models.security.CashSecurity;
+import common.models.security.ContractMultiplier;
 import common.models.security.ProductHierarchy;
 import common.models.security.Security;
 import common.models.security.SecurityRules;
@@ -781,7 +782,9 @@ public class Transaction extends RawDataModelObject implements ITransaction {
                 }
             }
         } else {
-            bookAmount = parentTransaction.getQuantity().multiply(parentTransaction.getPrice().getPrice());
+            // LM-686: quantity x price x contract multiplier; exactly 1 for every non-option.
+            bookAmount = parentTransaction.getQuantity().multiply(parentTransaction.getPrice().getPrice())
+                    .multiply(ContractMultiplier.contractMultiplier(parentTransaction.getSecurity().getProto()));
         }
 
         return addCashChild(cashSecurity, parentTransaction, transactionType, bookAmount);

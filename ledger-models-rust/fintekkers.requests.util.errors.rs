@@ -169,10 +169,9 @@ pub enum ErrorCode {
     /// missing: the underlying price, the rate, the expiry or the strike
     /// (OptionDetailsProto.expiry_date, strike); for DELTA_SHARES also the
     /// contract multiplier (OptionDetailsProto.multiplier) or the position
-    /// quantity; for
-    /// IMPLIED_VOLATILITY with no vol supplied on the valuation request, the
-    /// option's market price. That measure is absent, never 0, and measure is
-    /// set to it.
+    /// quantity; for IMPLIED_VOLATILITY with no vol supplied on the valuation
+    /// request, the option's market price. That measure is absent, never 0,
+    /// and measure is set to it.
     MissingInput = 13,
     /// On PositionProto.warnings (LM-689): no vol was supplied and the option's
     /// market price is below its exercise (intrinsic) value, so no implied

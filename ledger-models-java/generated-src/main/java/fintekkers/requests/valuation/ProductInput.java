@@ -16,7 +16,8 @@ package fintekkers.requests.valuation;
  *   13   mbs
  *   14   equity
  *   15   cash
- *   16+  other (money market, futures, scenario, krd, ...)
+ *   16   option
+ *   17+  other (money market, futures, scenario, krd, ...)
  * The input types grouped by valuation engine: docs/adr/product_input_engine_input_types.md.
  * ═══════════════════════════════════════════════════════════════════════════
  * </pre>
@@ -71,6 +72,7 @@ private static final long serialVersionUID = 0L;
     MBS(13),
     EQUITY(14),
     CASH(15),
+    OPTION(16),
     INPUT_NOT_SET(0);
     private final int value;
     private InputCase(int value) {
@@ -94,6 +96,7 @@ private static final long serialVersionUID = 0L;
         case 13: return MBS;
         case 14: return EQUITY;
         case 15: return CASH;
+        case 16: return OPTION;
         case 0: return INPUT_NOT_SET;
         default: return null;
       }
@@ -355,6 +358,52 @@ private static final long serialVersionUID = 0L;
     return fintekkers.requests.valuation.CashInput.getDefaultInstance();
   }
 
+  public static final int OPTION_FIELD_NUMBER = 16;
+  /**
+   * <pre>
+   * Listed options priced per share (LM-686). The only option input type.
+   * See OptionInput.
+   * </pre>
+   *
+   * <code>.fintekkers.requests.valuation.OptionInput option = 16;</code>
+   * @return Whether the option field is set.
+   */
+  @java.lang.Override
+  public boolean hasOption() {
+    return inputCase_ == 16;
+  }
+  /**
+   * <pre>
+   * Listed options priced per share (LM-686). The only option input type.
+   * See OptionInput.
+   * </pre>
+   *
+   * <code>.fintekkers.requests.valuation.OptionInput option = 16;</code>
+   * @return The option.
+   */
+  @java.lang.Override
+  public fintekkers.requests.valuation.OptionInput getOption() {
+    if (inputCase_ == 16) {
+       return (fintekkers.requests.valuation.OptionInput) input_;
+    }
+    return fintekkers.requests.valuation.OptionInput.getDefaultInstance();
+  }
+  /**
+   * <pre>
+   * Listed options priced per share (LM-686). The only option input type.
+   * See OptionInput.
+   * </pre>
+   *
+   * <code>.fintekkers.requests.valuation.OptionInput option = 16;</code>
+   */
+  @java.lang.Override
+  public fintekkers.requests.valuation.OptionInputOrBuilder getOptionOrBuilder() {
+    if (inputCase_ == 16) {
+       return (fintekkers.requests.valuation.OptionInput) input_;
+    }
+    return fintekkers.requests.valuation.OptionInput.getDefaultInstance();
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -386,6 +435,9 @@ private static final long serialVersionUID = 0L;
     }
     if (inputCase_ == 15) {
       output.writeMessage(15, (fintekkers.requests.valuation.CashInput) input_);
+    }
+    if (inputCase_ == 16) {
+      output.writeMessage(16, (fintekkers.requests.valuation.OptionInput) input_);
     }
     getUnknownFields().writeTo(output);
   }
@@ -419,6 +471,10 @@ private static final long serialVersionUID = 0L;
     if (inputCase_ == 15) {
       size += com.google.protobuf.CodedOutputStream
         .computeMessageSize(15, (fintekkers.requests.valuation.CashInput) input_);
+    }
+    if (inputCase_ == 16) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeMessageSize(16, (fintekkers.requests.valuation.OptionInput) input_);
     }
     size += getUnknownFields().getSerializedSize();
     memoizedSize = size;
@@ -461,6 +517,10 @@ private static final long serialVersionUID = 0L;
         if (!getCash()
             .equals(other.getCash())) return false;
         break;
+      case 16:
+        if (!getOption()
+            .equals(other.getOption())) return false;
+        break;
       case 0:
       default:
     }
@@ -499,6 +559,10 @@ private static final long serialVersionUID = 0L;
       case 15:
         hash = (37 * hash) + CASH_FIELD_NUMBER;
         hash = (53 * hash) + getCash().hashCode();
+        break;
+      case 16:
+        hash = (37 * hash) + OPTION_FIELD_NUMBER;
+        hash = (53 * hash) + getOption().hashCode();
         break;
       case 0:
       default:
@@ -611,7 +675,8 @@ private static final long serialVersionUID = 0L;
    *   13   mbs
    *   14   equity
    *   15   cash
-   *   16+  other (money market, futures, scenario, krd, ...)
+   *   16   option
+   *   17+  other (money market, futures, scenario, krd, ...)
    * The input types grouped by valuation engine: docs/adr/product_input_engine_input_types.md.
    * ═══════════════════════════════════════════════════════════════════════════
    * </pre>
@@ -666,6 +731,9 @@ private static final long serialVersionUID = 0L;
       }
       if (cashBuilder_ != null) {
         cashBuilder_.clear();
+      }
+      if (optionBuilder_ != null) {
+        optionBuilder_.clear();
       }
       inputCase_ = 0;
       input_ = null;
@@ -731,6 +799,10 @@ private static final long serialVersionUID = 0L;
       if (inputCase_ == 15 &&
           cashBuilder_ != null) {
         result.input_ = cashBuilder_.build();
+      }
+      if (inputCase_ == 16 &&
+          optionBuilder_ != null) {
+        result.input_ = optionBuilder_.build();
       }
     }
 
@@ -801,6 +873,10 @@ private static final long serialVersionUID = 0L;
         }
         case CASH: {
           mergeCash(other.getCash());
+          break;
+        }
+        case OPTION: {
+          mergeOption(other.getOption());
           break;
         }
         case INPUT_NOT_SET: {
@@ -875,6 +951,13 @@ private static final long serialVersionUID = 0L;
               inputCase_ = 15;
               break;
             } // case 122
+            case 130: {
+              input.readMessage(
+                  getOptionFieldBuilder().getBuilder(),
+                  extensionRegistry);
+              inputCase_ = 16;
+              break;
+            } // case 130
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -1937,6 +2020,193 @@ private static final long serialVersionUID = 0L;
       inputCase_ = 15;
       onChanged();
       return cashBuilder_;
+    }
+
+    private com.google.protobuf.SingleFieldBuilderV3<
+        fintekkers.requests.valuation.OptionInput, fintekkers.requests.valuation.OptionInput.Builder, fintekkers.requests.valuation.OptionInputOrBuilder> optionBuilder_;
+    /**
+     * <pre>
+     * Listed options priced per share (LM-686). The only option input type.
+     * See OptionInput.
+     * </pre>
+     *
+     * <code>.fintekkers.requests.valuation.OptionInput option = 16;</code>
+     * @return Whether the option field is set.
+     */
+    @java.lang.Override
+    public boolean hasOption() {
+      return inputCase_ == 16;
+    }
+    /**
+     * <pre>
+     * Listed options priced per share (LM-686). The only option input type.
+     * See OptionInput.
+     * </pre>
+     *
+     * <code>.fintekkers.requests.valuation.OptionInput option = 16;</code>
+     * @return The option.
+     */
+    @java.lang.Override
+    public fintekkers.requests.valuation.OptionInput getOption() {
+      if (optionBuilder_ == null) {
+        if (inputCase_ == 16) {
+          return (fintekkers.requests.valuation.OptionInput) input_;
+        }
+        return fintekkers.requests.valuation.OptionInput.getDefaultInstance();
+      } else {
+        if (inputCase_ == 16) {
+          return optionBuilder_.getMessage();
+        }
+        return fintekkers.requests.valuation.OptionInput.getDefaultInstance();
+      }
+    }
+    /**
+     * <pre>
+     * Listed options priced per share (LM-686). The only option input type.
+     * See OptionInput.
+     * </pre>
+     *
+     * <code>.fintekkers.requests.valuation.OptionInput option = 16;</code>
+     */
+    public Builder setOption(fintekkers.requests.valuation.OptionInput value) {
+      if (optionBuilder_ == null) {
+        if (value == null) {
+          throw new NullPointerException();
+        }
+        input_ = value;
+        onChanged();
+      } else {
+        optionBuilder_.setMessage(value);
+      }
+      inputCase_ = 16;
+      return this;
+    }
+    /**
+     * <pre>
+     * Listed options priced per share (LM-686). The only option input type.
+     * See OptionInput.
+     * </pre>
+     *
+     * <code>.fintekkers.requests.valuation.OptionInput option = 16;</code>
+     */
+    public Builder setOption(
+        fintekkers.requests.valuation.OptionInput.Builder builderForValue) {
+      if (optionBuilder_ == null) {
+        input_ = builderForValue.build();
+        onChanged();
+      } else {
+        optionBuilder_.setMessage(builderForValue.build());
+      }
+      inputCase_ = 16;
+      return this;
+    }
+    /**
+     * <pre>
+     * Listed options priced per share (LM-686). The only option input type.
+     * See OptionInput.
+     * </pre>
+     *
+     * <code>.fintekkers.requests.valuation.OptionInput option = 16;</code>
+     */
+    public Builder mergeOption(fintekkers.requests.valuation.OptionInput value) {
+      if (optionBuilder_ == null) {
+        if (inputCase_ == 16 &&
+            input_ != fintekkers.requests.valuation.OptionInput.getDefaultInstance()) {
+          input_ = fintekkers.requests.valuation.OptionInput.newBuilder((fintekkers.requests.valuation.OptionInput) input_)
+              .mergeFrom(value).buildPartial();
+        } else {
+          input_ = value;
+        }
+        onChanged();
+      } else {
+        if (inputCase_ == 16) {
+          optionBuilder_.mergeFrom(value);
+        } else {
+          optionBuilder_.setMessage(value);
+        }
+      }
+      inputCase_ = 16;
+      return this;
+    }
+    /**
+     * <pre>
+     * Listed options priced per share (LM-686). The only option input type.
+     * See OptionInput.
+     * </pre>
+     *
+     * <code>.fintekkers.requests.valuation.OptionInput option = 16;</code>
+     */
+    public Builder clearOption() {
+      if (optionBuilder_ == null) {
+        if (inputCase_ == 16) {
+          inputCase_ = 0;
+          input_ = null;
+          onChanged();
+        }
+      } else {
+        if (inputCase_ == 16) {
+          inputCase_ = 0;
+          input_ = null;
+        }
+        optionBuilder_.clear();
+      }
+      return this;
+    }
+    /**
+     * <pre>
+     * Listed options priced per share (LM-686). The only option input type.
+     * See OptionInput.
+     * </pre>
+     *
+     * <code>.fintekkers.requests.valuation.OptionInput option = 16;</code>
+     */
+    public fintekkers.requests.valuation.OptionInput.Builder getOptionBuilder() {
+      return getOptionFieldBuilder().getBuilder();
+    }
+    /**
+     * <pre>
+     * Listed options priced per share (LM-686). The only option input type.
+     * See OptionInput.
+     * </pre>
+     *
+     * <code>.fintekkers.requests.valuation.OptionInput option = 16;</code>
+     */
+    @java.lang.Override
+    public fintekkers.requests.valuation.OptionInputOrBuilder getOptionOrBuilder() {
+      if ((inputCase_ == 16) && (optionBuilder_ != null)) {
+        return optionBuilder_.getMessageOrBuilder();
+      } else {
+        if (inputCase_ == 16) {
+          return (fintekkers.requests.valuation.OptionInput) input_;
+        }
+        return fintekkers.requests.valuation.OptionInput.getDefaultInstance();
+      }
+    }
+    /**
+     * <pre>
+     * Listed options priced per share (LM-686). The only option input type.
+     * See OptionInput.
+     * </pre>
+     *
+     * <code>.fintekkers.requests.valuation.OptionInput option = 16;</code>
+     */
+    private com.google.protobuf.SingleFieldBuilderV3<
+        fintekkers.requests.valuation.OptionInput, fintekkers.requests.valuation.OptionInput.Builder, fintekkers.requests.valuation.OptionInputOrBuilder> 
+        getOptionFieldBuilder() {
+      if (optionBuilder_ == null) {
+        if (!(inputCase_ == 16)) {
+          input_ = fintekkers.requests.valuation.OptionInput.getDefaultInstance();
+        }
+        optionBuilder_ = new com.google.protobuf.SingleFieldBuilderV3<
+            fintekkers.requests.valuation.OptionInput, fintekkers.requests.valuation.OptionInput.Builder, fintekkers.requests.valuation.OptionInputOrBuilder>(
+                (fintekkers.requests.valuation.OptionInput) input_,
+                getParentForChildren(),
+                isClean());
+        input_ = null;
+      }
+      inputCase_ = 16;
+      onChanged();
+      return optionBuilder_;
     }
     @java.lang.Override
     public final Builder setUnknownFields(

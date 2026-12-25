@@ -28,10 +28,12 @@ What a price is quoted in depends on the product: a bond is quoted as a percenta
 ```
 
 - A key is any `product_types` node, abstract or leaf. A value is a `PriceTypeProto` name.
-- There is no `unpriced` list. A product with no entry anywhere on its parent chain has no default: `FX_SPOT`, `STABLECOIN`, metals, futures, options, swaps, forwards, financing, `FUND_LP`, `PRODUCT_TYPE_UNKNOWN`.
+- There is no `unpriced` list. A product with no entry anywhere on its parent chain has no default: `FX_SPOT`, `STABLECOIN`, metals, futures, swaps, forwards, financing, `FUND_LP`, `PRODUCT_TYPE_UNKNOWN`. Options had none until LM-686 (below).
 - There is no mapping table in any binding. `ledger-models-protos/fixtures/default_price_types_cases.json` lists every `ProductTypeProto` value with its expected default (or `raises`), and every binding's tests check the resolver against it and check the fixture's keys equal the enum's names. A new product fails all four suites until someone classifies it.
 
 `CRYPTOCURRENCY -> ABSOLUTE` (LM-548): a coin such as `BTC-USD` is quoted in currency per unit. The key is the leaf, not the abstract `CRYPTO` node, so its sibling `STABLECOIN` still has no default. The fixture's `golden_cases` holds `BTC-USD` as `CRYPTO › CRYPTOCURRENCY`, which every binding resolves with no explicit `price_type`.
+
+`OPTION -> ABSOLUTE` (LM-686): an option premium is quoted per share of the underlier (the Amazon 265 call at 1.42), in currency, like a stock. The key is the abstract `OPTION` node, on purpose, so every option family inherits it; see `docs/adr/option_contract.md` for the scope and for the contract multiplier, which turns the per-share price into cash.
 
 `INDEX -> INDEX_LEVEL` sits beside `INDEX` in `valuation_input_types.unpriced`. They are different questions: what a trade in the product is quoted in, versus whether valuation-service values it. Do not "fix" one to match the other.
 

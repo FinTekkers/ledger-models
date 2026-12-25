@@ -332,4 +332,42 @@ public interface PriceProtoOrBuilder extends
    * <code>.fintekkers.models.price.TradeSizeProto trade_size = 17;</code>
    */
   fintekkers.models.price.TradeSizeProtoOrBuilder getTradeSizeOrBuilder();
+
+  /**
+   * <pre>
+   * LM-686: free text naming where this price came from, e.g. a broker
+   * ticket ID or an N-PORT filing accession number. Unset reads as unset,
+   * never as "". It adds no source: hand quotes use QUOTE and N-PORT
+   * values use EVALUATED in price_source. See docs/adr/option_contract.md.
+   * </pre>
+   *
+   * <code>optional string source_reference = 19;</code>
+   * @return Whether the sourceReference field is set.
+   */
+  boolean hasSourceReference();
+  /**
+   * <pre>
+   * LM-686: free text naming where this price came from, e.g. a broker
+   * ticket ID or an N-PORT filing accession number. Unset reads as unset,
+   * never as "". It adds no source: hand quotes use QUOTE and N-PORT
+   * values use EVALUATED in price_source. See docs/adr/option_contract.md.
+   * </pre>
+   *
+   * <code>optional string source_reference = 19;</code>
+   * @return The sourceReference.
+   */
+  java.lang.String getSourceReference();
+  /**
+   * <pre>
+   * LM-686: free text naming where this price came from, e.g. a broker
+   * ticket ID or an N-PORT filing accession number. Unset reads as unset,
+   * never as "". It adds no source: hand quotes use QUOTE and N-PORT
+   * values use EVALUATED in price_source. See docs/adr/option_contract.md.
+   * </pre>
+   *
+   * <code>optional string source_reference = 19;</code>
+   * @return The bytes for sourceReference.
+   */
+  com.google.protobuf.ByteString
+      getSourceReferenceBytes();
 }

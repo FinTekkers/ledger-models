@@ -11,11 +11,13 @@ them. Each change runs only when LM-676's text is present, so any of them can
 run twice on one text. The later LM-635 PRESENT_VALUE_CASHFLOWS MBS switch-on
 is undone first (pvc_mbs_undo), so callers pass the shipped catalog. The later
 LM-689 option measures are undone first (lm689_undo), so callers pass the
-shipped measure.proto.
+shipped measure.proto. The later LM-686 MARKET_VALUE option text is undone
+first too (lm686_undo), in both measure.proto and the catalog.
 """
 import json
 from pathlib import Path
 
+import lm686_undo
 import lm689_undo
 import pvc_mbs_undo
 
@@ -57,7 +59,7 @@ NAMES = ("DIVIDEND_INCOME",)
 def undo_proto(text: str) -> str:
     """measure.proto text without DIVIDEND_INCOME and with the equity
     ADJUSTED_COST_BASIS rule as before LM-676."""
-    text = lm689_undo.undo_proto(text)
+    text = lm686_undo.undo_proto(lm689_undo.undo_proto(text))
     assert text.count(MEASURE_START) <= 1 and text.count(MEASURE_END) <= 1
     if MEASURE_START in text:
         start = text.index(MEASURE_START)
@@ -73,7 +75,7 @@ def undo_proto(text: str) -> str:
 def undo_catalog(catalog: dict) -> dict:
     """A copy of a parsed measures.json without DIVIDEND_INCOME and with the
     ADJUSTED_COST_BASIS equity line as before LM-676."""
-    undone = pvc_mbs_undo.undo_catalog(catalog)
+    undone = pvc_mbs_undo.undo_catalog(lm686_undo.undo_catalog(catalog))
     undone["measures"] = [m for m in undone["measures"] if m["name"] not in NAMES]
     for m in undone["measures"]:
         if m["name"] == "ADJUSTED_COST_BASIS":

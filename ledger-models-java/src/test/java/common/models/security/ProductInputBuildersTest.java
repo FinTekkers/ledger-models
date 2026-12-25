@@ -68,7 +68,7 @@ class ProductInputBuildersTest {
 
     private static final Path FIXTURES = Path.of("..", "test-fixtures", "product-inputs");
     private static final HexFormat HEX = HexFormat.of();
-    private static final Set<String> UNIT_PRICED = Set.of("equity", "cash");
+    private static final Set<String> UNIT_PRICED = Set.of("equity", "cash", "option");
 
     // ---- Fixture loading
 

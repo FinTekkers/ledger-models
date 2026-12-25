@@ -78,6 +78,9 @@ export {
   measureSupportReason,
 } from './node/wrappers/models/security/measure_support';
 
+// Contract multiplier: 1 for a non-option, shares per contract for an option (LM-686).
+export { contractMultiplier, OPTION_MULTIPLIER_INVALID } from './node/wrappers/models/security/contract_multiplier';
+
 // Product class by product type, from catalog/fields.json (LM-634).
 export { productClassFor, productClassMap } from './node/wrappers/models/security/product_class';
 export { UnmappedProductClassError } from './node/wrappers/models/errors';

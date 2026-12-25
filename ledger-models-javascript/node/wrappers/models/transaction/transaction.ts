@@ -15,6 +15,7 @@ import Security from "../security/security";
 import Portfolio from "../portfolio/portfolio";
 import Price, { resolvedPriceDecimal } from "../price/Price";
 import { resolveTradePriceType } from "../security/default_price_types";
+import { contractMultiplier } from "../security/contract_multiplier";
 import { ProductTypeProto } from "../../../fintekkers/models/security/product_type_pb";
 
 //Model Utils
@@ -481,10 +482,12 @@ class Transaction {
         bookAmount = numberBondUnits.mul(scaledPrice);
       }
     } else {
-      // For other securities: quantity * price
+      // For other securities: quantity * price * contract multiplier (LM-686;
+      // exactly 1 for every non-option).
       const priceProto = parentTransaction.getPrice();
       const priceValue = priceOrZero(resolvedPriceDecimal(priceProto));
-      bookAmount = parentTransaction.getQuantity().mul(priceValue);
+      bookAmount = parentTransaction.getQuantity().mul(priceValue)
+        .mul(contractMultiplier(parentTransaction.getSecurity().proto));
     }
 
     // Get asOf ZonedDateTime
