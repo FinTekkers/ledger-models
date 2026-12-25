@@ -22,6 +22,7 @@ import fintekkers.models.portfolio.PortfolioProto;
 import fintekkers.models.position.PositionStatusProto;
 import fintekkers.models.price.PriceProto;
 import fintekkers.models.price.PriceTypeProto;
+import fintekkers.models.security.ProductTypeProto;
 import fintekkers.models.security.SecurityProto;
 import fintekkers.models.strategy.StrategyAllocationProto;
 import fintekkers.models.transaction.SettlementStatusProto;
@@ -763,15 +764,21 @@ public class Transaction extends RawDataModelObject implements ITransaction {
             } else {
                 BondSecurity bond = (BondSecurity) parentTransaction.getSecurity();
                 BigDecimal faceValue = bond.getFaceValue();
-                if (faceValue == null) {
-                    throw new ModelValidationException(List.of(ModelValidationException.violation(
-                            SecurityRules.FACE_VALUE, bond.getID(),
-                            "Bond face_value is required for transaction cash impact calculation")));
+                if (faceValue == null && bond.getProductType() == ProductTypeProto.MORTGAGE_BACKED) {
+                    // LM-694: a pool's quantity is its face in dollars, so cash = quantity x price / 100.
+                    bookAmount = parentTransaction.getQuantity().multiply(parentTransaction.getPrice().getPrice())
+                            .divide(BigDecimal.valueOf(100));
+                } else {
+                    if (faceValue == null) {
+                        throw new ModelValidationException(List.of(ModelValidationException.violation(
+                                SecurityRules.FACE_VALUE, bond.getID(),
+                                "Bond face_value is required for transaction cash impact calculation")));
+                    }
+                    BigDecimal priceScaleFactor = bond.getPriceScaleFactor();
+                    BigDecimal scaledPrice = parentTransaction.getPrice().getPrice().multiply(priceScaleFactor);
+                    BigDecimal numberBondUnits = parentTransaction.getQuantity().divide(faceValue);
+                    bookAmount = numberBondUnits.multiply(scaledPrice);
                 }
-                BigDecimal priceScaleFactor = bond.getPriceScaleFactor();
-                BigDecimal scaledPrice = parentTransaction.getPrice().getPrice().multiply(priceScaleFactor);
-                BigDecimal numberBondUnits = parentTransaction.getQuantity().divide(faceValue);
-                bookAmount = numberBondUnits.multiply(scaledPrice);
             }
         } else {
             bookAmount = parentTransaction.getQuantity().multiply(parentTransaction.getPrice().getPrice());
@@ -832,6 +839,11 @@ public class Transaction extends RawDataModelObject implements ITransaction {
         boolean isaMaturationTransaction = !TransactionType.MATURATION.equals(transaction.getTransactionType())
                 && !TransactionType.MATURATION_OFFSET.equals(transaction.getTransactionType());
 
+        // LM-694: an agency pool with no maturity_date (the SOMA feed) has no maturity leg.
+        if (isBond && transaction.getSecurity().getProductType() == ProductTypeProto.MORTGAGE_BACKED
+                && ((BondSecurity) transaction.getSecurity()).getMaturityDate() == null) {
+            return;
+        }
         if (isBond && isASellTransaction && isaMaturationTransaction) {
             addMaturationTransaction(transaction, TransactionType.MATURATION_OFFSET);
         }
