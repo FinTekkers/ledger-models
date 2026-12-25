@@ -12,6 +12,7 @@ import fintekkers.models.price.PriceProto;
 import fintekkers.models.price.PriceProtoOrBuilder;
 import fintekkers.models.security.SecurityProto;
 import fintekkers.models.security.SecurityProtoOrBuilder;
+import fintekkers.models.transaction.PositionEffectProto;
 import fintekkers.models.transaction.SettlementStatusProto;
 import fintekkers.models.transaction.TransactionProto;
 import fintekkers.models.transaction.TransactionTypeProto;
@@ -39,7 +40,7 @@ import java.util.logging.Logger;
  * those the #340 wrapper wrote: Security and Portfolio as links
  * (strip-on-write), the trade Price inline with only its Security as a link
  * (LM-394), and {@code object_type}, {@code version}, {@code valid_from} and
- * {@code dividend_id} (LM-678) as received.
+ * {@code dividend_id} (LM-678) and {@code position_effect} (LM-688) as received.
  *
  * <p>{@link #deserialize} is the one decode path ({@code new Transaction(proto)}
  * and {@link Transaction#fromProto} come here). It applies the UUID and Price
@@ -130,6 +131,9 @@ public final class TransactionSerializer implements IRawDataModelObjectSerialize
         if (t.strategyAllocationProto != null) b.setStrategyAllocation(t.strategyAllocationProto);
         b.setIsCancelled(t.cancelled);
         if (t.dividendId != null) b.setDividendId(ProtoSerializationUtil.serializeUUID(t.dividendId));
+        // LM-688: unset writes nothing, so pre-LM-688 bytes are unchanged.
+        if (t.positionEffect == PositionEffectProto.UNRECOGNIZED) b.setPositionEffectValue(t.positionEffectValue);
+        else if (t.positionEffect != null) b.setPositionEffect(t.positionEffect);
         return b.build();
     }
 
@@ -321,6 +325,11 @@ public final class TransactionSerializer implements IRawDataModelObjectSerialize
         }
         t.cancelled = source.getIsCancelled();
         if (source.hasDividendId()) t.dividendId = ProtoSerializationUtil.deserializeUUID(source.getDividendId());
+        // LM-688: 0 (unset) stays null; an unknown number is kept and written back.
+        if (source.getPositionEffectValue() != 0) {
+            t.positionEffect = source.getPositionEffect();
+            t.positionEffectValue = source.getPositionEffectValue();
+        }
 
         // Children as stored, not via addChildTransaction: a stored row that
         // breaks an LM-438 rule still loads.

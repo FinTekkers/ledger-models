@@ -33,7 +33,27 @@ public enum TransactionType {
      * A fee paid: a cash payout, booked on the cash security like {@link #WITHDRAWAL}, so it has no cash
      * child. See docs/adr/cash_settlement_lifecycle.md.
      */
-    FEE(BigDecimal.ONE.multiply(BigDecimal.valueOf(-1)), TransactionTypeProto.FEE);
+    FEE(BigDecimal.ONE.multiply(BigDecimal.valueOf(-1)), TransactionTypeProto.FEE),
+
+    /**
+     * A long option is exercised (LM-688): it removes the long option, so its direction is -1. The parent is on
+     * the option and has exactly two children directly on it: one underlier leg and one cash leg, in either
+     * order. {@link TransactionRules#validate} checks this shape. See
+     * docs/adr/option_events_and_position_effect.md.
+     */
+    OPTION_EXERCISE(BigDecimal.ONE.multiply(BigDecimal.valueOf(-1)), TransactionTypeProto.OPTION_EXERCISE),
+    /**
+     * A short option is assigned (LM-688): it removes the short option, so its direction is +1. Children as
+     * {@link #OPTION_EXERCISE}.
+     */
+    OPTION_ASSIGNMENT(BigDecimal.ONE, TransactionTypeProto.OPTION_ASSIGNMENT),
+    /**
+     * An option expires (LM-688); it has no children. Only for an in-the-money option left unexercised, or one
+     * with no underlier close. Quantity is positive. The -1 is for a long lot: for a short lot the ledger takes
+     * the side from the lots it closes (LS-331), so {@link Transaction#getDirectedQuantity} has the wrong sign
+     * for a short lot.
+     */
+    OPTION_EXPIRY(BigDecimal.ONE.multiply(BigDecimal.valueOf(-1)), TransactionTypeProto.OPTION_EXPIRY);
 
     private final BigDecimal directionMultiplier;
     private final TransactionTypeProto proto;

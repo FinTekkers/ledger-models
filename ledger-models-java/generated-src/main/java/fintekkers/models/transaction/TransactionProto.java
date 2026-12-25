@@ -22,6 +22,7 @@ private static final long serialVersionUID = 0L;
     childTransactions_ = java.util.Collections.emptyList();
     positionStatus_ = 0;
     tradeName_ = "";
+    positionEffect_ = 0;
   }
 
   @java.lang.Override
@@ -699,6 +700,44 @@ private static final long serialVersionUID = 0L;
     return dividendId_ == null ? fintekkers.models.util.Uuid.UUIDProto.getDefaultInstance() : dividendId_;
   }
 
+  public static final int POSITION_EFFECT_FIELD_NUMBER = 32;
+  private int positionEffect_ = 0;
+  /**
+   * <pre>
+   * LM-688: whether this trade opens or closes a position. Unset
+   * (POSITION_EFFECT_UNSPECIFIED) keeps today's behaviour: open or close
+   * follows the lots. OPEN is allowed only on an option security, at every
+   * level of childTransactions; it is how an option is written (sold short).
+   * CLOSE is allowed on any security. Quantity stays positive. Rows from
+   * before LM-688 read as unset. Tag 33 is left for LM-690.
+   * See docs/adr/option_events_and_position_effect.md.
+   * </pre>
+   *
+   * <code>.fintekkers.models.transaction.PositionEffectProto position_effect = 32;</code>
+   * @return The enum numeric value on the wire for positionEffect.
+   */
+  @java.lang.Override public int getPositionEffectValue() {
+    return positionEffect_;
+  }
+  /**
+   * <pre>
+   * LM-688: whether this trade opens or closes a position. Unset
+   * (POSITION_EFFECT_UNSPECIFIED) keeps today's behaviour: open or close
+   * follows the lots. OPEN is allowed only on an option security, at every
+   * level of childTransactions; it is how an option is written (sold short).
+   * CLOSE is allowed on any security. Quantity stays positive. Rows from
+   * before LM-688 read as unset. Tag 33 is left for LM-690.
+   * See docs/adr/option_events_and_position_effect.md.
+   * </pre>
+   *
+   * <code>.fintekkers.models.transaction.PositionEffectProto position_effect = 32;</code>
+   * @return The positionEffect.
+   */
+  @java.lang.Override public fintekkers.models.transaction.PositionEffectProto getPositionEffect() {
+    fintekkers.models.transaction.PositionEffectProto result = fintekkers.models.transaction.PositionEffectProto.forNumber(positionEffect_);
+    return result == null ? fintekkers.models.transaction.PositionEffectProto.UNRECOGNIZED : result;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -775,6 +814,9 @@ private static final long serialVersionUID = 0L;
     }
     if (dividendId_ != null) {
       output.writeMessage(31, getDividendId());
+    }
+    if (positionEffect_ != fintekkers.models.transaction.PositionEffectProto.POSITION_EFFECT_UNSPECIFIED.getNumber()) {
+      output.writeEnum(32, positionEffect_);
     }
     getUnknownFields().writeTo(output);
   }
@@ -868,6 +910,10 @@ private static final long serialVersionUID = 0L;
       size += com.google.protobuf.CodedOutputStream
         .computeMessageSize(31, getDividendId());
     }
+    if (positionEffect_ != fintekkers.models.transaction.PositionEffectProto.POSITION_EFFECT_UNSPECIFIED.getNumber()) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeEnumSize(32, positionEffect_);
+    }
     size += getUnknownFields().getSerializedSize();
     memoizedSize = size;
     return size;
@@ -960,6 +1006,7 @@ private static final long serialVersionUID = 0L;
       if (!getDividendId()
           .equals(other.getDividendId())) return false;
     }
+    if (positionEffect_ != other.positionEffect_) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -1043,6 +1090,8 @@ private static final long serialVersionUID = 0L;
       hash = (37 * hash) + DIVIDEND_ID_FIELD_NUMBER;
       hash = (53 * hash) + getDividendId().hashCode();
     }
+    hash = (37 * hash) + POSITION_EFFECT_FIELD_NUMBER;
+    hash = (53 * hash) + positionEffect_;
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -1251,6 +1300,7 @@ private static final long serialVersionUID = 0L;
         dividendIdBuilder_.dispose();
         dividendIdBuilder_ = null;
       }
+      positionEffect_ = 0;
       return this;
     }
 
@@ -1382,6 +1432,9 @@ private static final long serialVersionUID = 0L;
         result.dividendId_ = dividendIdBuilder_ == null
             ? dividendId_
             : dividendIdBuilder_.build();
+      }
+      if (((from_bitField0_ & 0x00200000) != 0)) {
+        result.positionEffect_ = positionEffect_;
       }
     }
 
@@ -1516,6 +1569,9 @@ private static final long serialVersionUID = 0L;
       }
       if (other.hasDividendId()) {
         mergeDividendId(other.getDividendId());
+      }
+      if (other.positionEffect_ != 0) {
+        setPositionEffectValue(other.getPositionEffectValue());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -1682,6 +1738,11 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00100000;
               break;
             } // case 250
+            case 256: {
+              positionEffect_ = input.readEnum();
+              bitField0_ |= 0x00200000;
+              break;
+            } // case 256
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -4255,6 +4316,109 @@ private static final long serialVersionUID = 0L;
         dividendId_ = null;
       }
       return dividendIdBuilder_;
+    }
+
+    private int positionEffect_ = 0;
+    /**
+     * <pre>
+     * LM-688: whether this trade opens or closes a position. Unset
+     * (POSITION_EFFECT_UNSPECIFIED) keeps today's behaviour: open or close
+     * follows the lots. OPEN is allowed only on an option security, at every
+     * level of childTransactions; it is how an option is written (sold short).
+     * CLOSE is allowed on any security. Quantity stays positive. Rows from
+     * before LM-688 read as unset. Tag 33 is left for LM-690.
+     * See docs/adr/option_events_and_position_effect.md.
+     * </pre>
+     *
+     * <code>.fintekkers.models.transaction.PositionEffectProto position_effect = 32;</code>
+     * @return The enum numeric value on the wire for positionEffect.
+     */
+    @java.lang.Override public int getPositionEffectValue() {
+      return positionEffect_;
+    }
+    /**
+     * <pre>
+     * LM-688: whether this trade opens or closes a position. Unset
+     * (POSITION_EFFECT_UNSPECIFIED) keeps today's behaviour: open or close
+     * follows the lots. OPEN is allowed only on an option security, at every
+     * level of childTransactions; it is how an option is written (sold short).
+     * CLOSE is allowed on any security. Quantity stays positive. Rows from
+     * before LM-688 read as unset. Tag 33 is left for LM-690.
+     * See docs/adr/option_events_and_position_effect.md.
+     * </pre>
+     *
+     * <code>.fintekkers.models.transaction.PositionEffectProto position_effect = 32;</code>
+     * @param value The enum numeric value on the wire for positionEffect to set.
+     * @return This builder for chaining.
+     */
+    public Builder setPositionEffectValue(int value) {
+      positionEffect_ = value;
+      bitField0_ |= 0x00200000;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * LM-688: whether this trade opens or closes a position. Unset
+     * (POSITION_EFFECT_UNSPECIFIED) keeps today's behaviour: open or close
+     * follows the lots. OPEN is allowed only on an option security, at every
+     * level of childTransactions; it is how an option is written (sold short).
+     * CLOSE is allowed on any security. Quantity stays positive. Rows from
+     * before LM-688 read as unset. Tag 33 is left for LM-690.
+     * See docs/adr/option_events_and_position_effect.md.
+     * </pre>
+     *
+     * <code>.fintekkers.models.transaction.PositionEffectProto position_effect = 32;</code>
+     * @return The positionEffect.
+     */
+    @java.lang.Override
+    public fintekkers.models.transaction.PositionEffectProto getPositionEffect() {
+      fintekkers.models.transaction.PositionEffectProto result = fintekkers.models.transaction.PositionEffectProto.forNumber(positionEffect_);
+      return result == null ? fintekkers.models.transaction.PositionEffectProto.UNRECOGNIZED : result;
+    }
+    /**
+     * <pre>
+     * LM-688: whether this trade opens or closes a position. Unset
+     * (POSITION_EFFECT_UNSPECIFIED) keeps today's behaviour: open or close
+     * follows the lots. OPEN is allowed only on an option security, at every
+     * level of childTransactions; it is how an option is written (sold short).
+     * CLOSE is allowed on any security. Quantity stays positive. Rows from
+     * before LM-688 read as unset. Tag 33 is left for LM-690.
+     * See docs/adr/option_events_and_position_effect.md.
+     * </pre>
+     *
+     * <code>.fintekkers.models.transaction.PositionEffectProto position_effect = 32;</code>
+     * @param value The positionEffect to set.
+     * @return This builder for chaining.
+     */
+    public Builder setPositionEffect(fintekkers.models.transaction.PositionEffectProto value) {
+      if (value == null) {
+        throw new NullPointerException();
+      }
+      bitField0_ |= 0x00200000;
+      positionEffect_ = value.getNumber();
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * LM-688: whether this trade opens or closes a position. Unset
+     * (POSITION_EFFECT_UNSPECIFIED) keeps today's behaviour: open or close
+     * follows the lots. OPEN is allowed only on an option security, at every
+     * level of childTransactions; it is how an option is written (sold short).
+     * CLOSE is allowed on any security. Quantity stays positive. Rows from
+     * before LM-688 read as unset. Tag 33 is left for LM-690.
+     * See docs/adr/option_events_and_position_effect.md.
+     * </pre>
+     *
+     * <code>.fintekkers.models.transaction.PositionEffectProto position_effect = 32;</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearPositionEffect() {
+      bitField0_ = (bitField0_ & ~0x00200000);
+      positionEffect_ = 0;
+      onChanged();
+      return this;
     }
     @java.lang.Override
     public final Builder setUnknownFields(

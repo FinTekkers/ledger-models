@@ -1,5 +1,6 @@
 import { PriceTypeProto } from '../../../fintekkers/models/price/price_type_pb';
 import { ProductTypeProto } from '../../../fintekkers/models/security/product_type_pb';
+import { PositionEffectProto } from '../../../fintekkers/models/transaction/position_effect_pb';
 import { SettlementStatusProto } from '../../../fintekkers/models/transaction/settlement_status_pb';
 import type { TransactionProto } from '../../../fintekkers/models/transaction/transaction_pb';
 import { TransactionTypeProto } from '../../../fintekkers/models/transaction/transaction_type_pb';
@@ -7,6 +8,7 @@ import type { UUIDProto } from '../../../fintekkers/models/util/uuid_pb';
 import type { FieldViolationProto } from '../../../fintekkers/requests/util/errors/field_violation_pb';
 import { ModelValidationError, violation } from '../errors';
 import { PRICE_TYPE } from '../price/price_rules';
+import { isOption } from '../security/option_rules';
 import { validate as validateSecurity } from '../security/security_rules';
 import { decodeDecimal, isUnsetDecimal, toDecimalJs } from '../utils/decimal';
 import { UUID } from '../utils/uuid';
@@ -58,6 +60,24 @@ import type { Decimal } from 'decimal.js';
  * transaction's UUID. The field names and messages are Java's, character for
  * character.
  *
+ * Option events (LM-688; see docs/adr/option_events_and_position_effect.md),
+ * checked at every level. An OPTION_EXERCISE or OPTION_ASSIGNMENT has exactly
+ * two children, directly on it: one underlier (non-cash) leg and one cash
+ * leg, in either order. A missing leg gives one violation on
+ * `child_transactions` (OPTION_EVENT_LEG_MISSING); each child past the one
+ * underlier and the one cash leg one on `child_transactions[i]`
+ * (OPTION_EVENT_EXTRA_LEG). A child whose security is a link fills whichever
+ * slot the inline children leave open. An OPTION_EXPIRY has no children:
+ * each one gives a violation on `child_transactions[i]`
+ * (OPTION_EXPIRY_HAS_CHILD). object_id is the event's UUID.
+ *
+ * Position effect (LM-688): position_effect OPEN on an inline non-option
+ * security gives one violation on `position_effect`, at every level: on a
+ * child it is `child_transactions[i].position_effect` with object_id the
+ * owner of the list, else the transaction's own UUID. CLOSE, unset and
+ * unrecognised numbers pass, and so does OPEN on a link security, which the
+ * service checks again once resolved.
+ *
  * The Transaction wrapper does not call
  * these rules, so stored rows that break them still load; writers call
  * `validate` / `requireValid` before sending.
@@ -89,6 +109,12 @@ export const SETTLED_TO_PENDING = 'a SETTLED transaction cannot move back to PEN
 export const CANCELLED_FROZEN = 'a cancelled transaction cannot change its settlement_status or is_cancelled';
 /** Message prefix for any other status move the proto comments do not allow, e.g. back to UNSPECIFIED. */
 export const SETTLEMENT_STATUS_MOVE_NOT_ALLOWED = 'settlement_status move not allowed';
+/** Field name and message prefixes of the option event and position effect violations (LM-688), the same in every language. */
+export const POSITION_EFFECT = 'position_effect';
+export const POSITION_EFFECT_OPEN_NOT_OPTION = 'position_effect OPEN is only allowed on an option';
+export const OPTION_EVENT_LEG_MISSING = 'missing option event leg';
+export const OPTION_EVENT_EXTRA_LEG = 'extra option event leg';
+export const OPTION_EXPIRY_HAS_CHILD = 'an option expiry has no children';
 
 /** Returns every field-level violation on this transaction, or an empty array when it is valid. */
 export function validate(proto: TransactionProto): FieldViolationProto[] {
@@ -101,6 +127,7 @@ export function validate(proto: TransactionProto): FieldViolationProto[] {
             out.push(prefixed);
         }
     }
+    addPositionEffectViolation(proto, POSITION_EFFECT, idOf(proto.getUuid()), out);
     addChildViolations(proto, '', out);
     addPriceViolation(proto, out);
     addSettlementDateViolation(proto, out);
@@ -219,9 +246,76 @@ function addChildViolations(parent: TransactionProto, prefix: string, out: Field
             }
             seenIds.add(key);
         }
+        addPositionEffectViolation(child, `${field}.${POSITION_EFFECT}`, parentId, out);
         addChildViolations(child, `${field}.`, out);
     });
     addPaydownViolations(parent, parentId, prefix, out);
+    addOptionEventViolations(parent, parentId, prefix, out);
+}
+
+/** LM-688: OPEN is how a position goes short, and only an option can be short. A link is not checked. */
+function addPositionEffectViolation(proto: TransactionProto, field: string, objectId: UUID | undefined,
+                                    out: FieldViolationProto[]): void {
+    if (proto.getPositionEffect() !== PositionEffectProto.OPEN) return;
+    const security = proto.getSecurity();
+    if (!security || security.getIsLink() || isOption(security)) return;
+    out.push(violation(field, objectId,
+        `${POSITION_EFFECT_OPEN_NOT_OPTION}: transaction ${display(idOf(proto.getUuid()))} is not on an option`));
+}
+
+/**
+ * LM-688: an exercise or assignment has one underlier leg and one cash leg, in either order; an expiry has
+ * no children. A link leg fills whichever slot the inline legs leave open.
+ */
+function addOptionEventViolations(parent: TransactionProto, parentId: UUID | undefined, prefix: string,
+                                  out: FieldViolationProto[]): void {
+    const type = parent.getTransactionType();
+    const children = parent.getChildtransactionsList();
+    if (type === TransactionTypeProto.OPTION_EXPIRY) {
+        children.forEach((child, i) => {
+            out.push(violation(`${prefix}${CHILD_TRANSACTIONS}[${i}]`, parentId,
+                `${OPTION_EXPIRY_HAS_CHILD}: expiry ${display(parentId)} has child ${display(idOf(child.getUuid()))}`));
+        });
+        return;
+    }
+    if (type !== TransactionTypeProto.OPTION_EXERCISE && type !== TransactionTypeProto.OPTION_ASSIGNMENT) return;
+    const inline = children.filter(c => !isLinkLeg(c));
+    const inlineCash = inline.some(isCash);
+    const inlineUnderlier = inline.some(c => !isCash(c));
+    let underlierFilled = false;
+    let cashFilled = false;
+    children.forEach((child, i) => {
+        let filled: boolean;
+        if (isLinkLeg(child)) {
+            if (!inlineUnderlier && !underlierFilled) filled = underlierFilled = true;
+            else if (!inlineCash && !cashFilled) filled = cashFilled = true;
+            else filled = false;
+        } else if (isCash(child)) {
+            filled = !cashFilled;
+            cashFilled = true;
+        } else {
+            filled = !underlierFilled;
+            underlierFilled = true;
+        }
+        if (!filled) {
+            out.push(violation(`${prefix}${CHILD_TRANSACTIONS}[${i}]`, parentId,
+                `${OPTION_EVENT_EXTRA_LEG}: option event ${display(parentId)} already has its underlier and cash `
+                + `legs; ${display(idOf(child.getUuid()))} is extra`));
+        }
+    });
+    if (!underlierFilled) {
+        out.push(violation(prefix + CHILD_TRANSACTIONS, parentId,
+            `${OPTION_EVENT_LEG_MISSING}: option event ${display(parentId)} has no underlier leg`));
+    }
+    if (!cashFilled) {
+        out.push(violation(prefix + CHILD_TRANSACTIONS, parentId,
+            `${OPTION_EVENT_LEG_MISSING}: option event ${display(parentId)} has no cash leg`));
+    }
+}
+
+/** A leg whose security is a link: the validator cannot tell whether it is cash. */
+function isLinkLeg(child: TransactionProto): boolean {
+    return child.getSecurity()?.getIsLink() === true;
 }
 
 /** LM-603: a PRINCIPAL_PAYDOWN has exactly one cash PRINCIPAL_PAYDOWN_OFFSET child with its quantity. */

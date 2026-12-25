@@ -17,4 +17,7 @@ export enum TransactionTypeProto {
     PRINCIPAL_PAYDOWN = 7,
     PRINCIPAL_PAYDOWN_OFFSET = 8,
     FEE = 9,
+    OPTION_EXERCISE = 10,
+    OPTION_ASSIGNMENT = 11,
+    OPTION_EXPIRY = 12,
 }

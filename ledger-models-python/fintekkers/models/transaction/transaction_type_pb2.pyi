@@ -16,6 +16,9 @@ class TransactionTypeProto(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
     PRINCIPAL_PAYDOWN: _ClassVar[TransactionTypeProto]
     PRINCIPAL_PAYDOWN_OFFSET: _ClassVar[TransactionTypeProto]
     FEE: _ClassVar[TransactionTypeProto]
+    OPTION_EXERCISE: _ClassVar[TransactionTypeProto]
+    OPTION_ASSIGNMENT: _ClassVar[TransactionTypeProto]
+    OPTION_EXPIRY: _ClassVar[TransactionTypeProto]
 UNKNOWN: TransactionTypeProto
 BUY: TransactionTypeProto
 SELL: TransactionTypeProto
@@ -26,3 +29,6 @@ MATURATION_OFFSET: TransactionTypeProto
 PRINCIPAL_PAYDOWN: TransactionTypeProto
 PRINCIPAL_PAYDOWN_OFFSET: TransactionTypeProto
 FEE: TransactionTypeProto
+OPTION_EXERCISE: TransactionTypeProto
+OPTION_ASSIGNMENT: TransactionTypeProto
+OPTION_EXPIRY: TransactionTypeProto

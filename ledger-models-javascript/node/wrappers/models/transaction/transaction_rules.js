@@ -1,12 +1,14 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.isCash = exports.requireValid = exports.requireValidTransition = exports.validateTransition = exports.validate = exports.SETTLEMENT_STATUS_MOVE_NOT_ALLOWED = exports.CANCELLED_FROZEN = exports.SETTLED_TO_PENDING = exports.FEE_NOT_CASH = exports.SETTLEMENT_DATE_REQUIRED = exports.IS_CANCELLED = exports.SETTLEMENT_STATUS = exports.SETTLEMENT_DATE = exports.PAYDOWN_OFFSET_HAS_NO_CASH_CHILD = exports.PAYDOWN_OFFSET_QUANTITY = exports.PAYDOWN_OFFSET_NOT_CASH = exports.PAYDOWN_OFFSET_EXTRA = exports.PAYDOWN_OFFSET_MISSING = exports.SECURITY = exports.QUANTITY = exports.TRANSACTION_TYPE = exports.UNKNOWN_TRADE_PRICE_TYPE = exports.PRICE_PREFIX = exports.DUPLICATE_CHILD_ID = exports.SECOND_CASH_CHILD = exports.CHILD_TRANSACTIONS = exports.SECURITY_PREFIX = void 0;
+exports.isCash = exports.requireValid = exports.requireValidTransition = exports.validateTransition = exports.validate = exports.OPTION_EXPIRY_HAS_CHILD = exports.OPTION_EVENT_EXTRA_LEG = exports.OPTION_EVENT_LEG_MISSING = exports.POSITION_EFFECT_OPEN_NOT_OPTION = exports.POSITION_EFFECT = exports.SETTLEMENT_STATUS_MOVE_NOT_ALLOWED = exports.CANCELLED_FROZEN = exports.SETTLED_TO_PENDING = exports.FEE_NOT_CASH = exports.SETTLEMENT_DATE_REQUIRED = exports.IS_CANCELLED = exports.SETTLEMENT_STATUS = exports.SETTLEMENT_DATE = exports.PAYDOWN_OFFSET_HAS_NO_CASH_CHILD = exports.PAYDOWN_OFFSET_QUANTITY = exports.PAYDOWN_OFFSET_NOT_CASH = exports.PAYDOWN_OFFSET_EXTRA = exports.PAYDOWN_OFFSET_MISSING = exports.SECURITY = exports.QUANTITY = exports.TRANSACTION_TYPE = exports.UNKNOWN_TRADE_PRICE_TYPE = exports.PRICE_PREFIX = exports.DUPLICATE_CHILD_ID = exports.SECOND_CASH_CHILD = exports.CHILD_TRANSACTIONS = exports.SECURITY_PREFIX = void 0;
 const price_type_pb_1 = require("../../../fintekkers/models/price/price_type_pb");
 const product_type_pb_1 = require("../../../fintekkers/models/security/product_type_pb");
+const position_effect_pb_1 = require("../../../fintekkers/models/transaction/position_effect_pb");
 const settlement_status_pb_1 = require("../../../fintekkers/models/transaction/settlement_status_pb");
 const transaction_type_pb_1 = require("../../../fintekkers/models/transaction/transaction_type_pb");
 const errors_1 = require("../errors");
 const price_rules_1 = require("../price/price_rules");
+const option_rules_1 = require("../security/option_rules");
 const security_rules_1 = require("../security/security_rules");
 const decimal_1 = require("../utils/decimal");
 const uuid_1 = require("../utils/uuid");
@@ -56,6 +58,24 @@ const uuid_1 = require("../utils/uuid");
  * transaction's UUID. The field names and messages are Java's, character for
  * character.
  *
+ * Option events (LM-688; see docs/adr/option_events_and_position_effect.md),
+ * checked at every level. An OPTION_EXERCISE or OPTION_ASSIGNMENT has exactly
+ * two children, directly on it: one underlier (non-cash) leg and one cash
+ * leg, in either order. A missing leg gives one violation on
+ * `child_transactions` (OPTION_EVENT_LEG_MISSING); each child past the one
+ * underlier and the one cash leg one on `child_transactions[i]`
+ * (OPTION_EVENT_EXTRA_LEG). A child whose security is a link fills whichever
+ * slot the inline children leave open. An OPTION_EXPIRY has no children:
+ * each one gives a violation on `child_transactions[i]`
+ * (OPTION_EXPIRY_HAS_CHILD). object_id is the event's UUID.
+ *
+ * Position effect (LM-688): position_effect OPEN on an inline non-option
+ * security gives one violation on `position_effect`, at every level: on a
+ * child it is `child_transactions[i].position_effect` with object_id the
+ * owner of the list, else the transaction's own UUID. CLOSE, unset and
+ * unrecognised numbers pass, and so does OPEN on a link security, which the
+ * service checks again once resolved.
+ *
  * The Transaction wrapper does not call
  * these rules, so stored rows that break them still load; writers call
  * `validate` / `requireValid` before sending.
@@ -85,6 +105,12 @@ exports.SETTLED_TO_PENDING = 'a SETTLED transaction cannot move back to PENDING'
 exports.CANCELLED_FROZEN = 'a cancelled transaction cannot change its settlement_status or is_cancelled';
 /** Message prefix for any other status move the proto comments do not allow, e.g. back to UNSPECIFIED. */
 exports.SETTLEMENT_STATUS_MOVE_NOT_ALLOWED = 'settlement_status move not allowed';
+/** Field name and message prefixes of the option event and position effect violations (LM-688), the same in every language. */
+exports.POSITION_EFFECT = 'position_effect';
+exports.POSITION_EFFECT_OPEN_NOT_OPTION = 'position_effect OPEN is only allowed on an option';
+exports.OPTION_EVENT_LEG_MISSING = 'missing option event leg';
+exports.OPTION_EVENT_EXTRA_LEG = 'extra option event leg';
+exports.OPTION_EXPIRY_HAS_CHILD = 'an option expiry has no children';
 /** Returns every field-level violation on this transaction, or an empty array when it is valid. */
 function validate(proto) {
     const out = [];
@@ -96,6 +122,7 @@ function validate(proto) {
             out.push(prefixed);
         }
     }
+    addPositionEffectViolation(proto, exports.POSITION_EFFECT, idOf(proto.getUuid()), out);
     addChildViolations(proto, '', out);
     addPriceViolation(proto, out);
     addSettlementDateViolation(proto, out);
@@ -218,9 +245,75 @@ function addChildViolations(parent, prefix, out) {
             }
             seenIds.add(key);
         }
+        addPositionEffectViolation(child, `${field}.${exports.POSITION_EFFECT}`, parentId, out);
         addChildViolations(child, `${field}.`, out);
     });
     addPaydownViolations(parent, parentId, prefix, out);
+    addOptionEventViolations(parent, parentId, prefix, out);
+}
+/** LM-688: OPEN is how a position goes short, and only an option can be short. A link is not checked. */
+function addPositionEffectViolation(proto, field, objectId, out) {
+    if (proto.getPositionEffect() !== position_effect_pb_1.PositionEffectProto.OPEN)
+        return;
+    const security = proto.getSecurity();
+    if (!security || security.getIsLink() || (0, option_rules_1.isOption)(security))
+        return;
+    out.push((0, errors_1.violation)(field, objectId, `${exports.POSITION_EFFECT_OPEN_NOT_OPTION}: transaction ${display(idOf(proto.getUuid()))} is not on an option`));
+}
+/**
+ * LM-688: an exercise or assignment has one underlier leg and one cash leg, in either order; an expiry has
+ * no children. A link leg fills whichever slot the inline legs leave open.
+ */
+function addOptionEventViolations(parent, parentId, prefix, out) {
+    const type = parent.getTransactionType();
+    const children = parent.getChildtransactionsList();
+    if (type === transaction_type_pb_1.TransactionTypeProto.OPTION_EXPIRY) {
+        children.forEach((child, i) => {
+            out.push((0, errors_1.violation)(`${prefix}${exports.CHILD_TRANSACTIONS}[${i}]`, parentId, `${exports.OPTION_EXPIRY_HAS_CHILD}: expiry ${display(parentId)} has child ${display(idOf(child.getUuid()))}`));
+        });
+        return;
+    }
+    if (type !== transaction_type_pb_1.TransactionTypeProto.OPTION_EXERCISE && type !== transaction_type_pb_1.TransactionTypeProto.OPTION_ASSIGNMENT)
+        return;
+    const inline = children.filter(c => !isLinkLeg(c));
+    const inlineCash = inline.some(isCash);
+    const inlineUnderlier = inline.some(c => !isCash(c));
+    let underlierFilled = false;
+    let cashFilled = false;
+    children.forEach((child, i) => {
+        let filled;
+        if (isLinkLeg(child)) {
+            if (!inlineUnderlier && !underlierFilled)
+                filled = underlierFilled = true;
+            else if (!inlineCash && !cashFilled)
+                filled = cashFilled = true;
+            else
+                filled = false;
+        }
+        else if (isCash(child)) {
+            filled = !cashFilled;
+            cashFilled = true;
+        }
+        else {
+            filled = !underlierFilled;
+            underlierFilled = true;
+        }
+        if (!filled) {
+            out.push((0, errors_1.violation)(`${prefix}${exports.CHILD_TRANSACTIONS}[${i}]`, parentId, `${exports.OPTION_EVENT_EXTRA_LEG}: option event ${display(parentId)} already has its underlier and cash `
+                + `legs; ${display(idOf(child.getUuid()))} is extra`));
+        }
+    });
+    if (!underlierFilled) {
+        out.push((0, errors_1.violation)(prefix + exports.CHILD_TRANSACTIONS, parentId, `${exports.OPTION_EVENT_LEG_MISSING}: option event ${display(parentId)} has no underlier leg`));
+    }
+    if (!cashFilled) {
+        out.push((0, errors_1.violation)(prefix + exports.CHILD_TRANSACTIONS, parentId, `${exports.OPTION_EVENT_LEG_MISSING}: option event ${display(parentId)} has no cash leg`));
+    }
+}
+/** A leg whose security is a link: the validator cannot tell whether it is cash. */
+function isLinkLeg(child) {
+    var _a;
+    return ((_a = child.getSecurity()) === null || _a === void 0 ? void 0 : _a.getIsLink()) === true;
 }
 /** LM-603: a PRINCIPAL_PAYDOWN has exactly one cash PRINCIPAL_PAYDOWN_OFFSET child with its quantity. */
 function addPaydownViolations(parent, parentId, prefix, out) {

@@ -38,4 +38,25 @@ enum TransactionTypeProto {
   // security, like DEPOSIT and WITHDRAWAL, so it has no cash child.
   // See docs/adr/cash_settlement_lifecycle.md.
   FEE=9;
+
+  // Option events (LM-688). The parent is on the option security and closes
+  // the option itself; there is no option child. Every quantity is positive
+  // and the type gives the direction. The ledger stores and cancels one level
+  // of children only, so the legs sit directly on the parent.
+  // TransactionRules.validate checks the children's shape.
+  // See docs/adr/option_events_and_position_effect.md.
+  //
+  // A long option is exercised. Direction -1: it removes a long option.
+  // Exactly two children: one underlier (non-cash) leg and one cash leg, in
+  // either order.
+  OPTION_EXERCISE=10;
+  // A short option is assigned. Direction +1: it removes a short option.
+  // Children as OPTION_EXERCISE.
+  OPTION_ASSIGNMENT=11;
+  // An option expires. No children. Direction -1 is for a long lot; for a
+  // short lot the ledger takes the side from the lots it closes (LS-331), so
+  // the signed quantity from the direction alone is wrong for a short lot.
+  // Quantity is positive. Only for an in-the-money option left unexercised,
+  // or one with no underlier close.
+  OPTION_EXPIRY=12;
 }

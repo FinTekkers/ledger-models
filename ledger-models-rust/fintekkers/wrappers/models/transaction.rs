@@ -3,11 +3,14 @@ use crate::fintekkers::models::position::PositionStatusProto;
 use crate::fintekkers::models::price::{PriceProto, PriceTypeProto};
 use crate::fintekkers::models::security::security_proto::NonBondDetails;
 use crate::fintekkers::models::security::{ProductTypeProto, SecurityProto};
-use crate::fintekkers::models::transaction::{SettlementStatusProto, TransactionProto, TransactionTypeProto};
+use crate::fintekkers::models::transaction::{
+    PositionEffectProto, SettlementStatusProto, TransactionProto, TransactionTypeProto,
+};
 use crate::fintekkers::models::util::{LocalDateProto, LocalTimestampProto, ObjectTypeProto, UuidProto};
 use crate::fintekkers::requests::transaction::CreateTransactionRequestProto;
 use crate::fintekkers::requests::util::errors::FieldViolationProto;
 use crate::fintekkers::wrappers::models::default_price_types::resolve_trade_price_type;
+use crate::fintekkers::wrappers::models::option_rules::is_option;
 use crate::fintekkers::wrappers::models::product_inputs::ProductInputError;
 use crate::fintekkers::wrappers::models::utils::datetime::LocalTimestampWrapper;
 use crate::fintekkers::wrappers::models::utils::decimal::{decimal_proto, decode_decimal, CompactDecimal};
@@ -441,6 +444,12 @@ pub const CANCELLED_FROZEN: &str = "a cancelled transaction cannot change its se
 pub const SETTLEMENT_STATUS_MOVE_NOT_ALLOWED: &str = "settlement_status move not allowed";
 /// LM-646: the settlement status setter refuses a link transaction, the same in Python, JS and Rust.
 pub const SETTLEMENT_STATUS_ON_LINK: &str = "settlement_status cannot be set on a link transaction";
+/// Field name and message prefixes of the option event and position effect violations (LM-688), the same in every language.
+pub const POSITION_EFFECT: &str = "position_effect";
+pub const POSITION_EFFECT_OPEN_NOT_OPTION: &str = "position_effect OPEN is only allowed on an option";
+pub const OPTION_EVENT_LEG_MISSING: &str = "missing option event leg";
+pub const OPTION_EVENT_EXTRA_LEG: &str = "extra option event leg";
+pub const OPTION_EXPIRY_HAS_CHILD: &str = "an option expiry has no children";
 
 /// Transaction input rules: Rust counterpart of Java's
 /// `TransactionRules.validate` (docs/adr/typed-input-errors.md). Pure: proto
@@ -481,6 +490,22 @@ pub const SETTLEMENT_STATUS_ON_LINK: &str = "settlement_status cannot be set on 
 /// security is not checked. [`validate_transition`] checks
 /// a move from a stored transaction to its update. `object_id` is the
 /// transaction's UUID. The field names and messages are Java's.
+/// Option events (LM-688; see docs/adr/option_events_and_position_effect.md),
+/// checked at every level: an `OPTION_EXERCISE` or `OPTION_ASSIGNMENT` has
+/// exactly two children, directly on it: one underlier (non-cash) leg and one
+/// cash leg, in either order. A missing leg gives one violation on
+/// `child_transactions` ([`OPTION_EVENT_LEG_MISSING`]); each child past the one
+/// underlier and the one cash leg one on `child_transactions[i]`
+/// ([`OPTION_EVENT_EXTRA_LEG`]). A child whose security is a link fills
+/// whichever slot the inline children leave open. An `OPTION_EXPIRY` has no
+/// children: each one gives a violation on `child_transactions[i]`
+/// ([`OPTION_EXPIRY_HAS_CHILD`]). `object_id` is the event's UUID.
+/// Position effect (LM-688): `position_effect` OPEN on an inline non-option
+/// security gives one violation on `position_effect`, at every level: on a
+/// child it is `child_transactions[i].position_effect` with `object_id` the
+/// owner of the list, else the transaction's own UUID. CLOSE, unset and
+/// unrecognised numbers pass, and so does OPEN on a link security, which the
+/// service checks again once resolved.
 /// `TransactionWrapper::new` does not call this, so stored rows that break a
 /// rule still load; writers call it before sending.
 pub fn validate_transaction(proto: &TransactionProto) -> Vec<FieldViolationProto> {
@@ -495,6 +520,7 @@ pub fn validate_transaction(proto: &TransactionProto) -> Vec<FieldViolationProto
             v
         })
         .collect();
+    add_position_effect_violation(proto, POSITION_EFFECT, object_id_of(proto.uuid.as_ref()), &mut out);
     add_child_violations(proto, "", &mut out);
     add_price_violation(proto, &mut out);
     add_settlement_date_violation(proto, &mut out);
@@ -655,9 +681,109 @@ fn add_child_violations(parent: &TransactionProto, prefix: &str, out: &mut Vec<F
                 });
             }
         }
+        add_position_effect_violation(child, &format!("{field}.{POSITION_EFFECT}"), parent_uuid.clone(), out);
         add_child_violations(child, &format!("{field}."), out);
     }
     add_paydown_violations(parent, prefix, out);
+    add_option_event_violations(parent, prefix, out);
+}
+
+/// LM-688: OPEN is how a position goes short, and only an option can be short. A link is not checked.
+fn add_position_effect_violation(
+    proto: &TransactionProto,
+    field: &str,
+    object_id: Option<UuidProto>,
+    out: &mut Vec<FieldViolationProto>,
+) {
+    if proto.position_effect != PositionEffectProto::Open as i32 {
+        return;
+    }
+    match &proto.security {
+        Some(s) if !s.is_link && !is_option(s) => out.push(FieldViolationProto {
+            field: field.to_string(),
+            object_id,
+            message: format!(
+                "{POSITION_EFFECT_OPEN_NOT_OPTION}: transaction {} is not on an option",
+                display_id(object_id_of(proto.uuid.as_ref()).as_ref())
+            ),
+            code: String::new(),
+        }),
+        _ => {}
+    }
+}
+
+/// LM-688: an exercise or assignment has one underlier leg and one cash leg, in either order; an expiry has
+/// no children. A link leg fills whichever slot the inline legs leave open.
+fn add_option_event_violations(parent: &TransactionProto, prefix: &str, out: &mut Vec<FieldViolationProto>) {
+    let parent_uuid = object_id_of(parent.uuid.as_ref());
+    let parent_id = display_id(parent_uuid.as_ref());
+    let child_id = |child: &TransactionProto| display_id(object_id_of(child.uuid.as_ref()).as_ref());
+    let violation = |field: String, message: String| FieldViolationProto {
+        field,
+        object_id: parent_uuid.clone(),
+        message,
+        code: String::new(),
+    };
+    let kind = parent.transaction_type;
+    if kind == TransactionTypeProto::OptionExpiry as i32 {
+        for (i, child) in parent.child_transactions.iter().enumerate() {
+            out.push(violation(
+                format!("{prefix}{CHILD_TRANSACTIONS}[{i}]"),
+                format!("{OPTION_EXPIRY_HAS_CHILD}: expiry {parent_id} has child {}", child_id(child)),
+            ));
+        }
+        return;
+    }
+    if kind != TransactionTypeProto::OptionExercise as i32 && kind != TransactionTypeProto::OptionAssignment as i32 {
+        return;
+    }
+    let inline = parent.child_transactions.iter().filter(|c| !is_link_leg(c));
+    let inline_cash = inline.clone().any(is_cash_child);
+    let inline_underlier = inline.into_iter().any(|c| !is_cash_child(c));
+    let (mut underlier_filled, mut cash_filled) = (false, false);
+    for (i, child) in parent.child_transactions.iter().enumerate() {
+        let filled = if is_link_leg(child) {
+            if !inline_underlier && !underlier_filled {
+                underlier_filled = true;
+                true
+            } else if !inline_cash && !cash_filled {
+                cash_filled = true;
+                true
+            } else {
+                false
+            }
+        } else if is_cash_child(child) {
+            !std::mem::replace(&mut cash_filled, true)
+        } else {
+            !std::mem::replace(&mut underlier_filled, true)
+        };
+        if !filled {
+            out.push(violation(
+                format!("{prefix}{CHILD_TRANSACTIONS}[{i}]"),
+                format!(
+                    "{OPTION_EVENT_EXTRA_LEG}: option event {parent_id} already has its underlier and cash legs; {} is extra",
+                    child_id(child)
+                ),
+            ));
+        }
+    }
+    if !underlier_filled {
+        out.push(violation(
+            format!("{prefix}{CHILD_TRANSACTIONS}"),
+            format!("{OPTION_EVENT_LEG_MISSING}: option event {parent_id} has no underlier leg"),
+        ));
+    }
+    if !cash_filled {
+        out.push(violation(
+            format!("{prefix}{CHILD_TRANSACTIONS}"),
+            format!("{OPTION_EVENT_LEG_MISSING}: option event {parent_id} has no cash leg"),
+        ));
+    }
+}
+
+/// A leg whose security is a link: the validator cannot tell whether it is cash.
+fn is_link_leg(child: &TransactionProto) -> bool {
+    child.security.as_ref().is_some_and(|s| s.is_link)
 }
 
 /// LM-603: a PRINCIPAL_PAYDOWN has exactly one cash PRINCIPAL_PAYDOWN_OFFSET child with its quantity.

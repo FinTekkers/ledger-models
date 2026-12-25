@@ -3,11 +3,13 @@ package common.models.transaction;
 import common.models.errors.InvalidDecimalException;
 import common.models.errors.ModelValidationException;
 import common.models.price.PriceRules;
+import common.models.security.OptionRules;
 import common.models.security.SecurityRules;
 import fintekkers.models.price.PriceProto;
 import fintekkers.models.price.PriceTypeProto;
 import fintekkers.models.security.ProductTypeProto;
 import fintekkers.models.security.SecurityProto;
+import fintekkers.models.transaction.PositionEffectProto;
 import fintekkers.models.transaction.SettlementStatusProto;
 import fintekkers.models.transaction.TransactionProto;
 import fintekkers.models.transaction.TransactionTypeProto;
@@ -70,6 +72,22 @@ import java.util.UUID;
  * from a stored transaction to its update. {@code object_id} is the
  * transaction's UUID.
  *
+ * <p>Option events (LM-688; see docs/adr/option_events_and_position_effect.md), checked at every level. An
+ * {@code OPTION_EXERCISE} or {@code OPTION_ASSIGNMENT} has exactly two children, directly on it: one underlier
+ * (non-cash) leg and one cash leg, in either order. A missing leg gives one violation on
+ * {@code child_transactions} ({@link #OPTION_EVENT_LEG_MISSING}); each child past the one underlier and the
+ * one cash leg one on {@code child_transactions[i]} ({@link #OPTION_EVENT_EXTRA_LEG}). A child whose security
+ * is a link fills whichever slot the inline children leave open, as the validator cannot fetch it. A second
+ * inline-cash leg also gets the {@link #SECOND_CASH_CHILD} violation, reported first. An {@code OPTION_EXPIRY}
+ * has no children: each one gives a violation on {@code child_transactions[i]}
+ * ({@link #OPTION_EXPIRY_HAS_CHILD}). {@code object_id} is the event's UUID.
+ *
+ * <p>Position effect (LM-688): {@code position_effect = OPEN} on an inline non-option security gives one
+ * violation on {@code position_effect} ({@link #POSITION_EFFECT_OPEN_NOT_OPTION}), at every level: on a child
+ * it is {@code child_transactions[i].position_effect} with {@code object_id} the owner of the list, else the
+ * transaction's own UUID. {@code CLOSE}, unset and unrecognised numbers pass, and so does {@code OPEN} on a
+ * link security, which the service checks again once resolved.
+ *
  * <p>Pure: a link security is not fetched, so it yields no violations and a
  * child whose security is a link is not counted as cash. Hydrate the
  * transaction first to have its security checked.
@@ -113,6 +131,12 @@ public final class TransactionRules {
             "a cancelled transaction cannot change its settlement_status or is_cancelled";
     /** Message prefix for any other status move the proto comments do not allow, e.g. back to UNSPECIFIED. */
     public static final String SETTLEMENT_STATUS_MOVE_NOT_ALLOWED = "settlement_status move not allowed";
+    /** Field name and message prefixes of the option event and position effect violations (LM-688), the same in every language. */
+    public static final String POSITION_EFFECT = "position_effect";
+    public static final String POSITION_EFFECT_OPEN_NOT_OPTION = "position_effect OPEN is only allowed on an option";
+    public static final String OPTION_EVENT_LEG_MISSING = "missing option event leg";
+    public static final String OPTION_EVENT_EXTRA_LEG = "extra option event leg";
+    public static final String OPTION_EXPIRY_HAS_CHILD = "an option expiry has no children";
     /** Message prefix when a transaction type has no cash child rule, the same in Java and JS. */
     public static final String NO_CASH_CHILD_RULE = "no cash child rule for";
 
@@ -127,6 +151,7 @@ public final class TransactionRules {
                 out.add(v.toBuilder().setField(SECURITY_PREFIX + v.getField()).build());
             }
         }
+        addPositionEffectViolation(proto, POSITION_EFFECT, idOf(proto.hasUuid() ? proto.getUuid() : null), out);
         addChildViolations(proto, "", out);
         addPriceViolation(proto, out);
         addSettlementDateViolation(proto, out);
@@ -244,9 +269,81 @@ public final class TransactionRules {
                 out.add(ModelValidationException.violation(field, parentId, DUPLICATE_CHILD_ID
                         + ": transaction " + parentId + " already has a child with id " + childId));
             }
+            addPositionEffectViolation(child, field + "." + POSITION_EFFECT, parentId, out);
             addChildViolations(child, field + ".", out);
         }
         addPaydownViolations(parent, parentId, prefix, out);
+        addOptionEventViolations(parent, parentId, prefix, out);
+    }
+
+    /** LM-688: OPEN is how a position goes short, and only an option can be short. A link is not checked. */
+    private static void addPositionEffectViolation(TransactionProto proto, String field, UUID objectId,
+                                                   List<FieldViolationProto> out) {
+        if (proto.getPositionEffectValue() != PositionEffectProto.OPEN_VALUE) return;
+        if (!proto.hasSecurity() || proto.getSecurity().getIsLink() || OptionRules.isOption(proto.getSecurity())) return;
+        out.add(ModelValidationException.violation(field, objectId, POSITION_EFFECT_OPEN_NOT_OPTION
+                + ": transaction " + idOf(proto.hasUuid() ? proto.getUuid() : null) + " is not on an option"));
+    }
+
+    /**
+     * LM-688: an exercise or assignment has one underlier leg and one cash leg, in either order; an expiry has
+     * no children. A link leg fills whichever slot the inline legs leave open.
+     */
+    private static void addOptionEventViolations(TransactionProto parent, UUID parentId, String prefix,
+                                                 List<FieldViolationProto> out) {
+        int type = parent.getTransactionTypeValue();
+        if (type == TransactionTypeProto.OPTION_EXPIRY_VALUE) {
+            for (int i = 0; i < parent.getChildTransactionsCount(); i++) {
+                out.add(ModelValidationException.violation(prefix + CHILD_TRANSACTIONS + "[" + i + "]", parentId,
+                        OPTION_EXPIRY_HAS_CHILD + ": expiry " + parentId + " has child "
+                                + idOf(parent.getChildTransactions(i).hasUuid()
+                                ? parent.getChildTransactions(i).getUuid() : null)));
+            }
+            return;
+        }
+        if (type != TransactionTypeProto.OPTION_EXERCISE_VALUE && type != TransactionTypeProto.OPTION_ASSIGNMENT_VALUE) {
+            return;
+        }
+        boolean inlineUnderlier = false, inlineCash = false;
+        for (TransactionProto child : parent.getChildTransactionsList()) {
+            if (isLinkLeg(child)) continue;
+            if (isCash(child)) inlineCash = true;
+            else inlineUnderlier = true;
+        }
+        boolean underlierFilled = false, cashFilled = false;
+        for (int i = 0; i < parent.getChildTransactionsCount(); i++) {
+            TransactionProto child = parent.getChildTransactionsList().get(i);
+            boolean filled;
+            if (isLinkLeg(child)) {
+                if (!inlineUnderlier && !underlierFilled) filled = underlierFilled = true;
+                else if (!inlineCash && !cashFilled) filled = cashFilled = true;
+                else filled = false;
+            } else if (isCash(child)) {
+                filled = !cashFilled;
+                cashFilled = true;
+            } else {
+                filled = !underlierFilled;
+                underlierFilled = true;
+            }
+            if (!filled) {
+                out.add(ModelValidationException.violation(prefix + CHILD_TRANSACTIONS + "[" + i + "]", parentId,
+                        OPTION_EVENT_EXTRA_LEG + ": option event " + parentId + " already has its underlier and cash"
+                                + " legs; " + idOf(child.hasUuid() ? child.getUuid() : null) + " is extra"));
+            }
+        }
+        if (!underlierFilled) {
+            out.add(ModelValidationException.violation(prefix + CHILD_TRANSACTIONS, parentId,
+                    OPTION_EVENT_LEG_MISSING + ": option event " + parentId + " has no underlier leg"));
+        }
+        if (!cashFilled) {
+            out.add(ModelValidationException.violation(prefix + CHILD_TRANSACTIONS, parentId,
+                    OPTION_EVENT_LEG_MISSING + ": option event " + parentId + " has no cash leg"));
+        }
+    }
+
+    /** A leg whose security is a link: the validator cannot tell whether it is cash. */
+    private static boolean isLinkLeg(TransactionProto child) {
+        return child.hasSecurity() && child.getSecurity().getIsLink();
     }
 
     /** LM-603: a PRINCIPAL_PAYDOWN has exactly one cash PRINCIPAL_PAYDOWN_OFFSET child with its quantity. */

@@ -12,12 +12,17 @@ class TransactionType {
             case transaction_type_pb_1.TransactionTypeProto.DEPOSIT:
             case transaction_type_pb_1.TransactionTypeProto.MATURATION_OFFSET:
             case transaction_type_pb_1.TransactionTypeProto.PRINCIPAL_PAYDOWN_OFFSET:
+            case transaction_type_pb_1.TransactionTypeProto.OPTION_ASSIGNMENT: // LM-688: removes a short option
                 return 1;
             case transaction_type_pb_1.TransactionTypeProto.SELL:
             case transaction_type_pb_1.TransactionTypeProto.WITHDRAWAL:
             case transaction_type_pb_1.TransactionTypeProto.MATURATION:
             case transaction_type_pb_1.TransactionTypeProto.PRINCIPAL_PAYDOWN:
             case transaction_type_pb_1.TransactionTypeProto.FEE:
+            case transaction_type_pb_1.TransactionTypeProto.OPTION_EXERCISE: // LM-688: removes a long option
+            // LM-688: -1 is for a long lot. For a short lot the ledger takes the side
+            // from the lots it closes (LS-331), so this sign is wrong for a short-lot expiry.
+            case transaction_type_pb_1.TransactionTypeProto.OPTION_EXPIRY:
                 return -1;
             case transaction_type_pb_1.TransactionTypeProto.UNKNOWN:
                 throw new Error('Unknown transaction type: ' + this.toString());

@@ -12,6 +12,12 @@ _DIRECTION = {
     TransactionTypeProto.PRINCIPAL_PAYDOWN: -1,
     TransactionTypeProto.PRINCIPAL_PAYDOWN_OFFSET: 1,
     TransactionTypeProto.FEE: -1,
+    # LM-688 option events; see docs/adr/option_events_and_position_effect.md.
+    TransactionTypeProto.OPTION_EXERCISE: -1,  # removes a long option
+    TransactionTypeProto.OPTION_ASSIGNMENT: 1,  # removes a short option
+    # -1 is for a long lot. For a short lot the ledger takes the side from the
+    # lots it closes (LS-331), so this sign is wrong for a short-lot expiry.
+    TransactionTypeProto.OPTION_EXPIRY: -1,
 }
 
 
