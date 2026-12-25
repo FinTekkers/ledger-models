@@ -66,7 +66,7 @@ A write or buy-back books its cash child exactly as LM-686 does: quantity x pric
 
 ### Measures
 
-`measure.proto` covers a short option under `MARKET_VALUE` and `PROFIT_LOSS`: quantity and market value are negative; the premium is cash on day one and becomes P&L when the lot closes (buy-back, assignment or expiry).
+`measure.proto` covers a short option under `MARKET_VALUE` and `REALIZED_PROFIT_LOSS` (the `PROFIT_LOSS` comment is frozen by LM-623): quantity and market value are negative; the premium is cash on day one and becomes P&L when the lot closes (buy-back, assignment or expiry).
 
 ## Consequences
 

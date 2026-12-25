@@ -1,7 +1,8 @@
 """Undo LM-688 for earlier items' freeze tests.
 
 LM-688 adds a short-option paragraph to the MARKET_VALUE comment and one to
-the PROFIT_LOSS comment in measure.proto. No other line changes, and no
+the REALIZED_PROFIT_LOSS comment in measure.proto (the PROFIT_LOSS comment is
+frozen by LM-623). No other line changes, and no
 catalog entry changes. This takes them out. lm686_undo.undo_proto applies it
 first, so every earlier undo reaches it. Each change runs only when LM-688's
 text is present, so it can run twice on one text.
@@ -14,7 +15,7 @@ MARKET_VALUE_ADDED = """  // Short option (LM-688): a written option, opened wit
   //   See docs/adr/option_events_and_position_effect.md.
   //
 """
-PROFIT_LOSS_ADDED = """  // Short option (LM-688): a written option has a negative quantity and a
+REALIZED_PROFIT_LOSS_ADDED = """  // Short option (LM-688): a written option has a negative quantity and a
   //   negative MARKET_VALUE. The premium received is cash on the trade date
   //   (the SELL's cash child, +price x quantity x multiplier); it is not P&L
   //   that day. It becomes P&L when the lot closes: by a BUY with
@@ -28,8 +29,8 @@ PROFIT_LOSS_ADDED = """  // Short option (LM-688): a written option has a negati
 
 
 def undo_proto(text: str) -> str:
-    """measure.proto text with the MARKET_VALUE and PROFIT_LOSS comments as before LM-688."""
-    for added in (MARKET_VALUE_ADDED, PROFIT_LOSS_ADDED):
+    """measure.proto text with the MARKET_VALUE and REALIZED_PROFIT_LOSS comments as before LM-688."""
+    for added in (MARKET_VALUE_ADDED, REALIZED_PROFIT_LOSS_ADDED):
         assert text.count(added) <= 1, added
         text = text.replace(added, "")
     return text

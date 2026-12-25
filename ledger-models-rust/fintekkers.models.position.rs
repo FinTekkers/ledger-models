@@ -997,16 +997,7 @@ pub enum MeasureProto {
     ///    the position's warnings, with measure set to this measure. See
     ///    docs/adr/pnl_contract.md.
     ///
-    /// Short option (LM-688): a written option has a negative quantity and a
-    ///    negative MARKET_VALUE. The premium received is cash on the trade date
-    ///    (the SELL's cash child, +price x quantity x multiplier); it is not P&L
-    ///    that day. It becomes P&L when the lot closes: by a BUY with
-    ///    position_effect CLOSE, an OPTION_ASSIGNMENT or an OPTION_EXPIRY.
-    ///    Example: write 1 call at 1.42, multiplier 100: cash +142 on day one.
-    ///    Buy it back at 0.50: cash -50, realised P&L 142 - 50 = +92. Let it
-    ///    expire: P&L +142. See docs/adr/option_events_and_position_effect.md.
-    ///
-    /// Applicability: All security types, including Option (long and short).
+    /// Applicability: All security types.
     /// Units: Dollars (or settlement currency).
     ProfitLoss = 18,
     /// The profit or loss as a percentage of the original cost basis.
@@ -1638,6 +1629,16 @@ pub enum MeasureProto {
     /// TAX_LOT view: absent, with a WarningProto in the position's warnings
     ///    whose code is UNSUPPORTED_IN_VIEW and whose measure is this measure.
     ///    Defined in the TRANSACTION view only.
+    ///
+    /// Short option (LM-688): a written option has a negative quantity and a
+    ///    negative MARKET_VALUE. The premium received is cash on the trade date
+    ///    (the SELL's cash child, +price x quantity x multiplier); it is not P&L
+    ///    that day. It becomes P&L when the lot closes: by a BUY with
+    ///    position_effect CLOSE, an OPTION_ASSIGNMENT or an OPTION_EXPIRY.
+    ///    Example: write 1 call at 1.42, multiplier 100: cash +142 on day one.
+    ///    Buy it back at 0.50: cash -50, realised P&L 142 - 50 = +92.
+    ///    Applies to Option, long and short.
+    ///    See docs/adr/option_events_and_position_effect.md.
     ///
     /// Applicability: as PROFIT_LOSS.
     /// Units: Dollars (or settlement currency), signed like PROFIT_LOSS.
