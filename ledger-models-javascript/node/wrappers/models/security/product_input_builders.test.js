@@ -155,11 +155,12 @@ test.each(success.map((c) => [c.name, c]))('%s: forSecurity fields', (_name, c) 
     expect((0, product_inputs_1.inputTypeFor)(s)).toBe(c.input_type);
     const body = {
         bond: out.getBond(), tips: out.getTips(), frn: out.getFrn(), mbs: out.getMbs(), equity: out.getEquity(), cash: out.getCash(),
+        option: out.getOption(),
     }[c.input_type];
     expect(body).toBeDefined();
     expect(hexOf(body.getSecurity())).toBe(hexOf(s));
     const fields = body;
-    if (c.input_type === 'equity' || c.input_type === 'cash') {
+    if (c.input_type === 'equity' || c.input_type === 'cash' || c.input_type === 'option') {
         expect(hexOf(fields.getUnitPrice.call(body))).toBe(hexOf(p.getPrice()));
         expect(fields.getCleanPrice).toBeUndefined();
     }

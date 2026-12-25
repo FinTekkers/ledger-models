@@ -186,6 +186,13 @@ test('VS-232: MORTGAGE_BACKED supports ADJUSTED_COST_BASIS', () => {
   expect(measureSupport(MeasureProto.ADJUSTED_COST_BASIS, ProductTypeProto.MORTGAGE_BACKED)).toBe(MeasureSupport.SUPPORTED);
 });
 
+// LM-686: MARKET_VALUE applies to OPTION, so an EQUITY_VANILLA option is
+// SUPPORTED (valuation-service VS-258).
+test('LM-686: EQUITY_VANILLA supports MARKET_VALUE only', () => {
+  expect(measureSupport(MeasureProto.MARKET_VALUE, ProductTypeProto.EQUITY_VANILLA)).toBe(MeasureSupport.SUPPORTED);
+  expect(measureSupport(MeasureProto.YIELD_TO_MATURITY, ProductTypeProto.EQUITY_VANILLA)).toBe(MeasureSupport.NOT_APPLICABLE);
+});
+
 test('LM-635: MORTGAGE_BACKED supports PRESENT_VALUE_CASHFLOWS', () => {
   expect(measureSupport(MeasureProto.PRESENT_VALUE_CASHFLOWS, ProductTypeProto.MORTGAGE_BACKED)).toBe(MeasureSupport.SUPPORTED);
 });

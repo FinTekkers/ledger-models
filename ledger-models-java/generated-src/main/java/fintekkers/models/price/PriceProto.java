@@ -20,6 +20,7 @@ private static final long serialVersionUID = 0L;
     priceType_ = 0;
     priceSource_ = 0;
     priceKind_ = 0;
+    sourceReference_ = "";
   }
 
   @java.lang.Override
@@ -47,6 +48,7 @@ private static final long serialVersionUID = 0L;
             fintekkers.models.price.PriceProto.class, fintekkers.models.price.PriceProto.Builder.class);
   }
 
+  private int bitField0_;
   public static final int OBJECT_TYPE_FIELD_NUMBER = 1;
   private int objectType_ = 0;
   /**
@@ -516,6 +518,74 @@ private static final long serialVersionUID = 0L;
     return tradeSize_ == null ? fintekkers.models.price.TradeSizeProto.getDefaultInstance() : tradeSize_;
   }
 
+  public static final int SOURCE_REFERENCE_FIELD_NUMBER = 19;
+  @SuppressWarnings("serial")
+  private volatile java.lang.Object sourceReference_ = "";
+  /**
+   * <pre>
+   * LM-686: free text naming where this price came from, e.g. a broker
+   * ticket ID or an N-PORT filing accession number. Unset reads as unset,
+   * never as "". It adds no source: hand quotes use QUOTE and N-PORT
+   * values use EVALUATED in price_source. See docs/adr/option_contract.md.
+   * </pre>
+   *
+   * <code>optional string source_reference = 19;</code>
+   * @return Whether the sourceReference field is set.
+   */
+  @java.lang.Override
+  public boolean hasSourceReference() {
+    return ((bitField0_ & 0x00000001) != 0);
+  }
+  /**
+   * <pre>
+   * LM-686: free text naming where this price came from, e.g. a broker
+   * ticket ID or an N-PORT filing accession number. Unset reads as unset,
+   * never as "". It adds no source: hand quotes use QUOTE and N-PORT
+   * values use EVALUATED in price_source. See docs/adr/option_contract.md.
+   * </pre>
+   *
+   * <code>optional string source_reference = 19;</code>
+   * @return The sourceReference.
+   */
+  @java.lang.Override
+  public java.lang.String getSourceReference() {
+    java.lang.Object ref = sourceReference_;
+    if (ref instanceof java.lang.String) {
+      return (java.lang.String) ref;
+    } else {
+      com.google.protobuf.ByteString bs = 
+          (com.google.protobuf.ByteString) ref;
+      java.lang.String s = bs.toStringUtf8();
+      sourceReference_ = s;
+      return s;
+    }
+  }
+  /**
+   * <pre>
+   * LM-686: free text naming where this price came from, e.g. a broker
+   * ticket ID or an N-PORT filing accession number. Unset reads as unset,
+   * never as "". It adds no source: hand quotes use QUOTE and N-PORT
+   * values use EVALUATED in price_source. See docs/adr/option_contract.md.
+   * </pre>
+   *
+   * <code>optional string source_reference = 19;</code>
+   * @return The bytes for sourceReference.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString
+      getSourceReferenceBytes() {
+    java.lang.Object ref = sourceReference_;
+    if (ref instanceof java.lang.String) {
+      com.google.protobuf.ByteString b = 
+          com.google.protobuf.ByteString.copyFromUtf8(
+              (java.lang.String) ref);
+      sourceReference_ = b;
+      return b;
+    } else {
+      return (com.google.protobuf.ByteString) ref;
+    }
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -574,6 +644,9 @@ private static final long serialVersionUID = 0L;
     }
     if (tradeSize_ != null) {
       output.writeMessage(17, getTradeSize());
+    }
+    if (((bitField0_ & 0x00000001) != 0)) {
+      com.google.protobuf.GeneratedMessageV3.writeString(output, 19, sourceReference_);
     }
     getUnknownFields().writeTo(output);
   }
@@ -643,6 +716,9 @@ private static final long serialVersionUID = 0L;
     if (tradeSize_ != null) {
       size += com.google.protobuf.CodedOutputStream
         .computeMessageSize(17, getTradeSize());
+    }
+    if (((bitField0_ & 0x00000001) != 0)) {
+      size += com.google.protobuf.GeneratedMessageV3.computeStringSize(19, sourceReference_);
     }
     size += getUnknownFields().getSerializedSize();
     memoizedSize = size;
@@ -715,6 +791,11 @@ private static final long serialVersionUID = 0L;
       if (!getTradeSize()
           .equals(other.getTradeSize())) return false;
     }
+    if (hasSourceReference() != other.hasSourceReference()) return false;
+    if (hasSourceReference()) {
+      if (!getSourceReference()
+          .equals(other.getSourceReference())) return false;
+    }
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -776,6 +857,10 @@ private static final long serialVersionUID = 0L;
     if (hasTradeSize()) {
       hash = (37 * hash) + TRADE_SIZE_FIELD_NUMBER;
       hash = (53 * hash) + getTradeSize().hashCode();
+    }
+    if (hasSourceReference()) {
+      hash = (37 * hash) + SOURCE_REFERENCE_FIELD_NUMBER;
+      hash = (53 * hash) + getSourceReference().hashCode();
     }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
@@ -961,6 +1046,7 @@ private static final long serialVersionUID = 0L;
         tradeSizeBuilder_.dispose();
         tradeSizeBuilder_ = null;
       }
+      sourceReference_ = "";
       return this;
     }
 
@@ -1059,6 +1145,12 @@ private static final long serialVersionUID = 0L;
             ? tradeSize_
             : tradeSizeBuilder_.build();
       }
+      int to_bitField0_ = 0;
+      if (((from_bitField0_ & 0x00008000) != 0)) {
+        result.sourceReference_ = sourceReference_;
+        to_bitField0_ |= 0x00000001;
+      }
+      result.bitField0_ |= to_bitField0_;
     }
 
     @java.lang.Override
@@ -1149,6 +1241,11 @@ private static final long serialVersionUID = 0L;
       }
       if (other.hasTradeSize()) {
         mergeTradeSize(other.getTradeSize());
+      }
+      if (other.hasSourceReference()) {
+        sourceReference_ = other.sourceReference_;
+        bitField0_ |= 0x00008000;
+        onChanged();
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -1271,6 +1368,11 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00004000;
               break;
             } // case 138
+            case 154: {
+              sourceReference_ = input.readStringRequireUtf8();
+              bitField0_ |= 0x00008000;
+              break;
+            } // case 154
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -3087,6 +3189,127 @@ private static final long serialVersionUID = 0L;
         tradeSize_ = null;
       }
       return tradeSizeBuilder_;
+    }
+
+    private java.lang.Object sourceReference_ = "";
+    /**
+     * <pre>
+     * LM-686: free text naming where this price came from, e.g. a broker
+     * ticket ID or an N-PORT filing accession number. Unset reads as unset,
+     * never as "". It adds no source: hand quotes use QUOTE and N-PORT
+     * values use EVALUATED in price_source. See docs/adr/option_contract.md.
+     * </pre>
+     *
+     * <code>optional string source_reference = 19;</code>
+     * @return Whether the sourceReference field is set.
+     */
+    public boolean hasSourceReference() {
+      return ((bitField0_ & 0x00008000) != 0);
+    }
+    /**
+     * <pre>
+     * LM-686: free text naming where this price came from, e.g. a broker
+     * ticket ID or an N-PORT filing accession number. Unset reads as unset,
+     * never as "". It adds no source: hand quotes use QUOTE and N-PORT
+     * values use EVALUATED in price_source. See docs/adr/option_contract.md.
+     * </pre>
+     *
+     * <code>optional string source_reference = 19;</code>
+     * @return The sourceReference.
+     */
+    public java.lang.String getSourceReference() {
+      java.lang.Object ref = sourceReference_;
+      if (!(ref instanceof java.lang.String)) {
+        com.google.protobuf.ByteString bs =
+            (com.google.protobuf.ByteString) ref;
+        java.lang.String s = bs.toStringUtf8();
+        sourceReference_ = s;
+        return s;
+      } else {
+        return (java.lang.String) ref;
+      }
+    }
+    /**
+     * <pre>
+     * LM-686: free text naming where this price came from, e.g. a broker
+     * ticket ID or an N-PORT filing accession number. Unset reads as unset,
+     * never as "". It adds no source: hand quotes use QUOTE and N-PORT
+     * values use EVALUATED in price_source. See docs/adr/option_contract.md.
+     * </pre>
+     *
+     * <code>optional string source_reference = 19;</code>
+     * @return The bytes for sourceReference.
+     */
+    public com.google.protobuf.ByteString
+        getSourceReferenceBytes() {
+      java.lang.Object ref = sourceReference_;
+      if (ref instanceof String) {
+        com.google.protobuf.ByteString b = 
+            com.google.protobuf.ByteString.copyFromUtf8(
+                (java.lang.String) ref);
+        sourceReference_ = b;
+        return b;
+      } else {
+        return (com.google.protobuf.ByteString) ref;
+      }
+    }
+    /**
+     * <pre>
+     * LM-686: free text naming where this price came from, e.g. a broker
+     * ticket ID or an N-PORT filing accession number. Unset reads as unset,
+     * never as "". It adds no source: hand quotes use QUOTE and N-PORT
+     * values use EVALUATED in price_source. See docs/adr/option_contract.md.
+     * </pre>
+     *
+     * <code>optional string source_reference = 19;</code>
+     * @param value The sourceReference to set.
+     * @return This builder for chaining.
+     */
+    public Builder setSourceReference(
+        java.lang.String value) {
+      if (value == null) { throw new NullPointerException(); }
+      sourceReference_ = value;
+      bitField0_ |= 0x00008000;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * LM-686: free text naming where this price came from, e.g. a broker
+     * ticket ID or an N-PORT filing accession number. Unset reads as unset,
+     * never as "". It adds no source: hand quotes use QUOTE and N-PORT
+     * values use EVALUATED in price_source. See docs/adr/option_contract.md.
+     * </pre>
+     *
+     * <code>optional string source_reference = 19;</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearSourceReference() {
+      sourceReference_ = getDefaultInstance().getSourceReference();
+      bitField0_ = (bitField0_ & ~0x00008000);
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * LM-686: free text naming where this price came from, e.g. a broker
+     * ticket ID or an N-PORT filing accession number. Unset reads as unset,
+     * never as "". It adds no source: hand quotes use QUOTE and N-PORT
+     * values use EVALUATED in price_source. See docs/adr/option_contract.md.
+     * </pre>
+     *
+     * <code>optional string source_reference = 19;</code>
+     * @param value The bytes for sourceReference to set.
+     * @return This builder for chaining.
+     */
+    public Builder setSourceReferenceBytes(
+        com.google.protobuf.ByteString value) {
+      if (value == null) { throw new NullPointerException(); }
+      checkByteStringIsUtf8(value);
+      sourceReference_ = value;
+      bitField0_ |= 0x00008000;
+      onChanged();
+      return this;
     }
     @java.lang.Override
     public final Builder setUnknownFields(

@@ -45,6 +45,11 @@ export class ProductInput extends jspb.Message {
     getCash(): CashInput | undefined;
     setCash(value?: CashInput): ProductInput;
 
+    hasOption(): boolean;
+    clearOption(): void;
+    getOption(): OptionInput | undefined;
+    setOption(value?: OptionInput): ProductInput;
+
     getInputCase(): ProductInput.InputCase;
 
     serializeBinary(): Uint8Array;
@@ -65,6 +70,7 @@ export namespace ProductInput {
         mbs?: MbsInput.AsObject,
         equity?: EquityInput.AsObject,
         cash?: CashInput.AsObject,
+        option?: OptionInput.AsObject,
     }
 
     export enum InputCase {
@@ -75,6 +81,7 @@ export namespace ProductInput {
         MBS = 13,
         EQUITY = 14,
         CASH = 15,
+        OPTION = 16,
     }
 
 }
@@ -578,6 +585,35 @@ export class CashInput extends jspb.Message {
 }
 
 export namespace CashInput {
+    export type AsObject = {
+        security?: fintekkers_models_security_security_pb.SecurityProto.AsObject,
+        unitPrice?: fintekkers_models_util_decimal_value_pb.DecimalValueProto.AsObject,
+    }
+}
+
+export class OptionInput extends jspb.Message { 
+
+    hasSecurity(): boolean;
+    clearSecurity(): void;
+    getSecurity(): fintekkers_models_security_security_pb.SecurityProto | undefined;
+    setSecurity(value?: fintekkers_models_security_security_pb.SecurityProto): OptionInput;
+
+    hasUnitPrice(): boolean;
+    clearUnitPrice(): void;
+    getUnitPrice(): fintekkers_models_util_decimal_value_pb.DecimalValueProto | undefined;
+    setUnitPrice(value?: fintekkers_models_util_decimal_value_pb.DecimalValueProto): OptionInput;
+
+    serializeBinary(): Uint8Array;
+    toObject(includeInstance?: boolean): OptionInput.AsObject;
+    static toObject(includeInstance: boolean, msg: OptionInput): OptionInput.AsObject;
+    static extensions: {[key: number]: jspb.ExtensionFieldInfo<jspb.Message>};
+    static extensionsBinary: {[key: number]: jspb.ExtensionFieldBinaryInfo<jspb.Message>};
+    static serializeBinaryToWriter(message: OptionInput, writer: jspb.BinaryWriter): void;
+    static deserializeBinary(bytes: Uint8Array): OptionInput;
+    static deserializeBinaryFromReader(message: OptionInput, reader: jspb.BinaryReader): OptionInput;
+}
+
+export namespace OptionInput {
     export type AsObject = {
         security?: fintekkers_models_security_security_pb.SecurityProto.AsObject,
         unitPrice?: fintekkers_models_util_decimal_value_pb.DecimalValueProto.AsObject,

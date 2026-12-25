@@ -8,7 +8,10 @@ import common.models.errors.MissingMarketDataError;
 import common.models.errors.ModelValidationException;
 import common.models.security.MarketDataKind;
 import common.models.taxLot.RealizedProfitLoss.Entry;
+import fintekkers.models.security.ProductTypeProto;
+import fintekkers.models.security.SecurityProto;
 import org.junit.jupiter.api.Test;
+import testutil.Options;
 
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -51,6 +54,35 @@ class RealizedProfitLossTest {
 
     private static void assertExactly(String expected, BigDecimal actual) {
         assertEquals(0, new BigDecimal(expected).compareTo(actual), "expected " + expected + ", got " + actual.toPlainString());
+    }
+
+    /** LM-686 metric 1: 4 Amazon 265 calls bought at 1.42 and sold at 2.00, multiplier 100. */
+    @Test
+    void optionIsScaledByTheContractMultiplier() {
+        assertExactly("232", RealizedProfitLoss.ofOption(List.of(entry("2.00", "1.42", "4")), Options.amazonCall()));
+        // Two lots, FIFO: (2.00 - 1.42) x 3 x 100 + (2.00 - 1.50) x 1 x 100.
+        assertExactly("224", RealizedProfitLoss.ofOption(
+                List.of(entry("2.00", "1.42", "3"), entry("2.00", "1.50", "1")), Options.amazonCall()));
+        assertSame(BigDecimal.ZERO, RealizedProfitLoss.ofOption(List.of(), Options.amazonCall()));
+    }
+
+    /** A stock through ofOption is multiplied by exactly 1: the same as of(entries, PER_UNIT). */
+    @Test
+    void stockThroughOfOptionEqualsPerUnit() {
+        SecurityProto stock = SecurityProto.newBuilder().setProductType(ProductTypeProto.COMMON_STOCK).build();
+        List<Entry> entries = List.of(entry("101", "98", "100"), entry("101", "100", "50"));
+        assertEquals(RealizedProfitLoss.of(entries, PER_UNIT), RealizedProfitLoss.ofOption(entries, stock));
+    }
+
+    /** LM-686 metric 3: the multiplier comes only from contractMultiplier, so a missing one is the typed error. */
+    @Test
+    void optionWithNoMultiplierRaisesTheTypedInputError() {
+        SecurityProto noMultiplier = Options.option(Options.amazonCallDetails().clearMultiplier());
+        ModelValidationException e = assertThrows(ModelValidationException.class,
+                () -> RealizedProfitLoss.ofOption(List.of(entry("2.00", "1.42", "4")), noMultiplier));
+        assertEquals("option_details.multiplier", e.getField());
+        // Checked even with no entries.
+        assertThrows(ModelValidationException.class, () -> RealizedProfitLoss.ofOption(List.of(), noMultiplier));
     }
 
     @Test

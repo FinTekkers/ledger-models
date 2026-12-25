@@ -139,6 +139,17 @@ fn mbs_supports_adjusted_cost_basis() {
     assert_eq!(measure_support(MeasureProto::AdjustedCostBasis, ProductTypeProto::MortgageBacked), Ok(MeasureSupport::Supported));
 }
 
+// LM-686: MARKET_VALUE applies to OPTION, so an EQUITY_VANILLA option is
+// Supported (valuation-service VS-258).
+#[test]
+fn option_supports_market_value_only() {
+    assert_eq!(measure_support(MeasureProto::MarketValue, ProductTypeProto::EquityVanilla), Ok(MeasureSupport::Supported));
+    assert_eq!(
+        measure_support(MeasureProto::YieldToMaturity, ProductTypeProto::EquityVanilla),
+        Ok(MeasureSupport::NotApplicable)
+    );
+}
+
 // LM-635: valuation-service VS-251 returns the MBS pool schedule.
 #[test]
 fn mbs_supports_present_value_cashflows() {

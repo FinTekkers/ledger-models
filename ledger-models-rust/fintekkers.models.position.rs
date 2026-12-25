@@ -242,8 +242,18 @@ pub enum MeasureProto {
     /// P&L: PROFIT_LOSS is full market value − full cost, so accrued interest is
     ///    on both sides for bonds, TIPS and FRNs (see PROFIT_LOSS).
     ///
+    /// Formula (Option, LM-686): MarketValue = unit_price x quantity x multiplier
+    ///    Where unit_price is OptionInput.unit_price, per share of the underlier;
+    ///    quantity is directed_quantity in contracts; and multiplier is
+    ///    contractMultiplier(security): OptionDetailsProto.multiplier, shares
+    ///    per contract. A missing, zero or negative multiplier is a typed input
+    ///    error on option_details.multiplier, never a guessed 100.
+    /// Example (Option): 10 Amazon 265 calls at 1.42, multiplier 100
+    ///    → MV = 1.42 x 10 x 100 = 1,420.
+    ///
     /// Model assumptions: None — this is a direct mark-to-market calculation.
     /// Applicability: Bond, TIPS, FRN, Equity (price=share price, face_value=1), Cash.
+    /// Applicability (LM-686): Option (OptionInput.unit_price per share, scaled by the multiplier).
     /// Units: Dollars (or settlement currency).
     MarketValue = 2,
     /// The original purchase price of the security, before any adjustments for

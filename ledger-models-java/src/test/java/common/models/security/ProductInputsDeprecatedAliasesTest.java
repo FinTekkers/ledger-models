@@ -120,7 +120,8 @@ class ProductInputsDeprecatedAliasesTest {
         JsonObject fixture = readJson(Path.of("..", "test-fixtures", "catalog", "measures-for-input-type.json"));
         List<String> others = new ArrayList<>(fixture.getAsJsonObject("input_types").keySet());
         others.remove("tips");
-        assertEquals(5, others.size(), others.toString());
+        // 6 since LM-686 added option.
+        assertEquals(6, others.size(), others.toString());
         assertTrue(ProductInputs.measuresForArm("tips").contains(MeasureProto.INFLATION_COMPENSATION));
         for (String arm : others) {
             assertFalse(ProductInputs.measuresForArm(arm).contains(MeasureProto.INFLATION_COMPENSATION), arm);
@@ -145,7 +146,8 @@ class ProductInputsDeprecatedAliasesTest {
     @Test
     void legacyKeysLoadTheSameMapping() throws IOException {
         JsonObject root = hierarchy();
-        assertEquals(8, root.getAsJsonObject("valuation_input_types").getAsJsonArray("entries").size());
+        // 9 since LM-686 added the OPTION entry.
+        assertEquals(9, root.getAsJsonObject("valuation_input_types").getAsJsonArray("entries").size());
         ProductInputs.ValuationInputTypes current = ProductInputs.fromHierarchy(root);
         ProductInputs.ValuationInputTypes old = ProductInputs.fromHierarchy(legacy(root));
         assertEquals(current, old);

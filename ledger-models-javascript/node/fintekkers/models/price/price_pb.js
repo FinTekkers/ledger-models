@@ -109,7 +109,8 @@ proto.fintekkers.models.price.PriceProto.toObject = function(includeInstance, ms
     bid: (f = msg.getBid()) && fintekkers_models_util_decimal_value_pb.DecimalValueProto.toObject(includeInstance, f),
     ask: (f = msg.getAsk()) && fintekkers_models_util_decimal_value_pb.DecimalValueProto.toObject(includeInstance, f),
     priceKind: jspb.Message.getFieldWithDefault(msg, 16, 0),
-    tradeSize: (f = msg.getTradeSize()) && fintekkers_models_price_trade_size_pb.TradeSizeProto.toObject(includeInstance, f)
+    tradeSize: (f = msg.getTradeSize()) && fintekkers_models_price_trade_size_pb.TradeSizeProto.toObject(includeInstance, f),
+    sourceReference: jspb.Message.getFieldWithDefault(msg, 19, "")
   };
 
   if (includeInstance) {
@@ -215,6 +216,10 @@ proto.fintekkers.models.price.PriceProto.deserializeBinaryFromReader = function(
       var value = new fintekkers_models_price_trade_size_pb.TradeSizeProto;
       reader.readMessage(value,fintekkers_models_price_trade_size_pb.TradeSizeProto.deserializeBinaryFromReader);
       msg.setTradeSize(value);
+      break;
+    case 19:
+      var value = /** @type {string} */ (reader.readString());
+      msg.setSourceReference(value);
       break;
     default:
       reader.skipField();
@@ -358,6 +363,13 @@ proto.fintekkers.models.price.PriceProto.serializeBinaryToWriter = function(mess
       17,
       f,
       fintekkers_models_price_trade_size_pb.TradeSizeProto.serializeBinaryToWriter
+    );
+  }
+  f = /** @type {string} */ (jspb.Message.getField(message, 19));
+  if (f != null) {
+    writer.writeString(
+      19,
+      f
     );
   }
 };
@@ -820,6 +832,42 @@ proto.fintekkers.models.price.PriceProto.prototype.clearTradeSize = function() {
  */
 proto.fintekkers.models.price.PriceProto.prototype.hasTradeSize = function() {
   return jspb.Message.getField(this, 17) != null;
+};
+
+
+/**
+ * optional string source_reference = 19;
+ * @return {string}
+ */
+proto.fintekkers.models.price.PriceProto.prototype.getSourceReference = function() {
+  return /** @type {string} */ (jspb.Message.getFieldWithDefault(this, 19, ""));
+};
+
+
+/**
+ * @param {string} value
+ * @return {!proto.fintekkers.models.price.PriceProto} returns this
+ */
+proto.fintekkers.models.price.PriceProto.prototype.setSourceReference = function(value) {
+  return jspb.Message.setField(this, 19, value);
+};
+
+
+/**
+ * Clears the field making it undefined.
+ * @return {!proto.fintekkers.models.price.PriceProto} returns this
+ */
+proto.fintekkers.models.price.PriceProto.prototype.clearSourceReference = function() {
+  return jspb.Message.setField(this, 19, undefined);
+};
+
+
+/**
+ * Returns whether this field is set.
+ * @return {boolean}
+ */
+proto.fintekkers.models.price.PriceProto.prototype.hasSourceReference = function() {
+  return jspb.Message.getField(this, 19) != null;
 };
 
 

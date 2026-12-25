@@ -32,7 +32,7 @@
     "STABLECOIN":            "raises",
     "GOLD":                  "raises",
     "SILVER":                "raises",
-    "EQUITY_VANILLA":        "raises"
+    "EQUITY_VANILLA":        "ABSOLUTE"
   },
   "golden_cases": [
     { "id": "BTC-USD", "asset_class": "CRYPTO", "product_type": "CRYPTOCURRENCY", "price_type": null, "expected_price_type": "ABSOLUTE" }

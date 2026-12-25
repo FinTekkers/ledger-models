@@ -49,6 +49,7 @@ from fintekkers.requests.valuation.product_inputs_pb2 import (
     FrnInput,
     InflationIndexInput,
     MbsInput,
+    OptionInput,
     PoolMonthProto,
     PrepaymentAssumptionProto,
     PrepaymentConventionProto,
@@ -344,7 +345,7 @@ def for_security(security: SecurityProto, price: PriceProto,
     """The ProductInput for `security`, in the input type input_type_for picks.
 
     Sets the input type's security and puts the price's resolved value into
-    clean_price (bond, tips, frn, mbs) or unit_price (equity, cash). LM-508:
+    clean_price (bond, tips, frn, mbs) or unit_price (equity, cash, option). LM-508:
     the value is the PriceProto comment's order: price if set; else the bid/ask
     midpoint when both are set; else the one side that is set, so a bid-only
     quote is valued at its bid. Price, bid or ask is copied as is; only the
@@ -448,6 +449,9 @@ def _build(security: SecurityProto, price: PriceProto, market_data: Optional[Mar
         out.equity.CopyFrom(EquityInput(security=security, unit_price=p))
     elif input_type == "cash":
         out.cash.CopyFrom(CashInput(security=security, unit_price=p))
+    elif input_type == "option":
+        # LM-686: unit_price per share; the multiplier stays on the security.
+        out.option.CopyFrom(OptionInput(security=security, unit_price=p))
     else:
         raise InvalidRegistryError(f"for_security has no builder for input type {input_type}")
     return out

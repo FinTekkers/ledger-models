@@ -37,7 +37,7 @@ use crate::fintekkers::proto::LEDGER_MODELS_PROTO_FILE_DESCRIPTOR_SET;
 use crate::fintekkers::requests::util::errors::FieldViolationProto;
 use crate::fintekkers::requests::valuation::product_input::Input;
 use crate::fintekkers::requests::valuation::{
-    BondInput, CashInput, EquityInput, FrnInput, InflationIndexInput, MbsInput, PoolMonthProto,
+    BondInput, CashInput, EquityInput, FrnInput, InflationIndexInput, MbsInput, OptionInput, PoolMonthProto,
     PrepaymentAssumptionProto, PrepaymentConventionProto, PrepaymentSourceProto, ProductInput,
     ReferenceRateFixingProto, TipsInput, YieldCurveInput,
 };
@@ -645,7 +645,7 @@ pub struct MarketData {
 /// The `ProductInput` for `security`, in the input type [`input_type_for`] picks.
 ///
 /// Sets the input type's security and puts the price's resolved value into
-/// `clean_price` (bond, tips, frn, mbs) or `unit_price` (equity, cash).
+/// `clean_price` (bond, tips, frn, mbs) or `unit_price` (equity, cash, option).
 /// LM-508: the value is the PriceProto comment's order: price if set; else the
 /// bid/ask midpoint when both are set; else the one side that is set, so a
 /// bid-only quote is valued at its bid. Price, bid or ask is copied as is; only
@@ -749,6 +749,8 @@ fn build(security: &SecurityProto, price: &PriceProto, market_data: &MarketData)
         "mbs" => Input::Mbs(MbsInput { security: security_field, clean_price: price_field, ..Default::default() }),
         "equity" => Input::Equity(EquityInput { security: security_field, unit_price: price_field }),
         "cash" => Input::Cash(CashInput { security: security_field, unit_price: price_field }),
+        // LM-686: unit_price per share; the multiplier stays on the security.
+        "option" => Input::Option(OptionInput { security: security_field, unit_price: price_field }),
         other => return Err(bad(format!("for_security has no builder for input type {other}"))),
     };
     Ok(ProductInput { input: Some(input) })
@@ -793,6 +795,7 @@ pub fn check_product_input_for(
         Input::Mbs(m) => ("mbs", &m.security),
         Input::Equity(e) => ("equity", &e.security),
         Input::Cash(c) => ("cash", &c.security),
+        Input::Option(o) => ("option", &o.security),
     };
     let security = security.clone().unwrap_or_default();
     let resolved = resolve(&security)?;

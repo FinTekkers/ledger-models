@@ -1054,11 +1054,26 @@ def lm685(key: str, old, new, head: dict) -> bool:
     number, name and type."""
     return old is None and key in LM685 and new == LM685[key]
 
+LM686_SPEC = json.loads((REPO / "test-fixtures/field-changes/lm-686.json").read_text())
+LM686 = {
+    **{f"message {m}": "message" for m in LM686_SPEC["added_messages"]},
+    **{f"field {f['message']} = {f['number']}": f"{f['type']} {f['name']}" for f in LM686_SPEC["added"]},
+}
+
+
+def lm686(key: str, old, new, head: dict) -> bool:
+    """LM-686: message OptionInput (security = 1, unit_price = 2),
+    ProductInput.option = 16 in oneof input and PriceProto.source_reference
+    = 19 added. Additions of exactly these only; every existing field and
+    value keeps its number, name and type, and PriceProto 18 stays reserved."""
+    return old is None and key in LM686 and new == LM686[key]
+
+
 ALLOWED = [lm318, lm332, lm343, lm348, lm349, lm344, lm365, lm367, lm364, lm382, lm389, lm395, lm408, lm412, lm411,
            lm433, lm465, lm477, lm484, lm491, lm498, lm508, lm509, lm514,
            lm522, lm529, lm531, lm532, lm536, lm540, lm520, lm551, lm574, lm585, lm584,
            lm588, lm591, lm587, lm590, lm571, lm592, lm597, price_used_removal,
-           position_warnings_on_position, lm621, lm633, lm644, lm652, lm654, lm667, lm668, lm673, lm676, lm685]
+           position_warnings_on_position, lm621, lm633, lm644, lm652, lm654, lm667, lm668, lm673, lm676, lm685, lm686]
 
 
 def main() -> int:

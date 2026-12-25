@@ -46,6 +46,8 @@ There is no mapping table in any binding. Each binding has the three market-data
 
 Planned structured and convertible leaves (`CMBS`, `ABS`, `CLO`, `CONVERTIBLE_BOND`, `COCO`) are `unpriced`, so they do not inherit `bond` from `BOND` (or `frn` for a floating coupon). `MORTGAGE_BACKED` alone gets `mbs`.
 
+`OPTION` maps to `option` (LM-686), so `EQUITY_VANILLA` and every planned option leaf resolve to `OptionInput`; `OPTION` is no longer `unpriced`. The entry sits on `OPTION` on purpose; see `docs/adr/option_contract.md`.
+
 ### Load-time checks
 
 Every binding checks the section once, on first use, and fails the load if:

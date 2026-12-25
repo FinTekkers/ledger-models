@@ -78,6 +78,11 @@ export class PriceProto extends jspb.Message {
     getTradeSize(): fintekkers_models_price_trade_size_pb.TradeSizeProto | undefined;
     setTradeSize(value?: fintekkers_models_price_trade_size_pb.TradeSizeProto): PriceProto;
 
+    hasSourceReference(): boolean;
+    clearSourceReference(): void;
+    getSourceReference(): string | undefined;
+    setSourceReference(value: string): PriceProto;
+
     serializeBinary(): Uint8Array;
     toObject(includeInstance?: boolean): PriceProto.AsObject;
     static toObject(includeInstance: boolean, msg: PriceProto): PriceProto.AsObject;
@@ -105,5 +110,6 @@ export namespace PriceProto {
         ask?: fintekkers_models_util_decimal_value_pb.DecimalValueProto.AsObject,
         priceKind: fintekkers_models_price_price_kind_pb.PriceKindProto,
         tradeSize?: fintekkers_models_price_trade_size_pb.TradeSizeProto.AsObject,
+        sourceReference?: string,
     }
 }

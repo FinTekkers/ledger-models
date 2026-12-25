@@ -37,10 +37,14 @@ def _expected(message: str, entries: list) -> dict:
 # LM-590 added MbsInput fields 10-15; they are checked in test_lm590_mbs_input.py.
 LM590_FIELDS = {(f["message"], f["number"]) for f in json.loads(
     (REPO_ROOT / "test-fixtures" / "field-changes" / "lm-590.json").read_text())["added"]}
+# LM-686 added ProductInput.option = 16 and OptionInput; checked in test_wire_diff_lm686.py.
+LM686_FIELDS = {(f["message"], f["number"]) for f in json.loads(
+    (REPO_ROOT / "test-fixtures" / "field-changes" / "lm-686.json").read_text())["added"]}
+LATER_FIELDS = LM590_FIELDS | LM686_FIELDS
 
 
 def _lm408_fields(descriptor) -> list:
-    return [f for f in descriptor.fields if (f".{descriptor.full_name}", f.number) not in LM590_FIELDS]
+    return [f for f in descriptor.fields if (f".{descriptor.full_name}", f.number) not in LATER_FIELDS]
 
 
 def _actual(descriptor) -> dict:
@@ -53,7 +57,7 @@ def test_oneof_is_exactly_the_kept_and_added_input_types():
     assert sorted(expected) == [1, 2, 8, 13, 14, 15]
     assert _actual(PRODUCT_INPUT) == expected
     oneof = PRODUCT_INPUT.oneofs_by_name["input"]
-    assert sorted(f.number for f in oneof.fields) == [1, 2, 8, 13, 14, 15]
+    assert sorted(f.number for f in oneof.fields if (name, f.number) not in LM686_FIELDS) == [1, 2, 8, 13, 14, 15]
 
 
 @pytest.mark.parametrize("message", SPEC["added_messages"])

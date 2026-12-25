@@ -147,6 +147,14 @@ class MeasureSupportTest {
                 MeasureSupport.of(MeasureProto.ADJUSTED_COST_BASIS, ProductTypeProto.MORTGAGE_BACKED));
     }
 
+    /** LM-686: MARKET_VALUE applies to OPTION, so an EQUITY_VANILLA option is SUPPORTED (valuation-service VS-258). */
+    @Test
+    void optionSupportsMarketValueOnly() {
+        assertEquals(MeasureSupport.SUPPORTED, MeasureSupport.of(MeasureProto.MARKET_VALUE, ProductTypeProto.EQUITY_VANILLA));
+        assertEquals(MeasureSupport.NOT_APPLICABLE,
+                MeasureSupport.of(MeasureProto.YIELD_TO_MATURITY, ProductTypeProto.EQUITY_VANILLA));
+    }
+
     /** LM-635: valuation-service VS-251 returns the MBS pool schedule. */
     @Test
     void mbsSupportsPresentValueCashflows() {

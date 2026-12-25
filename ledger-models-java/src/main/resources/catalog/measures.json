@@ -35,16 +35,17 @@
       "enum_value": 2,
       "display_name": "Market Value",
       "description": "The current dollar value of a position at the given market price. For bonds, TIPS and FRNs it is the full (dirty) value of the position: the clean value plus ACCRUED_INTEREST (LM-519, owner ruling of 28 Nov 2026). Equity and cash have no accrued interest; their formula is unchanged.",
-      "formula": "Equity and Cash: MarketValue = price / 100 * directed_quantity; Bond and FRN: MarketValue = clean_price / 100 * directed_quantity + ACCRUED_INTEREST (accrued on the bond's day count (BondDetails.day_count, else its hierarchy default), at the settlement date ACCRUED_INTEREST uses); TIPS: MarketValue = clean_price / 100 * index_ratio * directed_quantity + ACCRUED_INTEREST (the inflation-adjusted accrued: the real accrued scaled by the same index_ratio; index_ratio rounded to 5 decimals per 31 CFR 356 Appendix B, unfloored); Bond, TIPS and FRN: the clean part and ACCRUED_INTEREST are each rounded to cents, then added (a project rule)",
+      "formula": "Equity and Cash: MarketValue = price / 100 * directed_quantity; Bond and FRN: MarketValue = clean_price / 100 * directed_quantity + ACCRUED_INTEREST (accrued on the bond's day count (BondDetails.day_count, else its hierarchy default), at the settlement date ACCRUED_INTEREST uses); TIPS: MarketValue = clean_price / 100 * index_ratio * directed_quantity + ACCRUED_INTEREST (the inflation-adjusted accrued: the real accrued scaled by the same index_ratio; index_ratio rounded to 5 decimals per 31 CFR 356 Appendix B, unfloored); Bond, TIPS and FRN: the clean part and ACCRUED_INTEREST are each rounded to cents, then added (a project rule); Option (LM-686): MarketValue = unit_price * directed_quantity * multiplier (unit_price per share of the underlier, OptionInput.unit_price; directed_quantity in contracts; multiplier = contractMultiplier(security), OptionDetailsProto.multiplier in shares per contract)",
       "units": "Dollars (or settlement currency)",
       "category": "valuation",
-      "applies_to": ["BOND", "TIPS", "TREASURY_FRN", "STOCK", "CASH_INSTRUMENT"],
+      "applies_to": ["BOND", "TIPS", "TREASURY_FRN", "STOCK", "CASH_INSTRUMENT", "OPTION"],
       "model_assumptions": [
         "None — direct mark-to-market calculation",
         "Full (dirty) value for Bond, TIPS and FRN (LM-519): the clean value plus ACCRUED_INTEREST; zero-coupon bonds accrue 0, so their full value equals their clean value; equity and cash are unchanged",
         "Example (Bond): CRWV 9.25% 2030, 1,000,000 face at 81.375, settle 2026-11-30: 813,750 + 45,993.06 = 859,743.06. Clean part: 81.375 / 100 * 1,000,000 = 813,750. ACCRUED_INTEREST: 30/360 US, coupons Jun 1 and Dec 1, from 2026-06-01: 179 of the period's 180 days, 0.0925 / 2 * 179 / 180 * 1,000,000 = 45,993.0555... -> 45,993.06",
         "Example (TIPS): price=97.5, index_ratio=1.2, qty=20000, settling on a coupon date (ACCRUED_INTEREST 0) -> MV = 97.5/100 * 1.2 * 20000 + 0 = 23,400; the TIPS result equals the PROFIT_LOSS (TIPS) market side",
-        "P&L: PROFIT_LOSS is full market value − full cost, so accrued interest is on both sides for bonds, TIPS and FRNs (see PROFIT_LOSS)"
+        "P&L: PROFIT_LOSS is full market value − full cost, so accrued interest is on both sides for bonds, TIPS and FRNs (see PROFIT_LOSS)",
+        "Example (Option, LM-686): 10 Amazon 265 calls at 1.42, multiplier 100 -> MV = 1.42 * 10 * 100 = 1,420; a missing, zero or negative multiplier is a typed input error on option_details.multiplier, never a guessed 100"
       ],
       "implemented": true,
       "computed_by": "valuation-service",

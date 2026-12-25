@@ -47,6 +47,7 @@ const security_1 = __importDefault(require("../security/security"));
 const portfolio_1 = __importDefault(require("../portfolio/portfolio"));
 const Price_1 = __importStar(require("../price/Price"));
 const default_price_types_1 = require("../security/default_price_types");
+const contract_multiplier_1 = require("../security/contract_multiplier");
 const product_type_pb_1 = require("../../../fintekkers/models/security/product_type_pb");
 //Model Utils
 const datetime_1 = require("../utils/datetime");
@@ -465,10 +466,12 @@ class Transaction {
             }
         }
         else {
-            // For other securities: quantity * price
+            // For other securities: quantity * price * contract multiplier (LM-686;
+            // exactly 1 for every non-option).
             const priceProto = parentTransaction.getPrice();
             const priceValue = priceOrZero((0, Price_1.resolvedPriceDecimal)(priceProto));
-            bookAmount = parentTransaction.getQuantity().mul(priceValue);
+            bookAmount = parentTransaction.getQuantity().mul(priceValue)
+                .mul((0, contract_multiplier_1.contractMultiplier)(parentTransaction.getSecurity().proto));
         }
         // Get asOf ZonedDateTime
         const asOf = parentTransaction.getAsOf();
