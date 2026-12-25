@@ -79,6 +79,17 @@ import type { Decimal } from 'decimal.js';
  * unrecognised numbers pass, and so does OPEN on a link security, which the
  * service checks again once resolved.
  *
+ * Premium basis adjustment (LM-690; see
+ * docs/adr/option_events_and_position_effect.md), checked at every level.
+ * premium_basis_adjustment is required on the underlier (inline non-cash) leg
+ * of an OPTION_EXERCISE or OPTION_ASSIGNMENT, zero allowed: missing gives one
+ * violation on `child_transactions[i].premium_basis_adjustment`
+ * (PREMIUM_ADJUSTMENT_MISSING). It is refused on every other transaction: the
+ * event's cash leg, any other child, and every top-level transaction
+ * (PREMIUM_ADJUSTMENT_NOT_ALLOWED, on `premium_basis_adjustment`). A leg whose
+ * security is a link is not checked. object_id is the owner of the list for a
+ * child, else the transaction's own UUID.
+ *
  * Trade after expiry (LM-687; see docs/adr/option_contract.md): a top-level
  * trade_date after the inline security's option_details.expiry_date gives one
  * violation on `trade_date`, code OPTION_TRADE_AFTER_EXPIRY, object_id the
@@ -124,6 +135,10 @@ export const POSITION_EFFECT_OPEN_NOT_OPTION = 'position_effect OPEN is only all
 export const OPTION_EVENT_LEG_MISSING = 'missing option event leg';
 export const OPTION_EVENT_EXTRA_LEG = 'extra option event leg';
 export const OPTION_EXPIRY_HAS_CHILD = 'an option expiry has no children';
+/** Field name and message prefixes of the premium basis adjustment violations (LM-690), the same in every language. */
+export const PREMIUM_BASIS_ADJUSTMENT = 'premium_basis_adjustment';
+export const PREMIUM_ADJUSTMENT_MISSING = 'missing premium_basis_adjustment';
+export const PREMIUM_ADJUSTMENT_NOT_ALLOWED = "premium_basis_adjustment is only allowed on an option event's underlier leg";
 /** Field name, message and code of the trade-after-expiry violation (LM-687), the same in every language. */
 export const TRADE_DATE = 'trade_date';
 export const TRADE_AFTER_EXPIRY = "trade_date is after the option's expiry_date";
@@ -141,6 +156,11 @@ export function validate(proto: TransactionProto): FieldViolationProto[] {
         }
     }
     addPositionEffectViolation(proto, POSITION_EFFECT, idOf(proto.getUuid()), out);
+    if (proto.hasPremiumBasisAdjustment()) {
+        const id = idOf(proto.getUuid());
+        out.push(violation(PREMIUM_BASIS_ADJUSTMENT, id,
+            `${PREMIUM_ADJUSTMENT_NOT_ALLOWED}: transaction ${display(id)} is not an option event leg`));
+    }
     addChildViolations(proto, '', out);
     addPriceViolation(proto, out);
     addSettlementDateViolation(proto, out);
@@ -280,6 +300,7 @@ function addChildViolations(parent: TransactionProto, prefix: string, out: Field
             seenIds.add(key);
         }
         addPositionEffectViolation(child, `${field}.${POSITION_EFFECT}`, parentId, out);
+        addPremiumAdjustmentViolation(parent, child, `${field}.${PREMIUM_BASIS_ADJUSTMENT}`, parentId, out);
         addChildViolations(child, `${field}.`, out);
     });
     addPaydownViolations(parent, parentId, prefix, out);
@@ -294,6 +315,27 @@ function addPositionEffectViolation(proto: TransactionProto, field: string, obje
     if (!security || security.getIsLink() || isOption(security)) return;
     out.push(violation(field, objectId,
         `${POSITION_EFFECT_OPEN_NOT_OPTION}: transaction ${display(idOf(proto.getUuid()))} is not on an option`));
+}
+
+/**
+ * LM-690: an option event's underlier leg carries premium_basis_adjustment (zero allowed); no other child
+ * does. A link leg is not checked, as the validator cannot tell whether it is cash.
+ */
+function addPremiumAdjustmentViolation(parent: TransactionProto, child: TransactionProto, field: string,
+                                       parentId: UUID | undefined, out: FieldViolationProto[]): void {
+    const type = parent.getTransactionType();
+    const optionEvent = type === TransactionTypeProto.OPTION_EXERCISE || type === TransactionTypeProto.OPTION_ASSIGNMENT;
+    if (optionEvent && isLinkLeg(child)) return;
+    const childId = idOf(child.getUuid());
+    if (optionEvent && !isCash(child)) {
+        if (!child.hasPremiumBasisAdjustment()) {
+            out.push(violation(field, parentId, `${PREMIUM_ADJUSTMENT_MISSING}: underlier leg ${display(childId)}`
+                + ` of option event ${display(parentId)} has none`));
+        }
+    } else if (child.hasPremiumBasisAdjustment()) {
+        out.push(violation(field, parentId,
+            `${PREMIUM_ADJUSTMENT_NOT_ALLOWED}: transaction ${display(childId)} is not an option event's underlier leg`));
+    }
 }
 
 /**

@@ -64,6 +64,17 @@ import type { FieldViolationProto } from '../../../fintekkers/requests/util/erro
  * unrecognised numbers pass, and so does OPEN on a link security, which the
  * service checks again once resolved.
  *
+ * Premium basis adjustment (LM-690; see
+ * docs/adr/option_events_and_position_effect.md), checked at every level.
+ * premium_basis_adjustment is required on the underlier (inline non-cash) leg
+ * of an OPTION_EXERCISE or OPTION_ASSIGNMENT, zero allowed: missing gives one
+ * violation on `child_transactions[i].premium_basis_adjustment`
+ * (PREMIUM_ADJUSTMENT_MISSING). It is refused on every other transaction: the
+ * event's cash leg, any other child, and every top-level transaction
+ * (PREMIUM_ADJUSTMENT_NOT_ALLOWED, on `premium_basis_adjustment`). A leg whose
+ * security is a link is not checked. object_id is the owner of the list for a
+ * child, else the transaction's own UUID.
+ *
  * Trade after expiry (LM-687; see docs/adr/option_contract.md): a top-level
  * trade_date after the inline security's option_details.expiry_date gives one
  * violation on `trade_date`, code OPTION_TRADE_AFTER_EXPIRY, object_id the
@@ -107,6 +118,10 @@ export declare const POSITION_EFFECT_OPEN_NOT_OPTION = "position_effect OPEN is 
 export declare const OPTION_EVENT_LEG_MISSING = "missing option event leg";
 export declare const OPTION_EVENT_EXTRA_LEG = "extra option event leg";
 export declare const OPTION_EXPIRY_HAS_CHILD = "an option expiry has no children";
+/** Field name and message prefixes of the premium basis adjustment violations (LM-690), the same in every language. */
+export declare const PREMIUM_BASIS_ADJUSTMENT = "premium_basis_adjustment";
+export declare const PREMIUM_ADJUSTMENT_MISSING = "missing premium_basis_adjustment";
+export declare const PREMIUM_ADJUSTMENT_NOT_ALLOWED = "premium_basis_adjustment is only allowed on an option event's underlier leg";
 /** Field name, message and code of the trade-after-expiry violation (LM-687), the same in every language. */
 export declare const TRADE_DATE = "trade_date";
 export declare const TRADE_AFTER_EXPIRY = "trade_date is after the option's expiry_date";

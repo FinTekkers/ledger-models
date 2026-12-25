@@ -77,7 +77,11 @@ const MortgageBackedSecurity_1 = __importDefault(require("../models/security/Mor
 const identifier_1 = require("../models/security/identifier");
 const portfolio_1 = __importDefault(require("../models/portfolio/portfolio"));
 const strategy_1 = __importDefault(require("../models/strategy/strategy"));
-const transaction_1 = __importDefault(require("../models/transaction/transaction"));
+const transaction_1 = __importStar(require("../models/transaction/transaction"));
+const exercise_children_1 = require("../models/transaction/exercise_children");
+const security_pb_2 = require("../../fintekkers/models/security/security_pb");
+const local_date_pb_1 = require("../../fintekkers/models/util/local_date_pb");
+const decimal_1 = require("../models/utils/decimal");
 const transaction_type_1 = require("../models/transaction/transaction_type");
 const positionfilter_1 = require("../models/position/positionfilter");
 const QueryPositionRequest_1 = require("../requests/position/QueryPositionRequest");
@@ -99,7 +103,7 @@ const corporate_action_1 = require("../models/security/corporate_action");
 const dividend_pb_1 = require("../../fintekkers/models/security/corporate_action/dividend_pb");
 const split_pb_1 = require("../../fintekkers/models/security/corporate_action/split_pb");
 const date_1 = require("../models/utils/date");
-const decimal_1 = require("../models/utils/decimal");
+const decimal_2 = require("../models/utils/decimal");
 const security_metric_pb_1 = require("../../fintekkers/models/security/security_metric_pb");
 const security_metric_type_pb_1 = require("../../fintekkers/models/security/security_metric_type_pb");
 const create_security_metric_request_pb_1 = require("../../fintekkers/requests/security_metric/create_security_metric_request_pb");
@@ -277,6 +281,25 @@ const BUILDERS = [
         transaction_1.default.addDerivedTransactions(parent, security(c));
         return parent.getChildrenTransactions();
     }),
+    B('transaction.addCashChild', T.OBJECT_TYPE_TRANSACTION, (c) => {
+        const parent = transaction(c);
+        (0, transaction_1.addCashChild)(security(c), parent, new transaction_type_1.TransactionType(transaction_type_pb_1.TransactionTypeProto.WITHDRAWAL), new decimal_js_1.Decimal('1005'));
+        return parent.getChildrenTransactions();
+    }),
+    // LM-690: the stock and cash legs; the option and underlying are the caller's.
+    B('exercise_children.buildExerciseChildren', T.OBJECT_TYPE_TRANSACTION, (c) => {
+        const underlier = security_1.default.create(c(new security_pb_1.SecurityProto().setUuid(uuid_1.UUID.random().toUUIDProto())
+            .setProductType(product_type_pb_1.ProductTypeProto.COMMON_STOCK)));
+        const parent = transaction(c, security_1.default.create(c(new security_pb_1.SecurityProto().setUuid(uuid_1.UUID.random().toUUIDProto())
+            .setProductType(product_type_pb_1.ProductTypeProto.EQUITY_VANILLA).setOptionDetails(new security_pb_2.OptionDetailsProto()
+            .setOptionType(security_pb_2.OptionDetailsProto.OptionType.CALL).setStrike((0, decimal_1.encodeDecimal)((0, decimal_2.parseDecimalString)('100')))
+            .setMultiplier((0, decimal_1.encodeDecimal)((0, decimal_2.parseDecimalString)('100')))
+            .setExpiryDate(new local_date_pb_1.LocalDateProto().setYear(2026).setMonth(10).setDay(16))
+            .setUnderlier(new security_pb_1.SecurityProto().setIsLink(true).setUuid(underlier.proto.getUuid()))))));
+        parent.proto.setTransactionType(transaction_type_pb_1.TransactionTypeProto.OPTION_EXERCISE).setQuantity((0, decimal_1.encodeDecimal)((0, decimal_2.parseDecimalString)('1')));
+        (0, exercise_children_1.buildExerciseChildren)(parent, underlier, new decimal_js_1.Decimal('200'), 1, 0, security(c));
+        return parent.getChildrenTransactions();
+    }),
     B('PriceService.validateCreateOrUpdate', T.OBJECT_TYPE_CREATE_PRICE_REQUEST, (c) => lastRequest(PriceService_1.PriceService, (s) => s.validateCreateOrUpdate(c(new price_pb_1.PriceProto())))),
     B('PriceService.createOrUpdate', T.OBJECT_TYPE_CREATE_PRICE_REQUEST, (c) => lastRequest(PriceService_1.PriceService, (s) => s.createOrUpdate(c(new price_pb_1.PriceProto())), () => new create_price_response_pb_1.CreatePriceResponseProto())),
     B('PriceService.search', T.OBJECT_TYPE_QUERY_PRICE_REQUEST, () => lastRequest(PriceService_1.PriceService, (s) => s.search(asOf, filter()))),
@@ -320,13 +343,13 @@ const BUILDERS = [
     B('SecurityMetricService.record', T.OBJECT_TYPE_CREATE_SECURITY_METRIC_REQUEST, () => metricRequest((s) => s.record('SHARES_OUTSTANDING', linkUuid(), { '2026-11-20': '15204137000' }))),
     // LM-591: dividends and splits. The settlement currency is the caller's.
     B('Dividend.create', T.OBJECT_TYPE_DIVIDEND, (c) => corporate_action_1.Dividend.create({
-        securityId: linkUuid(), exDate: date_1.LocalDate.today(), amount: (0, decimal_1.parseDecimalString)('0.25'),
+        securityId: linkUuid(), exDate: date_1.LocalDate.today(), amount: (0, decimal_2.parseDecimalString)('0.25'),
         settlementCurrency: c(new security_pb_1.SecurityProto().setIsLink(true)), dividendType: dividend_pb_1.DividendTypeProto.REGULAR
     })),
     B('Dividend.toProto', T.OBJECT_TYPE_DIVIDEND, (c) => new corporate_action_1.Dividend(c(new dividend_pb_1.DividendProto())).toProto()),
     B('Split.create', T.OBJECT_TYPE_SPLIT, () => corporate_action_1.Split.create({
-        securityId: linkUuid(), exDate: date_1.LocalDate.today(), fromQuantity: (0, decimal_1.parseDecimalString)('1'),
-        toQuantity: (0, decimal_1.parseDecimalString)('10')
+        securityId: linkUuid(), exDate: date_1.LocalDate.today(), fromQuantity: (0, decimal_2.parseDecimalString)('1'),
+        toQuantity: (0, decimal_2.parseDecimalString)('10')
     })),
     B('Split.toProto', T.OBJECT_TYPE_SPLIT, (c) => new corporate_action_1.Split(c(new split_pb_1.SplitProto())).toProto()),
 ];

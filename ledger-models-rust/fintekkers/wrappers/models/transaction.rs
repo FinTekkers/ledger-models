@@ -451,6 +451,10 @@ pub const OPTION_EVENT_LEG_MISSING: &str = "missing option event leg";
 pub const OPTION_EVENT_EXTRA_LEG: &str = "extra option event leg";
 pub const OPTION_EXPIRY_HAS_CHILD: &str = "an option expiry has no children";
 /// Field name, message and code of the trade-after-expiry violation (LM-687), the same in every language.
+/// Field name and message prefixes of the premium basis adjustment violations (LM-690), the same in every language.
+pub const PREMIUM_BASIS_ADJUSTMENT: &str = "premium_basis_adjustment";
+pub const PREMIUM_ADJUSTMENT_MISSING: &str = "missing premium_basis_adjustment";
+pub const PREMIUM_ADJUSTMENT_NOT_ALLOWED: &str = "premium_basis_adjustment is only allowed on an option event's underlier leg";
 pub const TRADE_DATE: &str = "trade_date";
 pub const TRADE_AFTER_EXPIRY: &str = "trade_date is after the option's expiry_date";
 pub const OPTION_TRADE_AFTER_EXPIRY: &str = "OPTION_TRADE_AFTER_EXPIRY";
@@ -510,6 +514,17 @@ pub const OPTION_TRADE_AFTER_EXPIRY: &str = "OPTION_TRADE_AFTER_EXPIRY";
 /// owner of the list, else the transaction's own UUID. CLOSE, unset and
 /// unrecognised numbers pass, and so does OPEN on a link security, which the
 /// service checks again once resolved.
+/// Premium basis adjustment (LM-690; see
+/// docs/adr/option_events_and_position_effect.md), checked at every level:
+/// `premium_basis_adjustment` is required on the underlier (inline non-cash)
+/// leg of an `OPTION_EXERCISE` or `OPTION_ASSIGNMENT`, zero allowed: missing
+/// gives one violation on `child_transactions[i].premium_basis_adjustment`
+/// ([`PREMIUM_ADJUSTMENT_MISSING`]). It is refused on every other transaction:
+/// the event's cash leg, any other child, and every top-level transaction
+/// ([`PREMIUM_ADJUSTMENT_NOT_ALLOWED`], on `premium_basis_adjustment`). A leg
+/// whose security is a link is not checked. `object_id` is the owner of the
+/// list for a child, else the transaction's own UUID. Rust only validates it;
+/// Java and JS build the legs.
 /// Trade after expiry (LM-687; see docs/adr/option_contract.md): a top-level
 /// `trade_date` after the inline security's `option_details.expiry_date`
 /// gives one violation on `trade_date`, code `OPTION_TRADE_AFTER_EXPIRY`,
@@ -532,6 +547,18 @@ pub fn validate_transaction(proto: &TransactionProto) -> Vec<FieldViolationProto
         })
         .collect();
     add_position_effect_violation(proto, POSITION_EFFECT, object_id_of(proto.uuid.as_ref()), &mut out);
+    if proto.premium_basis_adjustment.is_some() {
+        let own_uuid = object_id_of(proto.uuid.as_ref());
+        out.push(FieldViolationProto {
+            field: PREMIUM_BASIS_ADJUSTMENT.to_string(),
+            message: format!(
+                "{PREMIUM_ADJUSTMENT_NOT_ALLOWED}: transaction {} is not an option event leg",
+                display_id(own_uuid.as_ref())
+            ),
+            object_id: own_uuid,
+            code: String::new(),
+        });
+    }
     add_child_violations(proto, "", &mut out);
     add_price_violation(proto, &mut out);
     add_settlement_date_violation(proto, &mut out);
@@ -718,6 +745,7 @@ fn add_child_violations(parent: &TransactionProto, prefix: &str, out: &mut Vec<F
             }
         }
         add_position_effect_violation(child, &format!("{field}.{POSITION_EFFECT}"), parent_uuid.clone(), out);
+        add_premium_adjustment_violation(parent, child, &format!("{field}.{PREMIUM_BASIS_ADJUSTMENT}"), out);
         add_child_violations(child, &format!("{field}."), out);
     }
     add_paydown_violations(parent, prefix, out);
@@ -746,6 +774,37 @@ fn add_position_effect_violation(
         }),
         _ => {}
     }
+}
+
+/// LM-690: an option event's underlier leg carries premium_basis_adjustment (zero allowed); no other child
+/// does. A link leg is not checked, as the validator cannot tell whether it is cash.
+fn add_premium_adjustment_violation(
+    parent: &TransactionProto,
+    child: &TransactionProto,
+    field: &str,
+    out: &mut Vec<FieldViolationProto>,
+) {
+    let kind = parent.transaction_type;
+    let option_event =
+        kind == TransactionTypeProto::OptionExercise as i32 || kind == TransactionTypeProto::OptionAssignment as i32;
+    if option_event && is_link_leg(child) {
+        return;
+    }
+    let parent_uuid = object_id_of(parent.uuid.as_ref());
+    let parent_id = display_id(parent_uuid.as_ref());
+    let child_id = display_id(object_id_of(child.uuid.as_ref()).as_ref());
+    let message = if option_event && !is_cash_child(child) {
+        if child.premium_basis_adjustment.is_some() {
+            return;
+        }
+        format!("{PREMIUM_ADJUSTMENT_MISSING}: underlier leg {child_id} of option event {parent_id} has none")
+    } else {
+        if child.premium_basis_adjustment.is_none() {
+            return;
+        }
+        format!("{PREMIUM_ADJUSTMENT_NOT_ALLOWED}: transaction {child_id} is not an option event's underlier leg")
+    };
+    out.push(FieldViolationProto { field: field.to_string(), object_id: parent_uuid, message, code: String::new() });
 }
 
 /// LM-688: an exercise or assignment has one underlier leg and one cash leg, in either order; an expiry has

@@ -45,7 +45,7 @@ public final class TransactionProtos {
       "settlement_status.proto\0324fintekkers/mode" +
       "ls/transaction/transaction_type.proto\032(f" +
       "intekkers/models/util/object_type.proto\032" +
-      "$fintekkers/models/util/version.proto\"\247\n" +
+      "$fintekkers/models/util/version.proto\"\364\n" +
       "\n\020TransactionProto\022<\n\013object_type\030\001 \001(\0162" +
       "\'.fintekkers.models.util.ObjectTypeProto" +
       "\0225\n\007version\030\002 \001(\0132$.fintekkers.models.ut" +
@@ -78,8 +78,10 @@ public final class TransactionProtos {
       "roto\022\024\n\014is_cancelled\030\036 \001(\010\0226\n\013dividend_i" +
       "d\030\037 \001(\0132!.fintekkers.models.util.UUIDPro" +
       "to\022K\n\017position_effect\030  \001(\01622.fintekkers" +
-      ".models.transaction.PositionEffectProtoB" +
-      "\025B\021TransactionProtosP\001b\006proto3"
+      ".models.transaction.PositionEffectProto\022" +
+      "K\n\030premium_basis_adjustment\030! \001(\0132).fint" +
+      "ekkers.models.util.DecimalValueProtoB\025B\021" +
+      "TransactionProtosP\001b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -104,7 +106,7 @@ public final class TransactionProtos {
     internal_static_fintekkers_models_transaction_TransactionProto_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_fintekkers_models_transaction_TransactionProto_descriptor,
-        new java.lang.String[] { "ObjectType", "Version", "Uuid", "AsOf", "IsLink", "ValidFrom", "ValidTo", "Portfolio", "Security", "TransactionType", "Quantity", "Price", "TradeDate", "SettlementDate", "SettlementStatus", "ChildTransactions", "PositionStatus", "TradeName", "StrategyAllocation", "IsCancelled", "DividendId", "PositionEffect", });
+        new java.lang.String[] { "ObjectType", "Version", "Uuid", "AsOf", "IsLink", "ValidFrom", "ValidTo", "Portfolio", "Security", "TransactionType", "Quantity", "Price", "TradeDate", "SettlementDate", "SettlementStatus", "ChildTransactions", "PositionStatus", "TradeName", "StrategyAllocation", "IsCancelled", "DividendId", "PositionEffect", "PremiumBasisAdjustment", });
     fintekkers.models.util.DecimalValue.getDescriptor();
     fintekkers.models.util.LocalDate.getDescriptor();
     fintekkers.models.util.LocalTimestamp.getDescriptor();

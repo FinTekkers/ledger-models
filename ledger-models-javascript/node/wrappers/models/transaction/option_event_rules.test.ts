@@ -71,7 +71,9 @@ function leg(id: string, security: SecurityProto, type: TransactionTypeProto): T
     return new TransactionProto().setUuid(uuid(id)).setSecurity(security).setTransactionType(type);
 }
 
-const stockLeg = (id: string) => leg(id, equity(), TransactionTypeProto.BUY);
+// An underlier leg carries premium_basis_adjustment (LM-690); zero is allowed.
+const stockLeg = (id: string) => leg(id, equity(), TransactionTypeProto.BUY)
+    .setPremiumBasisAdjustment(encodeDecimal(parseDecimalString('0')));
 const cashLeg = (id: string) => leg(id, usd(), TransactionTypeProto.WITHDRAWAL);
 
 function event(type: TransactionTypeProto, ...children: TransactionProto[]): TransactionProto {

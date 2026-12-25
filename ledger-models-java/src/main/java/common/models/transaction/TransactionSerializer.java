@@ -40,7 +40,8 @@ import java.util.logging.Logger;
  * those the #340 wrapper wrote: Security and Portfolio as links
  * (strip-on-write), the trade Price inline with only its Security as a link
  * (LM-394), and {@code object_type}, {@code version}, {@code valid_from} and
- * {@code dividend_id} (LM-678) and {@code position_effect} (LM-688) as received.
+ * {@code dividend_id} (LM-678), {@code position_effect} (LM-688) and
+ * {@code premium_basis_adjustment} (LM-690) as received.
  *
  * <p>{@link #deserialize} is the one decode path ({@code new Transaction(proto)}
  * and {@link Transaction#fromProto} come here). It applies the UUID and Price
@@ -134,6 +135,12 @@ public final class TransactionSerializer implements IRawDataModelObjectSerialize
         // LM-688: unset writes nothing, so pre-LM-688 bytes are unchanged.
         if (t.positionEffect == PositionEffectProto.UNRECOGNIZED) b.setPositionEffectValue(t.positionEffectValue);
         else if (t.positionEffect != null) b.setPositionEffect(t.positionEffect);
+        // LM-690: unset writes nothing, so pre-LM-690 bytes are unchanged.
+        if (t.premiumBasisAdjustment != null) {
+            b.setPremiumBasisAdjustment(ProtoSerializationUtil.serializeBigDecimal(t.premiumBasisAdjustment));
+        } else if (t.premiumBasisAdjustmentWire != null) {
+            b.setPremiumBasisAdjustment(t.premiumBasisAdjustmentWire);
+        }
         return b.build();
     }
 
@@ -329,6 +336,16 @@ public final class TransactionSerializer implements IRawDataModelObjectSerialize
         if (source.getPositionEffectValue() != 0) {
             t.positionEffect = source.getPositionEffect();
             t.positionEffectValue = source.getPositionEffectValue();
+        }
+        // LM-690: an unset decimal stays null; one that does not decode is kept and written back, so the row
+        // still loads.
+        if (source.hasPremiumBasisAdjustment()
+                && !ProtoSerializationUtil.isUnsetDecimal(source.getPremiumBasisAdjustment())) {
+            try {
+                t.premiumBasisAdjustment = ProtoSerializationUtil.deserializeBigDecimal(source.getPremiumBasisAdjustment());
+            } catch (RuntimeException e) {
+                t.premiumBasisAdjustmentWire = source.getPremiumBasisAdjustment();
+            }
         }
 
         // Children as stored, not via addChildTransaction: a stored row that

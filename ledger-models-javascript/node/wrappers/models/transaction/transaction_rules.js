@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.isCash = exports.requireValid = exports.requireValidTransition = exports.validateTransition = exports.validate = exports.OPTION_TRADE_AFTER_EXPIRY = exports.TRADE_AFTER_EXPIRY = exports.TRADE_DATE = exports.OPTION_EXPIRY_HAS_CHILD = exports.OPTION_EVENT_EXTRA_LEG = exports.OPTION_EVENT_LEG_MISSING = exports.POSITION_EFFECT_OPEN_NOT_OPTION = exports.POSITION_EFFECT = exports.SETTLEMENT_STATUS_MOVE_NOT_ALLOWED = exports.CANCELLED_FROZEN = exports.SETTLED_TO_PENDING = exports.FEE_NOT_CASH = exports.SETTLEMENT_DATE_REQUIRED = exports.IS_CANCELLED = exports.SETTLEMENT_STATUS = exports.SETTLEMENT_DATE = exports.PAYDOWN_OFFSET_HAS_NO_CASH_CHILD = exports.PAYDOWN_OFFSET_QUANTITY = exports.PAYDOWN_OFFSET_NOT_CASH = exports.PAYDOWN_OFFSET_EXTRA = exports.PAYDOWN_OFFSET_MISSING = exports.SECURITY = exports.QUANTITY = exports.TRANSACTION_TYPE = exports.UNKNOWN_TRADE_PRICE_TYPE = exports.PRICE_PREFIX = exports.DUPLICATE_CHILD_ID = exports.SECOND_CASH_CHILD = exports.CHILD_TRANSACTIONS = exports.SECURITY_PREFIX = void 0;
+exports.isCash = exports.requireValid = exports.requireValidTransition = exports.validateTransition = exports.validate = exports.OPTION_TRADE_AFTER_EXPIRY = exports.TRADE_AFTER_EXPIRY = exports.TRADE_DATE = exports.PREMIUM_ADJUSTMENT_NOT_ALLOWED = exports.PREMIUM_ADJUSTMENT_MISSING = exports.PREMIUM_BASIS_ADJUSTMENT = exports.OPTION_EXPIRY_HAS_CHILD = exports.OPTION_EVENT_EXTRA_LEG = exports.OPTION_EVENT_LEG_MISSING = exports.POSITION_EFFECT_OPEN_NOT_OPTION = exports.POSITION_EFFECT = exports.SETTLEMENT_STATUS_MOVE_NOT_ALLOWED = exports.CANCELLED_FROZEN = exports.SETTLED_TO_PENDING = exports.FEE_NOT_CASH = exports.SETTLEMENT_DATE_REQUIRED = exports.IS_CANCELLED = exports.SETTLEMENT_STATUS = exports.SETTLEMENT_DATE = exports.PAYDOWN_OFFSET_HAS_NO_CASH_CHILD = exports.PAYDOWN_OFFSET_QUANTITY = exports.PAYDOWN_OFFSET_NOT_CASH = exports.PAYDOWN_OFFSET_EXTRA = exports.PAYDOWN_OFFSET_MISSING = exports.SECURITY = exports.QUANTITY = exports.TRANSACTION_TYPE = exports.UNKNOWN_TRADE_PRICE_TYPE = exports.PRICE_PREFIX = exports.DUPLICATE_CHILD_ID = exports.SECOND_CASH_CHILD = exports.CHILD_TRANSACTIONS = exports.SECURITY_PREFIX = void 0;
 const price_type_pb_1 = require("../../../fintekkers/models/price/price_type_pb");
 const product_type_pb_1 = require("../../../fintekkers/models/security/product_type_pb");
 const position_effect_pb_1 = require("../../../fintekkers/models/transaction/position_effect_pb");
@@ -76,6 +76,17 @@ const uuid_1 = require("../utils/uuid");
  * unrecognised numbers pass, and so does OPEN on a link security, which the
  * service checks again once resolved.
  *
+ * Premium basis adjustment (LM-690; see
+ * docs/adr/option_events_and_position_effect.md), checked at every level.
+ * premium_basis_adjustment is required on the underlier (inline non-cash) leg
+ * of an OPTION_EXERCISE or OPTION_ASSIGNMENT, zero allowed: missing gives one
+ * violation on `child_transactions[i].premium_basis_adjustment`
+ * (PREMIUM_ADJUSTMENT_MISSING). It is refused on every other transaction: the
+ * event's cash leg, any other child, and every top-level transaction
+ * (PREMIUM_ADJUSTMENT_NOT_ALLOWED, on `premium_basis_adjustment`). A leg whose
+ * security is a link is not checked. object_id is the owner of the list for a
+ * child, else the transaction's own UUID.
+ *
  * Trade after expiry (LM-687; see docs/adr/option_contract.md): a top-level
  * trade_date after the inline security's option_details.expiry_date gives one
  * violation on `trade_date`, code OPTION_TRADE_AFTER_EXPIRY, object_id the
@@ -119,6 +130,10 @@ exports.POSITION_EFFECT_OPEN_NOT_OPTION = 'position_effect OPEN is only allowed 
 exports.OPTION_EVENT_LEG_MISSING = 'missing option event leg';
 exports.OPTION_EVENT_EXTRA_LEG = 'extra option event leg';
 exports.OPTION_EXPIRY_HAS_CHILD = 'an option expiry has no children';
+/** Field name and message prefixes of the premium basis adjustment violations (LM-690), the same in every language. */
+exports.PREMIUM_BASIS_ADJUSTMENT = 'premium_basis_adjustment';
+exports.PREMIUM_ADJUSTMENT_MISSING = 'missing premium_basis_adjustment';
+exports.PREMIUM_ADJUSTMENT_NOT_ALLOWED = "premium_basis_adjustment is only allowed on an option event's underlier leg";
 /** Field name, message and code of the trade-after-expiry violation (LM-687), the same in every language. */
 exports.TRADE_DATE = 'trade_date';
 exports.TRADE_AFTER_EXPIRY = "trade_date is after the option's expiry_date";
@@ -135,6 +150,10 @@ function validate(proto) {
         }
     }
     addPositionEffectViolation(proto, exports.POSITION_EFFECT, idOf(proto.getUuid()), out);
+    if (proto.hasPremiumBasisAdjustment()) {
+        const id = idOf(proto.getUuid());
+        out.push((0, errors_1.violation)(exports.PREMIUM_BASIS_ADJUSTMENT, id, `${exports.PREMIUM_ADJUSTMENT_NOT_ALLOWED}: transaction ${display(id)} is not an option event leg`));
+    }
     addChildViolations(proto, '', out);
     addPriceViolation(proto, out);
     addSettlementDateViolation(proto, out);
@@ -280,6 +299,7 @@ function addChildViolations(parent, prefix, out) {
             seenIds.add(key);
         }
         addPositionEffectViolation(child, `${field}.${exports.POSITION_EFFECT}`, parentId, out);
+        addPremiumAdjustmentViolation(parent, child, `${field}.${exports.PREMIUM_BASIS_ADJUSTMENT}`, parentId, out);
         addChildViolations(child, `${field}.`, out);
     });
     addPaydownViolations(parent, parentId, prefix, out);
@@ -293,6 +313,26 @@ function addPositionEffectViolation(proto, field, objectId, out) {
     if (!security || security.getIsLink() || (0, option_rules_1.isOption)(security))
         return;
     out.push((0, errors_1.violation)(field, objectId, `${exports.POSITION_EFFECT_OPEN_NOT_OPTION}: transaction ${display(idOf(proto.getUuid()))} is not on an option`));
+}
+/**
+ * LM-690: an option event's underlier leg carries premium_basis_adjustment (zero allowed); no other child
+ * does. A link leg is not checked, as the validator cannot tell whether it is cash.
+ */
+function addPremiumAdjustmentViolation(parent, child, field, parentId, out) {
+    const type = parent.getTransactionType();
+    const optionEvent = type === transaction_type_pb_1.TransactionTypeProto.OPTION_EXERCISE || type === transaction_type_pb_1.TransactionTypeProto.OPTION_ASSIGNMENT;
+    if (optionEvent && isLinkLeg(child))
+        return;
+    const childId = idOf(child.getUuid());
+    if (optionEvent && !isCash(child)) {
+        if (!child.hasPremiumBasisAdjustment()) {
+            out.push((0, errors_1.violation)(field, parentId, `${exports.PREMIUM_ADJUSTMENT_MISSING}: underlier leg ${display(childId)}`
+                + ` of option event ${display(parentId)} has none`));
+        }
+    }
+    else if (child.hasPremiumBasisAdjustment()) {
+        out.push((0, errors_1.violation)(field, parentId, `${exports.PREMIUM_ADJUSTMENT_NOT_ALLOWED}: transaction ${display(childId)} is not an option event's underlier leg`));
+    }
 }
 /**
  * LM-688: an exercise or assignment has one underlier leg and one cash leg, in either order; an expiry has

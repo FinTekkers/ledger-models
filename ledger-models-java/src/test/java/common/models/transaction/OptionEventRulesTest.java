@@ -59,8 +59,11 @@ class OptionEventRulesTest {
                 .build();
     }
 
+    /** An underlier leg carries premium_basis_adjustment (LM-690); zero is allowed. */
     private static TransactionProto stockLeg(UUID id) {
-        return leg(id, equity(), TransactionTypeProto.BUY);
+        return leg(id, equity(), TransactionTypeProto.BUY).toBuilder()
+                .setPremiumBasisAdjustment(ProtoSerializationUtil.serializeBigDecimal(BigDecimal.ZERO))
+                .build();
     }
 
     private static TransactionProto cashLeg(UUID id) {

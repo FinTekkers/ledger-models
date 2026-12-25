@@ -341,6 +341,20 @@ public enum MeasureProto
    *   through it, TAX_PROFIT_LOSS. PROFIT_LOSS and REALIZED_PROFIT_LOSS keep
    *   the original trade cost, so total return is the same with or without
    *   a tax split.
+   *   Option exercise and assignment (LM-690; IRS Pub 550;
+   *   docs/adr/option_events_and_position_effect.md): the option premium
+   *   moves into the stock's cost or proceeds. The stock leg carries it as
+   *   TransactionProto.premium_basis_adjustment:
+   *     cost (BUY) or proceeds (SELL) = strike x shares
+   *                                     + premium_basis_adjustment
+   *   A call gives +premium and a put -premium. Long call exercised: +premium
+   *   to cost. Long put exercised: -premium from proceeds. Short call
+   *   assigned: +premium to proceeds. Short put assigned: -premium from cost.
+   *   Example: one 200 put written at 3.00, multiplier 100, assigned: BUY 100
+   *   at 200, cost 20,000 - 300 = 19,700. A partial event takes the premium
+   *   of the contracts it closes, cents per contract with the remainder on
+   *   the last. The lot opened by that BUY starts at this cost, so this
+   *   measure applies no further premium rule. Fees stay a separate FEE.
    * MBS (MORTGAGE_BACKED, LM-596; docs/adr/mbs_cost_basis.md):
    *   Status: contract only. valuation-service does not compute it yet
    *     (VS-71); until it does, the measure is absent for MBS, never 0.
@@ -2294,6 +2308,20 @@ public enum MeasureProto
    *   through it, TAX_PROFIT_LOSS. PROFIT_LOSS and REALIZED_PROFIT_LOSS keep
    *   the original trade cost, so total return is the same with or without
    *   a tax split.
+   *   Option exercise and assignment (LM-690; IRS Pub 550;
+   *   docs/adr/option_events_and_position_effect.md): the option premium
+   *   moves into the stock's cost or proceeds. The stock leg carries it as
+   *   TransactionProto.premium_basis_adjustment:
+   *     cost (BUY) or proceeds (SELL) = strike x shares
+   *                                     + premium_basis_adjustment
+   *   A call gives +premium and a put -premium. Long call exercised: +premium
+   *   to cost. Long put exercised: -premium from proceeds. Short call
+   *   assigned: +premium to proceeds. Short put assigned: -premium from cost.
+   *   Example: one 200 put written at 3.00, multiplier 100, assigned: BUY 100
+   *   at 200, cost 20,000 - 300 = 19,700. A partial event takes the premium
+   *   of the contracts it closes, cents per contract with the remainder on
+   *   the last. The lot opened by that BUY starts at this cost, so this
+   *   measure applies no further premium rule. Fees stay a separate FEE.
    * MBS (MORTGAGE_BACKED, LM-596; docs/adr/mbs_cost_basis.md):
    *   Status: contract only. valuation-service does not compute it yet
    *     (VS-71); until it does, the measure is absent for MBS, never 0.

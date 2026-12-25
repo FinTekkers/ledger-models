@@ -90,6 +90,14 @@ import java.util.UUID;
  * transaction's own UUID. {@code CLOSE}, unset and unrecognised numbers pass, and so does {@code OPEN} on a
  * link security, which the service checks again once resolved.
  *
+ * <p>Premium basis adjustment (LM-690; see docs/adr/option_events_and_position_effect.md), checked at every
+ * level. {@code premium_basis_adjustment} is required on the underlier (inline non-cash) leg of an
+ * {@code OPTION_EXERCISE} or {@code OPTION_ASSIGNMENT}, zero allowed: missing gives one violation on
+ * {@code child_transactions[i].premium_basis_adjustment} ({@link #PREMIUM_ADJUSTMENT_MISSING}). It is refused on
+ * every other transaction: the event's cash leg, any other child, and every top-level transaction
+ * ({@link #PREMIUM_ADJUSTMENT_NOT_ALLOWED}, on {@code premium_basis_adjustment}). A leg whose security is a link
+ * is not checked. {@code object_id} is the owner of the list for a child, else the transaction's own UUID.
+ *
  * <p>Trade after expiry (LM-687; see docs/adr/option_contract.md): a top-level
  * {@code trade_date} after the inline security's {@code option_details.expiry_date}
  * gives one violation on {@code trade_date}, code {@link #OPTION_TRADE_AFTER_EXPIRY},
@@ -146,6 +154,11 @@ public final class TransactionRules {
     public static final String OPTION_EVENT_LEG_MISSING = "missing option event leg";
     public static final String OPTION_EVENT_EXTRA_LEG = "extra option event leg";
     public static final String OPTION_EXPIRY_HAS_CHILD = "an option expiry has no children";
+    /** Field name and message prefixes of the premium basis adjustment violations (LM-690), the same in every language. */
+    public static final String PREMIUM_BASIS_ADJUSTMENT = "premium_basis_adjustment";
+    public static final String PREMIUM_ADJUSTMENT_MISSING = "missing premium_basis_adjustment";
+    public static final String PREMIUM_ADJUSTMENT_NOT_ALLOWED =
+            "premium_basis_adjustment is only allowed on an option event's underlier leg";
     /** Message prefix when a transaction type has no cash child rule, the same in Java and JS. */
     public static final String NO_CASH_CHILD_RULE = "no cash child rule for";
     /** Field name, message and code of the trade-after-expiry violation (LM-687), the same in every language. */
@@ -165,6 +178,11 @@ public final class TransactionRules {
             }
         }
         addPositionEffectViolation(proto, POSITION_EFFECT, idOf(proto.hasUuid() ? proto.getUuid() : null), out);
+        if (proto.hasPremiumBasisAdjustment()) {
+            UUID id = idOf(proto.hasUuid() ? proto.getUuid() : null);
+            out.add(ModelValidationException.violation(PREMIUM_BASIS_ADJUSTMENT, id,
+                    PREMIUM_ADJUSTMENT_NOT_ALLOWED + ": transaction " + id + " is not an option event leg"));
+        }
         addChildViolations(proto, "", out);
         addPriceViolation(proto, out);
         addSettlementDateViolation(proto, out);
@@ -305,6 +323,7 @@ public final class TransactionRules {
                         + ": transaction " + parentId + " already has a child with id " + childId));
             }
             addPositionEffectViolation(child, field + "." + POSITION_EFFECT, parentId, out);
+            addPremiumAdjustmentViolation(parent, child, field + "." + PREMIUM_BASIS_ADJUSTMENT, parentId, out);
             addChildViolations(child, field + ".", out);
         }
         addPaydownViolations(parent, parentId, prefix, out);
@@ -318,6 +337,28 @@ public final class TransactionRules {
         if (!proto.hasSecurity() || proto.getSecurity().getIsLink() || OptionRules.isOption(proto.getSecurity())) return;
         out.add(ModelValidationException.violation(field, objectId, POSITION_EFFECT_OPEN_NOT_OPTION
                 + ": transaction " + idOf(proto.hasUuid() ? proto.getUuid() : null) + " is not on an option"));
+    }
+
+    /**
+     * LM-690: an option event's underlier leg carries premium_basis_adjustment (zero allowed); no other child
+     * does. A link leg is not checked, as the validator cannot tell whether it is cash.
+     */
+    private static void addPremiumAdjustmentViolation(TransactionProto parent, TransactionProto child, String field,
+                                                      UUID parentId, List<FieldViolationProto> out) {
+        int type = parent.getTransactionTypeValue();
+        boolean optionEvent = type == TransactionTypeProto.OPTION_EXERCISE_VALUE
+                || type == TransactionTypeProto.OPTION_ASSIGNMENT_VALUE;
+        if (optionEvent && isLinkLeg(child)) return;
+        UUID childId = idOf(child.hasUuid() ? child.getUuid() : null);
+        if (optionEvent && !isCash(child)) {
+            if (!child.hasPremiumBasisAdjustment()) {
+                out.add(ModelValidationException.violation(field, parentId, PREMIUM_ADJUSTMENT_MISSING
+                        + ": underlier leg " + childId + " of option event " + parentId + " has none"));
+            }
+        } else if (child.hasPremiumBasisAdjustment()) {
+            out.add(ModelValidationException.violation(field, parentId, PREMIUM_ADJUSTMENT_NOT_ALLOWED
+                    + ": transaction " + childId + " is not an option event's underlier leg"));
+        }
     }
 
     /**

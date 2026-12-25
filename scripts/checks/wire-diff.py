@@ -1138,12 +1138,23 @@ def lm699(key: str, old, new, head: dict) -> bool:
     return old is None and key in LM699 and new == LM699[key]
 
 
+LM690_SPEC = json.loads((REPO / "test-fixtures/field-changes/lm-690.json").read_text())
+LM690 = {f"field {f['message']} = {f['number']}": f"{f['type']} {f['name']}" for f in LM690_SPEC["added"]}
+
+
+def lm690(key: str, old, new, head: dict) -> bool:
+    """LM-690: TransactionProto.premium_basis_adjustment = 33 (DecimalValueProto)
+    added. An addition of exactly this only; every existing field keeps its
+    number, name and type."""
+    return old is None and key in LM690 and new == LM690[key]
+
+
 ALLOWED = [lm318, lm332, lm343, lm348, lm349, lm344, lm365, lm367, lm364, lm382, lm389, lm395, lm408, lm412, lm411,
            lm433, lm465, lm477, lm484, lm491, lm498, lm508, lm509, lm514,
            lm522, lm529, lm531, lm532, lm536, lm540, lm520, lm551, lm574, lm585, lm584,
            lm588, lm591, lm587, lm590, lm571, lm592, lm597, price_used_removal,
            position_warnings_on_position, lm621, lm633, lm644, lm652, lm654, lm667, lm668, lm673, lm676, lm685,
-           lm689, lm686, lm688, lm691, lm699]
+           lm689, lm686, lm688, lm691, lm699, lm690]
 
 
 def main() -> int:

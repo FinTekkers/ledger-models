@@ -171,6 +171,13 @@ public class Transaction extends RawDataModelObject implements ITransaction {
      */
     PositionEffectProto positionEffect;
     int positionEffectValue;
+    /**
+     * LM-690: {@code TransactionProto.premium_basis_adjustment = 33}, the Pub 550 premium on an option event's
+     * underlier leg; null when unset. Set by {@link ExerciseChildren}, from {@link PremiumBasisAdjustment}.
+     */
+    BigDecimal premiumBasisAdjustment;
+    /** LM-690: a {@code premium_basis_adjustment} that did not decode, written back unchanged; null otherwise. */
+    DecimalValueProto premiumBasisAdjustmentWire;
 
     /** Parent transaction is NOT in the proto (commented-out tag 21). In-memory only. */
     Transaction parentTransaction;
@@ -551,6 +558,23 @@ public class Transaction extends RawDataModelObject implements ITransaction {
         this.positionEffectValue = 0;
     }
 
+    /**
+     * LM-690: the Pub 550 premium carried into this leg's cost or proceeds ({@code premium_basis_adjustment}),
+     * or {@code null} when unset. Cost or proceeds = price x quantity + this. Only an option event's underlier
+     * leg carries it; see {@link TransactionRules#validate}. Like the other business getters, it throws on an
+     * unresolved link.
+     */
+    public BigDecimal getPremiumBasisAdjustment() {
+        requireResolved();
+        return premiumBasisAdjustment;
+    }
+
+    /** LM-690: sets {@code premium_basis_adjustment}; {@code null} clears it. Zero is kept as set. */
+    public void setPremiumBasisAdjustment(BigDecimal premiumBasisAdjustment) {
+        this.premiumBasisAdjustment = premiumBasisAdjustment;
+        this.premiumBasisAdjustmentWire = null;
+    }
+
     @Override
     public PositionStatusProto getPositionStatus() {
         requireResolved();
@@ -821,7 +845,8 @@ public class Transaction extends RawDataModelObject implements ITransaction {
         return addCashChild(cashSecurity, parentTransaction, transactionType, bookAmount);
     }
 
-    private static Transaction addCashChild(CashSecurity cashSecurity, Transaction parentTransaction,
+    /** Package-private for {@link ExerciseChildren} (LM-690), which supplies an option event's cash leg. */
+    static Transaction addCashChild(CashSecurity cashSecurity, Transaction parentTransaction,
                                             TransactionType transactionType, BigDecimal bookAmount) {
         Transaction cashTransaction = new Transaction(
                 UUID.randomUUID(), parentTransaction.getPortfolio(),

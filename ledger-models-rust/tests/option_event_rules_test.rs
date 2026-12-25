@@ -14,7 +14,8 @@ use ledger_models::fintekkers::models::util::{LocalDateProto, UuidProto};
 use ledger_models::fintekkers::requests::util::errors::FieldViolationProto;
 use ledger_models::fintekkers::wrappers::models::transaction::{
     require_valid_transaction, validate_transaction, OPTION_EVENT_EXTRA_LEG, OPTION_EVENT_LEG_MISSING,
-    OPTION_EXPIRY_HAS_CHILD, POSITION_EFFECT_OPEN_NOT_OPTION,
+    OPTION_EXPIRY_HAS_CHILD, POSITION_EFFECT_OPEN_NOT_OPTION, PREMIUM_ADJUSTMENT_MISSING,
+    PREMIUM_ADJUSTMENT_NOT_ALLOWED,
 };
 use ledger_models::fintekkers::wrappers::models::transaction_type::transaction_direction;
 use ledger_models::fintekkers::wrappers::models::utils::errors::Error;
@@ -69,8 +70,9 @@ fn leg(id: u8, security: SecurityProto, kind: TransactionTypeProto) -> Transacti
     }
 }
 
+/// An underlier leg carries premium_basis_adjustment (LM-690); zero is allowed.
 fn stock_leg(id: u8) -> TransactionProto {
-    leg(id, equity(), TransactionTypeProto::Buy)
+    TransactionProto { premium_basis_adjustment: Some(decimal("0")), ..leg(id, equity(), TransactionTypeProto::Buy) }
 }
 
 fn cash_leg(id: u8) -> TransactionProto {
@@ -221,4 +223,42 @@ fn directions_exercise_minus_assignment_plus_expiry_minus_for_a_long_lot() {
     assert_eq!(transaction_direction(TransactionTypeProto::OptionAssignment), Some(1));
     // Pinned: -1 even for a short lot; the ledger takes the short side from the lots it closes (LS-331).
     assert_eq!(transaction_direction(TransactionTypeProto::OptionExpiry), Some(-1));
+}
+
+// ── LM-690: premium_basis_adjustment (tag 33); Rust only validates it ───────
+
+#[test]
+fn premium_adjustment_zero_on_the_stock_leg_passes() {
+    for kind in EVENT_TYPES {
+        assert!(validate_transaction(&event(kind, vec![stock_leg(STOCK), cash_leg(CASH)])).is_empty(), "{kind:?}");
+    }
+}
+
+#[test]
+fn premium_adjustment_missing_on_the_stock_leg_violates() {
+    for kind in EVENT_TYPES {
+        let stock = TransactionProto { premium_basis_adjustment: None, ..stock_leg(STOCK) };
+        let out = validate_transaction(&event(kind, vec![stock, cash_leg(CASH)]));
+        assert_eq!(out.len(), 1, "{out:?}");
+        assert_violation(&out[0], "child_transactions[0].premium_basis_adjustment", PREMIUM_ADJUSTMENT_MISSING);
+    }
+}
+
+#[test]
+fn premium_adjustment_on_a_plain_buy_violates() {
+    let buy = TransactionProto {
+        premium_basis_adjustment: Some(decimal("142")),
+        ..leg(EVENT, equity(), TransactionTypeProto::Buy)
+    };
+    let out = validate_transaction(&buy);
+    assert_eq!(out.len(), 1, "{out:?}");
+    assert_violation(&out[0], "premium_basis_adjustment", PREMIUM_ADJUSTMENT_NOT_ALLOWED);
+}
+
+#[test]
+fn premium_adjustment_on_the_cash_leg_violates() {
+    let cash = TransactionProto { premium_basis_adjustment: Some(decimal("0")), ..cash_leg(CASH) };
+    let out = validate_transaction(&event(TransactionTypeProto::OptionAssignment, vec![stock_leg(STOCK), cash]));
+    assert_eq!(out.len(), 1, "{out:?}");
+    assert_violation(&out[0], "child_transactions[1].premium_basis_adjustment", PREMIUM_ADJUSTMENT_NOT_ALLOWED);
 }

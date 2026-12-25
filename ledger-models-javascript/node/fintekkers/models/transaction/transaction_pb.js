@@ -132,7 +132,8 @@ proto.fintekkers.models.transaction.TransactionProto.toObject = function(include
     strategyAllocation: (f = msg.getStrategyAllocation()) && fintekkers_models_strategy_strategy_allocation_pb.StrategyAllocationProto.toObject(includeInstance, f),
     isCancelled: jspb.Message.getBooleanFieldWithDefault(msg, 30, false),
     dividendId: (f = msg.getDividendId()) && fintekkers_models_util_uuid_pb.UUIDProto.toObject(includeInstance, f),
-    positionEffect: jspb.Message.getFieldWithDefault(msg, 32, 0)
+    positionEffect: jspb.Message.getFieldWithDefault(msg, 32, 0),
+    premiumBasisAdjustment: (f = msg.getPremiumBasisAdjustment()) && fintekkers_models_util_decimal_value_pb.DecimalValueProto.toObject(includeInstance, f)
   };
 
   if (includeInstance) {
@@ -270,6 +271,11 @@ proto.fintekkers.models.transaction.TransactionProto.deserializeBinaryFromReader
     case 32:
       var value = /** @type {!proto.fintekkers.models.transaction.PositionEffectProto} */ (reader.readEnum());
       msg.setPositionEffect(value);
+      break;
+    case 33:
+      var value = new fintekkers_models_util_decimal_value_pb.DecimalValueProto;
+      reader.readMessage(value,fintekkers_models_util_decimal_value_pb.DecimalValueProto.deserializeBinaryFromReader);
+      msg.setPremiumBasisAdjustment(value);
       break;
     default:
       reader.skipField();
@@ -466,6 +472,14 @@ proto.fintekkers.models.transaction.TransactionProto.serializeBinaryToWriter = f
     writer.writeEnum(
       32,
       f
+    );
+  }
+  f = message.getPremiumBasisAdjustment();
+  if (f != null) {
+    writer.writeMessage(
+      33,
+      f,
+      fintekkers_models_util_decimal_value_pb.DecimalValueProto.serializeBinaryToWriter
     );
   }
 };
@@ -1131,6 +1145,43 @@ proto.fintekkers.models.transaction.TransactionProto.prototype.getPositionEffect
  */
 proto.fintekkers.models.transaction.TransactionProto.prototype.setPositionEffect = function(value) {
   return jspb.Message.setProto3EnumField(this, 32, value);
+};
+
+
+/**
+ * optional fintekkers.models.util.DecimalValueProto premium_basis_adjustment = 33;
+ * @return {?proto.fintekkers.models.util.DecimalValueProto}
+ */
+proto.fintekkers.models.transaction.TransactionProto.prototype.getPremiumBasisAdjustment = function() {
+  return /** @type{?proto.fintekkers.models.util.DecimalValueProto} */ (
+    jspb.Message.getWrapperField(this, fintekkers_models_util_decimal_value_pb.DecimalValueProto, 33));
+};
+
+
+/**
+ * @param {?proto.fintekkers.models.util.DecimalValueProto|undefined} value
+ * @return {!proto.fintekkers.models.transaction.TransactionProto} returns this
+*/
+proto.fintekkers.models.transaction.TransactionProto.prototype.setPremiumBasisAdjustment = function(value) {
+  return jspb.Message.setWrapperField(this, 33, value);
+};
+
+
+/**
+ * Clears the message field making it undefined.
+ * @return {!proto.fintekkers.models.transaction.TransactionProto} returns this
+ */
+proto.fintekkers.models.transaction.TransactionProto.prototype.clearPremiumBasisAdjustment = function() {
+  return this.setPremiumBasisAdjustment(undefined);
+};
+
+
+/**
+ * Returns whether this field is set.
+ * @return {boolean}
+ */
+proto.fintekkers.models.transaction.TransactionProto.prototype.hasPremiumBasisAdjustment = function() {
+  return jspb.Message.getField(this, 33) != null;
 };
 
 

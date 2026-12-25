@@ -107,6 +107,11 @@ export class TransactionProto extends jspb.Message {
     getPositionEffect(): fintekkers_models_transaction_position_effect_pb.PositionEffectProto;
     setPositionEffect(value: fintekkers_models_transaction_position_effect_pb.PositionEffectProto): TransactionProto;
 
+    hasPremiumBasisAdjustment(): boolean;
+    clearPremiumBasisAdjustment(): void;
+    getPremiumBasisAdjustment(): fintekkers_models_util_decimal_value_pb.DecimalValueProto | undefined;
+    setPremiumBasisAdjustment(value?: fintekkers_models_util_decimal_value_pb.DecimalValueProto): TransactionProto;
+
     serializeBinary(): Uint8Array;
     toObject(includeInstance?: boolean): TransactionProto.AsObject;
     static toObject(includeInstance: boolean, msg: TransactionProto): TransactionProto.AsObject;
@@ -141,5 +146,6 @@ export namespace TransactionProto {
         isCancelled: boolean,
         dividendId?: fintekkers_models_util_uuid_pb.UUIDProto.AsObject,
         positionEffect: fintekkers_models_transaction_position_effect_pb.PositionEffectProto,
+        premiumBasisAdjustment?: fintekkers_models_util_decimal_value_pb.DecimalValueProto.AsObject,
     }
 }
