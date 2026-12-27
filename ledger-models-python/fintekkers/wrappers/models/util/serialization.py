@@ -99,10 +99,11 @@ class ProtoSerializationUtil:
                 # Aware (LM-712): its own moment and zone, whatever the host
                 # zone. A tzinfo with no IANA name raises ModelValidationError.
                 return from_instant(obj)
-            # Naive: unchanged, the host clock labelled America/New_York.
+            # Naive: the host clock labelled America/New_York. nanos is
+            # microsecond * 1000 (LM-713; it used to divide by 1000).
             seconds_in_float: float = time.mktime(obj.timetuple())
             timestamp = Timestamp(
-                seconds=int(seconds_in_float), nanos=int(obj.microsecond / 1000)
+                seconds=int(seconds_in_float), nanos=obj.microsecond * 1000
             )
             return LocalTimestampProto(timestamp=timestamp, time_zone="America/New_York")
         if isinstance(obj, Identifier) or isinstance(obj, TransactionType):

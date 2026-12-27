@@ -1,0 +1,20 @@
+{
+  "_doc": "LM-713: true moments are the only stamp rule. stamps are read by Java TrueMomentTimestampsTest (through ProtoSerializationUtil.serializeTimestamp and deserializeTimestamp), Python test_local_timestamp.py, JS localTimestamp.test.ts and Rust tests/local_timestamp_test.rs (through toInstant and fromInstant). Each stamp case is checked both ways: the proto (seconds, nanos, time_zone) reads as the wall clock local at offset in time_zone (Z is UTC), and that wall clock in time_zone writes back the same proto field by field. python_serialize_nanos is read by Python only: ProtoSerializationUtil.serialize of the naive datetime naive must write nanos expected_nanos (microsecond * 1000) and time_zone expected_zone; its seconds are int(time.mktime(naive.timetuple())), computed at test time because mktime reads the host zone. Every suite fails (never skips) when this file is missing and checks stamp_case_count and python_nanos_case_count. Expected values are typed in by hand from the tz rules (New York is UTC-5 in December; on 8 Mar 2026 it moves to UTC-4 at 07:00Z), never computed. lm-707.json is unchanged. See docs/adr/local_timestamp_meaning.md.",
+  "stamp_case_count": 3,
+  "python_nanos_case_count": 1,
+  "stamps": [
+    {"id": "ny_christmas_eve", "time_zone": "America/New_York", "timestamp": "2026-12-24T00:00:00.000Z",
+     "seconds": 1798070400, "nanos": 0, "local": "2026-12-23T19:00:00", "offset": "-05:00",
+     "expected_date": "2026-12-23"},
+    {"id": "ny_dst_start", "time_zone": "America/New_York", "timestamp": "2026-03-08T07:30:00.000Z",
+     "seconds": 1772955000, "nanos": 0, "local": "2026-03-08T03:30:00", "offset": "-04:00",
+     "expected_date": "2026-03-08"},
+    {"id": "utc_z", "time_zone": "Z", "timestamp": "2026-12-24T15:00:00.000Z",
+     "seconds": 1798124400, "nanos": 0, "local": "2026-12-24T15:00:00", "offset": "+00:00",
+     "expected_date": "2026-12-24"}
+  ],
+  "python_serialize_nanos": [
+    {"id": "naive_microseconds", "naive": "2026-12-23T19:00:00.123456",
+     "expected_nanos": 123456000, "expected_zone": "America/New_York"}
+  ]
+}

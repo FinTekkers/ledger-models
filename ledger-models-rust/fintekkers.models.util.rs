@@ -10,22 +10,19 @@
 ///     time_zone. Example: 2026-07-15T03:30:00Z labelled America/New_York is
 ///     23:30 on 2026-07-14 in New York, so its date is 2026-07-14.
 ///
-/// Legacy rows: rows written before this meaning was stated used the UTC wall
-/// clock of timestamp to stand for the same wall clock in time_zone. So
-/// 2026-12-24T00:00:00Z labelled America/New_York meant midnight on 24 Dec in
-/// New York, the moment 2026-12-24T05:00:00Z. Read such rows with the legacy
-/// decoder (decodeLegacyUtcMidnight in Java and JS, decode_legacy_utc_midnight
-/// in Python and Rust), never with toInstant.
+/// So 2026-12-24T00:00:00Z labelled America/New_York is 19:00 on 2026-12-23 in
+/// New York. Java's ProtoSerializationUtil reads and writes this meaning only
+/// (LM-713).
 ///
 /// Valuation date: a valuation's date is the date of
 /// ValuationRequestProto.asof_datetime in asof_datetime.time_zone (UTC when
-/// time_zone is empty). Until LM-708, a stamp of exactly 00:00:00 UTC keeps its
-/// UTC date, because it may be a legacy row.
+/// time_zone is empty).
 ///
-/// Helpers: toInstant, fromInstant, dateIn, endOfDay and the legacy decoder, in
-/// Java (LocalTimestamps), Python (fintekkers.wrappers.models.util.local_timestamp),
+/// Helpers: toInstant, fromInstant, dateIn and endOfDay, in Java
+/// (LocalTimestamps), Python (fintekkers.wrappers.models.util.local_timestamp),
 /// JS (node/wrappers/models/utils/localTimestamp) and Rust
-/// (wrappers::models::utils::local_timestamp).
+/// (wrappers::models::utils::local_timestamp). The legacy decoder
+/// (decodeLegacyUtcMidnight, decode_legacy_utc_midnight) is deprecated.
 #[allow(clippy::derive_partial_eq_without_eq)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct LocalTimestampProto {

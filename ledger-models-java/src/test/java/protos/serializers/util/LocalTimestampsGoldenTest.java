@@ -36,6 +36,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * a helper that read the host zone would fail. A missing fixture fails; it is
  * never skipped.
  */
+@SuppressWarnings("deprecation")
 class LocalTimestampsGoldenTest {
 
     private static final Path FIXTURE = Path.of("..", "test-fixtures", "golden", "lm-707.json");

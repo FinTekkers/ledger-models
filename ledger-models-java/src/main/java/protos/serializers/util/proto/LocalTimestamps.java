@@ -21,9 +21,9 @@ import java.util.Set;
  * date from. {@code "Z"} is read as {@code "UTC"}; any other fixed offset is
  * rejected.
  *
- * <p>Nothing in ledger-models calls these by default. {@link ProtoSerializationUtil}
- * keeps its own rule unless its switch is on
- * ({@link ProtoSerializationUtil#setTrueMomentTimestamps(boolean)}).
+ * <p>{@link ProtoSerializationUtil#serializeTimestamp} and
+ * {@link ProtoSerializationUtil#deserializeTimestamp} follow the same meaning
+ * (LM-713).
  *
  * <p>Errors are {@link ModelValidationException}s naming
  * {@code local_timestamp.timestamp} or {@code local_timestamp.time_zone}.
@@ -85,7 +85,11 @@ public final class LocalTimestamps {
      * labelled {@code America/New_York} is {@code 2026-12-24T05:00:00Z}. In an
      * overlap the earlier offset is used; in a gap the wall clock moves
      * forward by the gap ({@link ZonedDateTime#of}).
+     *
+     * @deprecated since LM-713: kept only to read rows written before the
+     *             true-moment rule. Use {@link #toInstant} for every other stamp.
      */
+    @Deprecated
     public static Instant decodeLegacyUtcMidnight(LocalTimestampProto ts) {
         ZoneId zone = zoneOf(ts);
         LocalDateTime wallClock = LocalDateTime.ofInstant(timestampOf(ts), ZoneOffset.UTC);

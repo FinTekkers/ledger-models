@@ -28,7 +28,9 @@ import static org.junit.jupiter.api.Assertions.*;
  * wrapper wrote. The fixtures were captured from {@code main} at
  * {@code 18181d1e} by {@link GoldenFixtureCapture}, before Transaction was
  * rewritten. Both directions: the same transaction built here serialises to
- * the fixture, and the fixture read back serialises to itself.
+ * the fixture, and the fixture read back serialises to itself. The fixtures
+ * hold legacy stamps; since LM-713 the built transaction writes true moments,
+ * so it is compared with the fixture migrated by {@link LegacyStampRows}.
  */
 class TransactionGoldenBytesTest {
 
@@ -71,7 +73,8 @@ class TransactionGoldenBytesTest {
     @ParameterizedTest(name = "{0}")
     @MethodSource("goldens")
     void sameTransaction_serialisesToTheWrapperBytes(String name, Supplier<Transaction> build) throws IOException {
-        assertArrayEquals(fixture(name), build.get().getProto().toByteArray());
+        assertArrayEquals(LegacyStampRows.migrate(TransactionProto.parseFrom(fixture(name))).toByteArray(),
+                build.get().getProto().toByteArray());
     }
 
     @ParameterizedTest(name = "{0}")

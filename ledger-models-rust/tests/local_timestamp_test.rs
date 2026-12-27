@@ -5,10 +5,16 @@
 //! `from_instant`. A missing fixture fails; it is never skipped. The host
 //! zone is checked by a source scan only: setting TZ races with parallel
 //! tests.
+//!
+//! LM-713: the stamp cases in test-fixtures/golden/lm-713.json, both ways
+//! through `to_instant` and `from_instant`. The legacy decoder is deprecated
+//! but still public: its tests allow the deprecation.
 
-use chrono::{DateTime, NaiveDate, Utc};
+use chrono::{DateTime, NaiveDate, NaiveDateTime, Offset, TimeZone, Utc};
+use chrono_tz::Tz;
 use ledger_models::fintekkers::models::util::LocalTimestampProto;
 use ledger_models::fintekkers::wrappers::models::utils::errors::Error;
+#[allow(deprecated)]
 use ledger_models::fintekkers::wrappers::models::utils::local_timestamp::{
     date_in, decode_legacy_utc_midnight, end_of_day, from_instant, to_instant,
 };
@@ -92,6 +98,7 @@ fn moments_give_the_instant_date_and_round_trip_through_from_instant() {
 }
 
 #[test]
+#[allow(deprecated)]
 fn legacy_decoder_reads_the_utc_wall_clock_in_the_zone() {
     let mut ran = 0;
     for case in cases("legacy") {
@@ -118,6 +125,7 @@ fn end_of_day_is_the_next_local_midnight_minus_one_millisecond() {
 }
 
 #[test]
+#[allow(deprecated)]
 fn error_cases_raise_the_typed_error_naming_the_field() {
     let mut ran = 0;
     for case in cases("errors") {
@@ -166,5 +174,41 @@ fn helper_never_reads_the_host_zone() {
     let source = code(&std::fs::read_to_string(&path).unwrap());
     for banned in ["chrono::Local", "Local::", "Local}", "Local,", "iana_time_zone", "SystemTime", "Utc::now"] {
         assert!(!source.contains(banned), "local_timestamp.rs uses {banned}");
+    }
+}
+
+fn lm713() -> Value {
+    let path = format!("{}/../test-fixtures/golden/lm-713.json", env!("CARGO_MANIFEST_DIR"));
+    let text = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("LM-713 golden fixture missing: read {path}: {e}"));
+    serde_json::from_str(&text).unwrap_or_else(|e| panic!("parse {path}: {e}"))
+}
+
+#[test]
+fn lm713_stamps_read_as_their_local_wall_clock_and_write_back() {
+    let f = lm713();
+    let stamps = f["stamps"].as_array().expect("no stamps array");
+    assert_eq!(stamps.len() as u64, f["stamp_case_count"].as_u64().expect("no stamp_case_count"));
+    for case in stamps {
+        let id = text(case, "id");
+        let label = text(case, "time_zone");
+        let p = LocalTimestampProto {
+            timestamp: Some(Timestamp {
+                seconds: case["seconds"].as_i64().unwrap(),
+                nanos: case["nanos"].as_i64().unwrap() as i32,
+            }),
+            time_zone: label.to_string(),
+        };
+        assert_eq!(p, proto(case), "{id}");
+        let tz: Tz = if label == "Z" { chrono_tz::UTC } else { label.parse().unwrap() };
+        let local_wall = NaiveDateTime::parse_from_str(text(case, "local"), "%Y-%m-%dT%H:%M:%S")
+            .unwrap_or_else(|e| panic!("{id}: {e}"));
+
+        let local = to_instant(&p).unwrap_or_else(|e| panic!("{id}: {e}")).with_timezone(&tz);
+        assert_eq!(local.naive_local(), local_wall, "{id}");
+        assert_eq!(local.offset().fix().to_string(), text(case, "offset"), "{id}");
+        assert_eq!(date_in(&p).unwrap(), date(text(case, "expected_date")), "{id}");
+
+        let moment = tz.from_local_datetime(&local_wall).single().unwrap().with_timezone(&Utc);
+        assert_eq!(from_instant(moment, label).unwrap_or_else(|e| panic!("{id}: {e}")), p, "{id}");
     }
 }
