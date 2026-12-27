@@ -1,9 +1,7 @@
-import time
 from datetime import date, datetime
 from decimal import Decimal
 from fintekkers.wrappers.models.util.fintekkers_uuid import FintekkersUuid
 from google.protobuf.any_pb2 import Any
-from google.protobuf.timestamp_pb2 import Timestamp
 
 from fintekkers.models.position.field_pb2 import FieldProto
 from fintekkers.models.position.position_filter_pb2 import PositionFilterProto
@@ -40,7 +38,8 @@ from fintekkers.requests.security.query_security_request_pb2 import (
 )
 
 from fintekkers.wrappers.models.security.security import Security
-from fintekkers.wrappers.models.util.date_utils import get_date_proto
+from fintekkers.wrappers.models.util.date_utils import _new_york_midnight, get_date_proto
+from fintekkers.wrappers.models.util.local_timestamp import from_instant
 from fintekkers.wrappers.models.util.serialization import ProtoSerializationUtil
 
 
@@ -103,16 +102,14 @@ class CreateSecurityRequest:
         dated_date_proto = get_date_proto(dated_date) if dated_date != None else None
         maturity_date_proto = get_date_proto(maturity_date)
 
-        timstamp_seconds = int(time.mktime(issue_date.timetuple()))
+        # The issue date's midnight in New York, whatever the host zone (LM-712).
+        issue_stamp = from_instant(_new_york_midnight(issue_date))
 
         issuance_list = []
 
         if auction_announcement_date is not None:
             issuance = stamp(IssuanceProto(
-                as_of=LocalTimestampProto(
-                    time_zone="America/New_York",
-                    timestamp=Timestamp(seconds=timstamp_seconds, nanos=0),
-                ),
+                as_of=issue_stamp,
                 auction_announcement_date=ProtoSerializationUtil.serialize(
                     auction_announcement_date
                 ),
@@ -129,10 +126,7 @@ class CreateSecurityRequest:
         # Bond fields live in bond_details; subtype extras in
         # tips_extension / frn_extension.
         security_proto: SecurityProto = stamp(SecurityProto(
-            as_of=LocalTimestampProto(
-                time_zone="America/New_York",
-                timestamp=Timestamp(seconds=timstamp_seconds, nanos=0),
-            ),
+            as_of=issue_stamp,
             uuid=UUIDProto(raw_uuid=FintekkersUuid.new_uuid().as_bytes()),
             issuer_name="US Government",
             identifiers=[id],

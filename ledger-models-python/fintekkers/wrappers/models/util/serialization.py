@@ -6,6 +6,7 @@ from fintekkers.models.util.local_timestamp_pb2 import LocalTimestampProto
 from fintekkers.models.util.uuid_pb2 import UUIDProto
 from fintekkers.models.util.decimal_value_pb2 import DecimalValueProto
 from fintekkers.wrappers.models.util.decimal import decode_decimal, encode_decimal
+from fintekkers.wrappers.models.util.local_timestamp import from_instant
 from fintekkers.wrappers.models.security.security_identifier import Identifier
 from fintekkers.wrappers.models.security.tenor import Tenor
 
@@ -94,17 +95,16 @@ class ProtoSerializationUtil:
         if type(obj) is date:
             return LocalDateProto(year=obj.year, month=obj.month, day=obj.day)
         if isinstance(obj, datetime):
+            if obj.tzinfo is not None and obj.utcoffset() is not None:
+                # Aware (LM-712): its own moment and zone, whatever the host
+                # zone. A tzinfo with no IANA name raises ModelValidationError.
+                return from_instant(obj)
+            # Naive: unchanged, the host clock labelled America/New_York.
             seconds_in_float: float = time.mktime(obj.timetuple())
             timestamp = Timestamp(
                 seconds=int(seconds_in_float), nanos=int(obj.microsecond / 1000)
             )
-
-            time_zone = (
-                obj.timetz().tzinfo.zone
-                if obj.timetz().tzinfo is not None
-                else "America/New_York"
-            )
-            return LocalTimestampProto(timestamp=timestamp, time_zone=time_zone)
+            return LocalTimestampProto(timestamp=timestamp, time_zone="America/New_York")
         if isinstance(obj, Identifier) or isinstance(obj, TransactionType):
             return obj.proto
         if isinstance(obj, (Decimal, int, float)):

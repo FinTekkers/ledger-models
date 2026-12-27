@@ -1,5 +1,14 @@
 from datetime import date, datetime
+from zoneinfo import ZoneInfo
 from fintekkers.models.util.local_date_pb2 import LocalDateProto
+
+NEW_YORK = ZoneInfo("America/New_York")
+
+def _new_york_midnight(day: date) -> datetime:
+    # The moment a bare date stands for in request stamps (LM-712): midnight
+    # in New York, whatever the host zone. New York midnight is never in a
+    # DST gap.
+    return datetime.combine(day, datetime.min.time(), tzinfo=NEW_YORK)
 
 def today_proto():
     return get_date_proto(datetime.now())
