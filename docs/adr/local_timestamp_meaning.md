@@ -2,16 +2,11 @@
 
 ## Status
 
-Accepted (LM-707, filed by Plan LM-706). This item adds proto comments, new
-helpers in four languages and one Java switch that is off by default. No proto
-field is added, renamed or renumbered. No existing function changes its output
-by default, and nothing calls the new helpers by default. A service that picks
-up this release sees no change in meaning.
-
-Follow-ups: **LS-350** (ledger-service turns the Java switch on and labels
-stamps with true moments), **VS-271** (valuation-service takes the valuation
-date in `asof_datetime.time_zone`), **LM-708** (removes the switch and the
-00:00:00 UTC exception once old rows are migrated).
+Accepted (LM-707, filed by Plan LM-706). Amended by **LM-713** (filed by Plan
+LM-708): the true moment is the only rule. Java's `ProtoSerializationUtil`
+always reads and writes it, and the legacy decoder is deprecated in all four
+languages. No proto field is added, renamed or renumbered, and the wire format
+does not change.
 
 ## Context
 
@@ -21,14 +16,13 @@ two `//TODO` lines, so the languages read it differently:
 
 | Language | Reader | Writer |
 | --- | --- | --- |
-| Java | `ProtoSerializationUtil.deserializeTimestamp` reads the UTC wall clock of `timestamp` and relabels it in `time_zone` (legacy meaning). | `serializeTimestamp` writes the local wall clock as if it were UTC (legacy meaning). |
-| Python | `ProtoSerializationUtil._deserialize_timestamp` reads the true moment (whole seconds only). | `ProtoSerializationUtil.serialize` uses `time.mktime`, which reads the host zone, and labels a naive value `America/New_York`. |
+| Java | `ProtoSerializationUtil.deserializeTimestamp` reads the true moment, shown in `time_zone` (LM-713). | `serializeTimestamp` writes the true moment (LM-713). |
+| Python | `ProtoSerializationUtil._deserialize_timestamp` reads the true moment (whole seconds only). | `ProtoSerializationUtil.serialize` writes an aware value's true moment (LM-712). A naive value uses `time.mktime`, which reads the host zone, and is labelled `America/New_York`; its `nanos` are `microsecond * 1000` (LM-713). |
 | JS | `ZonedDateTime.toDateTime` reads the true moment. | `ZonedDateTime.from` writes the true moment, always labelled `America/New_York`. |
 | Rust | `From<&LocalTimestampWrapper> for DateTime<Tz>` reads the true moment. | `LocalTimestampWrapper::from_datetime` treats a naive time as UTC; `now()` labels it with the host zone. |
 
-Old rows used 00:00 UTC to stand for midnight in the labelled zone. Price and
-ledger conversions (PSR-74, LS-351) and the website end-of-day change (US-488)
-need one agreed meaning and shared helpers.
+Price and ledger conversions (PSR-74, LS-351) and the website end-of-day
+change (US-488) need one agreed meaning and shared helpers.
 
 ## Decision
 
@@ -46,19 +40,17 @@ spec:
   stamps `Z` today (Java's id for `ZoneOffset.UTC`). Any other fixed offset
   (`+05:00`, `UTC+5`) and any abbreviation (`EST`) is rejected.
 
-### Legacy rows
+So `2026-12-24T00:00:00Z` labelled `America/New_York` is 19:00 on 23 Dec in
+New York, whoever reads or writes it.
 
-A row written under the old Java rule stored the local wall clock as if it
-were UTC. `2026-12-24T00:00:00Z` labelled `America/New_York` meant midnight on
-24 Dec in New York, the moment `2026-12-24T05:00:00Z`. The **legacy decoder**
-(`decodeLegacyUtcMidnight` / `decode_legacy_utc_midnight`) reads the UTC wall
-clock of `timestamp` and places it in `time_zone`:
+### Legacy decoder (deprecated)
 
-- **Overlap** (a wall clock that happens twice, e.g. 01:30 on 1 Nov in New
-  York): the earlier offset, as Java's `ZonedDateTime.of` does. Python uses
-  `fold=0`; Rust takes `.earliest()`; JS luxon picks the same offset.
-- **Gap** (a wall clock that never happens): moved forward by the length of
-  the gap, as `ZonedDateTime.of` does.
+The legacy decoder (`decodeLegacyUtcMidnight` in Java and JS,
+`decode_legacy_utc_midnight` in Python and Rust) is **deprecated** since
+LM-713 and stays public. Java marks it `@Deprecated`, Rust `#[deprecated]`, JS
+`@deprecated`, and Python warns with `DeprecationWarning` on every call. It
+exists only for rows written before this meaning was stated; no ledger-models
+code calls it. Use `toInstant` for every stamp.
 
 ### Valuation date
 
@@ -72,14 +64,13 @@ date of `asof_datetime`". The default settlement date in
 `valuation_request.proto` keeps its LM-509 wording, which LM-509's comment
 test pins; VS-271 follows the meaning above for it too.
 
-Until LM-708, a stamp of exactly 00:00:00 UTC keeps its UTC date, because it
-may be a legacy row. VS-271 and LS-350 implement this. Price search buckets
-(`query_price_request.proto`) stay in UTC; this item does not change them.
+Price search buckets (`query_price_request.proto`) stay in UTC; this item
+does not change them.
 
 ### New helpers
 
-One new file per language, with the same five functions. Nothing existing
-calls them.
+One new file per language, with the same five functions. The fifth, the
+legacy decoder, is deprecated (above).
 
 | | Java `LocalTimestamps` | Python `fintekkers.wrappers.models.util.local_timestamp` | JS `node/wrappers/models/utils/localTimestamp` | Rust `wrappers::models::utils::local_timestamp` |
 | --- | --- | --- | --- | --- |
@@ -87,7 +78,7 @@ calls them.
 | moment → proto | `fromInstant(Instant, zone)` | `from_instant(datetime, zone=None)` | `fromInstant(DateTime \| Date, zone)` | `from_instant(DateTime<Utc>, zone)` |
 | local date | `dateIn` → `LocalDate` | `date_in` → `date` | `dateIn` → `YYYY-MM-DD` | `date_in` → `NaiveDate` |
 | end of day | `endOfDay(LocalDate, zone)` | `end_of_day(date, zone)` | `endOfDay(YYYY-MM-DD, zone)` | `end_of_day(NaiveDate, zone)` |
-| legacy rows | `decodeLegacyUtcMidnight` | `decode_legacy_utc_midnight` | `decodeLegacyUtcMidnight` | `decode_legacy_utc_midnight` |
+| legacy decoder (deprecated) | `decodeLegacyUtcMidnight` | `decode_legacy_utc_midnight` | `decodeLegacyUtcMidnight` | `decode_legacy_utc_midnight` |
 | typed error | `ModelValidationException` | `ModelValidationError` | `ModelValidationError` | `Error::Validation` |
 
 Rules every helper follows:
@@ -119,39 +110,31 @@ Python: the module uses stdlib `zoneinfo`, so it needs Python 3.9 or later
 it. `zoneinfo` reads the system tz database (or the `tzdata` package where
 there is none).
 
-### Java switch: true moments in `ProtoSerializationUtil`
+### Java: `ProtoSerializationUtil`
 
 The Java wrappers (`Transaction`, `Security`, `Portfolio`, `Price`) call
-`ProtoSerializationUtil.serializeTimestamp` and `deserializeTimestamp`
-themselves, so a service cannot swap in the new helpers from outside.
-`ProtoSerializationUtil.setTrueMomentTimestamps(boolean)` is one process-wide
-switch, **off by default**:
-
-- Off: both methods keep the legacy wall-clock rule, byte for byte.
-- On: `deserializeTimestamp` reads `timestamp` as the true moment shown in
-  `time_zone`, and `serializeTimestamp` writes the true moment. So
-  `2026-12-24T15:00:00Z` labelled `America/New_York` reads as 10:00 in New
-  York and is written back unchanged.
-
-LS-350 turns it on at ledger-service start-up. LM-708 removes it. Tests that
-turn it on must turn it off afterwards.
+`ProtoSerializationUtil.serializeTimestamp` and `deserializeTimestamp`. Since
+LM-713 both always use the true moment: `2026-12-24T00:00:00Z` labelled
+`America/New_York` reads as 19:00 on 23 Dec in New York and is written back
+unchanged. `setTrueMomentTimestamps(boolean)` is a deprecated no-op and
+`isTrueMomentTimestamps()` is deprecated and always returns `true`. Both stay
+public so existing callers compile. A blank `time_zone` still raises
+`ModelValidationException` naming the caller's field, and any zone
+`ZoneId.of` accepts is still read.
 
 ## Which to use
 
-- New code: the new helpers.
-- Rows that may predate the meaning: the legacy decoder, until LM-708 migrates
-  them.
-- Existing callers: the old functions stay, unchanged, for now. Java services
-  that need true moments through the wrappers turn the switch on.
+- New code: the new helpers, or the Java wrappers, which give the same result.
+- Existing callers: the old functions stay. Java callers of
+  `setTrueMomentTimestamps` can drop the call; it does nothing.
 
 ## Not done here (follow-ups)
 
-- The Java writer's legacy rule as the default (LM-708 removes the switch).
+- Removing the deprecated legacy decoder and the Java switch methods.
 - Python `ProtoSerializationUtil.serialize`'s `time.mktime` and its
-  `America/New_York` default.
+  `America/New_York` default for naive values.
 - Rust `LocalTimestampWrapper::now()`'s host zone and `from_datetime`'s naive
   UTC reading.
-- Migrating old rows.
 
 ## Tests
 
@@ -162,5 +145,12 @@ errors. Expected values are typed in by hand. It is read by Java
 `LocalTimestampsGoldenTest`, Python `test_local_timestamp.py`, JS
 `localTimestamp.test.ts` and Rust `tests/local_timestamp_test.rs`. Java and
 JS run with the host zone set to `Asia/Tokyo`; Python runs each case as an
-aware `datetime` in `Asia/Tokyo` with `TZ=Asia/Tokyo`. Java
-`TrueMomentTimestampsTest` covers the switch, through `Transaction` too.
+aware `datetime` in `Asia/Tokyo` with `TZ=Asia/Tokyo`.
+
+`test-fixtures/golden/lm-713.json` (LM-713) holds the 23/24 Dec New York pair,
+New York's 8 Mar clock change and a `Z` stamp, each read and written both
+ways, plus Python's naive `serialize` nanos case. Java
+`TrueMomentTimestampsTest` runs its stamps through `ProtoSerializationUtil`
+and checks the same result whether `setTrueMomentTimestamps` was called with
+`true`, with `false` or not at all, through `Transaction` too. Python, JS and
+Rust read it in the same files as `lm-707.json`.

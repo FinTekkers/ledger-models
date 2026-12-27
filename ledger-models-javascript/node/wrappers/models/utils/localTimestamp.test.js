@@ -30,6 +30,10 @@ Object.defineProperty(exports, "__esModule", { value: true });
  * case also runs in a child Node process with the host zone set to Asia/Tokyo,
  * so a helper that read the host zone would fail. A missing fixture fails at
  * load; it is never skipped.
+ *
+ * LM-713: the stamp cases in test-fixtures/golden/lm-713.json, both ways
+ * through toInstant and fromInstant. decodeLegacyUtcMidnight is deprecated but
+ * still exported.
  */
 const child_process_1 = require("child_process");
 const fs = __importStar(require("fs"));
@@ -41,6 +45,8 @@ const errors_1 = require("../errors");
 const localTimestamp_1 = require("./localTimestamp");
 const FIXTURE = path.resolve(__dirname, '../../../../../test-fixtures/golden/lm-707.json');
 const CASES = JSON.parse(fs.readFileSync(FIXTURE, 'utf8'));
+const LM713_FIXTURE = path.resolve(__dirname, '../../../../../test-fixtures/golden/lm-713.json');
+const LM713 = JSON.parse(fs.readFileSync(LM713_FIXTURE, 'utf8'));
 function proto(c) {
     const p = new local_timestamp_pb_1.LocalTimestampProto();
     p.setTimeZone(c.time_zone);
@@ -173,5 +179,26 @@ test('the helper never reads the host zone', () => {
         'SystemZone', "'local'", '"local"', 'new Date()', 'Date.now', 'getHours', 'getDate()']) {
         expect(source).not.toContain(banned);
     }
+});
+test('the LM-713 fixture has every stamp case', () => {
+    expect(LM713.stamps).toHaveLength(LM713.stamp_case_count);
+});
+describe.each(LM713.stamps)('LM-713 stamp $id', (c) => {
+    test('reads as its local wall clock and writes back unchanged', () => {
+        const p = new local_timestamp_pb_1.LocalTimestampProto();
+        const ts = new timestamp_pb_1.Timestamp();
+        ts.setSeconds(c.seconds);
+        ts.setNanos(c.nanos);
+        p.setTimestamp(ts);
+        p.setTimeZone(c.time_zone);
+        expect(p.serializeBinary()).toEqual(proto(c).serializeBinary());
+        const zone = c.time_zone === 'Z' ? 'UTC' : c.time_zone;
+        const local = (0, localTimestamp_1.toInstant)(p).setZone(zone);
+        expect(local.toFormat("yyyy-MM-dd'T'HH:mm:ss")).toBe(c.local);
+        expect(local.toFormat('ZZ')).toBe(c.offset);
+        expect((0, localTimestamp_1.dateIn)(p)).toBe(c.expected_date);
+        const wall = luxon_1.DateTime.fromISO(c.local, { zone });
+        expect((0, localTimestamp_1.fromInstant)(wall, c.time_zone).serializeBinary()).toEqual(p.serializeBinary());
+    });
 });
 //# sourceMappingURL=localTimestamp.test.js.map

@@ -20,6 +20,7 @@ import testutil.DummyEquityObjects;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.UUID;
@@ -203,11 +204,13 @@ class PortfolioSerializerTest {
         PortfolioProto reserialized = serializer.serialize(loaded);
         Assertions.assertFalse(reserialized.hasAmortisationElections());
         Assertions.assertEquals("Pre LM-366 Portfolio", reserialized.getPortfolioName());
-        Assertions.assertEquals(
-                ZonedDateTime.of(2026, 3, 2, 9, 30, 0, 0, ZoneId.of("America/New_York")).toInstant(),
+        // The fixture's legacy stamps (09:30 and 08:00 New York, stored as
+        // that wall clock in UTC) read as their true moments since LM-713.
+        Assertions.assertEquals(stored.getAsOf(), reserialized.getAsOf());
+        Assertions.assertEquals(stored.getValidFrom(), reserialized.getValidFrom());
+        Assertions.assertEquals(Instant.parse("2026-03-02T09:30:00Z"),
                 ProtoSerializationUtil.deserializeTimestamp(reserialized.getAsOf()).toInstant());
-        Assertions.assertEquals(
-                ZonedDateTime.of(2026, 3, 1, 8, 0, 0, 0, ZoneId.of("America/New_York")).toInstant(),
+        Assertions.assertEquals(Instant.parse("2026-03-01T08:00:00Z"),
                 ProtoSerializationUtil.deserializeTimestamp(reserialized.getValidFrom()).toInstant());
     }
 

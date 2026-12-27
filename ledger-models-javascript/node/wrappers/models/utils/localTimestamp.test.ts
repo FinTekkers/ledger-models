@@ -5,6 +5,10 @@
  * case also runs in a child Node process with the host zone set to Asia/Tokyo,
  * so a helper that read the host zone would fail. A missing fixture fails at
  * load; it is never skipped.
+ *
+ * LM-713: the stamp cases in test-fixtures/golden/lm-713.json, both ways
+ * through toInstant and fromInstant. decodeLegacyUtcMidnight is deprecated but
+ * still exported.
  */
 import { spawnSync } from 'child_process';
 import * as fs from 'fs';
@@ -17,6 +21,8 @@ import { dateIn, decodeLegacyUtcMidnight, endOfDay, fromInstant, toInstant } fro
 
 const FIXTURE = path.resolve(__dirname, '../../../../../test-fixtures/golden/lm-707.json');
 const CASES = JSON.parse(fs.readFileSync(FIXTURE, 'utf8'));
+const LM713_FIXTURE = path.resolve(__dirname, '../../../../../test-fixtures/golden/lm-713.json');
+const LM713 = JSON.parse(fs.readFileSync(LM713_FIXTURE, 'utf8'));
 
 interface Case {
   id: string;
@@ -163,4 +169,29 @@ test('the helper never reads the host zone', () => {
     'SystemZone', "'local'", '"local"', 'new Date()', 'Date.now', 'getHours', 'getDate()']) {
     expect(source).not.toContain(banned);
   }
+});
+
+test('the LM-713 fixture has every stamp case', () => {
+  expect(LM713.stamps).toHaveLength(LM713.stamp_case_count);
+});
+
+describe.each(LM713.stamps as Case[])('LM-713 stamp $id', (c) => {
+  test('reads as its local wall clock and writes back unchanged', () => {
+    const p = new LocalTimestampProto();
+    const ts = new Timestamp();
+    ts.setSeconds(c.seconds);
+    ts.setNanos(c.nanos);
+    p.setTimestamp(ts);
+    p.setTimeZone(c.time_zone);
+    expect(p.serializeBinary()).toEqual(proto(c).serializeBinary());
+    const zone = c.time_zone === 'Z' ? 'UTC' : c.time_zone;
+
+    const local = toInstant(p).setZone(zone);
+    expect(local.toFormat("yyyy-MM-dd'T'HH:mm:ss")).toBe(c.local);
+    expect(local.toFormat('ZZ')).toBe(c.offset);
+    expect(dateIn(p)).toBe(c.expected_date);
+
+    const wall = DateTime.fromISO(c.local, { zone });
+    expect(fromInstant(wall, c.time_zone).serializeBinary()).toEqual(p.serializeBinary());
+  });
 });

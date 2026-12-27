@@ -46,10 +46,11 @@ HOST_ZONES = FIXTURE["host_zones"]
 AWARE = [(case, kind) for case in FIXTURE["aware_cases"] for kind in case["tzinfo_kinds"]]
 DAY = FIXTURE["day_cases"][0]
 
-# A fixed naive value and its bytes from main's serialize under
-# TZ=America/New_York (14:30Z, nanos = 123456 / 1000 = 123).
+# A fixed naive value and its bytes from serialize under
+# TZ=America/New_York (14:30Z, nanos = 123456 * 1000 = 123456000 since LM-713;
+# the seconds are main's from before LM-713).
 NAIVE = datetime(2026, 12, 1, 9, 30, 0, 123456)
-NAIVE_NEW_YORK_BYTES = bytes.fromhex("0a0808e8b3bbd806107b1210416d65726963612f4e65775f596f726b")
+NAIVE_NEW_YORK_BYTES = bytes.fromhex("0a0b08e8b3bbd806108094ef3a1210416d65726963612f4e65775f596f726b")
 
 
 @pytest.fixture
@@ -138,7 +139,7 @@ def test_naive_bytes_unchanged(zone, host_tz):
         assert sent == NAIVE_NEW_YORK_BYTES
     legacy = LocalTimestampProto()
     legacy.timestamp.seconds = int(time.mktime(NAIVE.timetuple()))
-    legacy.timestamp.nanos = int(NAIVE.microsecond / 1000)
+    legacy.timestamp.nanos = NAIVE.microsecond * 1000
     legacy.time_zone = "America/New_York"
     assert sent == legacy.SerializeToString()
 

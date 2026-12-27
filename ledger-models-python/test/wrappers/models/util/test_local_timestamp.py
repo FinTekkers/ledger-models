@@ -3,10 +3,15 @@ test-fixtures/golden/lm-707.json (also read by Java LocalTimestampsGoldenTest,
 JS localTimestamp.test.ts and Rust tests/local_timestamp_test.rs). A missing
 fixture fails collection; it is never skipped. Each moment case also runs as
 an aware datetime in python_other_tzinfo with TZ set to it.
+
+LM-713: the stamp cases and the naive serialize nanos case in
+test-fixtures/golden/lm-713.json, and the deprecated legacy decoder's
+DeprecationWarning.
 """
 import json
 import re
 import time
+import warnings
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -25,6 +30,7 @@ from fintekkers.wrappers.models.util.local_timestamp import (
     from_instant,
     to_instant,
 )
+from fintekkers.wrappers.models.util.serialization import ProtoSerializationUtil
 
 FIXTURE_PATH = Path(__file__).resolve().parents[5] / "test-fixtures" / "golden" / "lm-707.json"
 FIXTURE = json.loads(FIXTURE_PATH.read_text())
@@ -33,6 +39,13 @@ LEGACY = FIXTURE["legacy"]
 END_OF_DAY = FIXTURE["end_of_day"]
 ERRORS = FIXTURE["errors"]
 OTHER_TZINFO = FIXTURE["python_other_tzinfo"]
+
+LM713_PATH = FIXTURE_PATH.with_name("lm-713.json")
+if not LM713_PATH.is_file():
+    pytest.fail(f"LM-713 golden fixture missing: {LM713_PATH}", pytrace=False)
+LM713 = json.loads(LM713_PATH.read_text())
+STAMPS = LM713["stamps"]
+PYTHON_NANOS = LM713["python_serialize_nanos"]
 
 
 def _instant(text: str) -> datetime:
@@ -102,7 +115,8 @@ def test_moment_as_aware_datetime_in_another_tzinfo(case, tokyo_host):
 
 @pytest.mark.parametrize("case", LEGACY, ids=_ids(LEGACY))
 def test_legacy_decoder_reads_the_utc_wall_clock_in_the_zone(case):
-    got = decode_legacy_utc_midnight(_proto(case))
+    with pytest.warns(DeprecationWarning):
+        got = decode_legacy_utc_midnight(_proto(case))
     assert got == _instant(case["expected_instant"])
     assert got.utcoffset() == timedelta(0)
 
@@ -128,8 +142,10 @@ def test_error_cases_raise_the_typed_error_naming_the_field(case):
     }
     assert case["calls"]
     for name in case["calls"]:
-        with pytest.raises(ModelValidationError) as raised:
-            calls[name]()
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", DeprecationWarning)
+            with pytest.raises(ModelValidationError) as raised:
+                calls[name]()
         assert raised.value.field == case["field"], name
 
 
@@ -177,3 +193,61 @@ def test_helper_never_reads_the_host_zone():
         assert banned not in code, banned
     assert not re.search(r"fromtimestamp\((?![^)]*tz)", code), "fromtimestamp without tz"
     assert not re.search(r"^import time|^from time import", code, re.M)
+
+
+def test_legacy_decoder_warns_deprecated():
+    proto = _proto(LEGACY[0])
+    with pytest.warns(DeprecationWarning, match="decode_legacy_utc_midnight is deprecated"):
+        decode_legacy_utc_midnight(proto)
+
+
+def test_legacy_decoder_warns_before_a_bad_zone_raises():
+    proto = _proto({"time_zone": " ", "timestamp": "2026-12-24T00:00:00.000Z"})
+    with pytest.warns(DeprecationWarning):
+        with pytest.raises(ModelValidationError) as raised:
+            decode_legacy_utc_midnight(proto)
+    assert raised.value.field == "local_timestamp.time_zone"
+
+
+def test_lm713_fixture_has_every_case():
+    assert len(STAMPS) == LM713["stamp_case_count"]
+    assert len(PYTHON_NANOS) == LM713["python_nanos_case_count"]
+
+
+def _stamp_proto(case: dict) -> LocalTimestampProto:
+    return LocalTimestampProto(timestamp=Timestamp(seconds=case["seconds"], nanos=case["nanos"]),
+                               time_zone=case["time_zone"])
+
+
+def _zone_info(label: str) -> ZoneInfo:
+    return ZoneInfo("UTC" if label == "Z" else label)
+
+
+@pytest.mark.parametrize("case", STAMPS, ids=_ids(STAMPS))
+def test_lm713_stamp_reads_as_its_local_wall_clock_and_writes_back(case):
+    proto = _stamp_proto(case)
+    assert proto == _proto(case)
+    zone = _zone_info(case["time_zone"])
+
+    local = to_instant(proto).astimezone(zone)
+    assert local.replace(tzinfo=None) == datetime.fromisoformat(case["local"])
+    assert local.isoformat().endswith(case["offset"])
+    assert date_in(proto) == date.fromisoformat(case["expected_date"])
+
+    wall = datetime.fromisoformat(case["local"]).replace(tzinfo=zone)
+    assert from_instant(wall, case["time_zone"]) == proto
+
+
+@pytest.mark.parametrize("case", PYTHON_NANOS, ids=_ids(PYTHON_NANOS))
+def test_lm713_naive_serialize_writes_microseconds_times_1000(case):
+    naive = datetime.fromisoformat(case["naive"])
+    assert naive.tzinfo is None
+    assert naive.microsecond == 123456
+
+    stamp = ProtoSerializationUtil.serialize(naive)
+
+    assert stamp.timestamp.nanos == case["expected_nanos"]
+    assert stamp.timestamp.nanos == naive.microsecond * 1000
+    # Seconds are unchanged: the host clock, as before LM-713.
+    assert stamp.timestamp.seconds == int(time.mktime(naive.timetuple()))
+    assert stamp.time_zone == case["expected_zone"]

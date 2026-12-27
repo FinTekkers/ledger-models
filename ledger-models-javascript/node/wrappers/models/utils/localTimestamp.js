@@ -69,6 +69,9 @@ exports.endOfDay = endOfDay;
  * America/New_York is 2026-12-24T05:00:00Z. In an overlap the earlier offset
  * is used; in a gap the wall clock moves forward by the gap, as Java's
  * ZonedDateTime.of does.
+ *
+ * @deprecated Since LM-713: kept only to read rows written before the
+ * true-moment rule. Use toInstant for every other stamp.
  */
 function decodeLegacyUtcMidnight(proto) {
     const z = zoneOf(proto);

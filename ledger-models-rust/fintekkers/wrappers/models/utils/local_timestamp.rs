@@ -3,8 +3,8 @@
 //! UTC and `time_zone` is the IANA zone to show it in and take its date from.
 //! `"Z"` is read as `"UTC"`; any other fixed offset is rejected.
 //!
-//! Nothing in ledger-models calls these by default. `from_instant` is the new
-//! writer; `LocalTimestampWrapper::from_datetime` is unchanged. Errors are
+//! `from_instant` is the new writer; `LocalTimestampWrapper::from_datetime` is
+//! unchanged. The legacy decoder is deprecated (LM-713). Errors are
 //! `Error::Validation` naming `local_timestamp.timestamp` or
 //! `local_timestamp.time_zone`; relabel with `Error::in_field`. Precision is
 //! nanoseconds.
@@ -60,6 +60,10 @@ pub fn end_of_day(date: NaiveDate, time_zone: &str) -> Result<DateTime<Utc>, Err
 /// `America/New_York` is `2026-12-24T05:00:00Z`. In an overlap the earlier
 /// offset is used (`.earliest()`); in a gap the wall clock moves forward by
 /// the gap, as Java's `ZonedDateTime.of` does.
+///
+/// Deprecated since LM-713: kept only to read rows written before the
+/// true-moment rule. Use [`to_instant`] for every other stamp.
+#[deprecated(note = "LM-713: reads legacy rows only; use to_instant")]
 pub fn decode_legacy_utc_midnight(proto: &LocalTimestampProto) -> Result<DateTime<Utc>, Error> {
     let tz = zone(&proto.time_zone)?;
     let wall_clock = timestamp_of(proto)?.naive_utc();

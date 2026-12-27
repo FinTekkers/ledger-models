@@ -9,6 +9,7 @@ ModelValidationError naming `local_timestamp.timestamp` or
 `local_timestamp.time_zone`. Precision is microseconds: finer nanos are
 truncated. Uses stdlib zoneinfo (Python 3.9 or later).
 """
+import warnings
 from datetime import date, datetime, time, timedelta, timezone, tzinfo
 from functools import lru_cache
 from typing import Optional, Union
@@ -69,7 +70,13 @@ def decode_legacy_utc_midnight(proto: LocalTimestampProto) -> datetime:
     same wall clock in `time_zone`: 2026-12-24T00:00:00Z labelled
     America/New_York is 2026-12-24T05:00:00Z. In an overlap the earlier
     offset is used (fold=0); in a gap the wall clock moves forward by the gap,
-    as Java's ZonedDateTime.of does."""
+    as Java's ZonedDateTime.of does.
+
+    Deprecated since LM-713: kept only to read rows written before the
+    true-moment rule; use to_instant for every other stamp. Every call warns
+    with DeprecationWarning, before the zone is checked."""
+    warnings.warn("decode_legacy_utc_midnight is deprecated since LM-713: it reads legacy rows only; "
+                  "use to_instant", DeprecationWarning, stacklevel=2)
     zone = _zone(proto.time_zone)
     wall_clock = _timestamp_of(proto).replace(tzinfo=None)
     return wall_clock.replace(tzinfo=zone, fold=0).astimezone(timezone.utc)

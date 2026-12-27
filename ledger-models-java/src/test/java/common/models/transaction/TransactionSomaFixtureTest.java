@@ -30,6 +30,9 @@ import static org.junit.jupiter.api.Assertions.*;
  * {@link BondSecurity} and the real maturity, which {@code /free/soma}'s
  * buckets need (LS-217, LM-440). Covers the primed cache, the cold cache that
  * startup replay starts from, and a lookup miss, which must not halt the load.
+ * The fixtures hold legacy stamps; they are read as LS-352 migrated them
+ * ({@link LegacyStampRows}, LM-713), so the USD link's as-of matches the
+ * cached USD security's.
  */
 class TransactionSomaFixtureTest {
 
@@ -53,19 +56,24 @@ class TransactionSomaFixtureTest {
 
     static SecurityProto somaSecurity() {
         try {
-            return SecurityProto.parseFrom(TransactionGoldenBytesTest.fixture("soma_security_20261106.bin"));
+            return LegacyStampRows.migrate(
+                    SecurityProto.parseFrom(TransactionGoldenBytesTest.fixture("soma_security_20261106.bin")));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    static TransactionProto somaRow() {
+        try {
+            return LegacyStampRows.migrate(TransactionProto.parseFrom(
+                    TransactionGoldenBytesTest.fixture("soma_buy_20261106.bin")));
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
     }
 
     static Transaction loadSomaRow() {
-        try {
-            return Transaction.fromProto(TransactionProto.parseFrom(
-                    TransactionGoldenBytesTest.fixture("soma_buy_20261106.bin")));
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
+        return Transaction.fromProto(somaRow());
     }
 
     static void primeSomaAndUsd() {
@@ -142,6 +150,6 @@ class TransactionSomaFixtureTest {
         assertFalse(security instanceof BondSecurity);
         assertEquals(ProtoSerializationUtil.deserializeUUID(somaSecurity().getUuid()), security.getID());
         assertEquals(2, buy.getChildTransactions().size());
-        assertArrayEquals(TransactionGoldenBytesTest.fixture("soma_buy_20261106.bin"), buy.getProto().toByteArray());
+        assertArrayEquals(somaRow().toByteArray(), buy.getProto().toByteArray());
     }
 }
