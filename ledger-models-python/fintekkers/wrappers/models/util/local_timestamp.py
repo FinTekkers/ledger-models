@@ -3,7 +3,8 @@ docs/adr/local_timestamp_meaning.md): `timestamp` is the true moment in UTC
 and `time_zone` is the IANA zone to show it in and take its date from. "Z" is
 read as "UTC"; any other fixed offset is rejected.
 
-Nothing in ledger-models calls these by default. Errors are
+ProtoSerializationUtil.serialize stamps an aware datetime with from_instant
+(LM-712); a naive one keeps its legacy stamp. Errors are
 ModelValidationError naming `local_timestamp.timestamp` or
 `local_timestamp.time_zone`. Precision is microseconds: finer nanos are
 truncated. Uses stdlib zoneinfo (Python 3.9 or later).

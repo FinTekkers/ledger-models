@@ -41,7 +41,8 @@ from fintekkers.requests.security.query_security_request_pb2 import (
 
 from fintekkers.wrappers.models.position_filter import PositionFilter
 from fintekkers.wrappers.models.security.security import Security
-from fintekkers.wrappers.models.util.date_utils import get_date_proto
+from fintekkers.wrappers.models.util.date_utils import NEW_YORK, _new_york_midnight, get_date_proto
+from fintekkers.wrappers.models.util.local_timestamp import end_of_day, from_instant
 from fintekkers.wrappers.models.util.serialization import ProtoSerializationUtil
 
 
@@ -228,8 +229,10 @@ class QueryPriceRequest:
             datetime.now()
         )
 
-        start_ts_proto = ProtoSerializationUtil.serialize(datetime.combine(start_date, datetime.min.time())) if start_date else None
-        end_ts_proto = ProtoSerializationUtil.serialize(datetime.combine(end_date, datetime.max.time())) if end_date else None
+        # Each day in New York, whatever the host zone (LM-712): start at its
+        # midnight, end on its last millisecond.
+        start_ts_proto = from_instant(_new_york_midnight(start_date)) if start_date else None
+        end_ts_proto = from_instant(end_of_day(end_date, NEW_YORK), NEW_YORK) if end_date else None
 
         date_range_proto = stamp(DateRangeProto(start=start_ts_proto, end=end_ts_proto), ObjectTypeProto.OBJECT_TYPE_DATE_RANGE) if start_date and end_date else None
 

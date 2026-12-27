@@ -1,0 +1,26 @@
+{
+  "_doc": "LM-712: Python stamps send the true moment, whatever the host zone. Read only by Python ledger-models-python/test/models/util/test_lm712_stamps.py; the Java, JS and Rust suites do not consume it yet. The test fails (never skips) when this file is missing, and runs every case on each host_zones entry (TZ set, time.tzset()). aware_cases: the wall clock in zone, built as each tzinfo_kinds entry (zoneinfo = ZoneInfo(zone), pytz = pytz.timezone(zone).localize(wall), utc = timezone.utc); ProtoSerializationUtil.serialize must give expected_seconds, expected_nanos and expected_zone, the same bytes on every host, and to_instant of the parsed bytes must be that instant. day_cases: create_ust_security_request with issue_date day stamps expected_start (both as_of values, America/New_York); a requests/price.py date range of that one day starts at expected_start and ends strictly between end_after and end_before. Expected seconds were computed with calendar.timegm on the UTC wall clock (an independent route, never from_instant) and checked against the tz rules: Asia/Tokyo is UTC+9, America/New_York is UTC-5 in December, Europe/London is UTC+1 in July.",
+  "host_zones": ["UTC", "Asia/Tokyo", "America/New_York"],
+  "aware_cases": [
+    {"name": "tokyo_morning", "wall": "2026-12-01T09:30:00", "zone": "Asia/Tokyo",
+     "tzinfo_kinds": ["zoneinfo", "pytz"],
+     "expected_utc": "2026-12-01T00:30:00Z", "expected_seconds": 1796085000, "expected_nanos": 0,
+     "expected_zone": "Asia/Tokyo"},
+    {"name": "new_york_midnight_winter", "wall": "2026-12-01T00:00:00", "zone": "America/New_York",
+     "tzinfo_kinds": ["zoneinfo", "pytz"],
+     "expected_utc": "2026-12-01T05:00:00Z", "expected_seconds": 1796101200, "expected_nanos": 0,
+     "expected_zone": "America/New_York"},
+    {"name": "london_noon_summer", "wall": "2026-07-15T12:00:00", "zone": "Europe/London",
+     "tzinfo_kinds": ["zoneinfo", "pytz"],
+     "expected_utc": "2026-07-15T11:00:00Z", "expected_seconds": 1784113200, "expected_nanos": 0,
+     "expected_zone": "Europe/London"},
+    {"name": "utc_morning", "wall": "2026-12-01T09:30:00", "zone": "UTC",
+     "tzinfo_kinds": ["zoneinfo", "pytz", "utc"],
+     "expected_utc": "2026-12-01T09:30:00Z", "expected_seconds": 1796117400, "expected_nanos": 0,
+     "expected_zone": "UTC"}
+  ],
+  "day_cases": [
+    {"day": "2026-12-01", "expected_start": "2026-12-01T05:00:00Z", "expected_start_seconds": 1796101200,
+     "end_after": "2026-12-02T04:59:59Z", "end_before": "2026-12-02T05:00:00Z"}
+  ]
+}
